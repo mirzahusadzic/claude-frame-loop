@@ -223,7 +223,8 @@ anything, so with nothing found Checks is 3. The tab shown stands on a backgroun
   added · 3 tasks and 4 commands revised · 2 tasks and 1 command kept». In Checks, a check it held before in the same
   words says Kept, or Replaces with the check it had.
 - **The row you are on** has a bar behind it, across the whole pane, and `❯` before it.
-- **The last line** holds the keys that act on that row, each as `y: yes`.
+- **The last line** holds the keys that act on that row, each as `y: yes`. Once a row is marked no, it says that OK
+  sends your change.
 - **With little room.** In a short pane the blank lines go first, and only then does the list scroll. In a narrow one the
   lenses of the header stand on the line under it, and `h` still lists each key the last line has no room for.
 - **Any script.** Rows in Chinese, Japanese or Korean, or with emoji, fit the pane as Latin rows do. The picker counts

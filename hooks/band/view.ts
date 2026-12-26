@@ -438,8 +438,9 @@ const keysAt = (o: Open, paged: boolean): Key[] => {
   const tail: Key[] = [...page, ...groups, { key: LABELS.keys.help, means: LABELS.keys.helpMeans, hotkey: LABELS.keys.help }, ...close]
   if (o.writing) return close
   const offered = isOffered(o) && !o.waits // while a call is out OK waits, so nothing builds it
-  const build: Key[] = offered ? [{ key: 'o', means: LABELS.keys.build, hotkey: 'o' }] : []
-  if (o.cursor === 'ok') return [...build, ...(offered ? [{ key: LABELS.keys.enter, means: LABELS.keys.build }] : []), ...tail]
+  const does = noesOf(o).length ? LABELS.keys.send : LABELS.keys.build // with a row marked no, OK sends it back and builds nothing
+  const build: Key[] = offered ? [{ key: 'o', means: does, hotkey: 'o' }] : []
+  if (o.cursor === 'ok') return [...build, ...(offered ? [{ key: LABELS.keys.enter, means: does }] : []), ...tail]
   const enter = (means: string): Key => ({ key: LABELS.keys.enter, means })
   const row = groupRows(o).find(r => r.id === o.cursor)
   const review = row?.status === 'Review'
