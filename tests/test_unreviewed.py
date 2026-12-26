@@ -95,8 +95,8 @@ class FailedTests(unittest.TestCase):
         self.assertNotIn("decision", self.out)  # and the turn is not held open by it
         self.assertNotIn(words.CLOSE_WAY.format(words=ONE, state=words.STATE_NOT_REVIEWED), self.told)
 
-    def test_a_plan_finishes_with_a_step_not_reviewed_and_is_not_told_ready(self):
-        self.assertEqual(self.finished, {plan_of(self.scene, KEEPS)})
+    def test_a_plan_with_a_step_not_reviewed_waits_for_the_person_and_is_not_told_ready(self):
+        self.assertEqual(self.finished, set())
         self.assertFalse(self.ready)
 
     def test_a_new_done_asks_again_and_a_turns_end_alone_does_not(self):

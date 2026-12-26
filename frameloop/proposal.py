@@ -345,7 +345,8 @@ def tick(
     written. It writes only where the proposal is the bytes `seen` names, the digest the picker showed it by. A hold
     already ticked at that place is neither written twice nor counted as new, and one proposed under the words of a
     hold already there takes its place. A plan past the open ones is written beside as many as the person said yes to,
-    `beside`. Which plans are finished, `finished_now` works out before the lock is taken, as that reads the whole
+    `beside`. Which plans are finished, and which wait for the person's word alone and count toward no limit,
+    `finished_now` works out before the lock is taken, as that reads the whole
     history and a check beside it needs the lock meanwhile. Under the lock their records must stand as they did, or
     they are worked out again, up to AGAIN times. Where the frame still moved, another hand changes a plan in it, and
     that is the reason; else a check writes on. Raises Refused, or machine.Locked before anything is written."""
@@ -360,17 +361,19 @@ def tick(
             if base != proposal[AMEND]["base"]:
                 raise Stale(words.AMEND_STALE)
         plan = proposal["plan"] if "plan" in proposal else shown(raw)[:16]
-        done, digests, sets = _written(project, where, proposal, ticked, plan, set(current), current_from, seen, beside)
+        done, digests, sets = _written(
+            project, where, proposal, ticked, plan, set(current), current_from, seen, beside, waits
+        )
         wrote = [path.relative_to(project).as_posix() for path in done.written] + [approval.FILE]
         return watch.Wrote(done, wrote, digests, sets, unticked=list(done.unticked))
 
-    current, current_from, stood = finished, finished_from, None
+    current, current_from, stood, waits = finished, finished_from, None, frozenset()
     if finished_now is None:
         return watch.hand(where, write, project, strict, journal=True)
     for _ in range(AGAIN):
         _as_shown(where, ref, seen)  # refused at once, with nothing worked out for it
         stood = _finished_by(where, project)
-        current, current_from = finished_now()
+        current, current_from, waits = finished_now()
         try:
             return watch.hand(where, write, project, strict, journal=True)
         except _Moved as moved:
@@ -414,8 +417,10 @@ def _written(
     finished_from: Optional[dict] = None,
     journal_id: str = "",
     beside: int = 0,
+    waits=frozenset(),
 ) -> tuple:
-    """The approval written, a plan past the open ones only where no more than `beside` of them stand open now."""
+    """The approval written, a plan past the open ones only where no more than `beside` of them stand open now, those
+    of `waits` left out."""
     place, tree = proposal["place"], claims.load(project)
     earlier = place == "" and claims.earlier(tree) is not None  # kept beside the plan, never written over
     items = _picked(proposal, ticked)
@@ -426,7 +431,9 @@ def _written(
             raise Refused(words.FRAME_MOVED)
         record = approval.read(where)  # the plans approved elsewhere wait apart, and count toward no limit
         waiting = approval.unnamed(tree.frames.get(""), record.ticks, record.sets) if record.fault is None else set()
-        frames, after, leaving = _framed(project, tree, proposal, items, plan, set(finished), waiting, beside)
+        frames, after, leaving = _framed(
+            project, tree, proposal, items, plan, set(finished), {*waiting, *waits}, beside
+        )
         now = claims.load(project)
         if (now.frames.get(place), now.faults.get(place)) == (tree.frames.get(place), tree.faults.get(place)):
             break
@@ -779,8 +786,8 @@ OPEN_PLANS = 2  # the most plans a frame holds open with nothing asked: one more
 
 def _beside(tree: claims.Tree, place: str, frame: dict, waiting=frozenset()) -> list:
     """The plans that stay open beside a plan this frame adds past OPEN_PLANS, in the frame's order, the finished ones
-    retired and those approved elsewhere and `waiting` apart left out, as nothing counts them; none where it adds no
-    plan, so a frame that holds more may still close or lay out again what it holds."""
+    retired and those of `waiting` left out, approved elsewhere or in wait of the person's word alone; none where it
+    adds no plan, so a frame that holds more may still close or lay out again what it holds."""
     held = claims.plans(frame) - set(waiting)
     added = held - claims.plans(tree.frames.get(place) or {})
     if not added or len(held) <= OPEN_PLANS:

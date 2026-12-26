@@ -663,7 +663,7 @@ def approve(
 
         def finished_now():
             seen_now = hooks.see_anyway(project)
-            return hooks.finished(seen_now), seen_now.tree.frames.get("")
+            return hooks.finished(seen_now), seen_now.tree.frames.get(""), _for_them(seen_now)
 
         try:
             asked = proposal.read(where, ref)
@@ -806,7 +806,13 @@ def _open_now(project: Path, held: dict) -> list[str]:
     if root is None or len(claims.plans(root)) < proposal.OPEN_PLANS:
         return []
     seen = hooks.see_anyway(project)
-    return proposal.open_beside(project, held, hooks.finished(seen), seen.apart)
+    return proposal.open_beside(project, held, hooks.finished(seen), {*seen.apart, *_for_them(seen)})
+
+
+def _for_them(seen: hooks.Seen) -> set:
+    """The plans that wait for the person's word alone, looked for only where the root may hold more than two."""
+    root = seen.tree.frames.get("")
+    return settle.waiting(seen) if root and len(claims.plans(root)) >= proposal.OPEN_PLANS else set()
 
 
 def _filters_to_ask(project: Path, where: Path, held: dict) -> list[str]:

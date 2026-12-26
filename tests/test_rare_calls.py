@@ -229,7 +229,7 @@ class WorkTests(Asked):
         def finished_now():  # as it read the frame while another hand's change stood there
             read = claims.load(scene.project).frames[""]
             read["claims"][0]["of"] = "Changed for a moment."
-            return claims.plans(read), read
+            return claims.plans(read), read, set()
 
         with self.assertRaises(proposal.Refused) as refused:
             shown = proposal.shown(path.read_bytes())

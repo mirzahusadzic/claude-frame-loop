@@ -1577,18 +1577,49 @@ def _row_key(seen: Seen, said: str) -> tuple:
 
 
 def finished(seen: Seen) -> set:
-    """Each plan the person finished: the root frame names at least one numbered row of it (`piece.numbered`),
-    and every numbered row of it stands fulfilled, rest, documents or not reviewed in `seen.shown`, as no more is asked
-    of the work there. A plan with no numbered row never counts.
-    With the check off nothing stands fulfilled, so a plan counts as finished, for retiring alone, where every piece of
-    it stands closed by the person or done with its commands held at its address now (`_done_off`): nothing of it is
-    said to pass, and, retired, it is never read."""
+    """Each plan the person finished: nothing more is asked of the work there (`over`), and none of its steps waits for
+    their word, as one no review could answer for does until they accept it or its work is reviewed again."""
+    done = over(seen)
+    return done - _unsettled(seen, done) if done else done
+
+
+def _unsettled(seen: Seen, plans: set) -> set:
+    """Each of the plans with an open step whose review could not answer for it as its work stands now, the reason one
+    the person settles (`review.TAKEN` is none), whatever the switch says. A record an older release kept has no such
+    reason, so a plan that was over before stays over."""
+    frame = seen.tree.frames.get("")
+    if frame is None:
+        return set()
+    reach, closed, found = ledger.reach(frame), recoil.tasks(frame), set()
+    with watch.event():  # the watch read once for every record
+        for row in frame["claims"]:
+            if row["owner"] != "work" or row["narrows"] is not None or row["state"] != "open":
+                continue
+            now = seen.pieces.get(("", claims.row_id("", row))) if claims.plan_of(row) in plans else None
+            if now is None:
+                continue
+            kept = review.kept(seen.where, claims.plan_of(row), now.address) if now.done and not now.moved else None
+            if (kept or {}).get("cause", review.TAKEN) != review.TAKEN and not recoil.spent(frame, row, reach, closed):
+                found.add(claims.plan_of(row))
+    return found
+
+
+def over(seen: Seen, alone: frozenset = frozenset()) -> set:
+    """Each plan nothing more is asked of the work in: the root frame names at least one numbered row of it
+    (`piece.numbered`), and every numbered row of it stands fulfilled, rest, documents or not reviewed in `seen.shown`.
+    A plan with no numbered row never counts. The steps named by `alone` are read as the person's yes would leave them.
+    With the check off nothing stands fulfilled, so a plan counts, for retiring alone, where every piece of it stands
+    closed by the person or done with its commands held at its address now (`_done_off`): nothing of it is said to
+    pass, and, retired, it is never read."""
     frame = seen.tree.frames.get("")
     if frame is None:
         return set()
     numbered, _ = piece.numbered(seen.tree)
     if not numbered:
         return set()
+    if alone:
+        yes = [{**claim, "state": "rest"} if claim["words"] in alone else claim for claim in frame["claims"]]
+        frame = {**frame, "claims": yes}
     by_words = {claim["words"]: claim for claim in frame["claims"]}
     rows: dict = {}
     for _, _, said in numbered:
@@ -1602,18 +1633,23 @@ def finished(seen: Seen) -> set:
         and claim["narrows"] is None
         and (claim["state"] == "rest" or recoil.spent(frame, claim, reach, closed))
     }
+
+    def counts(thing: dict, last: dict) -> bool:  # a contract counts while a step it opened still stands open
+        mine = _crossed(last) if "contract" in thing else [thing.get("piece")]
+        return not mine or any((claims.plan_of(thing), said) not in shut for said in mine)
+
+    def settled(claim: dict) -> bool:
+        if seen.shown[("", claims.row_id("", claim))].tension in recoil.SETTLED or claim["state"] == "rest":
+            return True
+        above = alone and claim["owner"] == "parts" and seen.on  # what rests on it, its steps answered for
+        return bool(above) and recoil.above("", frame, claim, seen.pieces, reach) in recoil.SETTLED
+
     failed = {
         claims.plan_of(thing)
         for place, _, thing, key in hold.applying(seen.tree, seen.sets)
-        if key in seen.lasts and (claims.plan_of(thing), thing.get("piece")) not in shut
+        if key in seen.lasts and counts(thing, seen.lasts[key])
     }
-    standing = {
-        plan
-        for plan, owned in rows.items()
-        if owned
-        and plan not in failed
-        and all(seen.shown[("", claims.row_id("", claim))].tension in recoil.SETTLED for claim in owned)
-    }
+    standing = {plan for plan, owned in rows.items() if plan not in failed and all(map(settled, owned))}
     left = set(rows) - standing - failed
     if seen.on or not left:
         return standing
