@@ -172,7 +172,7 @@ class AmendTests(unittest.TestCase):
     def test_a_plan_whose_approved_proposal_is_gone_is_refused_unbound(self):
         scene, _ = tasked(self)
         root = claims.load(scene.project).frames[""]
-        ident = writer.approved_of(scene.where, root, plan_of(scene, TASK))["id"]
+        ident = writer.approved_of(scene.where, root, plan_of(scene, TASK), "R")["id"]
         (scene.where / machine.PROPOSALS / f"{ident}.json").write_text("{}\n", "utf-8")  # another hand's, unreadable
         code, said = amending(scene)
         self.assertEqual(code, 1, said)

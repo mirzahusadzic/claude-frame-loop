@@ -130,7 +130,8 @@ class SavedPlanTests(unittest.TestCase):
         scene, _, _ = opened(self)
         root = claims.load(scene.project).frames[""]
         plan = claims.plan_of(next(row for row in root["claims"] if row["words"] == KEEPS))
-        held = proposal.approved_of(scene.where, root, plan)
+        ident = next(part["id"] for part in parts_of(root["claims"]) if part["words"] == SORTED)
+        held = proposal.approved_of(scene.where, root, plan, ident)
         self.assertEqual([part["words"] for part in parts_of(held["items"])], [SORTED, LISTED])
         handles = steps.check_handles(claims.load(scene.project)).items()
         target = next(handle for handle, (_, part) in handles if part["words"] == SORTED)

@@ -426,7 +426,7 @@ def _amend_target(project: Path, named: str) -> tuple[Optional[dict], Optional[s
     closed = row["state"] != "open" or claims.part_tick("", row, part["words"]) in filed.ticks
     if plan in apart or closed or not approval.claim_is_persons(filed.ticks, "", root, row):
         return None, unknown
-    approved = proposal.approved_of(where, root, plan)
+    approved = proposal.approved_of(where, root, plan, part["id"])
     if approved is None:
         return None, words.PROPOSAL_FAULT.format(reason=words.AMEND_UNBOUND)
     base = proposal.amend_base(root, plan, filed.ticks)

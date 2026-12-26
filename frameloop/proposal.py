@@ -127,23 +127,41 @@ def amend_base(root: Optional[dict], plan: str, ticks) -> str:
     return claims.digest(AMEND, mine["claims"], mine["holds"], mine.get(claims.FOUND, []), sorted(own & set(ticks)))
 
 
-def approved_of(where: Path, root: dict, plan: str) -> Optional[dict]:
-    """The proposal of pieces a plan was approved from, as the frame holds it now: the newest of that plan whose rows,
-    checks and items found, by their ids, are those the frame holds of it. None where no such proposal is kept."""
+def approved_of(where: Path, root: dict, plan: str, ident: str) -> Optional[dict]:
+    """The proposal that last laid out one item of a plan as the frame holds it, its ledger that of the whole plan. A
+    plan laid out again in part stands in several proposals, so each item is taken from the newest that holds it as
+    the frame does, in the frame's own steps, under the requests of them all. None where an item is in none kept."""
     mine = claims.only(root, plan)
     held = ledger.held_as(
         {key: [_bare_of(each) for each in mine.get(key) or []] for key in ("claims", "holds", claims.FOUND)}
     )
+    items, asked, last = {}, [], None
     for number in _numbers(where):
         found = read(where, str(number))
-        if found is None or found[0].get("kind") != "piece":
+        if found is None or found[0].get("kind") != "piece" or found[0].get("plan", shown(found[1])[:16]) != plan:
             continue
-        each, raw = found
-        if each.get("plan", shown(raw)[:16]) != plan:
-            continue
-        if ledger.held_as({"claims": each["items"], "holds": each["holds"], claims.FOUND: each["found"]}) == held:
-            return each
-    return None
+        each, led = found[0], found[0][LEDGER]
+        laid = ledger.held_as({"claims": each["items"], "holds": each["holds"], claims.FOUND: each["found"]})
+        given = {item["id"]: item for item in led["items"]}
+        took = {key: given[key] for key in held.keys() - items.keys() if laid.get(key) == held[key]}
+        items.update(took)
+        asked += [led["asked"]] if took else []
+        last = each if ident in took else last
+    if items.keys() != held.keys() or last is None or any(LEDGER not in row for row in mine["claims"]):
+        return None
+    request = "\n".join(dict.fromkeys(reversed(asked)))  # the oldest first, each once
+    order = [
+        {"words": row["words"], "carries": [part["id"] for part in row[LEDGER]["parts"]] + _run_for(mine, row["words"])}
+        for row in mine["claims"]
+        if "parts" in row[LEDGER]
+    ]
+    whole = {"asked": request, "laid": ledger.laid_of(request), "items": [items[key] for key in held], "order": order}
+    return {**last, LEDGER: whole}
+
+
+def _run_for(frame: dict, piece: str) -> list[str]:
+    """The id of each command that holds a piece of a plan, by the piece's words."""
+    return [hold[LEDGER]["id"] for hold in frame["holds"] if hold.get("piece") == piece]
 
 
 def adrift(where: Path, tree: claims.Tree, sets: dict, ticks: set) -> dict:
@@ -1178,6 +1196,12 @@ def _omitted(frame: dict, proposal: dict, plan: str) -> dict:
         each["words"] for each in old["claims"] if (each.get(LEDGER) or {}).get("id") in ids
     }
     under = _resting(old, ledger.reach(frame), tasks)
+    stays = {
+        key: [each for each in old[key] if each["words"] not in kept_words and not under(each)]
+        for key in ("claims", "holds")
+    }
+    by_id = ledger._items(old)  # what was found stays while work that stays rests on it, or that work names nothing
+    kept_found |= {ref for ident in ledger.ids(stays) for ref in ledger.rested_on(by_id, ident)}
     left = {
         **old,
         "claims": [each for each in old["claims"] if each["words"] not in kept_words and under(each)],
@@ -1196,12 +1220,6 @@ def _omitted(frame: dict, proposal: dict, plan: str) -> dict:
     frame["holds"] = [each for each in frame["holds"] if each not in left["holds"]]
     frame[claims.FOUND] = [
         each for each in frame.get(claims.FOUND, []) if not (claims.plan_of(each) == plan and each["id"] in gone_found)
-    stays = {
-        key: [each for each in old[key] if each["words"] not in kept_words and not under(each)]
-        for key in ("claims", "holds")
-    }
-    by_id = ledger._items(old)  # what was found stays while work that stays rests on it, or that work names nothing
-    kept_found |= {ref for ident in ledger.ids(stays) for ref in ledger.rested_on(by_id, ident)}
     ]
     return left
 
