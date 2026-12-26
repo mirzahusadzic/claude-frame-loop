@@ -249,7 +249,7 @@ export const step = (s: Picker, e: Event): Step => {
       if (e.id !== o.id) return same_
       { // the next that waits opens first, so the sentence submitted carries the picker as it then stands
         const done = after({ ...s, closing: e.closing }, [], false)
-        return { state: done.state, effects: [...done.effects, { kind: 'submit', text: inOneColumn([e.said, ...answersTold(o, e.said)].join('\n')) }] }
+        return { state: done.state, effects: [...done.effects, { kind: 'submit', text: approvedText(o, e.said) }] }
       }
     case 'unwritten':
       return e.id === o.id ? set({ writing: false, failed: e.text }) : same_
@@ -381,13 +381,26 @@ export const paneKey = (s: Picker, key: string, since = Infinity): Event | null 
 // filters, or to a lens asked once in a plan approved elsewhere, is not among them: the approval carries it out. Nor is
 // a row whose line the approval's own sentence, `said`, holds: it is told once.
 export const answersTold = (o: Open, said = ''): string[] => {
-  const told = o.proposal.kind === 'close' ? numberedClosed : numberedYes // a close asks each task the same question
-  const numbered = (line: string) => line.replace(/^ {2}(\d+[a-z]?) +/, '$1 ')
   const above = new Set(said.split('\n').map(numbered))
-  const yes = rowsOf(o).filter(r => r.status === 'Yes' && !isAnswer(r))
-    .flatMap(r => (r.leave ? r.leave.map(each => `      ${LABELS.leftOut}${each}`) : [told(r)]))
-    .filter(line => !above.has(numbered(line)) && !above.has(numbered(line).replace(/^\d+ /, number => number + LABELS.extra)))
+  const yes = yesLines(o).filter(line => !above.has(numbered(line)) && !above.has(numbered(line).replace(/^\d+ /, number => number + LABELS.extra)))
   return yes.length ? [LABELS.answeredYes, ...yes] : []
+}
+const numbered = (line: string) => line.replace(/^ {2}(\d+[a-z]?) +/, '$1 ')
+const yesLines = (o: Open): string[] => {
+  const told = o.proposal.kind === 'close' ? numberedClosed : numberedYes // a close asks each task the same question
+  return rowsOf(o).filter(r => r.status === 'Yes' && !isAnswer(r))
+    .flatMap(r => (r.leave ? r.leave.map(each => `      ${LABELS.leftOut}${each}`) : [amendedYes(o) ?? told(r)]))
+}
+// One check changed: the row it checks, then the command that checks it now.
+const amendedYes = ({ proposal: { amend } }: Open): string | undefined =>
+  amend && `      ${shown(amend.words)} · ${LABELS.detailCommand}${shown(amend.command)}`
+// What an approval sends: its own sentence, where a task the person closed says so in its one line, then each other
+// thing they said yes to.
+export const approvedText = (o: Open, said: string): string => {
+  const yes = yesLines(o).map(line => [numbered(line), line] as const)
+  const closed = (line: string) => yes.find(([read]) => /^\d/.test(read) && read.startsWith(`${numbered(line)} · `))?.[1]
+  const own = said.split('\n').map(line => closed(line) ?? line)
+  return inOneColumn([...own, ...answersTold(o, own.join('\n'))].join('\n'))
 }
 // An approval's lists as one: the words of every line start past the widest number of the message, as 10 or 1a, and so
 // do the lines with no number, whose words may begin with one.
