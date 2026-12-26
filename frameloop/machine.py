@@ -1140,6 +1140,17 @@ def write_whole(path: Path, text: str, top: Optional[Path] = None) -> None:
 
 
 @contextmanager
+def _by_name(path: Path) -> Iterator[None]:
+    """An error of a file's writing, told by that file, never by the one written beside it first."""
+    try:
+        yield
+    except OSError as error:
+        if error.filename is not None:
+            error.filename, error.filename2 = str(path), None
+        raise
+
+
+@contextmanager
 def write_after(path: Path, text: str, top: Optional[Path] = None) -> Iterator[None]:
     """As `write_whole`, with the text on disk before the block runs and moved into place once it ends: what the block
     writes is written only where this one can be, and where the block fails this file stays as it was."""
@@ -1147,19 +1158,23 @@ def write_after(path: Path, text: str, top: Optional[Path] = None) -> Iterator[N
     top = top if top is not None else home()
     if host.WINDOWS:
         folders(path.parent, top)
-        host.write_text(beside, text)
+        with _by_name(path):
+            host.write_text(beside, text)
         try:
             yield
-            host.replace(beside, path)
+            with _by_name(path):
+                host.replace(beside, path)
         finally:
             with suppress(FileNotFoundError):
                 beside.unlink()
         return
     with _folder(path.parent, top) as folder:
-        host.write_new(beside.name, text, dir_fd=folder)
+        with _by_name(path):
+            host.write_new(beside.name, text, dir_fd=folder)
         try:
             yield
-            host.replace(beside.name, path.name, src_dir_fd=folder, dst_dir_fd=folder)
+            with _by_name(path):
+                host.replace(beside.name, path.name, src_dir_fd=folder, dst_dir_fd=folder)
         finally:
             with suppress(FileNotFoundError):
                 host.unlink_at(folder, beside.name)
@@ -1202,7 +1217,8 @@ def write_new(path: Path, text: str, top: Optional[Path] = None) -> None:
     beside = path.with_name(f".{os.getpid()}.{threading.get_ident()}.{time.time_ns()}.new")
     if host.WINDOWS:
         folders(path.parent, top)
-        host.write_text(beside, text)
+        with _by_name(path):
+            host.write_text(beside, text)
         try:
             host.new_file(beside, path)
         finally:
@@ -1210,7 +1226,8 @@ def write_new(path: Path, text: str, top: Optional[Path] = None) -> None:
                 beside.unlink()
         return
     with _folder(path.parent, top) as folder:
-        host.write_new(beside.name, text, dir_fd=folder)
+        with _by_name(path):
+            host.write_new(beside.name, text, dir_fd=folder)
         try:
             host.new_file(beside.name, path.name, src_dir_fd=folder, dst_dir_fd=folder)
         finally:
