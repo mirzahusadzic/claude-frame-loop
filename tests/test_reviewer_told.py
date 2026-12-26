@@ -8,7 +8,7 @@ import unittest
 
 from reviewed import FINDS, KEEPS, answers, ends, planned, work
 from routed import MODEL, Router
-from scene import Scene
+from scene import Scene, told_rows
 
 from frameloop import machine, router, words
 
@@ -21,7 +21,7 @@ CHOSEN = "the provider the router selects"
 
 def told(shown):
     """The lines of a turn's end that say who reviewed."""
-    return [line for line in shown.split("\n") if line.startswith("  reviewer · ")]
+    return [line for line in told_rows(shown) if line.startswith("reviewer ")]
 
 
 class ReviewerToldTests(unittest.TestCase):
@@ -38,10 +38,10 @@ class ReviewerToldTests(unittest.TestCase):
 
     def test_the_report_names_the_model_they_chose_where_it_reviewed(self):
         shown = self.after(KEEPS, FINDS)
-        self.assertEqual(told(shown), [f"  reviewer · {MODEL} at high"])  # one line for both steps
+        self.assertEqual(told(shown), [f"reviewer {MODEL} at high"])  # one line for both steps
         self.assertEqual(len(self.router.asked), 2)
-        self.assertEqual(told(self.after(KEEPS, named=router.Named("sonnet"))), ["  reviewer · sonnet"])
-        self.assertEqual(told(self.after(KEEPS, named=None)), ["  reviewer · this session's own model"])
+        self.assertEqual(told(self.after(KEEPS, named=router.Named("sonnet"))), ["reviewer sonnet"])
+        self.assertEqual(told(self.after(KEEPS, named=None)), ["reviewer this session's own model"])
 
     def test_the_default_is_not_told(self):
         shown = self.after(KEEPS, named=router.DEFAULT)
@@ -51,15 +51,15 @@ class ReviewerToldTests(unittest.TestCase):
     def test_the_report_says_why_claude_reviewed_in_place_of_theirs(self):
         shown = self.after(KEEPS, stand_in=[(401, {"error": {"code": "made_up"}})])
         why = words.routed("refused", "401 made_up")
-        self.assertEqual(told(shown), [f"  reviewer · {SERVED} in place of {MODEL} · {why} · {ON}"])
+        self.assertEqual(told(shown), [f"reviewer {SERVED} in place of {MODEL} · {why} · {ON}"])
         shown = self.after(KEEPS, named=router.DEFAULT, claude=(GONE, "yes"))  # their sign-in has no Opus
-        self.assertEqual(told(shown), [f"  reviewer · {SERVED} in place of opus · {words.UNSERVED} · {ON}"])
+        self.assertEqual(told(shown), [f"reviewer {SERVED} in place of opus · {words.UNSERVED} · {ON}"])
 
     def test_each_reviewer_of_a_turn_has_its_line(self):
         shown = self.after(KEEPS, FINDS, stand_in=["yes", (401, {"error": {"code": "made_up"}})])
         why = words.routed("refused", "401 made_up")
         self.assertEqual(
-            told(shown), [f"  reviewer · {MODEL} at high", f"  reviewer · {SERVED} in place of {MODEL} · {why} · {ON}"]
+            told(shown), [f"reviewer {MODEL} at high", f"reviewer {SERVED} in place of {MODEL} · {why} · {ON}"]
         )
 
     def test_who_gets_the_code_is_a_company_the_name_gives_or_the_routers_choice(self):
@@ -84,8 +84,8 @@ class ReviewerToldTests(unittest.TestCase):
         self.assertEqual(told(shown), [])
 
     def test_with_the_turn_held_open_the_line_stands_before_claude_goes_on(self):
-        shown = self.after(KEEPS, stand_in=["no"]).split("\n")
-        self.assertEqual(shown[-2:], [f"  reviewer · {MODEL} at high", words.BLOCK_GOES_ON])
+        shown = told_rows(self.after(KEEPS, stand_in=["no"]))
+        self.assertEqual(shown[-2:], [f"reviewer {MODEL} at high", words.BLOCK_GOES_ON])
 
     def test_the_picker_and_the_bare_command_are_given_the_one_they_chose(self):
         scene = Scene(self)

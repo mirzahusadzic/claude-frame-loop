@@ -22,7 +22,7 @@ from reviewed import (
     told,
     work,
 )
-from scene import by_command, declared, entry, lay, on_item
+from scene import by_command, declared, entry, lay, on_item, told_rows
 
 from frameloop import hooks, ledger, lens, machine, proposal, recoil, review, words
 
@@ -58,7 +58,7 @@ def tick(scene, *names):
 
 def lines(block):
     """The block's lines that tell of a lens, the space of its column taken together."""
-    said = [" ".join(line.split()) for line in block.split("\n")]
+    said = told_rows(block)
     return [line for line in said if line.startswith("◦")]
 
 
@@ -68,7 +68,7 @@ class LensToldTests(unittest.TestCase):
         answers(scene, answer(YES, **{FIRST: {**FOUND, "lines": [2, 1]}, SECOND: NOTHING}))
         work(scene, KEEPS, "notes = []\nnotes.sort()\n")
         _, block = ends(scene)
-        self.assertEqual(lines(block), [f"◦ {FIRST} «{SENTENCE}» · keep.py:1, keep.py:2", f"◦ {SECOND} {NONE}"])
+        self.assertEqual(lines(block), [f"◦ {FIRST} «{SENTENCE}» · keep.py:1, 2", f"◦ {SECOND} {NONE}"])
         self.assertIn(f"✓ passed 1 {ONE}", " ".join(block.split()))  # a finding fails nothing
         self.assertLess(block.index(ONE), block.index(SENTENCE))  # under the tasks
 
@@ -129,7 +129,7 @@ class LensGivenTests(unittest.TestCase):
         work(scene, KEEPS, "notes = []\nnotes.sort()\n")
         out = scene.hook("Stop", stop_hook_active=True)  # a turn held open already is held no more
         self.assertNotIn("decision", out)
-        self.assertIn("«It grows.» · keep.py:2", out["systemMessage"])
+        self.assertIn("«It grows.» · keep.py:2", " ".join(told_rows(out["systemMessage"])))
         self.assertIn(f"frame-loop · {FIRST} · «It grows.» · keep.py:2", session_told(scene))  # so the prompt tells it
 
     def test_a_finding_told_never_has_its_step_reviewed_again_while_another_stays_open(self):

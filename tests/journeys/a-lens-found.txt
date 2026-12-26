@@ -9,11 +9,12 @@ you see       {spinner} frame-loop · checking this turn's work · {spent so far
 you see       frame-loop · 2 of 2 tasks passed · {time} · {spent}
                 ✓ passed    1  Notes are listed in the order they came.
                 ✓ passed    2  Notes can be exported.
-                ◦ failures  «{what the lens found}» · notes.py:37
-                ◦ security  nothing found in this change
-                ✓ held      checks 1 of 1
-                The list keeps the order notes came in. · {spent}
-                Notes leave as files. · {spent}
+                ◦ failures     «{what the lens found}»
+                               notes.py:37
+                ◦ security     nothing found in this change
+                ✓ held         checks 1 of 1
+                  review       The list keeps the order notes came in. · {spent}
+                               Notes leave as files. · {spent}
               Claude goes on with these.
 the session   is told the finding once, in the same turn
 at rest

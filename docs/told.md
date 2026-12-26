@@ -245,7 +245,6 @@ open again
 not reviewed
 scope off
 nothing found in this change
-  {step} · {spend}
 files changed after done ({files})
 frame-loop
 {passed} of {total} {tasks} passed

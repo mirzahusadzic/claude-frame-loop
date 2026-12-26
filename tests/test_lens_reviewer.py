@@ -10,7 +10,7 @@ from unittest import mock
 
 from reviewed import KEEPS, LISTED, SORTED, answers, ends, planned, states, work
 from routed import MODEL, SERVED, Router, ended, message, verdicts
-from scene import Scene
+from scene import Scene, told_rows
 from test_review_turn import ROWS, Asked, value
 
 from frameloop import lens, machine, review, router, screen, words
@@ -158,7 +158,7 @@ class LensAskedTests(unittest.TestCase):
         calls = scene.calls()
         self.models = [value(call["argv"], "--model") for call in calls]
         routed = [json.loads(each[2]["input"]) for each in stand_in.asked]
-        return [json.loads(call["stdin"]) for call in calls], routed, [" ".join(x.split()) for x in block.split("\n")]
+        return [json.loads(call["stdin"]) for call in calls], routed, told_rows(block)
 
     def ids(self, sent):
         return [each["id"] for each in sent.get("lenses", ())]

@@ -16,7 +16,7 @@ the session   changes the list and declares its piece done
 you see       {spinner} frame-loop · running 1 command · {time}
 you see       frame-loop · 1 of 1 task passed · {time} · {spent}
                 ✓ passed  1  Notes are listed in the order they came.
-                ✓ held    checks 1 of 1
+                ✓ held       checks 1 of 1
 at rest
 
 you type      Notes can be searched.
@@ -31,5 +31,5 @@ the session   changes the search and declares its piece done
 you see       {spinner} frame-loop · running 1 command · {time}
 you see       frame-loop · 1 of 1 task passed · {time} · {spent}
                 ✓ passed  1  Notes can be searched.
-                ✓ held    checks 1 of 1
+                ✓ held       checks 1 of 1
 at rest

@@ -317,7 +317,8 @@ READING_LOCKED = "lock held"
 # At a turn's end, what the person reads of it: a small block, its header the rows checked, the time and the spend
 # and how many passed, or that nothing was read as the check is off; then a line a row, state first: its mark and its
 # state in words, in a column as wide as the longest state shown, then the row's words whole, and where it did not
-# pass, the reason whole; then each of the person's holds checked. The hook cannot know the screen's width, so
+# pass, the reason whole; then each of the person's holds checked. The words of every row start in one column, and so
+# does each line under them, as a reviewer's sentence. The hook cannot know the screen's width, so
 # nothing is cut and nothing padded after the words: a long line wraps by itself. The session is told the full
 # sentences at its next prompt, which the person never sees.
 BLOCK_ROW = "  {mark} {state}{gap}{words}"
@@ -626,7 +627,6 @@ MINUTES_SECONDS = "{m} m {n} s"
 SPENT_TOKENS = "{tokens} tokens"
 SPENT_CALLS = "{n} model call{s}"
 SPENT_BOTH = "{calls}, {tokens}"
-BLOCK_SHARE = "  {step} · {spend}"  # under a block, what the review of each of its steps took
 THOUSANDS = "k"
 MILLIONS = "m"
 # The templates `line` hands the band, which counts a run's seconds itself as it draws them each second, so time is
@@ -1148,7 +1148,6 @@ TOLD = (
             STATE_NOT_REVIEWED,
             SCOPE_OFF,
             LENS_NONE,
-            BLOCK_SHARE,
             BLOCK_REOPENED,
             BLOCK_NAME,
             BLOCK_TASKS_HEAD,
@@ -1996,15 +1995,19 @@ def hold_row(
     return BLOCK_HOLD_MARKS.get(result, "!"), state, said, whys
 
 
-def _laid(head: str, more: list, found: list) -> str:
-    """A block's lines: its head, the turn's own pieces in one line, then a line a row, state first, in a column as
-    wide as the longest state shown, in a terminal's cells, its words whole, and its reasons whole after them."""
-    width = max([cells.cells(state) for _, state, _, _ in found], default=0)
+def _laid(head: str, found: list) -> str:
+    """A block's lines: its head, then a line a row, state first, in a column as wide as the longest state shown, in a
+    terminal's cells, then a task's number, its words whole, and its reasons whole after them. Each of `found` is
+    (its mark, its state, its number or none, its words, its reasons): a task under its number, and a row under a task
+    with its mark a column in. The words of all start in one column, and so does each line under them."""
+    width = max([cells.cells(state) for _, state, *_ in found], default=0)
+    wide = max([len(number) for _, _, number, *_ in found], default=0)
     lines = []
-    for mark, state, said, whys in found:
-        gap = " " * (width - cells.cells(state) + 2)
-        lines.append(_row({"mark": mark, "state": state, "gap": gap, "words": said}, whys))
-    return "\n".join([head, *([SEP.join(more)] if more else []), *lines])
+    for mark, state, number, said, whys in found:
+        gap = " " * (width - cells.cells(mark) - cells.cells(state) + 3 + wide - len(number))
+        slots = {"mark": mark, "state": state, "gap": gap, "words": f"{number}{said}"}
+        lines.append(_row(slots, whys).replace("\n", "\n" + " " * (width + wide + 6)))
+    return "\n".join([head, *lines])
 
 
 def _row(slots: dict, whys: list) -> str:
@@ -2090,7 +2093,8 @@ def pieces_block(
     spent and `unbought` no row of what it read passed, the head says that after the spend. What each of `shares`, a
     step's words with its calls and tokens, took stands under them, only where two or more add up to all that was spent,
     and last who reviewed, a line for each of `by`. A task of documents alone, never read, is neither listed nor
-    counted. Nothing is cut, and nothing padded after the words."""
+    counted. The words of all of it start in one column (`_laid`), what a reviewer or a lens said on a line of its own
+    under what it is about. Nothing is cut, and nothing padded after the words."""
     tasks = [each for each in tasks if each[3] != "documents"]
     head = [BLOCK_NAME, *([_tasks_head(tasks)] if tasks else [])]  # no task here, as every plan waits apart: no count
     head += [BLOCK_SKIPPED] if off or any(each[3] == "off" for each in tasks) else []  # as the band says it, once
@@ -2100,21 +2104,49 @@ def pieces_block(
     for n, extra_, said, state, detail, under in tasks:
         if listed is not None and n not in listed:
             continue
-        line = task_row(n, said, extra_)
-        found.append((TASK_MARKS[state], TASK_STATES[state], line, [*filter(None, [detail])]))
+        number, line = BLOCK_TASK.format(n=n, words=""), task_row(n, said, extra_)
+        line = line[len(number) :]
+        found.append((TASK_MARKS[state], TASK_STATES[state], number, line, [*filter(None, [detail])]))
         under = under if state != "rest" else []  # closed by the person: what is under it no longer asks anything
-        found += [(f"    {PIECE_MARKS[got]}", PIECE_STATES[got], words_, []) for got, words_ in under]
-    found += [(LENS_MARK, *each) for each in lens_lines(looked)]
-    found += [(LENS_MARK, *held_back(back))] if back else []
+        found += [(f"  {PIECE_MARKS[got]}", PIECE_STATES[got], "", words_, []) for got, words_ in under]
+    found += [(LENS_MARK, name, "", *_beneath(said, facts)) for name, said, facts in lens_lines(looked)]
+    if back:
+        state, paths, _ = held_back(back)
+        found.append((LENS_MARK, state, "", paths, []))
     held = [each for each in holds if each[1] == "held" and not each[3] and not each[4]]
     if held:
-        found.append((BLOCK_HOLD_MARKS["held"], STATE_HOLDS, BLOCK_CHECKS.format(n=len(held), m=len(holds)), []))
-    found += [hold_row(*each) for each in holds if each not in held]
+        found.append((BLOCK_HOLD_MARKS["held"], STATE_HOLDS, "", BLOCK_CHECKS.format(n=len(held), m=len(holds)), []))
+    for each in holds:
+        if each not in held:
+            mark, state, said, whys = hold_row(*each)
+            found.append((mark, state, "", said, whys))
     whole = (sum(calls for _, calls, _ in shares), sum(used for _, _, used in shares))
     told = shares if len(shares) > 1 and whole == (spent.calls, spent.tokens) else ()
-    split = [BLOCK_SHARE.format(step=said, spend=spent_said(used, calls)) for said, calls, used in told]
-    split += [f"  {_unnamed(REVIEWER_SET.format(who=each))}" for each in by]
-    return "\n".join([_laid(SEP.join(head), [], found), *split, *([BLOCK_GOES_ON] if held_open else [])])
+    for n, (said, calls, used) in enumerate(told):  # named once, before the first
+        found.append((" ", "" if n else WHO["review"], "", said, [spent_said(used, calls)]))
+    for each in by:
+        state, _, who = _unnamed(REVIEWER_SET.format(who=each)).partition(SEP)
+        found.append((" ", state, "", who, []))
+    return "\n".join([_laid(SEP.join(head), found), *([BLOCK_GOES_ON] if held_open else [])])
+
+
+def _beneath(said: str, facts: list) -> tuple[str, list]:
+    """What a lens said and the facts after it, as a row of the block: a finding's sentence on a line of its own, and
+    under it where it stands and who found it; anything else in one line, its facts after it."""
+    whole = [said, *facts]
+    at = next((n for n, each in enumerate(whole, 1) if each.startswith("«")), 0)
+    return ("\n".join([*whole[:at], SEP.join(whole[at:])]), []) if at else (said, facts)
+
+
+def places(at: list) -> str:
+    """Where a finding stands, each as path:line: a file once with its lines after it, the first few and the rest
+    counted, as `listed` does."""
+    shown, last = [], None
+    for each in at[:SHOWN]:
+        path, _, line = each.rpartition(":")
+        shown.append(line if path == last else each)
+        last = path
+    return listed([*shown, *at[SHOWN:]])
 
 
 def again_unsure() -> str:
@@ -2167,7 +2199,7 @@ def lens_lines(looked: list) -> list[tuple]:
         who = [_lens_by(said["by"])] if "by" in said else []
         if "sentence" in said:
             saw = [said["saw"]] if "saw" in said else []
-            told = [sentence(said["sentence"]), listed(said["at"]), *saw, *who]
+            told = [sentence(said["sentence"]), places(said["at"]), *saw, *who]
             told = [PAPERS["design"], *told] if "design" in said else told
             line = name, told[0], told[1:]
         elif said.get("why") == REVIEW_NO_CODE:

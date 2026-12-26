@@ -9,6 +9,7 @@ from unittest import mock
 
 from reviewed import FILES, FINDS, KEEPS, answers, ends, planned, work
 from routed import MODEL, Router, ended, message, priced
+from scene import told_rows
 
 from frameloop import hooks, lens, limits, machine, once, router, words
 
@@ -36,7 +37,7 @@ class Again(unittest.TestCase):
 
     def ended(self, scene):
         """The turn's end: the person's block, its columns taken together."""
-        return [" ".join(line.split()) for line in ends(scene)[1].split("\n")]
+        return told_rows(ends(scene)[1])
 
     def kept(self, scene):
         return json.loads((scene.where / machine.ATTEMPTS).read_text("utf-8"))["attempts"]

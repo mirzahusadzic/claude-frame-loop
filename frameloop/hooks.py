@@ -1642,13 +1642,17 @@ def _piece_state(seen: Seen, said: str, judged: dict, reopened: dict) -> Optiona
 
 def _step_rows(seen: Seen, said: str, state: tuple, read: dict) -> list[tuple]:
     """What a step that did not pass shows under its tasks, as (outcome, the row's words or none for the step itself,
-    the text): where its review said no, each row of it not passed with the reviewer's sentence; else the step
-    alone, with why where it was not reviewed."""
+    the text): where its review said no, each row of it not passed with the reviewer's sentence on a line under it;
+    else the step alone, with why where it was not reviewed."""
     if state[0] != "gap":
         return [(state[0], None, words.SEP.join(filter(None, [said, state[1]])))]
     now = seen.pieces.get(_row_key(seen, said))
     parts = read.get(said) or (now.parts if now is not None else ())
-    return [(got, row, words.SEP.join(filter(None, [row, why]))) for row, got, why in parts if got != "rests"]
+    return [
+        (got, row, ("\n" if got == "gap" else words.SEP).join(filter(None, [row, why])))
+        for row, got, why in parts
+        if got != "rests"
+    ]
 
 
 def _pieces_block(

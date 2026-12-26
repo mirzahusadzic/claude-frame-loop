@@ -9,9 +9,9 @@ you see       {spinner} frame-loop · checking this turn's work · {spent so far
 you see       frame-loop · 1 of 2 tasks passed · 1 not reviewed · {time} · {spent}
                 ✓ passed        1  Notes are listed in the order they came.
                 ! not reviewed  2  Notes can be exported.
-                    ! not reviewed  Notes leave as files. · review gave no answer
-                ✓ held          checks 1 of 1
-                The list keeps the order notes came in. · {spent}
-                Notes leave as files. · {calls}
+                  ! not reviewed   Notes leave as files. · review gave no answer
+                ✓ held             checks 1 of 1
+                  review           The list keeps the order notes came in. · {spent}
+                                   Notes leave as files. · {calls}
 the session   is sent nothing back
 at rest

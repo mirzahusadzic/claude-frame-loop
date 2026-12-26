@@ -27,6 +27,7 @@ from reviewed import (
     told,
     work,
 )
+from scene import told_rows
 from test_closed_row import closed
 from test_footprint import chain
 
@@ -82,7 +83,7 @@ class WalkTests(unittest.TestCase):
         self.assertNotIn("decision", self.mended)
 
     def test_a_no_tells_claude_the_row_and_the_reviewers_sentence(self):
-        line = next(each for each in self.block.split("\n") if LISTED in each)
+        line = next(each for each in told_rows(self.block) if LISTED in each)
         self.assertIn(words.STATE_FAILED, line)
         self.assertIn(f"{LISTED}{words.SEP}«Yes. {WHY}»", line)
         self.assertIn(f"«Yes. {WHY}»", self.next)  # and again at its next prompt
@@ -104,8 +105,10 @@ class WalkTests(unittest.TestCase):
     def test_the_calls_and_the_tokens_are_told_with_each_steps_share(self):
         self.assertIn(f"{words.SEP}2 model calls, 9.4k tokens", self.block.split("\n")[0])
         shares = [(KEEPS, "7.1k"), (FINDS, "2.3k")]
-        told_ = "".join(f"\n  {said}{words.SEP}1 model call, {used} tokens" for said, used in shares)
-        self.assertIn(told_, self.block)
+        said = [line.split("  ")[-1].strip() for line in self.block.split("\n")]
+        at = said.index(f"{KEEPS}{words.SEP}1 model call, 7.1k tokens")
+        self.assertEqual(said[at : at + 2], [f"{step}{words.SEP}1 model call, {used} tokens" for step, used in shares])
+        self.assertIn(words.WHO["review"], self.block.split("\n")[at])  # what they are, once, before the first
         self.assertIn(f"{words.SEP}1 model call, 110 tokens", self.mended_block.split("\n")[0])
         self.assertNotIn(KEEPS, self.mended_block)  # one step alone is the whole: no share
 

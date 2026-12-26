@@ -71,12 +71,12 @@ def sourced(rows):
 
 
 def prefixes(block, cores):
-    """The state column before each numbered core, one entry per core."""
+    """What stands before the words of each numbered core, one entry per core: its state and its number."""
     found = []
     for core in cores:
         lines = [line for line in block.splitlines() if core in line]
         assert len(lines) == 1, core
-        found.append(lines[0][: lines[0].index(core)])
+        found.append(lines[0][: lines[0].index(core) + core.index("  ") + 2])
     return found
 
 

@@ -8,6 +8,7 @@ import unittest
 
 from reviewed import KEEPS, LISTED, SORTED, answers, asked, ends, planned, states, told
 from routed import MODEL, Router, ended, message
+from scene import told_rows
 
 from frameloop import lens, machine, review, router, words
 
@@ -26,7 +27,7 @@ def says(**lenses):
 
 
 def lines(block):
-    return [line for line in (" ".join(each.split()) for each in block.split("\n")) if line.startswith("◦")]
+    return [line for line in told_rows(block) if line.startswith("◦")]
 
 
 class Documents(unittest.TestCase):

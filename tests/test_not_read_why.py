@@ -9,6 +9,7 @@ import unittest
 
 from reviewed import FINDS, KEEPS, LISTED, PLAN, SORTED, answers, asked, ends, planned, states, told
 from routed import MODEL, Router
+from scene import told_rows
 from test_taken_lines import begun, turn
 
 from frameloop import lens, machine, review, router
@@ -20,7 +21,7 @@ NOTHING = {"lines": [], "sentence": ""}
 
 def flat(block):
     """The block's lines, each with its columns' space taken together."""
-    return [" ".join(line.split()) for line in block.split("\n")]
+    return told_rows(block)
 
 
 def says(rows=(), **lenses):

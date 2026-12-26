@@ -8,7 +8,7 @@ import unittest
 
 from reviewed import FINDS, KEEPS, ONE, TWO, answers, ends, planned, states, work
 from routed import MODEL, Router, ended, message, priced
-from scene import Scene
+from scene import Scene, told_rows
 
 from frameloop import hooks, lens, limits, machine, once, proposal, recoil, review, router, words
 
@@ -37,7 +37,7 @@ class Limited(unittest.TestCase):
     def done(self, scene, text, step=KEEPS):
         """The step done with this text: the person's block, its columns taken together."""
         work(scene, step, text)
-        return [" ".join(line.split()) for line in ends(scene)[1].split("\n")]
+        return told_rows(ends(scene)[1])
 
     def kept(self, scene):
         path = scene.where / machine.ATTEMPTS

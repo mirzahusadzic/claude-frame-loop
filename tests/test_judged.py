@@ -4,13 +4,14 @@ the same rows is judged once, and a piece is never read turn by turn. A task abo
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
+import itertools
 import json
 import shlex
 import unittest
 from unittest import mock
 
 from reviewed import asked, locked_out
-from scene import Scene, by_command, claim, declared, entry, lay, on_item, shown
+from scene import Scene, by_command, claim, declared, entry, lay, on_item, shown, told_rows
 from test_checked import counted, passing
 from test_footprint import Q, chain, windowed, work_on
 from test_pieces import P, R, S
@@ -297,19 +298,15 @@ def missing(scene, *rows):
 
 def failed(said):
     """The line of a row that was answered no, under its task."""
-    return f"✗ {words.STATE_FAILED}  {said}{words.SEP}«{WHY}»"
+    return f"✗ {words.STATE_FAILED} {said}{words.SEP}«{WHY}»"
 
 
 def under(reason, task):
-    """The rows a block lists under a task's line, each stripped: what did not hold, in its own words."""
-    lines = reason.splitlines()
+    """The rows a block lists under a task's line, each single-spaced: what did not hold, in its own words."""
+    lines = reason.split("\n")
     at = next(k for k, line in enumerate(lines) if line.endswith(task))
-    rows = []
-    for line in lines[at + 1 :]:
-        if not line.startswith("      "):
-            break
-        rows.append(line.strip())
-    return rows
+    more = itertools.takewhile(lambda line: line.startswith("    "), lines[at + 1 :])
+    return told_rows("\n".join(more))
 
 
 def done_turn(scene, handle):
@@ -519,7 +516,7 @@ class OneTurnTests(unittest.TestCase):
         machine.set_switch(failing.where, False)
         held = done_turn(failing, its)  # the check off, and the piece's command failed in this very turn
         self.assertEqual(held["decision"], "block")
-        self.assertEqual(under(held["reason"], TASK), [f"! {words.STATE_NOT_READ}  {P}"])  # its command failed now
+        self.assertEqual(under(held["reason"], TASK), [f"! {words.STATE_NOT_READ} {P}"])  # its command failed now
 
     def test_a_mismatch_in_a_piece_that_predicted_it_could_stay_open_is_situated_there(self):
         scene, handle = tasked(self, opening=True)
@@ -823,7 +820,7 @@ class OneTurnTests(unittest.TestCase):
         scene.write("list.py", "notes = sorted(notes, reverse=True)\n")  # its files change, and it is not done again
         out = scene.hook("Stop", stop_hook_active=False)
         self.assertEqual(out["decision"], "block")
-        self.assertEqual(under(out["reason"], TASK), [f"~ {words.PIECE_STATES['reopened']}  {P}"])  # under its task
+        self.assertEqual(under(out["reason"], TASK), [f"~ {words.PIECE_STATES['reopened']} {P}"])  # under its task
         self.assertNotIn("decision", scene.hook("Stop", stop_hook_active=True))  # once a turn
 
     def test_a_command_that_failed_fails_its_task(self):

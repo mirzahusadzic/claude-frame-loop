@@ -10,6 +10,7 @@ from unittest import mock
 
 from reviewed import KEEPS, answers, ends, planned, states, work
 from routed import MODEL, Router, ended, message
+from scene import told_rows
 
 from frameloop import lens, machine, once, review, router, watch, words
 
@@ -35,7 +36,7 @@ class Once(unittest.TestCase):
         """The step done with this text: the person's block, its columns taken together."""
         work(scene, KEEPS, text)
         self.out, block = ends(scene)
-        return [" ".join(line.split()) for line in block.split("\n")]
+        return told_rows(block)
 
     def sent(self, stand_in):
         """The lenses each request of the router's asked."""

@@ -138,7 +138,7 @@ These keep what [the block](docs/checking.md#n23) and [inert text](docs/trust.md
 Four rules hold for every length, width and cut the tool makes. The screen's standard tells people the first three: their own words are never cut (1), the tool's own are shortened only where they cannot fit (2), and a failure is never cut (3).
 
 - **A width from the screen (4)** where the code can know it; where it cannot, the state comes first and free text after it wraps by itself.
-- **The block** (`words.pieces_block`) knows no width: its state first, each task's or row's words whole, nothing padded after. A reviewer's sentence stands after its row in guillemets, cut past `words.SENTENCE_CHARS` (2) (`words.sentence`).
+- **The block** (`words.pieces_block`) knows no width: its state first, each task's or row's words whole, nothing padded after, and the words of every line start in one column (`words._laid`). A reviewer's sentence stands there on a line under its row, in guillemets, cut past `words.SENTENCE_CHARS` (2) (`words.sentence`).
 - **The picker** is the pane's `bodyColumns` wide, at most `view.MAX_WIDTH`, and all in it wraps under its own first word. `view.fit` windows a long list, counting what is out of view (2), the cursor's row first where one fits.
 - **Measured in cells.** Every width, pad, cut and wrap of the picker, and the block's column of states, counts a terminal's cells by one table on both sides (`cells.ts`, `frameloop/cells.py`), never `.length` or `len`. A wide character or emoji takes two, a cut falls between whole characters, and a row's `ledger.ROW_CHARS` still counts characters.
 - **The band** is cut at its end by the host: a warning wraps (3), a row to each of its lines (`view.shownLines`), and every other line puts its state and counts before any quoted words (2).
@@ -543,7 +543,7 @@ These keep [the reviewer](docs/checking.md#who-does-what) and [what it is given]
 - **Each model twice at most.** A call that fails, or an answer without a yes or no for each row, is asked once more, then of the model that stands in, and kept as not reviewed where none does (`review._asked`). One with no time left, or stopped, is no failure and is owed or let go as [what runs now](#what-runs-now) says.
 - **Never the turn's end.** A review that breaks is kept as not reviewed with what broke (`review.step`), and a link on the way or a lock not had leaves it owed.
 - **Nothing beside it.** No rule here filters the sentence, asks again for a firmer answer, or lets a second call outvote the first. The answer is told as it came, one line and inert (`words.sentence`).
-- **What it took** stands in the person's block after the checks, a line a step, only where two or more were reviewed and add up to the head's spend (`words.BLOCK_SHARE`).
+- **What it took** stands in the person's block after the checks, a line a step, only where two or more were reviewed and add up to the head's spend, «review» before the first.
 
 #### The lenses
 
@@ -624,7 +624,7 @@ These keep [the recipes](docs/setup.md#recipes): arrangements of who reviews tha
 
 These keep [what a lens tells](docs/checking.md#lenses): what it found goes to the person and to the agent, once for each version of a step, and no row or task moves by it.
 
-- **A line a lens,** after the tasks (`words.lens_lines`): a finding first, in its own words with each `file:line` it rests on, then a lens that read nothing, with why, then one that found nothing. The last says so of this change alone, never that the work is sound, and only where that lens has no other line.
+- **A line a lens,** after the tasks (`words.lens_lines`): a finding first, in its own words and under them each file once with its lines (`words.places`), then a lens that read nothing, with why, then one that found nothing. The last says so of this change alone, never that the work is sound, and only where that lens has no other line.
 - **Files held back.** One line names each file kept whole or in part from what was reviewed now, as a key, hidden or holding a secret (`review.held_back`), with Scope alone too. Its step passes on what was read, since the person decided that a file named is enough, and the agent is told the names at its next prompt (`words.told_back`).
 - **No code to read.** A change with no code says so for each lens, and so does a step of documents alone where the lenses read none, which no request is made for (`steps.unlooked`).
 - **A review that failed** is told by its step's own row, never again a line a lens (`hooks._looked`). With no such row, as with Scope off, or where the lens had a call of its own, it says «not reviewed» with why.

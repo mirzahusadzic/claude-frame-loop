@@ -7,10 +7,10 @@ the session   declares the first piece done
 you see       {spinner} frame-loop · running 1 command · {time}
 you see       frame-loop · none of 2 tasks passed
                 ✗ failed    1  Notes are listed in the order they came.
-                    ! not read  The list keeps the order notes came in.
+                  ! not read   The list keeps the order notes came in.
                 · open      2  Notes can be exported.
-                    · not done  Notes leave as files.
-                ✗ failed    The list tests pass. · exit 1
+                  · not done   Notes leave as files.
+                ✗ failed       The list tests pass. · exit 1
               Claude goes on with these.
 the session   is sent the failed piece back once, in the same turn
 the session   is told the check still failed

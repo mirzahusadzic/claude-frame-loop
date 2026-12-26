@@ -8,7 +8,7 @@ import shlex
 import types
 import unittest
 
-from scene import STEP, Scene, by_command, declared, entry, lay, on_item, shown
+from scene import STEP, Scene, by_command, declared, entry, lay, on_item, shown, told_rows
 from test_footprint import work_on
 from test_judged import failed, judging, missing
 from test_pieces import P, R, S
@@ -265,7 +265,7 @@ class RestTests(unittest.TestCase):
         scene.shell(f": frame-loop carries {handle}", call="p-0")
         scene.write("list.py", "notes = sorted(notes)\n")
         scene.shell(f": frame-loop done {handle}", call="p-1")
-        person = shown(scene.hook("Stop", stop_hook_active=False)).splitlines()
+        person = told_rows(shown(scene.hook("Stop", stop_hook_active=False)))
         self.assertEqual(tensions(scene), ["open"])  # one part short keeps its piece open
         at = next(n for n, line in enumerate(person) if P in line)
         self.assertTrue(person[at].lstrip().startswith(f"✗ {words.STATE_FAILED}"), person[at])  # its task, one line
@@ -404,9 +404,9 @@ class PieceStateTests(unittest.TestCase):
         self.assertEqual(
             block[2:],
             [
-                "  ✗ failed   Nothing under vendor. · vendor · touched: vendor/a.py, vendor/b.py",
-                "  ✓ held     The list tests pass. · make test · process left running",
-                "  ! not run  The docs build. · make docs · not started",
+                "  ✗ failed      Nothing under vendor. · vendor · touched: vendor/a.py, vendor/b.py",
+                "  ✓ held        The list tests pass. · make test · process left running",
+                "  ! not run     The docs build. · make docs · not started",
             ],
         )
 
@@ -426,7 +426,7 @@ class PieceStateTests(unittest.TestCase):
         self.assertEqual(
             block[2:],
             [
-                "  ✗ failed  Nothing under vendor. · vendor · touched: "
+                "  ✗ failed     Nothing under vendor. · vendor · touched: "
                 + words.MORE.format(paths=", ".join(touched[: words.SHOWN]), n=1)
             ],
         )

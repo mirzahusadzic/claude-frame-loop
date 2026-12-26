@@ -50,7 +50,7 @@ class CellsTests(unittest.TestCase):
 
 class WordsTests(unittest.TestCase):
     def test_the_blocks_words_stand_in_one_column_of_cells_after_a_wide_state(self):
-        laid = words._laid("head", [], [("✗", "通过", "first", []), ("✓", "passed", "second", [])])
+        laid = words._laid("head", [("✗", "通过", "", "first", []), ("✓", "passed", "", "second", [])])
         rows = laid.split("\n")[1:]
         self.assertEqual([cells.cells(row.split("first")[0].split("second")[0]) for row in rows], [12, 12])
 

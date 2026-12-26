@@ -200,6 +200,19 @@ def shown(out) -> str:
     return out.get("reason", "") if out.get("decision") == "block" else out.get("systemMessage", "")
 
 
+def told_rows(block) -> list:
+    """The person's report, a line a row and single-spaced: what stands on a line of its own under a row, as a
+    reviewer's sentence or where a finding is, joined to it as a piece of the line."""
+    found = []
+    for line in block.split("\n"):
+        said = " ".join(line.split())
+        if line.startswith(" " * 8) and found:  # no mark and no state: more of the row above
+            found[-1] = f"{found[-1]}{words.SEP}{said}"
+        else:
+            found.append(said)
+    return found
+
+
 def passing(*pieces):
     """A command for each piece named, that always holds: a piece its commands alone show passes only where it has
     one, and every one held at its done."""
