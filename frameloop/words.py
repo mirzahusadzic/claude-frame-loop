@@ -958,14 +958,15 @@ LENSES = {
     "failures": "Does a changed line lose or spoil something a person keeps, where a call fails, a run stops halfway, "
     "or data of an earlier version is read?",
 }
-# Each lens as the picker offers it, Scope among them, which asks the rows of the plan by their own instruction.
+# What each lens says of itself where the person ticks it or picks who reviews it, a statement of what its review looks
+# for: Scope among them, which asks the rows of the plan by their own instruction.
 LENS_ASKS = {
-    "scope": "does it do what your plan says",
-    "security": "can it harm, or leak user data",
-    "performance": "does it repeat what grows or costs",
-    "concurrency": "can two things at once break it",
-    "failures": "old data, or stopping halfway",
-    "documents": "the lenses read changed documents too",
+    "scope": "Reviews each change against the plan you approved",
+    "security": "Looks for unauthorized access and exposed secrets or personal data",
+    "performance": "Looks for repeated work and unnecessary slow or paid calls",
+    "concurrency": "Looks for simultaneous operations that interfere with each other",
+    "failures": "Looks for data loss caused by errors, interruptions or upgrades",
+    "documents": "Lets the lenses read changed documents as well",
 }
 # Where the lenses read documents too: what the person should know as they tick it, and what a finding there is called,
 # as a document is never what the software does.

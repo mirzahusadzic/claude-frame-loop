@@ -12,9 +12,9 @@ const ROUTED = 'openrouter/made-up/large'
 const choice = (model: string, costs: string) => ({ model, who: model, costs, said: `${model} · ${costs}`, efforts: ['low', 'medium'], priced: true })
 const lens = (name: string, asks: string, reviewer: unknown, who: string) => ({ name, asks, reviewer, who, said: `frame-loop: reviewer · ${who}` })
 const LENSES = [
-  lens('scope', 'does it do what your plan says', { model: 'opus', effort: 'medium' }, 'opus at medium'),
-  lens('security', 'can it harm, or leak user data', 'scope', 'as Scope'),
-  lens('failures', 'old data, or stopping halfway', { model: ROUTED, effort: null }, ROUTED),
+  lens('scope', 'Reviews each change against the plan you approved', { model: 'opus', effort: 'medium' }, 'opus at medium'),
+  lens('security', 'Looks for unauthorized access and exposed secrets or personal data', 'scope', 'as Scope'),
+  lens('failures', 'Looks for data loss caused by errors, interruptions or upgrades', { model: ROUTED, effort: null }, ROUTED),
 ]
 const RECIPES = [
   { name: 'plain', said: 'plain · one reviews all', needs: '', sets: [{ name: 'scope', model: ROUTED, effort: 'low' }] },
@@ -51,9 +51,9 @@ test('the bar stands first in every state, so its digits act whichever row or li
 
 test('a tab shows its own lens and no other: its question, its reviewer and its lists', () => {
   const shows = (of: string) => text(pressed(opened(), { of })).join('\n')
-  assert.ok(shows('scope').includes('does it do what your plan says') && shows('scope').includes('code to A'))
-  assert.ok(shows('security').includes('can it harm, or leak user data') && shows('security').includes('as Scope'))
-  assert.ok(shows('failures').includes('old data, or stopping halfway') && shows('failures').includes(`${ROUTED} ${LABELS.unfolds}`))
+  assert.ok(shows('scope').includes('Reviews each change against the plan you approved') && shows('scope').includes('code to A'))
+  assert.ok(shows('security').includes('Looks for unauthorized access and exposed secrets or personal data') && shows('security').includes('as Scope'))
+  assert.ok(shows('failures').includes('Looks for data loss caused by errors, interruptions or upgrades') && shows('failures').includes(`${ROUTED} ${LABELS.unfolds}`))
   for (const each of ['scope', 'security', 'failures']) {
     for (const other of LENSES.filter(l => l.name !== each)) assert.ok(!shows(each).includes(other.asks), `${each}: ${other.asks}`)
     assert.ok(!shows(each).includes('one reviews all')) // the recipes have their own

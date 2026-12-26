@@ -11,9 +11,9 @@ import type { Lens, Open } from '../../types'
 import { opened, PIECES_FILE, proposed, QUIET_FILE, run } from './fixtures'
 
 const OFFERED: Lens[] = [
-  { name: 'scope', asks: 'does it do what your plan says', on: true },
-  { name: 'security', asks: 'can it harm, or leak user data', on: false },
-  { name: 'failures', asks: 'old data, or stopping halfway', on: false },
+  { name: 'scope', asks: 'Reviews each change against the plan you approved', on: true },
+  { name: 'security', asks: 'Looks for unauthorized access and exposed secrets or personal data', on: false },
+  { name: 'failures', asks: 'Looks for data loss caused by errors, interruptions or upgrades', on: false },
 ]
 const plan = (raw = QUIET_FILE, lenses = OFFERED): Event => ({ ...proposed(raw), lenses } as Event)
 const tab = (events: Event[] = [], raw = QUIET_FILE) => run([plan(raw), { type: 'group', to: 'lenses' }, ...events]).state
@@ -28,9 +28,9 @@ test('the tab stands last, counts what is ticked, and gives each lens with its q
   assert.ok(lines.some(l => l.includes(`${groupsOf(o).length}: Lenses 1`)), lines.join('\n'))
   const rows = lines.filter(l => l.includes(LABELS.ticked) || l.includes(LABELS.unticked))
   assert.deepEqual(rows.map(l => l.trimEnd()), [
-    ` ${LABELS.cursor} [x] Scope      does it do what your plan says`,
-    '   [ ] Security   can it harm, or leak user data',
-    '   [ ] Failures   old data, or stopping halfway',
+    ` ${LABELS.cursor} [x] Scope      Reviews each change against the plan you approved`,
+    '   [ ] Security   Looks for unauthorized access and exposed secrets or personal data',
+    '   [ ] Failures   Looks for data loss caused by errors, interruptions or upgrades',
   ])
   assert.ok(lines.some(l => l.includes('1 model call for each finished step')))
 })
@@ -84,7 +84,7 @@ test('the ticks stay as the person left them where the plan is shown again or an
   assert.deepEqual(on(gone.open!), ['scope']) // the one lens ticked is offered no more: never a plan with none
 })
 
-const PAPERS: Lens = { name: 'documents', asks: 'the lenses read changed documents too', on: false, note: 'nothing else reads a document here' }
+const PAPERS: Lens = { name: 'documents', asks: 'Lets the lenses read changed documents as well', on: false, note: 'nothing else reads a document here' }
 test('the tick for documents stands last with what to know of it, and is no lens', () => {
   const at = run([plan(QUIET_FILE, [...OFFERED, PAPERS]), { type: 'group', to: 'lenses' }]).state
   const lines = drawn(at.open!)
@@ -116,5 +116,5 @@ test('a narrow pane wraps a question under itself and cuts nothing', () => {
   const lines = screen(tab().open!, 40, '/home/a/shop', '', false, true).lines.filter(l => ['row', 'lens'].includes(l.kind))
     .map(l => l.segs.map(x => x.text).join('')) // the bar and the keys are laid out by the host
   assert.ok(lines.every(l => l.length <= 40), lines.join('\n'))
-  assert.ok(lines.join(' ').replace(/\s+/g, ' ').includes('does it do what your plan says'))
+  assert.ok(lines.join(' ').replace(/\s+/g, ' ').includes('Reviews each change against the plan you approved'))
 })

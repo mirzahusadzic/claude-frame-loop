@@ -396,12 +396,12 @@ economy · Flash reviews, and every lens goes in its call · unassigned
 pre-release · Astra reviews, and Opus looks once at security and failures, with limits · unassigned
 recipe · unassigned
 no {models} at the router · unassigned
-does it do what your plan says · test_lens_ticks.LensTicksTests
-can it harm, or leak user data · test_lens_ticks.LensTicksTests
-does it repeat what grows or costs · test_lens_ticks.LensTicksTests
-can two things at once break it · test_lens_ticks.LensTicksTests
-old data, or stopping halfway · test_lens_ticks.LensTicksTests
-the lenses read changed documents too · unassigned
+Reviews each change against the plan you approved · test_lens_ticks.LensTicksTests
+Looks for unauthorized access and exposed secrets or personal data · test_lens_ticks.LensTicksTests
+Looks for repeated work and unnecessary slow or paid calls · test_lens_ticks.LensTicksTests
+Looks for simultaneous operations that interfere with each other · test_lens_ticks.LensTicksTests
+Looks for data loss caused by errors, interruptions or upgrades · test_lens_ticks.LensTicksTests
+Lets the lenses read changed documents as well · unassigned
 Does a changed line let someone read, change or run what they should not, or newly log, store or send a secret or personal data? · test_lens_request.LensRequestTests
 Does a changed line repeat work that grows with the data, or make a slow or paid call more often than its result needs? · test_lens_request.LensRequestTests
 Do the changed lines show two runs at once, as two requests, workers, threads or processes, where one spoils or undoes what the other did? · test_lens_request.LensRequestTests

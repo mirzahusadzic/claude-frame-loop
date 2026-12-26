@@ -462,8 +462,8 @@ test('with the check off the picker opens at once, says so, and OK approves the 
 
 test('the lenses are ticked in a tab of their own, and go with the approval', async ($, on) => {
   const lenses = [
-    { name: 'scope', asks: 'does it do what your plan says', on: true }, { name: 'security', asks: 'can it harm, or leak user data', on: false },
-    { name: 'failures', asks: 'old data, or stopping halfway', on: false },
+    { name: 'scope', asks: 'Reviews each change against the plan you approved', on: true }, { name: 'security', asks: 'Looks for unauthorized access and exposed secrets or personal data', on: false },
+    { name: 'failures', asks: 'Looks for data loss caused by errors, interruptions or upgrades', on: false },
   ]
   const { seen, propose, clock } = await world($, on, { lenses })
   await propose(QUIET)
@@ -1507,7 +1507,7 @@ test('a picker open names the reviewer once a Save that waited for a call is wri
   await ui.unmount()
 })
 
-const TWO_LENSES = [{ name: 'scope', asks: 'does it do what your plan says', on: true }, { name: 'security', asks: 'can it harm', on: true }]
+const TWO_LENSES = [{ name: 'scope', asks: 'Reviews each change against the plan you approved', on: true }, { name: 'security', asks: 'can it harm', on: true }]
 
 test('the settings pane has a tab for each lens by its digit, and one Save writes each reviewer changed', async ($, on) => {
   const { seen, clock } = await world($, on, { lenses: TWO_LENSES })

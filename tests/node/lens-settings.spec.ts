@@ -83,9 +83,9 @@ test('a reviewer no longer offered stays as it is and leaves the others to pick'
 
 const BY = `${ROUTED} at high · code to made-up · billed to your router’s account`
 const LENSES: Lens[] = [
-  { name: 'scope', asks: 'does it do what your plan says', on: true },
-  { name: 'security', asks: 'can it harm, or leak user data', on: true, by: BY },
-  { name: 'failures', asks: 'old data, or stopping halfway', on: false, by: BY },
+  { name: 'scope', asks: 'Reviews each change against the plan you approved', on: true },
+  { name: 'security', asks: 'Looks for unauthorized access and exposed secrets or personal data', on: true, by: BY },
+  { name: 'failures', asks: 'Looks for data loss caused by errors, interruptions or upgrades', on: false, by: BY },
 ]
 const tab = (lenses: Lens[], raw = QUIET_FILE) => {
   const o = run([{ ...proposed(raw), lenses } as never, { type: 'group', to: 'lenses' }]).state.open!

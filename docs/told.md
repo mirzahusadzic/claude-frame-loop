@@ -653,12 +653,12 @@ no {models} at the router
 ### Names: what each lens looks for
 
 ````text
-does it do what your plan says
-can it harm, or leak user data
-does it repeat what grows or costs
-can two things at once break it
-old data, or stopping halfway
-the lenses read changed documents too
+Reviews each change against the plan you approved
+Looks for unauthorized access and exposed secrets or personal data
+Looks for repeated work and unnecessary slow or paid calls
+Looks for simultaneous operations that interfere with each other
+Looks for data loss caused by errors, interruptions or upgrades
+Lets the lenses read changed documents as well
 ````
 
 ### Names: what each lens asks the model that reviews
