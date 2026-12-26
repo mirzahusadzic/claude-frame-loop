@@ -1,5 +1,5 @@
-"""The README's two pictures, a recording of a real plan and a still of the settings: where they stand, what they weigh,
-and the tool's own words they show, so that a picture the tool has moved on from is noticed. And the icon."""
+"""The README's two recordings, one of a real plan and one of the settings: where they stand, how large they are drawn,
+what they weigh, and the tool's own words they show, so that one the tool has moved on from is noticed. And the icon."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
@@ -14,9 +14,9 @@ from frameloop import lens, words
 ROOT = Path(__file__).resolve().parent.parent
 IMAGES = ROOT / "docs" / "images"
 README = (ROOT / "README.md").read_text("utf-8")
-RECORDING_BYTES, STILL_BYTES = 3_000_000, 300_000  # each install of the plugin downloads them
-# A picture of the README in the middle of the page, and the caption under it: its file, how much of the page's width it
-# takes where that is not all of it, its description and the caption.
+RECORDING_BYTES, SETTINGS_BYTES = 3_000_000, 1_500_000  # each install of the plugin downloads them
+# A recording of the README in the middle of the page, and the caption under it: its file, how much of the page's width
+# it takes where that is said, its description and the caption.
 SHOWN = re.compile(
     r'<p align="center"><img src="docs/images/(?P<file>[\w.-]+)"(?: width="(?P<wide>\d+%)")? alt="(?P<said>[^"]*)"></p>'
     r'\n\n<p align="center"><em>(?P<caption>[^<]+)</em></p>\n'
@@ -63,8 +63,16 @@ SETTINGS = (
     "{model} at {effort}",
     "same as Scope",
     "once per step",
+    "every revision",
+    "reviewed together with Scope, in one call",
+    "model default",
+    "no limit",
+    "input tokens per call",
+    "output tokens per call",
     "Save {n} change{s}",
+    "this project only",
     "tabs",
+    "next",
     "enter",
     "change",
     "esc",
@@ -110,23 +118,34 @@ class SettingsTests(unittest.TestCase):
     def test_it_stands_in_the_section_that_names_the_settings(self):
         section = README.split("\n### Who reviews\n", 1)[1].split("\n---\n", 1)[0]
         self.assertIn("/frame-loop settings", section)
-        self.assertEqual(list(pictures(section)), ["settings.png"])
+        self.assertEqual(list(pictures(section)), ["settings.gif"])
 
-    def test_it_stands_smaller_in_the_middle_with_its_caption(self):
-        found = shown(README)["settings.png"]
-        self.assertEqual(found["wide"], "75%")  # its text is then about as large as what is typed in the recording
-        self.assertIn("after the recipe for infrastructure and before Save", found["caption"])
+    def test_it_stands_in_the_middle_with_its_caption(self):
+        found = shown(README)["settings.gif"]
+        self.assertEqual(
+            found["caption"], "Every tab of the settings, with a router, and the recipe for infrastructure."
+        )
 
-    def test_a_reader_who_does_not_see_it_is_told_what_it_lists(self):
-        told = pictures(README).get("settings.png", "")
-        self.assertGreater(len(told), 80)
-        for name in (lens.SCOPE, *lens.OFFERED):
-            self.assertIn(name.capitalize(), told)
+    def test_it_is_as_wide_as_the_first_recording(self):  # so its letters are as large as the picker's there
+        first, second = (shown(README).get(name) for name in ("frame-loop.gif", "settings.gif"))
+        self.assertIsNotNone(second)
+        self.assertEqual((first["wide"], second["wide"]), (None, None))  # each as wide as the page lets it be
+        sizes = [(IMAGES / name).read_bytes()[6:10] for name in ("frame-loop.gif", "settings.gif")]
+        self.assertEqual(*sizes)
 
-    def test_it_is_a_small_still(self):
-        held = (IMAGES / "settings.png").read_bytes()
-        self.assertTrue(held.startswith(b"\x89PNG\r\n\x1a\n"))
-        self.assertLess(len(held), STILL_BYTES)
+    def test_it_goes_through_every_tab(self):
+        told = pictures(README).get("settings.gif", "")
+        tabs = [name.capitalize() for name in (lens.SCOPE, *lens.OFFERED)] + ["Recipes"]
+        places = [told.find(name) for name in tabs]
+        self.assertNotIn(-1, places)
+        self.assertEqual(places, sorted(places))  # named in the order they are gone through
+
+    def test_it_moves_plays_on_and_is_small_enough_for_each_install(self):
+        held = (IMAGES / "settings.gif").read_bytes()
+        self.assertTrue(held.startswith(b"GIF89a"))
+        self.assertGreater(held.count(b"\x21\xf9\x04"), 20)
+        self.assertIn(b"NETSCAPE2.0", held)
+        self.assertLess(len(held), SETTINGS_BYTES)
 
 
 class IconTests(unittest.TestCase):

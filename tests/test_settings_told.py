@@ -79,7 +79,7 @@ class SettingsToldTests(unittest.TestCase):
         text = (ROOT / "README.md").read_text("utf-8").split("\n### Who reviews\n")[1]
         section = " ".join(text.split("\n---\n")[0].split())
         self.assertIn("a tab for each lens", section)
-        told = re.search(r'docs/images/settings\.png"[^>]* alt="([^"]*)"', readme)[1]
+        told = re.search(r'docs/images/settings\.gif"[^>]* alt="([^"]*)"', readme)[1]
         self.assertIn("tab", told)
         self.assertIn("Recipes", told)
 

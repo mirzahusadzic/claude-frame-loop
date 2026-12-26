@@ -108,9 +108,9 @@ and leave your subscription's usage alone ([how, and what still counts](docs/set
 under Scope. With a router, a [recipe](docs/setup.md#recipes) from the last tab fills in every tab for you, and nothing
 changes until you press Save.
 
-<p align="center"><img src="docs/images/settings.png" width="75%" alt="The settings pane, with a tab each for Scope, Security, Concurrency and Failures, and the tab Recipes open. It lists five recipes, and Infrastructure is picked. Under them stands who reviews each lens. Scope goes from Opus to a model of the person's router, Security stays the same as Scope, and Concurrency and Failures go to Opus, once per step. Last comes Save 3 changes."></p>
+<p align="center"><img src="docs/images/settings.gif" alt="A recording of the settings, tab by tab. Scope is reviewed by Opus at medium effort, and Security, Concurrency and Failures share its reviewer. The tab Recipes lists five, and the one for infrastructure is picked. Scope then goes to a model of the person's router, and Concurrency and Failures to Opus, once per step. The lists of how often a lens reviews, and of its limits, open in turn. Last, three changes are saved, and each reviewer is named with who gets the code."></p>
 
-<p align="center"><em>The settings with a router, after the recipe for infrastructure and before Save.</em></p>
+<p align="center"><em>Every tab of the settings, with a router, and the recipe for infrastructure.</em></p>
 
 ---
 
