@@ -867,7 +867,7 @@ no plan
 frame-loop: on, off, settings and again · refused · the person’s alone
 could not run
 no answer within {n} seconds
-The frame here and its tension; on or off switches the check, settings picks who reviews
+Show where the work stands, switch the check on or off, or choose who reviews
 this project only
 reviewer
 model default

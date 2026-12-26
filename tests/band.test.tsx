@@ -2592,7 +2592,7 @@ test('the /frame-loop command says what it does where the host lists it', async 
   await clock.settle()
   const command = seen.commands.find((c: any) => c.name === 'frame-loop')
   expect(command?.description).toBe(LABELS.command)
-  expect(LABELS.command).toBe('The frame here and its tension; on or off switches the check, settings picks who reviews')
+  expect(LABELS.command).toBe('Show where the work stands, switch the check on or off, or choose who reviews')
   expect(command?.argumentHint).toBe('[on|off|settings|again]')
 })
 

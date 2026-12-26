@@ -184,7 +184,7 @@ export const LABELS = {
   personOnly: 'frame-loop: on, off, settings and again · refused · the person’s alone',
   cannotRun: 'could not run',
   noAnswer: 'no answer within {n} seconds',
-  command: 'The frame here and its tension; on or off switches the check, settings picks who reviews',
+  command: 'Show where the work stands, switch the check on or off, or choose who reviews',
   // The settings pane: who reviews now, as the Python side says it, and for where; the first of its rows, the others
   // named by that side too; an effort nobody picked; Save, with how much it would change, before which nothing does; and
   // the last line while the prompt has the keyboard.
