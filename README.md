@@ -11,7 +11,7 @@
 
 A Claude Code plugin that holds what you asked for against what was built.
 
-<p align="center"><img src="docs/images/frame-loop.gif" alt="A recording of one plan, from the request to the checked work. Someone asks Claude to let them share a note by a link that stops working after a day and can be turned off. A plan opens beside the prompt, with five tabs: Decide, Work, Found, Checks and Lenses. They look at the work, the checks and the lenses, tick Security and Concurrency, say yes to three tasks and press OK. Claude builds it. The review says that all three tasks passed, and the concurrency lens found two faults: requests that overlap can lose a new note, or bring back a link that was turned off. Claude mends both, and the next review finds nothing."></p>
+<p align="center"><img src="docs/images/frame-loop.gif" alt="A recording of one plan, from the request to the checked work. Someone asks Claude to let them share a note by a link that stops working after a day and can be turned off. A plan opens beside the prompt, with five tabs: Decide, Work, Found, Checks and Lenses. They look at the work, the checks and the lenses, tick Security and Concurrency, say yes to three tasks and one question, and press OK. Claude builds it. The review says that all three tasks passed, and the concurrency lens found two faults: requests that overlap can lose a new note, or bring back a link that was turned off. Claude mends both, and the next review finds nothing."></p>
 
 <p align="center"><em>A real session on a small made-up app, cut and sped up.</em></p>
 
