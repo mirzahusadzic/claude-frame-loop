@@ -60,8 +60,8 @@ APPROVED_APART = "frame-loop: {file} · {plans} approved elsewhere · waiting ·
 APART_PLANS = ("1 plan", "{n} plans")
 # Under it, what the person ticked against what stands, one under the other, as a block's rows are: a row that went,
 # a row that came, and the rest counted past SHOWN.
-DRIFT_ROW = "  {mark} {words}"
-DRIFT_MARKS = {"went": "-", "came": "+", "changed": "~"}  # what another hand did to a row, by its glyph
+DRIFT_ROW = "  {mark} · {words}"
+DRIFT_MARKS = {"went": "gone", "came": "new", "changed": "changed"}  # what another hand did to a row
 DRIFT_MORE = "  and {n} more"
 HOLD_GONE = "frame-loop: {file} · approved command or rule missing · still held «{words}» ({detail})"
 LAST_FAILED = "frame-loop: check «{words}» · {result} at its last run · open"

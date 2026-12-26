@@ -29,7 +29,7 @@ frame-loop: {file} · {plans} approved elsewhere · waiting · not checked here
 frame-loop: {file} · approved command or rule missing · still held «{words}» ({detail})
 frame-loop: check «{words}» · {result} at its last run · open
 unknown · record changed by another hand
-  {mark} {words}
+  {mark} · {words}
   and {n} more
 ready
 ready · files outside the plan ({paths})

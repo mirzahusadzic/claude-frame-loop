@@ -22,5 +22,11 @@ class FileTests(unittest.TestCase):
                 self.assertNotIn(".new", words.broke(raised.exception))
 
 
+class DriftTests(unittest.TestCase):
+    def test_each_row_another_hand_changed_says_in_a_word_what_became_of_it(self):
+        told = words.unlike(".frame/frame.json", [("went", "A."), ("came", "B."), ("changed", "C.")]).split("\n")[1:]
+        self.assertEqual(told, ["  gone · A.", "  new · B.", "  changed · C."])
+
+
 if __name__ == "__main__":
     unittest.main()

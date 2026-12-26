@@ -135,16 +135,17 @@ class TurnFaultTests(unittest.TestCase):
         path.write_text(json.dumps({**json.loads(path.read_text("utf-8")), "holds": []}), "utf-8")
         said = scene.turn(lambda: scene.write("web/page.py", "changed\n")).splitlines()
         head = "frame-loop: .frame/frame.json · not as approved · open"
-        self.assertEqual(said[-2:], [head, "  - The payment code stays untouched."])  # last; what went, under it
+        self.assertEqual(said[-2:], [head, "  gone · The payment code stays untouched."])  # last; what went, under it
         self.assertNotIn(head, said[0].split(words.SEP))
 
     def test_what_differs_from_the_persons_tick_is_one_under_the_other_and_stops_at_five(self):
         pairs = [("went", f"Row {n} went.") for n in range(4)] + [("came", f"Row {n} came.") for n in range(4)]
         head, *rows = words.unlike(".frame/frame.json", pairs).split("\n")
         self.assertRegex(head, r"\Aframe-loop: [^:\n]+ · \S[^:\n]*\Z")  # the head keeps the one shape
-        self.assertEqual(rows[:5], [*(f"  - Row {n} went." for n in range(4)), "  + Row 0 came."])
+        self.assertEqual(rows[:5], [*(f"  gone · Row {n} went." for n in range(4)), "  new · Row 0 came."])
         self.assertEqual(rows[5:], ["  and 3 more"])  # eight: five named, the rest counted
-        self.assertTrue(all(row.startswith(("  - ", "  + ", "  and ")) for row in rows))  # each row under the head
+        leads = ("  gone · ", "  new · ", "  and ")
+        self.assertTrue(all(row.startswith(leads) for row in rows))  # each row under the head
 
 
 class ListTests(unittest.TestCase):
