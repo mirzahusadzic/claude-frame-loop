@@ -129,8 +129,8 @@ def _filtered(event: dict) -> dict:
         tells = _done_told(event, where)
     except Exception:  # the hook has already failed once and must still answer
         pass
-    if tells or said == words.FILTERS_UNTRUSTED or event.get("hook_event_name") != "Stop":
-        _band_anyway(event, said)
+    loud = tells or said == words.FILTERS_UNTRUSTED or event.get("hook_event_name") != "Stop"
+    _band_anyway(event, said, said if loud else AS_WAS)
     return {"systemMessage": said} if tells else {}
 
 
@@ -505,7 +505,7 @@ def prompt(event: dict, project: Path) -> tuple:
     out = _context("UserPromptSubmit", words.landed(told_since)) if told_since else {}
     out = _told_too(out, "UserPromptSubmit", [*lines, *late])
     if begins is None:
-        return out, AS_WAS, None, _anchor(closed or looked), filtered if refused or not mine else None
+        return out, AS_WAS, None, _anchor(closed or looked), filtered if refused or not mine else Aside(filtered)
     seen = see(project, now, _trust(closed or looked, where))
     started = steps.start(where, seen.tree, seen.ticks, commit or work.head(where) or "")
     untold = {*started, *steps.untold(project, where, rows, session, commit)}  # whichever session's prompt found it
@@ -2750,14 +2750,15 @@ def _band(
         parts = held.get("parts") if isinstance(held.get("parts"), dict) else None
         was = held.get("faults")
         faults = [each for each in was if isinstance(each, str)] if isinstance(was, list) else []
-        if alert in FILTERED:  # stands for /frame-loop once the alert is gone
-            faults = [*(each for each in faults if each not in FILTERED), alert]
+        stands = [str(each) for each in (alert, line) if each in FILTERED][:1]  # for /frame-loop, with no alert too
+        faults = [*(each for each in faults if each not in FILTERED), *stands] if stands else faults
         tasks = held.get("tasks") if isinstance(held.get("tasks"), list) else []
     else:
         parts, faults = _parts(seen), _open_faults(seen)  # each standing fault, for /frame-loop while it stands
         tasks = _open_tasks(seen)
     if alert is AS_WAS:
         alert = held.get("alert") if isinstance(held.get("alert"), str) else None
+    alert = None if isinstance(alert, Aside) else alert
     asks = held.get("asks") if asks is AS_WAS else asks
     told = (anchor, flags, alert, unapproved, parts, faults, tasks, checked, asks)
     machine.set_live(where, session, line, tension, time.time(), *told)
@@ -2890,13 +2891,13 @@ def _flags(seen: Seen) -> dict:
     return found
 
 
-def _band_anyway(event, said: str) -> None:
-    """The band's line says a failure too, where the event names a project; a failure in that is let be, since
-    the hook has already failed once and must still answer."""
+def _band_anyway(event, said: str, alert=None) -> None:
+    """The band's line says a failure too, and its alert but where another is given, where the event names a project;
+    a failure in that is let be, since the hook has already failed once and must still answer."""
     try:
         project = _project_anyway(event)
         if project is not None:
-            _band(project, _session(event), said, None, alert=said)
+            _band(project, _session(event), said, None, alert=said if alert is None else alert)
     except Exception:
         pass
 

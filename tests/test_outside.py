@@ -381,8 +381,10 @@ class TakenOverTests(unittest.TestCase):
         code, status = scene.by_hand("status")
         line = scene.by_hand("line", scene.session)[1]
         self.assertEqual(code, 1)  # a refusal, said in the fault's shape
-        for each in (said, status, line["line"]):
-            self.assertIn("frame-loop: Git filters · not trusted", each)  # the filter told, nothing raised
+        self.assertEqual(line["faults"], [words.FILTERS_ASKED])  # set up in mid-session: `/frame-loop` tells it still
+        self.assertEqual(line["line"], words.FILTERS_ASKED)
+        self.assertIn("frame-loop: Git filters · not trusted", status)
+        for each in (said, status, line["line"]):  # their message says it at a done alone; nothing is raised
             self.assertNotIn(words.failed("", "hook").split("(")[0], each)
 
     def test_blank_lines_left_beside_a_rewrite_are_no_work_and_the_row_is_taken_over(self):
