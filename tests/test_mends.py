@@ -414,6 +414,15 @@ class LinkTests(MendTests):
         out = self.mended(late, ("Notes", "order", {}), taken=True)
         self.assertEqual([step["carries"] for step in out["order"]], [["S3"], ["S1", "C1"], ["S2"]])
 
+    def test_a_tasks_own_check_in_the_last_step_moves_no_step_before_the_work_under_it(self):
+        def change(held):  # the task's command in no step, a later step apart from it
+            held["items"][0]["check"] = by_command("It runs.", "true")
+            held["items"].append(entry("S2", Q, rests=[]))
+            held["order"].append({"words": "The page tells of it.", "carries": ["S2"]})
+
+        out = self.mended(change, (T, "last", {"step": "The page tells of it."}))
+        self.assertEqual([step["carries"] for step in out["order"]], [["S1", "C1"], ["S2", "T1"]])
+
     def test_steps_that_rest_on_each_other_keep_the_order_they_came_in(self):
         for first, last in ((P, Q), (Q, P)):
 

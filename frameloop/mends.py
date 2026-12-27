@@ -799,9 +799,11 @@ def _called(steps: list, items: list, told: list) -> dict:
 
 
 def _ordered(steps: list, items: list, title: str, told: list) -> list:
-    """The steps, each after those its rows rest on, else as they were sent. Steps that rest on each other have no
-    right order, and keep the one they came in."""
-    at = {ident: k for k, step in enumerate(steps) for ident in step["carries"]}
+    """The steps, each after those its rows rest on, else as they were sent. A task's own check waits for the work under
+    it, so none stands after a task it rests on. Steps that rest on each other have no right order, and keep the one
+    they came in."""
+    tasks = {item["id"] for item in items if (item["role"], item["provenance"]) == ("commitment", "declared")}
+    at = {ident: k for k, step in enumerate(steps) for ident in step["carries"] if ident not in tasks}
     under: list = [set() for _ in steps]
     for item in items:
         if item["id"] in at:
