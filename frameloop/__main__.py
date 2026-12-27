@@ -478,24 +478,60 @@ def _amended(project: Path, held: dict, target: dict, told: list) -> int:
 
 
 def _again(project: Path, ref: str) -> int:
-    """An amend or a take-on whose plan moved since, built again on the plan as it stands and answered as `amend` and
-    `propose` answer, with the id it is kept under now, for the picker to show again; refused where the check an amend
-    changes, or the plan taken on, is no longer there. Either way nothing is written, so it exits 1."""
-    found = proposal.read(machine.folder(project), ref)
+    """A close, an amend or a take-on whose rows moved since, built again on the frame as it stands and answered as
+    `amend` and `propose` answer, with the id it is kept under now, for the picker to show again; told as gone where
+    no row a close names, nor the check an amend changes, nor the plan taken on, is there any more. Either way nothing
+    is written, so it exits 1."""
+    where = machine.folder(project)
+    found = proposal.read(where, ref)
     held = found[0] if found is not None else {}
+    if held.get("kind") == proposal.CLOSE:
+        name, gone = _close_now(project, held)
+        if gone:
+            return _gone(gone, {"written": [], "approved": 0})
+        path = str(where / machine.PROPOSALS / f"{name}.json")
+        return _answer({"id": name, "path": path, "faults": [], "said": words.proposed(name)}, 1)
     if held.get("kind") == proposal.TAKE:
         root = claims.load(project).frames.get("")
         if root is None or held["plan"] not in claims.plans(root):
-            return _answer({"written": [], "approved": 0, "said": words.AMEND_STALE}, 1)
+            return _gone(words.APPROVE_WHY["amended"], {"written": [], "approved": 0})
         _take_laid(project, {"title": held["title"], "reason": held["reason"]}, root, held["plan"], [])
         return 1
     mark = held.get(proposal.AMEND) or {}
     target, _ = _amend_target(project, mark.get("target", ""))
     if target is None:
-        return _answer({"written": [], "approved": 0, "said": words.AMEND_STALE}, 1)
+        return _gone(words.APPROVE_WHY["amended"], {"written": [], "approved": 0})
     command = next(each["check"]["command"] for each in held[proposal.LEDGER]["items"] if each["id"] == mark["by"])
     _amended(project, {"reason": held["reason"]["words"], "check": {"command": command}}, target, [])
     return 1
+
+
+def _gone(why: str, beside: dict) -> int:
+    """A proposal that can never be approved now, with why, so the picker lets it go."""
+    return _answer({**beside, "gone": why, "said": words.AMEND_STALE}, 1)
+
+
+def _close_now(project: Path, held: dict) -> tuple[str, str]:
+    """The id a close is kept under as the frame stands: its own where every row it shows stands as shown, else that of
+    the same close built again about the rows still there to close. With none left, no id, and why. A frame that is
+    left out says nothing of its rows, so the close stays as it is."""
+    root = claims.load(project).frames.get("")
+    if root is None:
+        return held["id"], ""
+    named = proposal.abouts(held["reason"])
+    left = proposal.closable(root, named)
+    if left == named and proposal.close_stands(root, held):
+        return held["id"], ""
+    if not left:
+        return "", words.APPROVE_WHY["amended"]
+    reason = {"words": held["reason"]["words"], "about": left}
+    draft = {"title": held["title"], "reason": reason, "asked": "", "laid": None}
+    built, found, passed = _close_built(project, draft, root)
+    if found:
+        return held["id"], ""  # as it was: its OK is refused with what keeps it from being written
+    return (
+        (_keep(project, built)[0], "") if built is not None else ("", words.SEP.join(map(words.passed_since, passed)))
+    )
 
 
 def _kept_already(where: Path, held: dict) -> Optional[tuple[str, Path]]:
@@ -559,20 +595,29 @@ def _take_laid(project: Path, draft: dict, root: dict, plan: str, told: list) ->
 def _close_laid(project: Path, draft: dict, root: Optional[dict], told: list) -> int:
     """A reason-only draft, or one naming only its tasks, kept as the close of the tasks the frame holds. A task that
     has passed is left as it is, and the answer says so; where every task named has passed, nothing is kept."""
-    found, passed = proposal.close_faults(draft, root), []
-    if not found:
-        seen = hooks.see_anyway(project)
-        named = proposal.abouts(draft["reason"])
-        passed = [said for said in named if _passed(seen, said)]
-        if len(passed) == len(named):
-            return _answer({"id": None, "path": None, "faults": [], "said": _told_passed(passed)}, 1)
-        reason = {**draft["reason"], "about": [said for said in named if said not in passed]}
-        frame = root or {"claims": [], "holds": [], claims.FOUND: []}
-        held = proposal.closing(frame, draft["title"], reason, hooks.too_large(seen))
-        found = proposal.faults(held) or proposal.left_out(project, held, hooks.finished(seen))
+    held, found, passed = _close_built(project, draft, root)
     if found:
         return _answer({"id": None, "path": None, "faults": found, "said": words.NOT_PROPOSED}, 1)
+    if held is None:
+        return _answer({"id": None, "path": None, "faults": [], "said": _told_passed(passed)}, 1)
     return _kept(project, held, "\n".join(filter(None, [*told, _told_passed(passed)])))
+
+
+def _close_built(project: Path, draft: dict, root: Optional[dict]) -> tuple[Optional[dict], list, list]:
+    """The close a draft asks for as the frame stands, none where each task it names passed; what keeps it from being
+    kept; and the tasks it names that passed."""
+    found = proposal.close_faults(draft, root)
+    if found:
+        return None, found, []
+    seen = hooks.see_anyway(project)
+    named = proposal.abouts(draft["reason"])
+    passed = [said for said in named if _passed(seen, said)]
+    if len(passed) == len(named):
+        return None, [], passed
+    reason = {**draft["reason"], "about": [said for said in named if said not in passed]}
+    frame = root or {"claims": [], "holds": [], claims.FOUND: []}
+    held = proposal.closing(frame, draft["title"], reason, hooks.too_large(seen))
+    return held, proposal.faults(held) or proposal.left_out(project, held, hooks.finished(seen)), passed
 
 
 def _passed(seen: hooks.Seen, said: str) -> bool:
@@ -595,24 +640,30 @@ def _past_bound(draft: dict) -> bool:
 
 def _kept(project: Path, held: dict, told: str = "") -> int:
     """A proposal in its form kept, with what the tool mended or found passed told under its sentence."""
+    try:
+        name, path = _keep(project, held)
+    except claims.TooLarge:
+        why = words.ledger_left_out(words.TOO_LARGE.format(n=proposal.PROPOSAL_BYTES))
+        return _answer({"id": None, "path": None, "faults": [why], "said": words.NOT_PROPOSED}, 1)
+    return _answer(
+        {"id": name, "path": str(path), "faults": [], "said": "\n".join(filter(None, [words.proposed(name), told]))}, 0
+    )
+
+
+def _keep(project: Path, held: dict) -> tuple[str, Path]:
+    """A proposal kept, with a row of the work as it stood then; raises claims.TooLarge past what can be read back."""
     where = machine.folder(project)
     try:  # the work as it stands, so that its wait counts only what changes after
         tree = work.snapshot(project, where)
     except (work.Filters, work.GitFailed, OSError):  # kept all the same, and its wait counts every change
         tree = None
-    try:
-        name, path = proposal.keep(where, held)
-    except claims.TooLarge:
-        why = words.ledger_left_out(words.TOO_LARGE.format(n=proposal.PROPOSAL_BYTES))
-        return _answer({"id": None, "path": None, "faults": [why], "said": words.NOT_PROPOSED}, 1)
+    name, path = proposal.keep(where, held)
     if tree:
         try:
             watch.kept(where, (), rows=({"event": "proposal", "id": name, "tree": tree},))
         except (machine.Locked, OSError):  # kept all the same, and its wait counts every change
             pass
-    return _answer(
-        {"id": name, "path": str(path), "faults": [], "said": "\n".join(filter(None, [words.proposed(name), told]))}, 0
-    )
+    return name, path
 
 
 def _reason(project: Path, held: dict) -> list[str]:
@@ -764,12 +815,18 @@ def show(ref: str) -> int:
     laid out again, the checks it held before and what it adds, revises and carries; `beside`, for a new plan past
     the open ones, each plan open now by its first task; `filters`, each Git filter command the person has not
     answered for; `lenses`, each lens the person may tick for it; and `ticked`, what the picker says of the calls the
-    ticks take."""
+    ticks take. A close whose rows moved since it was kept, as another plan was approved before it, is built again and
+    shown as it then is, under an id of its own; one with nothing left of it answers why under `gone`."""
     project, refused = _project()
     held = proposal.read(machine.folder(project), ref) if refused is None else None
     if held is None:
         return _answer({"proposal": None, "said": refused or words.nothing_to_show(ref)}, 1)
     where = machine.folder(project)
+    if held[0]["kind"] == proposal.CLOSE:
+        name, gone = _close_now(project, held[0])
+        if gone:
+            return _gone(gone, {"proposal": None})
+        held = held if name == held[0]["id"] else proposal.read(where, name)
     return _answer(
         {
             "proposal": held[0],

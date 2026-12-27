@@ -360,6 +360,8 @@ The picker shows one plan at a time.
   amended anew. A new plan takes the place of another new one too, as neither changes a plan you have.
 - **What gives way is told.** The older one is dropped with nothing written, and the agent is told so at once. A plan
   closed with nothing written is told to it at your next prompt.
+- **What waits keeps up.** Where the plan you approve takes out a row that a waiting close names, the close opens about
+  the rows still there. One with none left is closed with nothing written, and the transcript says why.
 - **The next plan is yours to read first.** OK builds nothing in the first second after a plan opens in another's place,
   so a key you meant for the one before never approves it.
 - **Each project has its own picker.** Where the session moves to another project, the plans that wait stay with the one

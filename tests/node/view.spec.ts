@@ -702,7 +702,7 @@ test('a long question wraps under its own first word, after what the row says it
 test('with the check on, the picker gives no count of calls, though an older answer to show held one', () => {
   const held = { proposal: QUIET_FILE, shown: 'a'.repeat(64), check: 'on', reads: { parts: 12, tasks: 2, calls: 168 } }
   const answer = shownOf({ exitCode: 0, stdout: JSON.stringify(held), stderr: '' }, 'p3')!
-  const o = run([{ type: 'proposed', id: 'p3', ...answer }]).state.open!
+  const o = run([{ type: 'proposed', ...answer }]).state.open!
   for (const group of ['decide', 'work', 'checks'] as const)
     assert.ok(!plain(screen({ ...o, group }, 100, 'notes')).some(line => /\bcalls?\b|168/.test(line)))
 })

@@ -51,8 +51,8 @@ class _Moved(Exception):
 
 
 class Stale(Refused):
-    """The plan of an amend or a take-on is not as it was built from, so it is built again on the plan as it stands and
-    shown again."""
+    """The rows of a close, an amend or a take-on are not as it was built from, so it is built again on the frame as it
+    stands and shown again."""
 
 
 def faults(proposal) -> list[str]:
@@ -1431,23 +1431,12 @@ def _bare(row: dict) -> dict:
 
 def _closed_frame(frame: dict, proposal: dict) -> dict:
     """The frame with only the named task rows closed, after holding every row and check shown to the live frame."""
-    held, parts = {each["words"]: each for each in frame["claims"]}, _parts(frame)
-
-    def stands(item: dict) -> bool:  # as the live frame holds it: a row by its words, a part under its row
-        shown = {k: v for k, v in item.items() if k != ASK}
-        if item["words"] in held:
-            return _bare(held[item["words"]]) == shown
-        return item["words"] in parts and _part_row(*parts[item["words"]]) == shown
+    if not close_stands(frame, proposal):
+        raise Stale(words.AMEND_STALE)
 
     def ground(said: str) -> str:
         return (words.ACCEPTED if said in taken else words.RECOIL_DISMISSED).format(words=why)
 
-    if (
-        not all(stands(item) for item in proposal["items"])
-        or any(each not in frame["holds"] for each in proposal["holds"])
-        or any(each not in frame.get(claims.FOUND, []) for each in proposal.get("found", []))
-    ):
-        raise Refused(words.CLOSE_STALE)
     why = words.unseparated(proposal["reason"]["words"])
     named = set(abouts(proposal["reason"]))
     taken = {item["words"] for item in proposal["items"] if item.get(ASK) == words.ACCEPT_ASK}  # without a review
@@ -1460,6 +1449,31 @@ def _closed_frame(frame: dict, proposal: dict) -> dict:
             for claim in frame["claims"]
         ],
     }
+
+
+def close_stands(frame: dict, proposal: dict) -> bool:
+    """Whether every row, check and item found a close shows is in the frame just as it shows it."""
+    held, parts = {each["words"]: each for each in frame["claims"]}, _parts(frame)
+
+    def stands(item: dict) -> bool:  # as the live frame holds it: a row by its words, a part under its row
+        shown = {k: v for k, v in item.items() if k != ASK}
+        if item["words"] in held:
+            return _bare(held[item["words"]]) == shown
+        return item["words"] in parts and _part_row(*parts[item["words"]]) == shown
+
+    return (
+        all(stands(item) for item in proposal["items"])
+        and all(each in frame["holds"] for each in proposal["holds"])
+        and all(each in frame.get(claims.FOUND, []) for each in proposal.get("found", []))
+    )
+
+
+def closable(frame: dict, named: list) -> list[str]:
+    """Those of the rows a close names that the frame still holds open, as another plan may have taken one out, or
+    the person closed it, since the close was kept."""
+    rows, parts = {**_tasks(frame), **_pieces(frame)}, _parts(frame)
+    held = {**{said: row for said, (row, _) in parts.items()}, **rows}
+    return [said for said in named if said in held and held[said]["state"] == "open"]
 
 
 def settling(frame: dict, steps: list) -> dict:

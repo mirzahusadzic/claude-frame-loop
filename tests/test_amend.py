@@ -255,6 +255,7 @@ class AmendTests(unittest.TestCase):
         before = claims.load(scene.project).frames[""]
         code, again = approved(scene, said["id"])
         self.assertEqual((code, again["said"]), (1, words.AMEND_STALE))
+        self.assertEqual(again["gone"], words.APPROVE_WHY["amended"])  # so the picker lets it go
         self.assertEqual(claims.load(scene.project).frames[""], before)
 
     def test_an_approved_amend_opens_its_work_again_until_done(self):

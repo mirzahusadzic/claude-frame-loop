@@ -19,8 +19,8 @@ import type { RowView } from './view'
 
 type Shown = { id: string; proposal: Proposal; shown: string; check: 'on' | 'off'; settled?: string[]; leaves?: string[]; beside?: string[]; filters?: string[]; lenses?: Lens[]; ticked?: Open['ticked']; revision?: Open['revision'] }
 export type Event =
-  | ({ type: 'proposed' } & Shown) // stored, read back
-  | { type: 'lost'; id: string } // a waiting proposal that could not be read back
+  | ({ type: 'proposed'; was?: string } & Shown) // stored, read back; `was`, the one it was built again from
+  | { type: 'lost'; id: string; why?: string } // one that could not be read back, or can be approved no more, and why
   | ({ type: 'reshown' } & Shown) // changed under it, or the switch with it
   | { type: 'move'; by: 1 | -1 } // the cursor on to the next stop, or back, the ring with it
   | { type: 'go'; stop: string } // the cursor to a stop a page away, the ring with it
@@ -75,14 +75,15 @@ export { INPUT }
 type Step = { state: Picker; effects: Effect[] }
 
 // A closed proposal, as the session is told at its next prompt.
-export const closedTold = (id: string) => `${LABELS.name} · ${LABELS.pickerHolds} ${id}: ${LABELS.closedUnwritten}`
+export const closedTold = (id: string, why = '') =>
+  [`${LABELS.name} · ${LABELS.pickerHolds} ${id}: ${LABELS.closedUnwritten}`, why].filter(Boolean).join(' · ')
 // The one a re-proposal took the place of, as the tool's answer and the session's next prompt say it.
 export const replacedTold = (id: string) => `${LABELS.replaced} ${id}${LABELS.replacedTail}`
 
 // The open one is done with: the next that waits is read back; one closed with nothing written is told.
-const after = (s: Picker, effects: Effect[], unwritten: boolean): Step => {
+const after = (s: Picker, effects: Effect[], unwritten: boolean, why = ''): Step => {
   const next = s.waiting[0]
-  const told = unwritten && s.open ? [...s.told, closedTold(s.open.id)] : s.told
+  const told = unwritten && s.open ? [...s.told, closedTold(s.open.id, why)] : s.told
   return { state: { ...s, open: null, told }, effects: next ? [...effects, { kind: 'load', id: next.id }] : effects }
 }
 // What a proposal is about, kept of one that waits.
@@ -230,7 +231,9 @@ export const step = (s: Picker, e: Event): Step => {
     }
     if (o) return { state: { ...s, waiting: [...s.waiting, entry] }, effects: [] }
     const left = s.waiting.find(w => w.id === e.id)?.was // as they left it when a plan came in front
-    return { state: { ...s, open: { ...(left ? askedAnew(e, left) : opened(e)), waits: !!s.busy }, waiting: s.waiting.filter(w => w.id !== e.id), ever: true, closing: '' }, effects: [] }
+    const told = e.was ? [...s.told, replacedTold(e.was)] : s.told // built again before it was ever shown
+    const waiting = s.waiting.filter(w => w.id !== e.id && w.id !== e.was)
+    return { state: { ...s, open: { ...(left ? askedAnew(e, left) : opened(e)), waits: !!s.busy }, waiting, told, ever: true, closing: '' }, effects: [] }
   }
   if (e.type === 'busy') return { state: { ...s, busy: e.on, open: o && { ...o, waits: e.on } }, effects: [] }
   if (e.type === 'waits') return o?.id === e.id ? { state: { ...s, busy: true, open: { ...o, writing: false, failed: '', waits: true } }, effects: [] } : same_
@@ -240,8 +243,9 @@ export const step = (s: Picker, e: Event): Step => {
   if (e.type === 'turned') return { state: turned(s), effects: [] }
   if (e.type === 'arrived') return { state: arrived(s, e.at), effects: [] }
   if (e.type === 'lost') { // told as one closed with nothing written, never dropped in silence
+    if (o?.id === e.id) return o.writing ? same_ : after(s, [], true, e.why)
     const asks = s.waiting.some(w => w.id === e.id && isAsk(w)) // no proposal of the session's
-    const left = { ...s, waiting: s.waiting.filter(w => w.id !== e.id), told: asks ? s.told : [...s.told, closedTold(e.id)] }
+    const left = { ...s, waiting: s.waiting.filter(w => w.id !== e.id), told: asks ? s.told : [...s.told, closedTold(e.id, e.why)] }
     return o ? { state: left, effects: [] } : after(left, [], false)
   }
   if (e.type === 'unasked') {

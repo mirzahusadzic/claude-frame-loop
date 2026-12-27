@@ -74,7 +74,7 @@ class TrueRefusalsTests(unittest.TestCase):
         too_large = words.TOO_LARGE.format(n=claims.FRAME_BYTES)
         self.assertEqual(contract("canon", path, Scene(self).outside), (1, b"", too_large + "\n"))
 
-    def test_a_close_over_a_task_that_changed_says_so(self):
+    def test_a_close_over_a_task_that_changed_is_built_again_on_it_as_it_stands(self):
         for change in ("another", "gone"):
             with self.subTest(change=change):
                 scene = approved(self)
@@ -87,9 +87,10 @@ class TrueRefusalsTests(unittest.TestCase):
                 written(scene, held)
                 ticked = ",".join(str(n) for n in range(len(shown["proposal"]["items"])))
                 code, answer = scene.by_hand("approve", kept["id"], "--ticked", ticked, "--shown", shown["shown"])
-                self.assertEqual((code, answer["said"]), (1, words.CLOSE_STALE))
+                self.assertEqual((code, answer["said"]), (1, words.proposed(answer["id"])))
                 self.assertEqual(scene.framed(), held)
-        self.assertNotIn(words.APPROVE_WHY["unwritten"], words.CLOSE_STALE)
+                again = scene.by_hand("show", answer["id"])[1]["proposal"]["items"]
+                self.assertEqual([each["of"] for each in again if each["owner"] == "parts"], [held["claims"][0]["of"]])
 
     def test_a_proposal_that_is_not_there_is_refused_by_the_verb_that_asked_for_it(self):
         code, answer = Scene(self).by_hand("show", "999")

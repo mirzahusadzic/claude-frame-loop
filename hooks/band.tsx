@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
 import { cells } from './band/cells'
-import { againOf, argvOf, countedOf, digestsOf, isAsk, waitFor, droppedOf, letBe, lockedOf, lostOf, faultLine, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, retiredOf, saidOf, sameDigests, sentNow, switchOf, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
+import { againOf, argvOf, goneOf, countedOf, digestsOf, isAsk, waitFor, droppedOf, letBe, lockedOf, lostOf, faultLine, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, retiredOf, saidOf, sameDigests, sentNow, switchOf, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
 import type { Proposed, Ran, Word } from './band/frameloop'
 import { AMEND_SCHEMA, LABELS, SCHEMA } from './band/labels'
 import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, completions, hung, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restTail, waitingRows, type Line } from './band/line'
@@ -182,10 +182,12 @@ const here = async ($: $): Promise<string> => {
 const entered = (done: unknown) => !(done !== null && typeof done === 'object' && 'drop' in done)
 // A proposal as the picker shows it, through `show`: what the Python side read, and the digests it read it by. `at` is
 // the project it is of, where the session may have left it.
-const show = async ($: $, id: string, at?: Place) => {
-  const got = shownOf(await run($, 'show', [id], 15000, undefined, at?.root), id)
+const show = async ($: $, id: string, at?: Place) => (await shownNowOr($, id, at)).got
+// The same, with why where the proposal can be approved no more.
+const shownNowOr = async ($: $, id: string, at?: Place) => {
+  const ran = await run($, 'show', [id], 15000, undefined, at?.root), got = shownOf(ran, id)
   if (got?.check === 'on') onNext = false
-  return got
+  return { got, gone: goneOf(ran) }
 }
 const text = async ($: $, path: string): Promise<string | null> => $.fs.read(path).catch(() => null)
 const seconds = async ($: $) => Math.floor((await $.clock.now()) / 1000)
@@ -488,15 +490,23 @@ const moved = (got: { leaves: string[]; beside: string[]; filters: string[]; len
 // their own switch, so the picker says whether the check is off; `drawn`, shown again all the same, where the header
 // changes with `onNext` alone.
 const refresh = async ($: $, o: Open, drawn = false, at?: Place) => {
-  const got = await show($, o.id, at)
-  if (got && (drawn || got.shown !== o.shown || got.check !== o.check || moved(got, o))) await dispatch($, { type: 'reshown', id: o.id, ...got }, at)
+  const { got, gone } = await shownNowOr($, o.id, at)
+  if (gone || (got && got.id !== o.id)) return void (await remade($, o.id, got, gone, at))
+  if (got && (drawn || got.shown !== o.shown || got.check !== o.check || moved(got, o))) await dispatch($, { type: 'reshown', ...got }, at)
+}
+// A proposal whose rows moved since it was kept: the one built again of what is left takes its place, and one with
+// nothing left is let go, which the transcript says to the person and the picker to the session.
+const remade = ($: $, id: string, got: Awaited<ReturnType<typeof show>>, gone: string, mine?: Place) => {
+  if (got) return dispatch($, { type: 'proposed', was: id, ...got }, mine)
+  $.ui.log(answered(closedTold(id, gone)))
+  return dispatch($, { type: 'lost', id, why: gone }, mine)
 }
 // A proposal `propose` or `amend` kept, opened in the picker at once: the call's result says where it stands, or why it
 // could not be placed.
 const placed = async ($: $, verb: string, got: Extract<Proposed, { kind: 'stored' }>, of: Place) => {
   const shownNowIs = await show($, got.id, of)
   if (!shownNowIs) return { deny: faultLine(verb, `${LABELS.cannotRun}: ${pathOf(of.folder, 'proposals', `${got.id}.json`)}`) }
-  const notes = await dispatch($, { type: 'proposed', id: got.id, ...shownNowIs }, of)
+  const notes = await dispatch($, { type: 'proposed', ...shownNowIs }, of)
   const now = pickerOf(await read($, picker), of)
   if (held(now).includes(got.id)) return { result: [got.said, ...notes, `${LABELS.pickerNow} ${pickerLine(now)}`, LABELS.pickerActs].filter(Boolean).join('\n') }
   return { deny: [got.said, ...notes, faultLine('picker', LABELS.unplaced)].filter(Boolean).join('\n') }
@@ -529,16 +539,17 @@ const carry = async ($: $, fx: Effect, drawnAt: number, mine: Place): Promise<st
       return wrote
     })
     const again = againOf(ran), anew = again ? await show($, again, mine) : null // its plan moved: shown as built on it now
-    if (anew) {
+    const gone = goneOf(ran) // or nothing of what it names is left
+    if (anew || gone) {
       await dispatch($, { type: 'unwritten', id: fx.id, text: '' }, mine)
-      return dispatch($, { type: 'proposed', id: again, ...anew }, mine)
+      return remade($, fx.id, anew, gone, mine)
     }
     const done = writtenOf(fx.id, ran)
     const now = done.type === 'unwritten' && held ? await show($, fx.id, mine) : null
     if (done.type === 'unwritten' && held && now && moved(now, held)) { // refused over what moved since: it asks of it now
       const one = now.beside.join('\n') !== (held.beside ?? []).join('\n') // one plan more, whose question says why itself
       await dispatch($, one ? { ...done, text: '' } : done, mine)
-      return dispatch($, { type: 'reshown', id: fx.id, ...now }, mine)
+      return dispatch($, { type: 'reshown', ...now }, mine)
     }
     if (done.type === 'waits') void $.clock.sleep(WAIT_AGAIN_MS).then(() => dispatch($, { type: 'busy', on: false }, mine)).catch(() => undefined)
     if (done.type === 'written' && held && isAsk(held.proposal)) { // their answers on the steps asked about: no plan finished
@@ -560,15 +571,16 @@ const carry = async ($: $, fx: Effect, drawnAt: number, mine: Place): Promise<st
     return dispatch($, done.type === 'written' && held ? { ...done, closing } : done, mine)
   }
   if (fx.kind === 'load') { // read again where a read fails, as one cut at its time does, before it counts as gone
-    let got = await show($, fx.id, mine)
-    for (let k = 1; k < LOOK_TRIES && !got; k++) {
-      await $.clock.sleep(LOOK_WAIT)
-      got = await show($, fx.id, mine)
+    let { got, gone } = await shownNowOr($, fx.id, mine)
+    for (let k = 1; k < LOOK_TRIES && !got && !gone; k++) {
+      await $.clock.sleep(LOOK_WAIT);
+      ({ got, gone } = await shownNowOr($, fx.id, mine))
     }
+    if (gone || (got && got.id !== fx.id)) return remade($, fx.id, got, gone, mine) // what was approved before it took rows of it
     const ask = pickerOf(await read($, picker), mine).waiting.some(w => w.id === fx.id && isAsk(w)) // asked for again by the next line
-    if (!got && !ask) $.ui.log(closedTold(fx.id))
+    if (!got && !ask) $.ui.log(answered(closedTold(fx.id)))
     if (!got && ask) lastLive = ASK_AGAIN
-    return dispatch($, got ? { type: 'proposed', id: fx.id, ...got } : { type: 'lost', id: fx.id }, mine)
+    return dispatch($, got ? { type: 'proposed', ...got } : { type: 'lost', id: fx.id }, mine)
   }
   return []
 }
@@ -780,7 +792,7 @@ const askedOf = async ($: $, id: string) => {
   if (id === was) return
   if (!id) return void (await dispatch($, { type: 'unasked', id: was }))
   const got = await show($, id, s.at)
-  if (got) await dispatch($, { type: 'proposed', id, ...got }, s.at)
+  if (got) await dispatch($, { type: 'proposed', ...got }, s.at)
   else lastLive = ASK_AGAIN
 }
 const tick = async ($: $) => {
@@ -809,7 +821,7 @@ const tick = async ($: $) => {
   const kept = await text($, pathOf(at?.folder ?? folder, 'proposals', `${open.id}.json`))
   if (kept === null || (await shownNow(kept)) === open.shown) return
   const got = await show($, open.id, at)
-  if (got && got.shown !== open.shown) await dispatch($, { type: 'reshown', id: open.id, ...got }, at)
+  if (got && got.shown !== open.shown) await dispatch($, { type: 'reshown', ...got }, at)
 }
 // Where the host seated the pane, as its list says: undrawn, drawn without the keyboard since it opened, or shown. A
 // pane the host listed and no longer lists, gone with no close the band heard, leaves the proposal waiting as esc does.

@@ -60,7 +60,7 @@ const ticksOf = (o: Open): string[] => {
 // added to, each by its first task, where they are asked about it; `filters`: each Git filter they never answered for;
 // `lenses`: what its reviews may look for, each ticked or not, with who reviews it; none where the plan offers none;
 // `ticked`: what the picker says of the calls those take
-export type Shown = { proposal: Proposal; shown: string; check: 'on' | 'off'; settled: string[]; leaves: string[]; beside: string[]; filters: string[]; lenses: Lens[]; ticked: Record<string, string>; revision?: Revision }
+export type Shown = { id: string; proposal: Proposal; shown: string; check: 'on' | 'off'; settled: string[]; leaves: string[]; beside: string[]; filters: string[]; lenses: Lens[]; ticked: Record<string, string>; revision?: Revision }
 const count = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x > 0 ? Math.floor(x) : 0)
 const pair = (x: unknown): [number, number] => [count(list(x)[0]), count(list(x)[1])]
 export const revisionOf = (x: unknown): Revision | undefined => {
@@ -85,12 +85,15 @@ const tickedOf = (x: unknown): Record<string, string> =>
   Object.fromEntries(Object.entries(obj(x)).filter((each): each is [string, string] => typeof each[1] === 'string'))
 export const shownOf = (ran: Ran, id: string): Shown | null => {
   const out = parsed(ran)
-  const proposal = ran.exitCode === 0 ? proposalOf(out?.proposal, id) : null
+  const now = str(obj(out?.proposal).id) || id // another than the one asked for, where it was built again
+  const proposal = ran.exitCode === 0 ? proposalOf(out?.proposal, now) : null
   return proposal && typeof out?.shown === 'string'
-    ? { proposal, shown: out.shown, check: out.check === 'on' ? 'on' : 'off', settled: settledOf(out.settled), leaves: wordsOf(out.leaves), beside: wordsOf(out.beside), filters: wordsOf(out.filters),
+    ? { id: now, proposal, shown: out.shown, check: out.check === 'on' ? 'on' : 'off', settled: settledOf(out.settled), leaves: wordsOf(out.leaves), beside: wordsOf(out.beside), filters: wordsOf(out.filters),
       lenses: lensesOf(out.lenses), ticked: tickedOf(out.ticked), ...(revisionOf(out.revision) ? { revision: revisionOf(out.revision) } : {}) }
     : null
 }
+// Why a proposal can be approved no more, as one whose every row left the plan since; '' for any other answer.
+export const goneOf = (ran: Ran): string => (ran.exitCode === 1 ? str(parsed(ran)?.gone) : '')
 // The digest a proposal would be shown by now, from its text: the band reads it each second and asks `show` again
 // only where this is not the one it showed.
 export const shownNow = async (proposal: string) =>

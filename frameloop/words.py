@@ -1925,6 +1925,11 @@ def close_passed(said: str) -> str:
     return CLOSE_PASSED.format(words=inert(said))
 
 
+def passed_since(said: str) -> str:
+    """Why a close kept before is let go: the task it names has passed since."""
+    return SEP.join([f"«{inert(said)}»", FULFILLED])
+
+
 def reason_two(about: str, rows: list) -> str:
     """A name a reason gives that fits more than one row, with the rows it fits."""
     fits = listed([f"«{inert(each)}»" for each in rows])

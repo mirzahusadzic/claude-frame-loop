@@ -1,0 +1,27 @@
+{
+ "what": "Closes that wait behind the plan that takes their rows out",
+ "start": {
+  "approved": "two-tasks"
+ },
+ "cases": [
+  {"case": "a close waits behind the plan laid out again",
+   "do": [
+    ["session", [
+     {"propose": "again"},
+     {"propose": {"title": "Leave both", "reason": {"words": "Both are kept by hand.", "about": ["Notes can be exported.", "Notes are listed in the order they came."]}}},
+     {"propose": {"title": "Leave the export", "reason": {"words": "The export is made elsewhere.", "about": ["Notes leave as files"]}}},
+     "Three proposals are in the picker."]],
+    ["type", "One file is enough now."],
+    ["until", "Three proposals are in the picker."]
+   ],
+   "see": ["The notes leave as one file now."]},
+  {"case": "once that one is approved, it asks about the row still there alone",
+   "do": [["pause", 1], ["session", ["I will begin."]], ["press", "y", "y", "y", "y"], ["pause", 2], ["press", "o"], ["pause", 3]],
+   "see": ["Both are kept by hand.", "Notes are listed in the order they came."],
+   "not": ["↳ Keep this row as it stands, closed by you? 2"]},
+  {"case": "and its OK is written, and the one with no row left is let go with why",
+   "do": [["session", ["It is closed."]], ["press", "y"], ["pause", 2], ["press", "o"], ["pause", 3]],
+   "see": ["Notes are listed in the order they came. · closed by you", "closed · nothing written · what it names is no longer in the plan"],
+   "not": ["changed after shown"]}
+ ]
+}
