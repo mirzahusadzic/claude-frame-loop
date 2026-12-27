@@ -89,10 +89,10 @@ class ReviewerDefaultTests(Asked):
             for effort in ((), ("low",), ("medium",), ("high",), ("xhigh",), ("max",)):
                 with self.subTest(model=model, effort=effort):
                     self.assertEqual(router.chosen(model, *effort), router.Named(model, *effort))
-        for said in (["opus", "none"], ["opus", "minimal"], ["claude-"], ["claude"], ["Opus"], ["opus[1m]"]):
+        for said in (["opus", "none"], ["opus", "minimal"], ["claude-"], ["claude"], ["Claude-opus"], ["opus[1m]"]):
             self.assertEqual(scene.by_hand("reviewer", *said), (2, words.usage()))
         said = scene.by_hand("reviewer", "sonnet", "low")[1]["said"]
-        self.assertEqual(said, words.REVIEWER_SET.format(who="sonnet at low"))  # the router gets nothing of theirs
+        self.assertEqual(said, words.REVIEWER_SET.format(who="Sonnet at low"))  # the router gets nothing of theirs
         self.assertIn("code sent to made-up", words.reviewer_set(router.Named(MODEL)))
 
 

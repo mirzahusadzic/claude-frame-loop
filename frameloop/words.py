@@ -2573,6 +2573,12 @@ def lenses_alone(papers: bool = False) -> str:
     return f"{said} {LENS_DOCUMENTS}" if papers else said
 
 
+def model_said(model: str) -> str:
+    """A model by its name as a person reads it: one of their sign-in's that a word alone names stands as a name, as
+    «Sonnet», and any other as whoever serves it writes it."""
+    return model.capitalize() if model.isalpha() else model
+
+
 def reviewer(named, name: Optional[str] = None, terms=None) -> str:
     """Who reviews, by the model named (router.Named) and its effort, or the session's own where none is; for a lens by
     its `name`, before who reviews it, and one that has none of its own as Scope; and after it how that one is asked,
@@ -2583,7 +2589,8 @@ def reviewer(named, name: Optional[str] = None, terms=None) -> str:
         return SEP.join(filter(None, [name, reviewer(named), *(terms_said(terms) if terms else [])]))
     if named is None or named == router.AS_SCOPE:
         return REVIEWERS["session" if named is None else "scope"]
-    return REVIEWERS["effort"].format(**named._asdict()) if named.effort else named.model
+    model = model_said(named.model)
+    return REVIEWERS["effort"].format(model=model, effort=named.effort) if named.effort else model
 
 
 def recipe(name: str, lacks: list) -> tuple[str, str]:
@@ -2653,7 +2660,7 @@ def reviewed_by(record: Optional[dict], named) -> Optional[str]:
     if record.get("instead"):
         asked, why = record["instead"]
         who = inert(record["served"] or REVIEWERS["session"])
-        return REVIEWERS["instead"].format(who=who, named=asked, why=why)
+        return REVIEWERS["instead"].format(who=who, named=model_said(asked), why=why)
     return None if named == router.DEFAULT else reviewer(named)
 
 
@@ -2667,7 +2674,7 @@ def lens_reviewer(named, terms=None, papers: bool = False) -> str:
     """Who reviews a lens as the picker names them under it: the model by the last of its name, that it is asked once a
     step where it is, by its `terms`, and who gets the code, with `papers` the documents too. The rest of it stands
     under its details (`lens_details`)."""
-    who = named.model.rpartition("/")[2] if named else REVIEWERS["session"]
+    who = model_said(named.model).rpartition("/")[2] if named else REVIEWERS["session"]
     once = [REVIEWERS["once"]] if terms and terms.once else []
     return SEP.join([who, *once, reviewer_costs(named, papers).split(SEP)[0]])
 

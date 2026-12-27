@@ -445,7 +445,7 @@ Claude goes on with these.
   whole.
 - **What each piece took.** Where two or more pieces were reviewed, a line for each stands after the checks under
   «review», with its own model calls and tokens.
-- **Who reviewed** stands last under «reviewer», where you chose it, as «sonnet at medium». Where
+- **Who reviewed** stands last under «reviewer», where you chose it, as «Sonnet at medium». Where
   another model answered in its place, the line says which and why, and that `/frame-loop settings` is where you pick.
 
 #### What else your block tells
@@ -574,8 +574,9 @@ One line above the prompt, for what needs you now.
 Typed alone, it tells where the plan stands.
 
 - **`/frame-loop` with no word** shows the counts and what needs your eye, the alert, each fault that stands and what
-  runs. Once you chose who reviews, a line for each reviewer stands last, with its lenses, who gets the code and who is
-  billed.
+  runs.
+- **Who reviews** stands last once you chose it, a line for each reviewer, as «reviewer · Sonnet at medium», with its
+  lenses where several review. Who gets the code and who is billed stand in the settings.
 - **Each task still to settle** stands there with its state, and why it is so is in the block.
 - **A task you closed** is never counted as passed. Where you closed any, `/frame-loop` leads with those settled, as
   `8 of 8 tasks settled · 4 passed · 4 closed by you`.

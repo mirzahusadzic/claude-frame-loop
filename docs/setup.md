@@ -297,7 +297,7 @@ Each verb below is typed the same way, after that path.
   (see [trust](trust.md#n34)). Once trusted, Git filters still run at each snapshot, even with the check off.
 - **Typed while a call is out,** an answer waits in your terminal until the call has ended.
 - **`hooks/hand.sh reviewer <model> <effort>`** names who reviews, as Save does in the pane, also a Claude model the
-  pane does not list, as `claude-opus-5-6`. With no effort named, the model decides it.
+  pane does not list, as `claude-opus-5-6`. With no effort named, the model decides it, and `Sonnet` is read as `sonnet`.
 - **`hooks/hand.sh reviewer session`** picks your session's own model, and `reviewer` alone prints who reviews now and
   who could.
 - **`hooks/hand.sh reviewer <lens> <model> <effort>`** does the same for one lens, as `reviewer security opus high`.

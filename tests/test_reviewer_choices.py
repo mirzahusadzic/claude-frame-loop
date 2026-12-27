@@ -43,7 +43,7 @@ class ReviewerChoicesTests(unittest.TestCase):
         Router(self, models=SERVED)
         said = {each["model"]: each["said"] for each in self.shown(Scene(self))["choices"]}
         own = "code sent to Anthropic · on your Claude sign-in"
-        self.assertEqual(said["opus"], f"opus · {own}")
+        self.assertEqual(said["opus"], f"Opus · {own}")
         self.assertEqual(said[None], f"this session's own model · {own}")
         self.assertEqual(said[MODEL], f"{MODEL} · code sent to made-up · billed to your router's account")
         self.assertEqual(said[CLAUDE], f"{CLAUDE} · code sent to Anthropic · billed to your router's account")

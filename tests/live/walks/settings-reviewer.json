@@ -9,40 +9,41 @@
    "see": [
     "1: Scope 2: Security 3: Concurrency 4: Failures 5: Recipes",
     "Reviews each change against the plan you approved",
-    "Reviewer opus ▾",
+    "Reviewer Opus ▾",
     "Effort medium ▾",
     "Code sent to Anthropic · on your Claude sign-in",
     "1–5: tabs · tab: next · enter: change · esc: close",
-    "frame-loop: reviewer · opus at medium · this project only"
+    "frame-loop: reviewer · Opus at medium · this project only"
    ],
    "not": ["Save"]},
   {"case": "enter opens the list of reviewers, each with who gets the code and who pays",
    "do": [["press", "Enter"]],
    "see": [
-    "Reviewer opus ▴",
+    "Reviewer Opus ▴",
     "Code sent to Anthropic · on your Claude sign-in",
-    "❯ opus",
+    "❯ Opus",
     "this session's own model",
     "Code sent to OpenAI · billed to your router's account",
     "openrouter/openai/gpt-9-astra"
    ]},
   {"case": "esc closes the list alone",
    "do": [["press", "Escape"]],
-   "see": ["Reviewer opus ▾"],
+   "see": ["Reviewer Opus ▾"],
    "not": ["openrouter/openai/gpt-9-astra"]},
   {"case": "a pick stands on screen alone, with what Save would do",
    "do": [["press", "Enter", "Down", "Enter"]],
-   "see": ["Reviewer sonnet ▾", "[ Save 1 change ]"]},
+   "see": ["Reviewer Sonnet ▾", "[ Save 1 change ]"]},
   {"case": "an effort is picked the same way",
    "do": [["press", "Down", "Enter", "Down", "Enter"]],
    "see": ["Effort high ▾", "[ Save 1 change ]"]},
   {"case": "Save writes it, and says so",
    "do": [["press", "Down", "Down", "Enter"]],
-   "see": ["∷ frame-loop: reviewer · sonnet at high"],
+   "see": ["∷ frame-loop: reviewer · Sonnet at high"],
    "not": ["Save"]},
   {"case": "/frame-loop names the reviewer",
    "do": [["type", "/frame-loop"]],
-   "see": ["reviewer · sonnet at high · code sent to Anthropic · on your Claude sign-in"]},
+   "see": ["reviewer · Sonnet at high"],
+   "not": ["Sonnet at high · code sent"]},
   {"case": "the next plan names it in the picker",
    "do": [
     ["type", "/frame-loop on"],
@@ -51,7 +52,7 @@
     ["until", "OK, build it"],
     ["press", "5"]
    ],
-   "see": ["[x] Scope", "sonnet · code sent to Anthropic"]},
+   "see": ["[x] Scope", "Sonnet · code sent to Anthropic"]},
   {"case": "a step says who reviewed it",
    "do": [
     ["pause", 2],
@@ -61,7 +62,7 @@
     ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
     ["type", "Go on."]
    ],
-   "see": ["1 of 2 tasks passed", "reviewer sonnet at high"],
+   "see": ["1 of 2 tasks passed", "reviewer Sonnet at high"],
    "seconds": 40}
  ]
 }

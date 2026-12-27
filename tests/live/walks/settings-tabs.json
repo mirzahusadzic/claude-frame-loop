@@ -9,11 +9,11 @@
    "see": [
     "1: Scope 2: Security 3: Concurrency 4: Failures 5: Recipes",
     "Reviews each change against the plan you approved",
-    "Reviewer opus ▾",
+    "Reviewer Opus ▾",
     "Effort medium ▾",
     "Code sent to Anthropic · on your Claude sign-in",
     "1–5: tabs · tab: next · enter: change · esc: close",
-    "frame-loop: reviewer · opus at medium · this project only"
+    "frame-loop: reviewer · Opus at medium · this project only"
    ],
    "not": ["Save"],
    "shows": ["tab"]},
@@ -38,7 +38,7 @@
     "Infrastructure Astra reviews every revision; Opus reviews concurrency and failures once per step",
     "Economy Flash reviews every revision, with all lenses in one call",
     "Pre-release Astra reviews every revision; Opus reviews security and failures once per step",
-    "Scope opus at medium"
+    "Scope Opus at medium"
    ]},
   {"case": "esc closes the settings with nothing written",
    "do": [["press", "Escape"]],

@@ -845,17 +845,17 @@ def show(ref: str) -> int:
 
 
 def _reviewers_told(where: Path) -> list[dict]:
-    """Who reviews, who gets the code and who is billed, for the bare command to tell: none where the person chose
-    nobody. One entry with no lens named where one reviewer has them all; else each lens with a reviewer of its own by
-    itself, how it is asked too, after Scope and every lens reviewed with it."""
+    """Who reviews, by name alone, for the bare command to tell: none where the person chose nobody. One entry with no
+    lens named where one reviewer has them all; else each lens with a reviewer of its own by itself, after Scope and
+    every lens reviewed with it. Who gets the code, who is billed and how one is asked stand where they choose it."""
     who, asked = machine.arranged(where)
     rows, own = who[router.ROLE], lens.own(who, asked)
     if not own:
-        return [] if rows == router.DEFAULT else [{"lenses": [], "said": words.reviewer_offered(rows)}]
+        return [] if rows == router.DEFAULT else [{"lenses": [], "said": words.reviewer(rows)}]
     alike = [name for name in (lens.SCOPE, *lens.OFFERED) if name not in own]
     return [
-        {"lenses": alike, "said": words.reviewer_offered(rows)},
-        *({"lenses": [name], "said": words.reviewer_offered(*own[name])} for name in lens.OFFERED if name in own),
+        {"lenses": alike, "said": words.reviewer(rows)},
+        *({"lenses": [name], "said": words.reviewer(own[name][0])} for name in lens.OFFERED if name in own),
     ]
 
 
@@ -1041,6 +1041,7 @@ def _reviewer(argv: list[str]) -> Optional[tuple]:
     name = said.pop(0) if said and said[0] in lens.OFFERED else None
     end = next((at for at, word in enumerate(said) if word in (lens.ONCE, *lens.LIMITS)), len(said))
     said, terms = said[:end], lens.said_terms(said[end:])
+    said = [said[0].lower() if said[0].isalpha() else said[0], *said[1:]] if said else said  # as it reads, «Sonnet»
     named = router.chosen(*said) if len(said) in (1, 2) else None
     if name and said == [router.AS_SCOPE] and terms == lens.AS_EVER:
         named = router.AS_SCOPE

@@ -86,7 +86,7 @@ class ReportColumnsTests(unittest.TestCase):
                 "                 src/a.py:1, 4, 20, src/b.py:9, 10 and 2 more",
                 "  ◦ failures     design finding",
                 f"                 {SAID}",
-                "                 d.md:1 · opus at high",
+                "                 d.md:1 · Opus at high",
             ],
         )
 

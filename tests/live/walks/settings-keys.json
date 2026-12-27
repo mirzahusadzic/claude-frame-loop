@@ -6,7 +6,7 @@
    "do": [
     ["type", "/frame-loop settings"]
    ],
-   "see": ["Reviewer opus ▾", "tab: next"]},
+   "see": ["Reviewer Opus ▾", "tab: next"]},
   {"case": "tab goes to the next row, whose list enter opens",
    "do": [
     ["press", "Tab"],

@@ -184,7 +184,7 @@ class MoneyTests(Limited):
                 self.assertIn(said + WHO, self.done(scene, "notes = []\n"))
                 self.assertEqual((stand_in.asked, self.kept(scene)), ([], []))
         scene = self.scene(OTHER, usd=5)  # no price is told on the person's own sign-in
-        self.assertIn(f"{said}sonnet at low", self.done(scene, "notes = []\n"))
+        self.assertIn(f"{said}Sonnet at low", self.done(scene, "notes = []\n"))
         self.assertEqual(len(scene.calls()), 1)
 
     def test_a_router_that_is_away_is_the_reason_told(self):
@@ -324,7 +324,7 @@ class ChosenTests(unittest.TestCase):
         self.assertEqual(writes["offers"][0]["value"], "8000")
         self.assertEqual(usd["offers"][0], {"value": "0.5", "said": "$0.50", "whole": "up to $0.50 per plan"})
         look = said["lenses"][1]
-        self.assertEqual((look["reads"], look["who"]), (2_000, "sonnet · up to 2,000 input tokens"))
+        self.assertEqual((look["reads"], look["who"]), (2_000, "Sonnet · up to 2,000 input tokens"))
 
 
 if __name__ == "__main__":

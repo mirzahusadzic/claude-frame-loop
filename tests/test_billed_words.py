@@ -40,11 +40,11 @@ class BilledWordsTests(unittest.TestCase):
             with self.subTest(model=model):
                 self.assertEqual(words.reviewer_costs(router.Named(model)), f"code sent to {who} · {ROUTED}")
 
-    def test_the_picker_of_a_plan_and_the_bare_command_say_it_so(self):
+    def test_the_picker_of_a_plan_says_it_so_and_the_bare_command_names_who_reviews_alone(self):
         scene = Scene(self)
         scene.hook("SessionStart")
         machine.set_reviewer(scene.where, router.Named(MODEL, "high"))
-        said = f"{MODEL} at high · code sent to made-up · {ROUTED}"
+        said = f"{MODEL} at high"
         self.assertEqual(scene.by_hand("line", "s1")[1]["reviewers"], [{"lenses": [], "said": said}])
         plan = planned(self)
         machine.set_reviewer(plan.where, router.Named(MODEL, "high"))

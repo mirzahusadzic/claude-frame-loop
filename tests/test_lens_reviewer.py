@@ -76,7 +76,7 @@ class LensChosenTests(unittest.TestCase):
         self.assertEqual(
             given,
             [
-                (SCOPE, DEFAULT._asdict(), "opus at medium"),
+                (SCOPE, DEFAULT._asdict(), "Opus at medium"),
                 (FIRST, "scope", "same as Scope"),
                 (SECOND, named._asdict(), "claude-made-up at low"),
                 (THIRD, "scope", "same as Scope"),
@@ -212,7 +212,7 @@ class LensAskedTests(unittest.TestCase):
         answers(scene, "yes", gone)
         _, _, block = self.done(scene)
         self.assertEqual(self.models, ["opus", "sonnet"])
-        self.assertIn(f"◦ {FIRST} not reviewed · {words.UNSERVED} · sonnet at low", block)
+        self.assertIn(f"◦ {FIRST} not reviewed · {words.UNSERVED} · Sonnet at low", block)
 
     def test_a_lens_answers_though_the_review_of_the_rows_failed(self):
         scene = self.scene(SCOPE, FIRST, **{FIRST: NAMED})
@@ -227,7 +227,7 @@ class LensAskedTests(unittest.TestCase):
         claude, routed, block = self.done(scene)
         self.assertEqual((claude, [self.ids(each) for each in routed]), ([], [[FIRST]]))
         self.assertIn(f"◦ {FIRST} nothing found in this change · {WHO}", block)
-        self.assertNotIn("reviewer · sonnet at low", block)  # it was asked nothing
+        self.assertNotIn("reviewer · Sonnet at low", block)  # it was asked nothing
 
     def test_the_sessions_own_model_may_review_a_lens(self):
         scene = self.scene(SCOPE, FIRST, **{FIRST: None})

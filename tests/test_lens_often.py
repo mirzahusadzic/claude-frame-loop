@@ -68,7 +68,7 @@ class OftenChosenTests(unittest.TestCase):
         scene.by_hand("reviewer", SECOND, "sonnet", "low", "once")
         _, said = scene.by_hand("reviewer")
         given = [(each["name"], each["once"], each["who"]) for each in said["lenses"]]
-        self.assertEqual(given[1:3], [(FIRST, False, "same as Scope"), (SECOND, True, "sonnet at low · once per step")])
+        self.assertEqual(given[1:3], [(FIRST, False, "same as Scope"), (SECOND, True, "Sonnet at low · once per step")])
         self.assertEqual(said["often"], {"asked": "frequency", "every": "every revision", "once": "once per step"})
 
 

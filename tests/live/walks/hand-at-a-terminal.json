@@ -63,7 +63,7 @@
    "other": true},
   {"case": "who reviews",
    "do": [["pause", 18], ["terminal", "\"$PLUGIN/hooks/hand.sh\" reviewer sonnet medium"]],
-   "see": ["sonnet at medium"],
+   "see": ["Sonnet at medium"],
    "other": true,
    "shows": ["{model} at {effort}"]},
   {"case": "each attempt of a reviewer asked once",

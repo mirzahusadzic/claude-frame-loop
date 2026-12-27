@@ -40,7 +40,7 @@ class ReviewerToldTests(unittest.TestCase):
         shown = self.after(KEEPS, FINDS)
         self.assertEqual(told(shown), [f"reviewer {MODEL} at high"])  # one line for both steps
         self.assertEqual(len(self.router.asked), 2)
-        self.assertEqual(told(self.after(KEEPS, named=router.Named("sonnet"))), ["reviewer sonnet"])
+        self.assertEqual(told(self.after(KEEPS, named=router.Named("sonnet"))), ["reviewer Sonnet"])
         self.assertEqual(told(self.after(KEEPS, named=None)), ["reviewer this session's own model"])
 
     def test_the_default_is_not_told(self):
@@ -53,7 +53,7 @@ class ReviewerToldTests(unittest.TestCase):
         why = words.routed("refused", "401 made_up")
         self.assertEqual(told(shown), [f"reviewer {SERVED} in place of {MODEL} · {why} · {ON}"])
         shown = self.after(KEEPS, named=router.DEFAULT, claude=(GONE, "yes"))  # their sign-in has no Opus
-        self.assertEqual(told(shown), [f"reviewer {SERVED} in place of opus · {words.UNSERVED} · {ON}"])
+        self.assertEqual(told(shown), [f"reviewer {SERVED} in place of Opus · {words.UNSERVED} · {ON}"])
 
     def test_each_reviewer_of_a_turn_has_its_line(self):
         shown = self.after(KEEPS, FINDS, stand_in=["yes", (401, {"error": {"code": "made_up"}})])
@@ -82,7 +82,7 @@ class ReviewerToldTests(unittest.TestCase):
         cases = {
             router.Named("openrouter/openai/gpt-6.3-astra", "medium"): "gpt-6.3-astra · code sent to OpenAI",
             router.Named("openrouter/made-up/large"): "large · code sent to made-up",
-            router.Named("sonnet", "high"): "sonnet · code sent to Anthropic",
+            router.Named("sonnet", "high"): "Sonnet · code sent to Anthropic",
             router.Named(
                 "a-road/large"
             ): f"large · code sent to {CHOSEN}",  # the name gives a road of the router's alone
@@ -107,12 +107,12 @@ class ReviewerToldTests(unittest.TestCase):
         self.assertEqual(scene.by_hand("line", "s1")[1]["reviewers"], [])
         for named in (NAMED, router.Named("sonnet"), None):
             machine.set_reviewer(scene.where, named)
-            told_ = [{"lenses": [], "said": words.reviewer_offered(named)}]
+            told_ = [{"lenses": [], "said": words.reviewer(named)}]
             self.assertEqual(scene.by_hand("line", "s1")[1]["reviewers"], told_)
         planned_ = planned(self)
         ident = max(int(path.stem) for path in (planned_.where / "proposals").glob("*.json"))
         scope = planned_.by_hand("show", str(ident))[1]["lenses"][0]
-        self.assertEqual(scope["by"], "opus · code sent to Anthropic")  # in the tab Lenses, the default too
+        self.assertEqual(scope["by"], "Opus · code sent to Anthropic")  # in the tab Lenses, the default too
         machine.set_reviewer(planned_.where, NAMED)
         scope = planned_.by_hand("show", str(ident))[1]["lenses"][0]
         self.assertEqual(scope["by"], f"{MODEL.rpartition('/')[2]} · code sent to made-up")
@@ -131,17 +131,15 @@ class EachLensTests(unittest.TestCase):
     def told(self):
         return [(each["lenses"], each["said"]) for each in self.scene.by_hand("line", "s1")[1]["reviewers"]]
 
-    def test_a_lens_with_a_reviewer_of_its_own_has_a_line_with_who_gets_the_code(self):
+    def test_a_lens_with_a_reviewer_of_its_own_has_a_line_of_its_own(self):
         machine.set_reviewer(self.scene.where, NAMED, name="security")
         self.assertEqual(
             self.told(),
             [
-                (["scope", "concurrency", "failures"], words.reviewer_offered(router.DEFAULT)),
-                (["security"], words.reviewer_offered(NAMED)),
+                (["scope", "concurrency", "failures"], "Opus at medium"),  # Scope's too, though nobody chose it
+                (["security"], f"{MODEL} at high"),
             ],
         )
-        self.assertIn("code sent to Anthropic", self.told()[0][1])  # Scope's too, though nobody chose it
-        self.assertIn("code sent to made-up", self.told()[1][1])
 
     def test_each_such_lens_has_its_own_and_every_lens_stands_once(self):
         once = lens.Terms(True, 64_000)
@@ -149,8 +147,7 @@ class EachLensTests(unittest.TestCase):
         machine.set_reviewer(self.scene.where, NAMED, name="failures", terms=once)
         machine.set_reviewer(self.scene.where, NAMED, name="security")
         self.assertEqual([names for names, _ in self.told()], [["scope", "concurrency"], ["security"], ["failures"]])
-        self.assertEqual(self.told()[2][1], words.reviewer_offered(NAMED, once))  # with how often and at what limits
-        self.assertIn(words.REVIEWERS["once"], self.told()[2][1])
+        self.assertEqual(self.told()[2][1], f"{MODEL} at high")  # how often and at what limits stands in the settings
 
     def test_a_lens_given_back_to_scopes_reviewer_has_no_line_any_more(self):
         machine.set_reviewer(self.scene.where, NAMED, name="security")

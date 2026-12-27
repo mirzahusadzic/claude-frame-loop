@@ -78,7 +78,7 @@ class WhoTests(Shown):
         said = self.show(self.scene(once=True), draft(STEP))
         rows, other = self.lens(said, SCOPE), self.lens(said, SECOND)
         self.assertEqual((rows["who"], rows["once"], rows["apart"]), (" ".join(router.DEFAULT), False, False))
-        self.assertEqual((rows["by"], rows["papers"]), ("opus · code sent to Anthropic",) * 2)  # never documents
+        self.assertEqual((rows["by"], rows["papers"]), ("Opus · code sent to Anthropic",) * 2)  # never documents
         self.assertEqual((other["who"], other["by"], other["apart"]), (rows["who"], "same as Scope", False))
         self.assertEqual(other["papers"], "same as Scope · code and documents sent to Anthropic")
         self.assertTrue(self.lens(said)["apart"])
