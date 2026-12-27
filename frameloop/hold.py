@@ -52,13 +52,15 @@ def broken(
     ticks: set[str],
     sets: dict,
     work_now: str,
+    begun: Optional[str] = None,
 ) -> dict:
     """By the key of each path rule of the person's, each file of it that does not stand as they left it, with the entry
     it should have, None where none: what a turn's end keeps with its turn, so a file broken stays so until it is put
     back. What changed after the last turn's end and before the next prompt is the person's own, and stands as they left
     it. Where this session's turn began before that end, at `at`, another's ended while it ran, or its own held it open
     and it went on with no prompt: its changes are read from there too. A rule approved since the last turn's end is
-    held from the prompt that took it, as nothing before was under it."""
+    held from the prompt that took it, as nothing before was under it. In a turn that began with no prompt, the work as
+    its first call found it, `begun`, is as the person left it."""
     mine = {
         key: thing
         for place, kind, thing, key in applying(tree, sets)
@@ -69,7 +71,7 @@ def broken(
     if not mine or (last is None and not after):
         return {}
     end = after[0].tree if last is None else held.snaps[last].tree
-    left = after[0].tree if after and at != last else end  # the work as the person left it
+    left = begun or (after[0].tree if after and at != last else end)  # the work as the person left it
     beside = last_rules(held, at + 1) if at is not None and last is not None and at < last else {}
     before, found = last_rules(held), {}
     for key, thing in mine.items():

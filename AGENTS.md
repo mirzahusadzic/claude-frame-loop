@@ -393,7 +393,7 @@ These keep the command's road of [two roads](docs/proposing.md#two-roads) and [a
 These keep [path rules against every change](docs/checking.md#n16): a rule follows the files themselves, whichever piece the work was for.
 
 - **Broken until put back.** A turn's end keeps with its turn, under `rules`, each file a rule of the person's holds that stands otherwise than they left it, with the entry it should have (`hold.broken`, `work.Snap.rules`). So one left broken stays failed whatever else a later turn changes, and one put back holds in that same turn, whoever does it.
-- **As the person left it.** What changed after the last turn's end and before the next prompt is their own change, and is what the rule holds from then on. What a turn's own commands write at its end breaks nothing.
+- **As the person left it.** What changed after the last turn's end and before the next prompt is their own change, and is what the rule holds from then on, as is what a turn with no prompt found at its first call. What a turn's own commands write at its end breaks nothing.
 - **Read from its own beginning.** Where another session's turn ended while this one ran, or the host sent this one on with no prompt, this turn's changes are read from where it began too (`hooks._ruled`). A rule approved since the last turn's end is held from the prompt that took it (`hold._taken_at`).
 - **Sent back where it breaks.** A file newly broken holds the turn open, with the check off too, and one broken before does not (`hooks._recoil`).
 - **Where git cannot say,** as for a tree gone, a rule is held to that turn's change alone, and what was broken is carried on.
@@ -541,6 +541,7 @@ These keep the count of [what goes back to the agent](docs/checking.md#n22): the
 - **What a lens found** sends the agent back once, and the second is for the other causes alone.
 - **Whose message.** The host's notice of a check, which holds what it sent back for, begins no count, nor does one marked `hooks.AUTOMATIC`, which the prompt's row keeps as `automatic`. The band marks each whose `origin` is no person's, as a background task's ending, a check that wakes the agent, a schedule or another session (`band.tsx`'s `BY_HAND`).
 - **Sent on by another plugin,** with none sent back before, a turn is sent back by none here.
+- **A command the person runs by `!`** begins a turn with no prompt. What changed before the first call of such a turn is theirs, so it is told and sends nobody back (`piece.found`, `hooks._turned`, `tests/test_own_command.py`).
 
 #### What the person is asked by itself
 

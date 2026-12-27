@@ -997,6 +997,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
         held = work.chain(project, where)
         rows, asked = _recorded(where), getattr(_began(held, session), "commit", None)
         began = piece.began(held, rows, session, asked)  # its prompt, or where the work stood where none was kept
+        found = None if asked else piece.found(rows, session, now)  # by its own calls, where it began with no prompt
         asks = settle.last(rows, session)  # until this one's end finds what is to be asked now
         base, gone = _base(held, began), None
         if base is None and held.lost:  # the chain is there and cannot be followed: the work before is not found
@@ -1118,7 +1119,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                 else {}
             )
             left = {**{cid: at for cid, (_, at) in tested.items()}, **left}  # kept with the turn, read as its done's
-            ruled, rules_moved, rules_broke = _ruled(project, where, held, rows, event, seen, now)
+            ruled, rules_moved, rules_broke = _ruled(project, where, held, rows, event, seen, now, found)
             judge, unjudged = piece.judged(
                 seen.tree, {**mended, **addresses}, done_checks, seen.sets
             )  # judged once, where its checks held; a piece whose mended command now held, as at its done
@@ -1217,7 +1218,8 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
         block["ruled"] = rules_broke  # a path rule this turn broke sends it back, once
         block["others"] = _in_others_hands(seen, session)
         unapproved = _unapproved(seen, session, changed, now, waited)
-        ours, prior = _turned(project, where, held, began, now, changed)  # the turn's own change, and one before it
+        # the turn's own change, and one before it
+        ours, prior = _turned(project, where, held, began, now, changed, found)
         theirs = getattr(owners, "beside", frozenset())  # what only other sessions at work changed, theirs to tell
         # only what this turn did sends back what stays open: its own change, a piece it declared done, or a row owed
         # to it that it read now and that did not pass, or a path rule it broke; a carry is no act, said now or left
@@ -2431,16 +2433,22 @@ def _undeclared(seen: Seen, ours: list[str], mine: dict, finished: dict, strayed
 
 
 def _turned(
-    project: Path, where: Path, held: work.Chain, began: Optional[str], now: str, changed: list[str]
+    project: Path,
+    where: Path,
+    held: work.Chain,
+    began: Optional[str],
+    now: str,
+    changed: list[str],
+    found: Optional[str] = None,
 ) -> tuple[list[str], list[str]]:
     """The paths of `changed`, the change since the last turn's end, that this session's turn itself changed, from
-    the snapshot of its prompt, and those that changed before that prompt alone, outside the turn. A turn gone on
-    after its end, as one its Stop hook sent back, so owns only what changed since that end. Where the chain holds no
-    prompt of it, all of `changed` is the turn's."""
+    the snapshot of its prompt, and those that changed before that prompt alone, outside the turn. One that began with
+    no prompt owns what changed since the work its first call `found`: a command the person runs by `!` begins one, and
+    what that changed is theirs. Where the chain holds no beginning of it, all of `changed` is the turn's."""
     at = held.index(began)
     if at is None:
         return list(changed), []
-    ours = set(work.changed(project, where, held.snaps[at].tree, now))
+    ours = set(work.changed(project, where, found or held.snaps[at].tree, now))
     return [path for path in changed if path in ours], [path for path in changed if path not in ours]
 
 
@@ -2520,7 +2528,14 @@ def _crossed(last: dict) -> list:
 
 
 def _ruled(
-    project: Path, where: Path, held: work.Chain, rows: list, event: dict, seen: Seen, now: str
+    project: Path,
+    where: Path,
+    held: work.Chain,
+    rows: list,
+    event: dict,
+    seen: Seen,
+    now: str,
+    found: Optional[str] = None,
 ) -> tuple[Optional[dict], set, set]:
     """The person's path rules as this turn's end finds them (`hold.broken`), the keys of those with other files broken
     than the last turn's end left, and of those with a file broken since. None where git cannot give a tree of them, as
@@ -2531,11 +2546,11 @@ def _ruled(
     prompt = held.index(getattr(_began(held, session), "commit", None))
     at = turns[-1] if turns and event.get("stop_hook_active") else prompt
     try:
-        found = hold.broken(project, where, held, rows, at, seen.tree, seen.ticks, seen.sets, now)
+        files = hold.broken(project, where, held, rows, at, seen.tree, seen.ticks, seen.sets, now, found)
     except work.GitFailed:
         return None, set(), set()
-    moved = {key for key, files in found.items() if set(files) != set(before.get(key, {}))}
-    return found, moved, {key for key in moved if set(found[key]) - set(before.get(key, {}))}
+    moved = {key for key, each in files.items() if set(each) != set(before.get(key, {}))}
+    return files, moved, {key for key in moved if set(files[key]) - set(before.get(key, {}))}
 
 
 def _keep_lasts(seen: Seen, checks: list[tuple], done: frozenset = frozenset()) -> None:

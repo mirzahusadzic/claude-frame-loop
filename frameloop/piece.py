@@ -1188,6 +1188,11 @@ def _found_at(rows: list, session: str, last: int, now: str) -> tuple[int, str]:
     return at, row.get("from") or row.get("before") or row["tree"]
 
 
+def found(rows: list, session: str, now: str) -> str:
+    """The work as the first call of the session's turn that ends now found it, where that began with no prompt."""
+    return _found_at(rows, session, machine.turn_start(rows, session), now)[1]
+
+
 def began(held: work.Chain, rows: list, session: str, asked: Optional[str]) -> Optional[str]:
     """The snapshot the session's turn that ends now began at, by its commit: its first prompt's, `asked`, as the chain
     has it; where that prompt was not kept, or came in mid-work, the one `_began_at` finds, if earlier."""

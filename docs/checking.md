@@ -144,8 +144,9 @@ A path rule keeps files as you left them.
   names the paths, and until it holds again the plan stays open.
 - **Broken until its files are put back.** A rule holds again once each of those files is as you left it, whoever puts
   it back, and in that same turn. A later turn that leaves the paths alone mends nothing.
-- **What you change yourself breaks nothing.** What changes between a turn's end and your next message is taken as
-  yours, and the rule holds the files as you left them from then on. Nor does what a turn's own commands write break it.
+- **What you change yourself breaks nothing.** What changes between a turn's end and your next message, by a command you
+  run with `!` too, is yours, and the rule holds the files so from then on. Nor does what a turn's own commands write
+  break it.
 - **Sent back as it breaks.** A file broken in this turn sends the agent back to put it as it was, and one broken
   before does not. Where the work needs that change, the agent is to leave it there and tell you why, and you decide.
 - **How a path is written.** A rule's pattern is read from the top of the project, and one with any `..` step in it is
@@ -357,6 +358,8 @@ A turn is held open only for what it did itself, and what the agent can mend.
 - **Work in the middle.** A piece the agent carries and has not declared done holds nothing open, since a piece may
   span turns and a turn may end to wait. Its task stands open in the block.
 - **Two sessions at once.** What another session changed while this turn ran sends nothing back from here.
+- **What you ran with `!`** sends nothing back either. A finished step it changed is open again, and the agent is told so
+  with your next message.
 - **A piece another open session works on** goes back to that session alone, so no two mend it at once. Once that
   session ends, or where this turn's own change opened the piece again, it goes back from here.
 - **When nothing goes back.** Nothing is sent back from a turn that changed no work, declared no piece and missed no
