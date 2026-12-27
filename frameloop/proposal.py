@@ -920,7 +920,8 @@ def leaving(project: Path, proposal: dict) -> list[str]:
     """The words of each row and check a plan laid out again would leave, in the frame's order: its rows, then those a
     step that stays no longer has, then its checks, each words once. What stays is known by its words alone: an id may
     be another row's now, so a row given new words leaves. A check left in words the plan still holds is told by what
-    it runs too, as its words alone would read as if that task or row left. A new plan leaves none."""
+    it runs too, as its words alone would read as if that task or row left; one the plan holds the same under another
+    of its steps stays. A new plan leaves none."""
     rows, checks = left_by(project, proposal)
     return list(dict.fromkeys([*rows, *checks]))
 
@@ -965,12 +966,18 @@ def left_by(project: Path, proposal: dict) -> tuple[list[str], list[str]]:
     def lost(each: dict) -> bool:
         return mends.near(each["words"]) not in kept
 
+    def bare(hold: dict) -> tuple:
+        return hold["words"], hold.get("command"), tuple(hold.get("untouched") or ())
+
+    asked = {bare(each) for each in after["holds"]}  # under whichever of its steps
+
     gone = [each["words"] for each in before["claims"] if lost(each)]
     for claim in before["claims"]:  # each row gone from a step the plan still has, whole or by another of its rows
         parts = (claim.get(LEDGER) or {}).get("parts") or []
         if not lost(claim) or not all(lost(part) for part in parts):
             gone += [part["words"] for part in parts if lost(part)]
-    return gone, [told(each) for each in before["holds"] if each in frame["holds"] or lost(each)]
+    checks_gone = [each for each in before["holds"] if each in frame["holds"] or lost(each)]
+    return gone, [told(each) for each in checks_gone if bare(each) not in asked]
 
 
 def splits(frame: Optional[dict], draft: dict, large: set) -> Optional[str]:

@@ -604,6 +604,23 @@ class JoinedPlanTests(unittest.TestCase):
         parts = {part["words"] for item in held["items"] for part in (item.get("ledger") or {}).get("parts") or []}
         self.assertFalse(set(left) & ({item["words"] for item in held["items"]} | parts))  # never in it and out
 
+    def test_a_check_laid_out_again_under_another_step_is_none_the_plan_leaves(self):
+        scene, _ = tasked(self)
+        (hold,) = claims.load(scene.project).frames[""]["holds"]
+        same = by_command("Run them.", hold["command"])
+        items = [declared("UP9", TASK), entry("S", S, rests=[on_item("UP9")])]
+        items.append(entry("C9", hold["words"], same, [on_item("UP9")]))
+        reason = {"words": "Another way was asked for.", "about": TASK}
+        kept = scene.propose(lay(items, [("Another way.", ["S", "C9"])], reason=reason))
+        self.assertIsNotNone(kept["id"], kept)
+        held = proposal.read(scene.where, kept["id"])[0]
+        self.assertNotIn(hold["words"], " ".join(proposal.leaving(scene.project, held)))
+        self.assertNotIn(hold["words"], kept["said"])
+        every = ",".join(str(n) for n in range(len(held["items"])))
+        code, said = scene.approving(kept["id"], "--ticked", every)
+        self.assertEqual(code, 0, said)
+        self.assertEqual([each["words"] for each in claims.load(scene.project).frames[""]["holds"]], [hold["words"]])
+
     def test_what_the_picker_is_given_counts_no_call_to_a_model(self):
         other = "Every note keeps its tags."
         scene, _ = tasked(self, second=other)
