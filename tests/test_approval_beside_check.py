@@ -97,6 +97,22 @@ class BesideACheckTests(unittest.TestCase):
         self.assertEqual((code, times), (1, 0))
         self.assertEqual(answer["said"], words.changed_since_shown(self.ref))
 
+    def test_an_ok_for_a_plan_changed_since_is_refused_at_once_while_a_call_is_out_and_never_kept(self):
+        def ok():  # by the command line itself, as the band asks
+            return self.scene.by_hand("approve", self.ref, "--ticked", "0", "--shown", self.digest)
+
+        call = {"tool_name": "Bash", "tool_use_id": "out", "tool_input": {"command": "make"}}
+        self.scene.hook("PreToolUse", **call)
+        code, answer = ok()
+        self.assertEqual((code, answer.get("busy")), (1, True), answer)  # as it was shown, it waits for the call
+        kept = self.scene.where / machine.PROPOSALS / f"{self.ref}.json"
+        kept.write_text(kept.read_text("utf-8").replace(B, f"{B} "), "utf-8")
+        refused = (1, {"written": [], "approved": 0, "said": words.changed_since_shown(self.ref)})
+        self.assertEqual(ok(), refused)
+        self.scene.hook("PostToolUse", **call, tool_response={})
+        self.assertEqual(ok(), refused)
+        self.assertNotIn(PB, self.written())
+
 
 if __name__ == "__main__":
     unittest.main()

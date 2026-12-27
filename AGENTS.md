@@ -202,6 +202,7 @@ These keep [an on or off typed while a call is out](docs/checking.md#n25), and [
 
 - **An answer that waits.** Refused for a call out or the lock alone, `switch`, `filters`, `reviewer` and `again` answer `busy` with `waits`, what it waits for (`__main__._by_hand`). The band keeps the newest by each verb, and by the lens or the attempt it names, and asks again every `WAIT_AGAIN_MS` until it is written (`waits.ts`, `band.tsx`'s `handed`), and at a terminal the verb waits itself.
 - **An OK is kept in the picker,** not among the answers (`Open.given`), as it is of the very bytes shown. The band asks `approve` again every `WAIT_AGAIN_MS` until it is written (`band.tsx`'s `okLater`), over a reload too.
+- **Of the bytes it was pressed on.** A plan read again with other bytes while its OK waits is asked for by the old digest alone, so the writer refuses it and says why, the picker opens, and only a new OK builds it (`picker.ts`'s `reshown`). `approve` looks at the digest before any wait, or a plan another hand changed would be kept for later (`__main__.approve`).
 - **As a call ends** the band asks for a kept OK before Claude's next one can start, since calls in a row held it back for a whole turn (`band.tsx`'s `okNow`). That end waits for the write alone, `OK_HOLDS_MS` at most, as the message an approval sends enters the turn only after it, and one attempt never lets another go (`okAgain`).
 - **A lock that cannot be opened** at all makes nothing wait, as no wait would ever have it (`machine.Unopened`, `words.hand_unopened`).
 - **An older answer never undoes a newer one.** One asked again carries `--given`, when the person gave it, which the hand's entry in the watch keeps as `given`. Where they gave a later one, from any window, `watch.hand` raises `Answered`, and the answer says how it stands, with no `word`.
@@ -1042,7 +1043,7 @@ These keep [the question's place in the picker](docs/checking.md#what-the-picker
 
 - **An ask stands behind every plan.** The band opens the one `line` names under `asks` with nothing typed (`band.tsx`'s `askedOf`). A plan proposed meanwhile comes in front, and the ask keeps its answers until it is back (`Waiting.was`).
 - **An ask is no plan.** A line typed at the prompt while it is open is a message like any other, and the session can neither change nor withdraw it (`frameloop.isAsk`, `picker.withdrawable`). Words typed under a step go to the session with that step, and it stays closed until the check after them has ended (`checked`).
-- **Opened by itself,** its OK is no OK within `SEEN_MS`, as for a plan drawn in another's place. Closed by esc, it opens again by itself only for a step the person has not seen (`picker.askedAnew`).
+- **Opened by itself,** its OK is no OK within `SEEN_MS`, as for a plan drawn in another's place. Closed by esc, it opens again by itself only for a step the person has not seen, or where an OK of theirs waited, which a step asked about anew never takes over (`picker.askedAnew`).
 - **Its answers are sent at once,** as an approval is, a no too (`words.steps_answered`, `sentNow`). Left for the person's next message, a session at rest went on knowing nothing of a step they had closed.
 - **Who answered** stands in the first words of that message alone, and each step reads «closed» or «left open». As «closed by you» the session would take it for its own act.
 
@@ -1061,7 +1062,7 @@ What the picker does with each key the pane hears, and when OK builds.
 - **The list of keys** (`h`) is broken into pages where the pane is too short for it, as inline, each with its last line: h turns the page, then closes it (`view.helpPaged`, `Open.helpAt`).
 - **An early OK** builds nothing while rows are still to answer, and OK says from the start how many are left, dim until none is (`LABELS.okLeft`).
 - **Its keys in every state.** The band's `ui.key` hook takes each of the picker's keys while the pane holds them and no change line is open (`picker.paneKey`). So one pressed while no Button draws it never hands the keys to the host's prompt.
-- **An OK not meant** builds nothing: an o within `TYPING_MS` of another letter, as in a word begun by mistake, and any OK within `SEEN_MS` of a plan drawn in another's place, as one meant for that other.
+- **An OK not meant** builds nothing: an o within `TYPING_MS` of another letter, as in a word begun by mistake, and any OK within `SEEN_MS` of a plan drawn in another's place, as one meant for that other. The same holds of a picker that opened again as an OK that waited was dropped.
 - **An OK is kept** where `approve` answered `busy`, as a call was out or the lock held (`Open.given`). The picker closes, so a line typed next is a message and no change, and the line above the prompt says so (`LABELS.okGiven`).
 - **A kept OK taken back.** A no, a tick or words of theirs in the picker opened again drop it, and so does a plan in its place. One refused for good, or that asks something new, opens the picker again.
 

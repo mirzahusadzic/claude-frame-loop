@@ -119,10 +119,10 @@ const opened = (e: Shown, previous?: Open): Open => {
   return { ...said, group, cursor: openCursor({ ...said, group }) }
 }
 // The steps asked about anew in the place of those the person was asked about: closed as they left it where it asks
-// nothing they had not seen.
+// nothing they had not seen. An OK that waited was for how those steps stood then, so it opens for a new one.
 const askedAnew = (e: Shown, was: Open): Open => {
   const next = opened(e, was), seen = new Set(rowsOf(was).map(told))
-  return rowsOf(next).every(r => seen.has(told(r))) ? { ...next, aside: was.aside, changed: was.changed, ...(was.given ? { given: true } : {}) } : next
+  return rowsOf(next).every(r => seen.has(told(r))) ? { ...next, aside: was.aside && !was.given, changed: was.changed } : next
 }
 const told = (r: RowView): string => answerKey({ ...r, text: bare(r) })
 // Only the immediately previous amend can supply a yes. A command restored after an intervening change
@@ -262,9 +262,12 @@ export const step = (s: Picker, e: Event): Step => {
   switch (e.type) {
     case 'reshown': {
       if (e.id !== o.id || o.writing) return same_ // under the writer nothing changes: the write tells what it found
+      const other = e.shown !== o.shown || ((!!o.proposal.amend || !!e.proposal.amend) && !sameAmend(o.proposal, e.proposal))
+      // an OK that waits is for the bytes it was pressed on: asked for by those alone, the writer refuses it and says why
+      if (o.given && other) return set({ writing: true }, [{ kind: 'approve', id: o.id, args: approveArgs(o) }])
       // `show` answers what the plan revises, so none given is none: what was shown before is dropped, never kept stale
       const next: Open = { ...o, proposal: e.proposal, shown: e.shown, check: e.check, settled: e.settled ?? o.settled, leaves: e.leaves ?? o.leaves, full: e.full ?? o.full, filters: e.filters ?? o.filters, lenses: e.lenses ? ticksKept(e.lenses, o.lenses) : o.lenses, ticked: e.ticked ?? o.ticked, revision: e.revision }
-      if (e.shown !== o.shown || ((o.proposal.amend || e.proposal.amend) && !sameAmend(o.proposal, e.proposal))) {
+      if (other) {
         const fresh = { ...next, kept: next.proposal.amend || o.proposal.amend ? [] : next.kept, declined: keptNoes(o, next), answered: [], changing: '', typed: '', details: '' }
         const answered = keptAnswers(fresh)
         const group = firstGroup({ ...fresh, answered })

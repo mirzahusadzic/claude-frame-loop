@@ -1,0 +1,36 @@
+{
+ "what": "A plan another hand changes while your OK waits",
+ "cases": [
+  {"case": "the OK is kept as a command runs",
+   "do": [
+    ["type", "/frame-loop on"],
+    ["session", [{"propose": "two-tasks"}, {"run": "sleep 25"}, "I waited."]],
+    ["type", "Notes are listed in the order they came. Notes can be exported."],
+    ["until", "OK, build it"],
+    ["pause", 2],
+    ["press", "o"]
+   ],
+   "see": ["OK given · goes through once the running command ends"],
+   "brief": true},
+  {"case": "its check runs something else under the same number: it opens again and says why, with the command still running",
+   "do": [
+    ["hand", "sed -i.kept 's/test -f pass/test -f other/' \"$HOME\"/.frame/loop/claude/shop-*/proposals/1.json"]
+   ],
+   "see": ["proposal 1 changed after shown · shown again", "OK, build it"],
+   "not": ["OK given", "I approved the plan", "I waited."],
+   "seconds": 8},
+  {"case": "it shows the command as it is now",
+   "do": [["press", "4"], ["press", "d"]],
+   "see": ["test -f other"],
+   "not": ["test -f pass", "I approved the plan"]},
+  {"case": "the command ended, and the OK given before builds nothing",
+   "do": [["until", "I waited."], ["pause", 5]],
+   "see": ["test -f other"],
+   "not": ["OK given", "I approved the plan"],
+   "seconds": 40},
+  {"case": "a new OK builds the plan as shown",
+   "do": [["session", ["Begun."]], ["press", "o"]],
+   "see": ["I approved the plan", "Begun."],
+   "seconds": 20}
+ ]
+}

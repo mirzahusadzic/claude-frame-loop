@@ -3257,6 +3257,41 @@ test('a line typed while an OK is kept is a message, and a no in the picker open
   expect(verbs(seen).filter(verb => verb === 'approve')).toHaveLength(asked)
 })
 
+// The hand while a call is out: it keeps the OK of a plan as it was shown, and refuses at once one that changed since.
+const CHANGED = 'frame-loop: approve · nothing written · proposal p1 changed after shown · shown again'
+const heldBy = (seen: () => any, free: () => boolean) => async () => {
+  const args = seen().ran.at(-1) as string[]
+  const now = await shownNow(seen().files[`${FOLDER}/proposals/p1.json`])
+  if (args[args.indexOf('--shown') + 1] !== now) return { exitCode: 1, stdout: JSON.stringify({ written: [], approved: 0, said: CHANGED }), stderr: '' }
+  return free() ? WRITTEN : REFUSED
+}
+const digests = (seen: any): string[] =>
+  seen.ran.filter((each: string[]) => each[1] === 'approve').map((each: string[]) => each[each.indexOf('--shown') + 1])
+
+test('a plan another hand changes while an OK waits opens again with why, and takes a new OK alone', async ($, on) => {
+  let free = false
+  const at = `${FOLDER}/proposals/p1.json`
+  const { seen, propose, clock } = await world($, on, { check: 'off', approve: heldBy(() => seen, () => free) } as Given)
+  await propose(QUIET)
+  const first = await shownNow(seen.files[at]!)
+  await pressed($, 'key-o')
+  expect(seen.up).toBe(false)
+  seen.files[at] = seen.files[at]!.replace('"title":"', '"title":"Other ')
+  const other = await shownNow(seen.files[at]!)
+  expect(other === first).toBe(false)
+  await clock.advance(1000)
+  expect(seen.up).toBe(true) // by itself, with no word of theirs
+  expect((await look($)).text).toContain('changed after shown')
+  expect(digests(seen)).toEqual([first, first])
+  free = true
+  await pressed($, 'key-o') // begun before they saw it, as a word at the prompt
+  await clock.advance(6000)
+  expect(digests(seen)).toEqual([first, first]) // never by the OK they gave the other
+  await pressed($, 'key-o')
+  expect(digests(seen)).toEqual([first, first, other])
+  expect((seen.picker as any)?.value?.open ?? null).toBe(null)
+})
+
 test('an OK kept as the band was reloaded is asked for again, in the project it was given in', async ($, on) => {
   const at = { folder: FOLDER, root: ROOT, name: 'notes' }
   const plan = { kind: 'piece', place: '', title: 'Notes', items: [], holds: [], found: [], reason: null }

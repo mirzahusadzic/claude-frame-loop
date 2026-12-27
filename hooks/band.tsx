@@ -498,12 +498,15 @@ const dispatch = async ($: $, event: Event, of?: Place, wrote?: () => void): Pro
   let effects: Effect[] = []
   let mine = of
   const given = event.type === 'help' ? { ...event, pages: helpPages((await read($, picker)).open) } : event
+  let alone = false // opened by itself, as an OK that waited stands no more: that is as unseen as another's place
   await update($, picker, s => {
     const next = stepOf(s, given, of)
     effects = next.effects
     mine = of ?? s.at
+    alone = event.type !== 'resume' && !!s.open?.given && s.open.aside && next.state.open?.aside === false
     return next.state
   })
+  if (alone) overAt = await $.clock.now()
   const notes: string[] = []
   for (const fx of effects) notes.push(...(await carry($, fx, at, mine ?? placeNow(), wrote)))
   await paneNow($).catch(() => undefined)
@@ -576,7 +579,7 @@ const carry = async ($: $, fx: Effect, drawnAt: number, mine: Place, wrote?: () 
     }
     const done = writtenOf(fx.id, ran)
     const now = done.type === 'unwritten' && held ? await show($, fx.id, mine) : null
-    if (done.type === 'unwritten' && held && now && (now.full || moved(now, held))) { // refused over what moved since: shown as it is now
+    if (done.type === 'unwritten' && held && now && (now.full || now.shown !== held.shown || moved(now, held))) { // refused over what moved since: shown as it is now
       await dispatch($, now.full ? { ...done, text: '' } : done, mine) // one plan too many, which stands under OK
       return dispatch($, { type: 'reshown', ...now }, mine)
     }

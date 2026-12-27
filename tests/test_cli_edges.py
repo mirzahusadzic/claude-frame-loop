@@ -59,13 +59,14 @@ class CliEdgeTests(unittest.TestCase):
     def test_approve_where_nothing_can_be_written_writes_nothing(self):
         scene = Scene(self)
         held = scene.propose(plan())["id"]
+        shown = scene.by_hand("show", held)[1]["shown"]
         with (
             mock.patch.object(command, "_project", return_value=(scene.project, None)),
             mock.patch.object(command, "_out", return_value=None),
             mock.patch.object(proposal, "tick", side_effect=OSError()),
         ):
             self.assertEqual(
-                _called(command.approve, held, [0], "dead:beef"),
+                _called(command.approve, held, [0], shown),
                 (1, {"written": [], "approved": 0, "said": words.UNWRITTEN}),
             )
         self.assertFalse((scene.project / ".frame").exists())

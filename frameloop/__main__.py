@@ -734,6 +734,10 @@ def approve(
     the person's voice; its pieces' handles go to the session."""
     project, refused = _project()
     refused = _refused(refused, "approve")
+    if refused is None and seen is not None:  # before any wait: an OK for other bytes is never kept for later
+        held = proposal.read(machine.folder(project), ref)
+        if held is not None and proposal.shown(held[1]) != seen:
+            refused = words.changed_since_shown(held[0]["id"])
     out = _out(project, "approve") if refused is None else None
     busy = out is not None  # a call out, or the lock held a moment: the band's OK waits for it, rather than tell this
     refused = refused or out or (words.NOT_SHOWN if seen is None else None)

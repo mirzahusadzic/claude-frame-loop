@@ -339,10 +339,11 @@ One press builds the whole plan, and what it writes is what you were shown.
 - **While a command runs.** Your approval is written between tool calls, so while one of any session in this project
   runs, your OK is kept and the picker closes. The band says «OK given · goes through once the running command ends», and
   it does so by itself, before the agent's next command starts.
-- **To take a kept OK back,** open the picker again with `/frame-loop` and change an answer. What you type at the prompt
-  meanwhile is a message like any other.
-- **A check's command** stops for your OK, and runs again at the next turn's end.
-- **A command you refused** holds your OK back no longer than until your next message.
+- **To take a kept OK back,** open the picker again with `/frame-loop` and change an answer. What you type at the prompt meanwhile is a message like any other.
+- **A kept OK is for the plan you saw.** Where another hand changes that plan meanwhile, or a step you were asked about
+  now stands otherwise, your OK is dropped. The picker opens again by itself, and only a new OK counts.
+- **Other commands.** A check's command stops for your OK, and runs again at the next turn's end. A command you refused
+  holds your OK back no longer than until your next message.
 - **The agent is told.** It is told in your voice what you approved: the plan in one count, each task by its number in
   the picker, and each other question you said yes to. Where it is at work, it reads this at its next step.
 - **A plan changed under the press.** If a plan the approval would retire changes while it is written, nothing is
