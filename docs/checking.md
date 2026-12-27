@@ -216,12 +216,12 @@ What a row or a task can read, and when:
 | failed | the reviewer said no, and its sentence follows the row, or a command failed |
 | documents, not read | its piece's own work is documents alone |
 | not reviewed | no review could be made, and the reason follows the row; the picker asks you about it (see [what it asks](#what-the-picker-asks-by-itself)) |
-| not read | the review is still to come: no time, cut short, the check off, or a file of the piece nobody can read (see [each case](#when-a-check-cannot-run-or-is-switched-off)) |
+| not read | the review is still to come: no time, cut short, or a file of the piece nobody can read (see [each case](#when-a-check-cannot-run-or-is-switched-off)) |
 | not done | a row whose piece is not done yet |
 | not read, «done, check still to come» | a step declared done, its turn or its check still going on |
 | open | a task whose work is not done yet, or a row whose change is too large to review |
 | open again | a later change touched its piece's own lines after its done, or a contract that joins it failed |
-| skipped, the check off | a task whose work waits while the check is off; the rows under it read "not read" |
+| skipped, the check off | a task whose work is done, and which no review read as the check is off; the head says the switch once |
 | skipped, Scope off | a row, or its task, that no review was asked about, as you ticked other lenses alone |
 | closed by you | you settled it in the picker |
 
@@ -463,7 +463,7 @@ Where a piece gets no answer, what happened decides what it reads and when it is
 | Later pieces rewrote every line it changed, and it had not passed (see [lines taken over](working.md#lines-taken-over)) | open again, then not reviewed once declared done; not reviewed at once where they did so in the turn it was done | once its lines are made again and it is declared done |
 | The turn ran out of time, another turn's end held the check, or the session closed on it | not read | at the next turn's end |
 | A file of its own cannot be read | not read | at its next done once it can be |
-| It was done with the check off | not read | at the first turn's end with the check on |
+| It was done with the check off | nothing beside its task, which reads skipped | at the first turn's end with the check on |
 | You switched the check off while it ran | not read, «no review kept» | at its next done |
 | Its code change is over 256 KB | open | never as it is |
 
@@ -495,6 +495,8 @@ With the check off no model is called, and what you ticked to run still runs.
 - **While it is off.** Your commands and path rules still run, and what fails of them still goes back to the agent, but
   nothing is read and no row is said to pass. A piece done while it is off is reviewed at the first turn's end after you
   turn it on, where it still stands as it was done.
+- **What the report counts.** A task whose work is done counts as skipped, as in «1 of 2 tasks open · 1 skipped · check
+  off», and one with work still to do stays open. A command that fails still fails its task.
 - **A plan done while it is off.** Where each of its pieces is done with its commands held, the next plan you approve
   retires it, and it is never read, even once you turn the check on.
 - **Off during a check.** It stops that check where it is, a command that runs and a review alike, with no model call

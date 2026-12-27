@@ -113,7 +113,7 @@
    "see": [
     "I looked.",
     "frame-loop: .frame/frame.json ·",
-    "a command with the piece or contract it checks, or untouched with neither"
+    "a command with the step or contract it checks, or untouched with neither"
    ],
    "seconds": 20},
   {"case": "a contract that joins nothing",

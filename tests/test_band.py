@@ -239,10 +239,8 @@ class DrawnTests(unittest.TestCase):
                     "unapproved": None,
                     "parts": line(scene).get("parts"),
                     "faults": [],  # no fault stands
-                    # each as the block lists it: two extras, skipped with the check off, and why
-                    "tasks": [
-                        words.open_task(n, said, "off", words.BLOCK_SKIPPED, True) for n, said in ((1, C), (2, D))
-                    ],
+                    # each as the block lists it: two extras, neither done
+                    "tasks": [words.open_task(n, said, "open", None, True) for n, said in ((1, C), (2, D))],
                     "asks": None,  # nothing is left for the person to settle
                     "check": None,  # said only where there is no row yet
                     "reports": [],  # no check ended whose report the band has not drawn
@@ -264,13 +262,15 @@ class DrawnTests(unittest.TestCase):
 
     def test_once_the_person_switches_the_check_on_the_line_tells_no_task_skipped(self):
         scene = shop(Scene(self), on=False)
-        scene.turn(lambda: (scene.declare("", C), scene.write("web/page.py", "changed\n")))
+        scene.turn(lambda: (scene.declare("", C), scene.write("web/page.py", "changed\n"), scene.done(C)))
+        self.assertIn(words.STATE_SKIPPED, scene.by_hand("line", scene.session)[1]["tasks"][0])
         code, said = scene.by_hand("switch", "on")
         self.assertEqual(code, 0, said)
         code, said = scene.by_hand("line", scene.session)  # the hooks have written nothing since the switch
         self.assertEqual(code, 0, said)
         self.assertEqual(
-            said["tasks"], [words.open_task(n, task, "open", words.BLOCK_DUE, True) for n, task in ((1, C), (2, D))]
+            said["tasks"],
+            [words.open_task(1, C, "open", words.BLOCK_DUE, True), words.open_task(2, D, "open", None, True)],
         )
         self.assertFalse(said["flags"].get("off"))
         drawn = [*said["tasks"], *said["faults"], said["alert"] or ""]  # what the band and /frame-loop show of it

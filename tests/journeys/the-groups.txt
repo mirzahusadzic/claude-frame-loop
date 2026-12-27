@@ -45,7 +45,7 @@ you see        frame-loop · shop                                               
                enter  open a line under the row; enter in the empty line confirms a row under
                review, words send your change, and on OK it builds it
                o  build it, once nothing is left to review
-               d  the details of the row: its pieces, their parts and their checks
+               d  the details of the row: its steps, their parts and their checks
                space  tick or untick what a review looks for, in the tab Lenses
                h  this list; h again closes it
                esc  close this list, or the picker for now, nothing approved; /frame-loop

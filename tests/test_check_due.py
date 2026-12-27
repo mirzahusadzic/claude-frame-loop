@@ -45,7 +45,7 @@ class CheckDueTests(unittest.TestCase):
         mine, scene.session = scene.session, "another-window"
         said = scene.hook("SessionStart", source="startup")["hookSpecificOutput"]["additionalContext"]
         self.assertEqual(line_of(said, KEEPS), f"- not read: {KEEPS} · {TO_RUN}")
-        self.assertIn(f"not read, {TO_RUN}, or {words.BLOCK_DUE} → nothing", said)  # and that it has nothing to do
+        self.assertIn(f"{TO_RUN}, or {words.BLOCK_DUE} → nothing", said)  # and that it has nothing to do
         scene.session = mine
 
     def test_it_says_so_while_the_check_reviews_it_and_then_what_came_of_it(self):

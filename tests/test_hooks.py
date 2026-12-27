@@ -59,8 +59,8 @@ class StartTests(unittest.TestCase):
         self.assertEqual(told[: len(FIRST) + 1], [*FIRST, words.head(False)])  # when to propose, before the plan
         self.assertEqual(told[-len(words.briefing()) :], words.briefing())  # what to do next, the markers
         self.assertIn(words.at(""), told)
-        self.assertIn(words.task_told(C, "off", words.BLOCK_SKIPPED), told)  # as the block tells it, check off
-        self.assertIn(words.task_told(D, "off", words.BLOCK_SKIPPED), told)
+        self.assertIn(words.task_told(C, "open", words.STATE_NOT_DONE), told)  # the head says the check is off
+        self.assertIn(words.task_told(D, "open", words.STATE_NOT_DONE), told)
 
     def test_with_the_reading_on_the_head_never_says_there_is_no_reader(self):
         # The first real run kept readings, and each session's start still said no reader was built yet.
@@ -91,7 +91,7 @@ class StartBoundTests(unittest.TestCase):
         tree = claims.load(scene.project)
         machine.approve(scene.where, [claims.claim_tick("", tree.frames[""], tree.frames[""]["claims"][0])])
         told = scene.hook("SessionStart")["hookSpecificOutput"]["additionalContext"].splitlines()
-        self.assertIn(words.task_told(C, "off", words.BLOCK_SKIPPED), told)
+        self.assertIn(words.task_told(C, "open", words.STATE_NOT_DONE), told)
         self.assertIn(words.projects_here(40, ".frame/frame.json"), told)
         self.assertFalse([line for line in told if "never ticked" in line])
         # Ticked, a frame of many long claims is told up to the bound, and then counted.

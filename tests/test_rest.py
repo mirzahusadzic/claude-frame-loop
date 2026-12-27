@@ -170,7 +170,7 @@ class RestTests(unittest.TestCase):
             ),
             (
                 [task(1, "off"), task(2, "rest")],
-                "1 of 2 tasks settled · 1 closed by you · 1 task open · check off",
+                "1 of 2 tasks settled · 1 closed by you · 1 skipped · check off",
             ),
             ([task(1, "rests"), task(2, "open"), task(3, "open")], "1 of 3 tasks passed"),  # none closed: as before
         ):
@@ -198,7 +198,7 @@ class RestTests(unittest.TestCase):
             {
                 "open again": "frame-loop · 1 task open again",  # opened again after its done: no failure
                 "open": "frame-loop · 1 task open",
-                "some open": "frame-loop · 2 tasks open · check off",  # a skipped one is open, as the band says
+                "some open": "frame-loop · 1 of 2 tasks open again · 1 skipped · check off",
                 "one failed": "frame-loop · none of 2 tasks passed",  # a failure keeps the count of what passed
             },
         )
@@ -422,11 +422,10 @@ class PieceStateTests(unittest.TestCase):
 
     def test_with_the_check_off_and_nothing_failed_the_head_says_what_the_band_says(self):
         spent = Spent(seconds=5, calls=0, tokens=0)
-        tasks = [(1, False, TASK_ONE, "off", words.BLOCK_SKIPPED, []), (2, True, Q, "off", words.BLOCK_SKIPPED, [])]
+        tasks = [(1, False, TASK_ONE, "off", None, []), (2, True, Q, "off", None, [])]
         holds = [("The list tests pass.", "held", "make test", (), False)]
         head = words.pieces_block(spent, tasks, holds).splitlines()[0]
-        open_ = words.BLOCK_OPEN_HEAD.format(count=2, tasks="tasks")
-        self.assertEqual(head, words.SEP.join([words.BLOCK_NAME, open_, words.BLOCK_SKIPPED]))  # never «none passed»
+        self.assertEqual(head, "frame-loop · 2 of 2 tasks skipped · check off")  # never open, nor «none passed»
 
     def test_a_check_that_touched_six_paths_names_five_and_counts_the_rest(self):
         spent = Spent(seconds=5, calls=0, tokens=0)

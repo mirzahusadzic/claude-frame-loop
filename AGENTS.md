@@ -378,7 +378,7 @@ These keep the command's road of [two roads](docs/proposing.md#two-roads) and [a
 - **The time told.** The seconds a command had stand in its check alone (`words.given`), for that turn's line and row. `holds.json` keeps none, so its shape stands, and a later turn says «timed out» with no time.
 - **A command mended.** A command never run where its piece's work still stands as last done runs at the next turn's end, the piece judged as at that done (`piece.mended`).
 - **Another hand.** A change to `holds.json` by another hand makes every result there unknown.
-- **With the check off** no row of a piece passes, but commands, path rules and contracts still run.
+- **With the check off** no row of a piece passes, but commands, path rules and contracts still run. A task whose every step is done counts as skipped, never open, or a finished plan reads as one with work left (`hooks._done_unread`, `tests/test_skipped_when_off.py`).
 
 #### Path rules
 
@@ -491,7 +491,7 @@ A row of a piece stands with its piece at the address the work holds now, and is
 
 These keep [one row of a step closed, and work under closed tasks](docs/proposing.md#closed-as-it-stands): what the person closed is left alone, whatever its code becomes.
 
-- **Closed whole.** A row whose every part the person closed, its piece with no command, stands closed by them however its lines change, as the first thing `recoil.piece_standing` reads. With no snapshot, as with the check off, the ticks alone give it (`steps.closed_alone`).
+- **Closed whole.** A row whose every part the person closed, its piece with no command, stands closed by them however its lines change, as the first thing `recoil.piece_standing` reads. With no snapshot, as where Git filters wait for trust, the ticks alone give it (`steps.closed_alone`).
 - **Closed beside a command.** Where a command holds a piece whose every row the person closed, no change of its lines moves it: its commands run again, as after a change to its tests alone. While they hold, it stands where its done left it (`piece.tested_only`).
 - **Closed beside other rows.** A closed row settles the tasks above it whatever its piece does next (`recoil.holding`). So where the other rows open the piece again, it is told under their tasks and never under one it serves by closed rows alone (`recoil.let_go`).
 - **Spent.** A row of a piece whose every task it serves the person closed stands closed however its work moves (`recoil.spent`). Its commands run no more, it is reviewed and told open again no more, and what its commands gave keeps no plan from finishing (`piece.closed`, `hooks.finished`).

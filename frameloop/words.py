@@ -373,7 +373,7 @@ TASK = "task{s}"  # counted, as FILE and PIECE are: the `{s}` is what more than 
 PIECE = "step{s}"  # as the band counts the pieces that wait on the switch
 BLOCK_TASK = "{n}  {words}"
 BLOCK_EXTRA_TASK = "{n}  Extra: {words}"
-BLOCK_SKIPPED = "check off"  # beside a task not read, as the check is off
+BLOCK_SKIPPED = "check off"  # in the head, once, for every task skipped by the switch
 BLOCK_CLOSED = "{n} closed by you"  # in the head's count, the tasks the person closed: settled, not passed
 BLOCK_GOES_ON = "Claude goes on with these."  # under the block of a turn held open, in every state
 BLOCK_NO_PIECE = "no step"  # beside a task no piece rests on
@@ -2314,17 +2314,18 @@ def _unnamed(said: str) -> str:
 
 def _tasks_head(tasks: list) -> str:
     """The block's count of the person's tasks: those passed of all; where none passed and none failed,
-    those open, a task skipped with the check off among them, open again where each of them is open since its files
-    changed after it was done. Where they closed any, it leads with those settled of all, passed and closed together,
-    then gives those passed, those closed, and those open where it would have said them, each once. Those not
-    reviewed and those skipped come last, or alone where nothing else is to be said of any."""
+    those open, open again where each of them is open since its files changed after it was done. Where they closed any,
+    it leads with those settled of all, passed and closed together, then gives those passed, those closed, and those
+    open where it would have said them, each once. Those not reviewed and those skipped come last, or alone where
+    nothing else is to be said of any."""
     passed, total = sum(1 for each in tasks if each[3] == "rests"), len(tasks)
     closed = sum(1 for each in tasks if each[3] == "rest")
-    opened = [each for each in tasks if each[3] in ("open", "off")]  # one skipped with the check off is open too
+    opened = [each for each in tasks if each[3] == "open"]
     said_open = bool(opened) and not passed and not any(each[3] == "failed" for each in tasks)
     again = all(each[5] and all(got == "reopened" for got, _ in each[5]) for each in opened)
     open_head = BLOCK_OPEN_AGAIN_HEAD if again else BLOCK_OPEN_HEAD
-    unseen = {TASK_STATES[state]: sum(1 for each in tasks if each[3] == state) for state in ("unreviewed", "skipped")}
+    said = [TASK_STATES[each[3]] for each in tasks]  # skipped by the switch or with Scope off, in one count
+    unseen = {TASK_STATES[state]: said.count(TASK_STATES[state]) for state in ("unreviewed", "skipped")}
     more = [f"{n} {state}" for state, n in unseen.items() if n]
     if closed:
         settled = f"{BLOCK_SOME.format(n=passed + closed, total=total)} {_many(total, TASK)} {SETTLED}"
