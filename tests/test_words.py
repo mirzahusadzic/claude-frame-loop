@@ -357,7 +357,7 @@ class PlainWordsTests(unittest.TestCase):
         labels = told.block(told.LABELS.read_text("utf-8"), "LABELS")
         for said in (words.PROPOSE, labels):
             self.assertNotIn("frame-loop examine", said)
-        self.assertIn("at once in a pane of its own, with nothing more checked before approval", words.PROPOSE)
+        self.assertIn("at once in a pane of its own", words.PROPOSE)
         for said in (words.PROPOSE, labels):  # a plan is shown at once, and checked as each piece is done
             self.assertNotIn("checks the proposal itself", said)
             self.assertNotIn("is checked, when", said)

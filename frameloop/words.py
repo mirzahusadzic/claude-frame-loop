@@ -124,7 +124,9 @@ RESULT_WHY = "{state} · {why}"  # a result and why, inside a fault line
 READY = "ready"
 UNCOVERED_HERE = "ready · files outside the plan ({paths})"
 MORE_LINES = "frame-loop: {n} line{s} more · hooks/hand.sh status"
-# What a session reads first, before the plan as it stands: a model that never met the tool knows no more of it.
+# What a session reads first, before the plan as it stands: a model that never met the tool knows no more of it. The
+# host itself asks, where a message speaks of a plan, that one be put in a file for the person's comments: said to be
+# met by the picker, or the person gets the same plan twice, one of them with a start of its own.
 PROPOSE = (
     "frame-loop is on in this project. The person sees a plan of the work in a picker and approves it there. With the "
     "check on, each step of it is reviewed as you finish it.\n"
@@ -133,8 +135,10 @@ PROPOSE = (
     "covers.\n"
     "Send the whole plan in one call, or a title alone for the guide to laying one out. A fault comes back with that "
     "guide.\n"
-    "The plan goes to the picker alone. Unless they ask for it, write it into no file and into no reply. The picker "
-    "opens at once in a pane of its own, with nothing more checked before approval. Point to it in one sentence."
+    "The picker is the person's plan for review. They read it, change it and approve it there, so a request to plan is "
+    "met by it, and so is a note that asks you to put the plan in a file or a sidebar for them. Write a second one only "
+    "where the person asks for it outside the picker.\n"
+    "The picker opens at once in a pane of its own. Point to it in one sentence."
 )
 # The prompt that lays a request out, word for word, the person's request in place of its first line; and the
 # guide beside it, which holds the rare rules alone, as the propose tool and its fields tell the rest. The lists in
@@ -1344,8 +1348,8 @@ def head(on: bool) -> str:
 
 
 def briefing() -> list[str]:
-    """What a session is told to do, after the plan as it starts: the next-act table, the markers and the close as it
-    stands. When to propose stands before the plan (`PROPOSE`)."""
+    """What a session is told to do once a plan is approved: the next-act table, the markers and the close as it
+    stands. A session with no plan is told when to propose alone (`PROPOSE`)."""
     return [
         NEXT_ACTS_HEAD,
         *(NEXT_ACT.format(state=state, act=act) for state, act in NEXT_ACTS),

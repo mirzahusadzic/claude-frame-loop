@@ -70,6 +70,7 @@ ALLOWED = re.compile(
     r":\x20frame-loop\x20(?:carries|done)\x20[\w.,:-]+(?:\x20[\w.,:-]+)*"
     r"(?:\n:\x20frame-loop\x20(?:carries|done)\x20[\w.,:-]+(?:\x20[\w.,:-]+)*)*\n?"
 )
+BRIEFED = "briefed"  # the row that says a session was told what to do with a plan
 START_CHARS = 20_000  # what a session's start tells of the frame at most; the person's status tells it whole
 HOST_PROJECT = "CLAUDE_PROJECT_DIR"  # the session's folder as the host gives every hook: no shell's cd moves it
 # The band's counts: open holds unread and unticked ones too.
@@ -493,11 +494,11 @@ def _trust(looked: Optional[watch.Looked], where: Path) -> watch.Trust:
 
 
 def told(seen: Seen, whole: bool = False) -> str:
-    """The frame as it stands and its tension, after when to propose. A session's start tells START_CHARS of it at most
+    """The frame as it stands and its tension, after when to propose, and before what to do with a plan where there is
+    one. A session's start tells START_CHARS of it at most
     and counts the lines past them; the claims nobody ticked are counted at each place, with the file that holds
     them, so a frame that arrived in a repository never fills a session with its own text."""
-    planned = bool(seen.tree.frames or seen.tree.faults)
-    first = words.head(seen.on) if planned else words.NO_FRAME.format(switch=words.ON if seen.on else words.OFF)
+    first = words.head(seen.on) if _planned(seen) else words.NO_FRAME.format(switch=words.ON if seen.on else words.OFF)
     lines = [first, *seen.noted, *seen.tree.faults.values()]
     handles = steps.handles(seen.tree)
     kept = _attempts(seen) if whole else {}
@@ -520,12 +521,31 @@ def told(seen: Seen, whole: bool = False) -> str:
             kept.append(line)
             size += len(line) + 1
         lines = kept
-    return "\n".join(lines if whole else [words.PROPOSE, *lines, *words.briefing()])
+    return "\n".join(lines if whole else [words.PROPOSE, *lines, *(words.briefing() if _planned(seen) else [])])
+
+
+def _planned(seen: Seen) -> bool:
+    """Whether the project holds a plan, one left out as it is read among them, so what to do with one is of use."""
+    return bool(seen.tree.frames or seen.tree.faults)
+
+
+def _to_brief(where: Path, seen: Seen, session: str, rows: list) -> bool:
+    """Whether the session is still to be told what to do with a plan: one stands, and none of its rows since its last
+    start says it was told. That is noted as it is told, so a session is told once, where it first has use of it."""
+    begun = watch.started(where, session)
+    if not _planned(seen) or any(
+        row.get("event") == BRIEFED and row.get("session") == session and watch.after(row, begun) for row in rows
+    ):
+        return False
+    watch.kept(where, (), rows=({"event": BRIEFED, "session": session},))
+    return True
 
 
 def start(event: dict, project: Path) -> tuple:
-    looked, lines = _look(machine.folder(project), project, event)
-    seen = see(project, trust=_trust(looked, machine.folder(project)))
+    where = machine.folder(project)
+    looked, lines = _look(where, project, event)
+    seen = see(project, trust=_trust(looked, where))
+    _to_brief(where, seen, _session(event), [])  # what it tells now is noted, so no prompt tells it again
     out = _told_too(_context("SessionStart", told(seen)), "SessionStart", lines)
     return out, AS_WAS, seen, _anchor(looked), _alert(_persons(lines))
 
@@ -591,12 +611,14 @@ def prompt(event: dict, project: Path) -> tuple:
         claims.row_id(place, each): each["words"]
         for place, frame in seen.tree.frames.items()
         for each in frame["claims"]
+        if each["state"] != "rest"  # nothing to do under one the person closed, as a risk they took
     }
     again = _amended(seen)  # a piece an approved amend opened again: its done stands no more
-    pairs = [(owned[cid], named[cid]) for cid in sorted(untold - again.keys()) if cid in named]
-    if pairs or again:  # each piece's handle, for the session alone: the person declares nothing
+    pairs = [(owned[cid], named[cid]) for cid in sorted(untold - again.keys()) if cid in named and cid in owned]
+    brief = words.briefing() if _to_brief(where, seen, session, rows) else []
+    if pairs or again or brief:  # each piece's handle, for the session alone: the person declares nothing
         context = out.get("hookSpecificOutput", {}).get("additionalContext")
-        text = "\n".join(filter(None, [context, words.handles_now(pairs) if pairs else "", *again.values()]))
+        text = "\n".join(filter(None, [context, words.handles_now(pairs) if pairs else "", *again.values(), *brief]))
         out = {**out, **_context("UserPromptSubmit", text)}
     return out, AS_WAS, seen, _anchor(closed or looked), _alert(_persons([*lines, *late]))
 

@@ -101,7 +101,8 @@ frame-loop · carry with `: frame-loop carries <handle>` as a piece's edits begi
 frame-loop is on in this project. The person sees a plan of the work in a picker and approves it there. With the check on, each step of it is reviewed as you finish it.
 When they ask for work that changes the project, call mcp__frame-loop__propose before your first edit, for a small change too, without asking whether to. A question needs no plan, nor does work that an approved plan covers.
 Send the whole plan in one call, or a title alone for the guide to laying one out. A fault comes back with that guide.
-The plan goes to the picker alone. Unless they ask for it, write it into no file and into no reply. The picker opens at once in a pane of its own, with nothing more checked before approval. Point to it in one sentence.
+The picker is the person's plan for review. They read it, change it and approve it there, so a request to plan is met by it, and so is a note that asks you to put the plan in a file or a sidebar for them. Write a second one only where the person asks for it outside the picker.
+The picker opens at once in a pane of its own. Point to it in one sentence.
 frame-loop · reframe with a ledger with items, every row at once, a task left out stays · close as it stands by proposing a title and a reason whose `about` names its words, with no items · each asked of the person · their yes closes it, never as passed
 ````
 

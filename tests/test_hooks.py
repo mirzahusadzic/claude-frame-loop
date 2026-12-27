@@ -74,7 +74,7 @@ class StartTests(unittest.TestCase):
     def test_a_session_start_with_no_frame_or_outside_git_says_so(self):
         scene = Scene(self)
         told = scene.hook("SessionStart")["hookSpecificOutput"]["additionalContext"].splitlines()
-        self.assertEqual(told, [*FIRST, words.NO_FRAME.format(switch=words.OFF), *words.briefing()])  # no plan: no head
+        self.assertEqual(told, [*FIRST, words.NO_FRAME.format(switch=words.OFF)])  # no plan: no head, and no more
         outside = {"hook_event_name": "SessionStart", "cwd": str(scene.outside)}
         said = json.loads(hooks.respond(json.dumps(outside)))["hookSpecificOutput"]["additionalContext"]
         self.assertEqual(said, words.NOT_GIT)

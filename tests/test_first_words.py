@@ -1,5 +1,5 @@
 """What a session is told first: in plain words what frame-loop is and when to propose a plan, before the plan as it
-stands and the table of what to do next. A session that never met the tool reads these words and nothing else of it."""
+stands. A session that never met the tool, in a project with no plan, reads these words and nothing else of it."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
@@ -29,7 +29,7 @@ class FirstWordsTests(unittest.TestCase):
         self.assertIn("a plan of the work", opening)
         self.assertIn("mcp__frame-loop__propose", opening)
         self.assertIn("before your first edit", opening)
-        self.assertLess(said.index("before your first edit"), said.index(words.NEXT_ACTS_HEAD))
+        self.assertLess(said.index("before your first edit"), said.index("frame-loop · no plan"))
 
     def test_it_says_so_of_small_changes_too_and_never_of_a_question(self):
         self.assertIn("for a small change too", words.PROPOSE)
@@ -37,8 +37,8 @@ class FirstWordsTests(unittest.TestCase):
         self.assertRegex(words.PROPOSE, r"A question needs no plan")
 
     def test_a_plan_goes_to_the_picker_alone(self):
-        self.assertIn("The plan goes to the picker alone", words.PROPOSE)
-        self.assertIn("into no file", words.PROPOSE)
+        self.assertIn("The picker is the person's plan for review", words.PROPOSE)
+        self.assertIn("Write a second one only where the person asks for it", words.PROPOSE)
 
     def test_a_session_that_starts_over_a_plan_reads_it_first_too_and_once(self):
         scene = planned(self)
