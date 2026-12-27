@@ -50,14 +50,12 @@ def _told(seen: hooks.Seen, row: dict, state: tuple, parts: tuple) -> list[str]:
     if state[0] == "failed":
         mine = (claims.plan_of(row), row["words"])
         ran = {key: thing for _, _, thing, key in hold.applying(seen.tree, seen.sets)}
-        failed = [
+        return [
             words.SEP.join([words.result_said(last["result"]), last["name"]])
             for key, last in sorted(seen.lasts.items())
             if (claims.plan_of(ran.get(key, {})), ran.get(key, {}).get("piece")) == mine
             or row["words"] in hooks._crossed(last)
         ]
-        if failed:
-            return failed
     return [words.SEP.join(filter(None, [words.PIECE_STATES[state[0]], state[1]]))]
 
 

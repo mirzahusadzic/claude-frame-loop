@@ -1769,9 +1769,7 @@ def _unsettled(seen: Seen, plans: set) -> set:
     """Each of the plans with an open step whose review could not answer for it as its work stands now, the reason one
     the person settles (`review.TAKEN` is none), whatever the switch says. A record an older release kept has no such
     reason, so a plan that was over before stays over."""
-    frame = seen.tree.frames.get("")
-    if frame is None:
-        return set()
+    frame = seen.tree.frames[""]
     reach, closed, found = ledger.reach(frame), recoil.tasks(frame), set()
     with watch.event():  # the watch read once for every record
         for row in frame["claims"]:
