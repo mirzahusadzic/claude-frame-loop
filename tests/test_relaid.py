@@ -194,6 +194,33 @@ class RelaidTests(unittest.TestCase):
         self.assertEqual([each["ledger"]["rests"] for each in held], [[on_item("UP4")]])  # one, on its new rows
         self.assertEqual(claims.load(scene.project).faults, {})
 
+    def test_a_contract_leaves_with_a_step_it_joins_though_its_own_task_stays(self):
+        """Kept, it would name a step the plan no longer has, and no words of the session's could bring the plan in."""
+        scene = self.scene
+        contract = {"how": "contract", "words": "Run it.", "command": f"test -f {self.ok}", "provider": P}
+        pact = entry("K", "The viewer reads the list's format.", {**contract, "dependents": [VIEWER]}, [on_item("UP2")])
+        first = [
+            declared("UP1", TASK),
+            declared("UP2", VIEWED),
+            self.command("C", "The list tests pass.", ["UP1"]),
+            self.command("D", "The viewer tests pass.", ["UP2"], "Run those."),
+            pact,
+        ]
+        self.approved(lay(first, [(P, ["C"]), (VIEWER, ["D"])]))
+        again = [declared("UP1", TASK), self.command("C", "The list tests pass.", ["UP1"])]  # its task under a new step
+        why = {"words": "The step was named for the wrong work.", "about": TASK}
+        said = scene.propose(lay(again, [(STEP, ["C"])], reason=why))
+        self.assertEqual(said["faults"], [])
+        self.assertEqual(scene.by_hand("show", said["id"])[1]["leaves"], [P, pact["words"]])  # the picker asks so
+        code, answer = scene.approving(said["id"], "--ticked", "0,1")
+        self.assertEqual(code, 0, answer)
+        self.assertEqual(claims.load(scene.project).faults, {})
+        self.assertEqual(
+            sorted(each["words"] for each in frame(scene)["holds"]), sorted(c["words"] for c in first[2:4])
+        )
+        self.assertEqual(tasks(scene), sorted([TASK, VIEWED]))  # the other task and its step stay as they were
+        self.assertIn(pact["words"], next(iter(lefted(scene).values()))[1])  # kept beside the frame
+
     def test_a_row_laid_out_again_under_a_new_id_leaves_what_rested_on_the_old_one(self):
         scene = self.scene
         first = [

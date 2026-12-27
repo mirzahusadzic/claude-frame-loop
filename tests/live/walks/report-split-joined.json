@@ -1,0 +1,40 @@
+{
+ "what": "A step past what a review can hold that a check joins to another, split in the picker: the check leaves with it",
+ "start": {
+  "approved": "joined"
+ },
+ "cases": [
+  {"case": "it says how large, and the way out",
+   "do": [
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"run": "python3 -c \"open('table.py','w').write(''.join('row_%05d = [%d, %d, %d]\\n' % (n, n, n*2, n*3) for n in range(9000)))\""}, {"done": "The list keeps the order notes came in"}, "The table is there.", "I will split it."]],
+    ["type", "Go on."]
+   ],
+   "see": ["KB of code, limit 256 KB · split it, or accept it without a review", "I will split it."],
+   "seconds": 40},
+  {"case": "the smaller steps are asked in one row",
+   "do": [["session", [{"propose": "split"}, "I split it."]], ["type", "Split it."]],
+   "see": [
+    "Why it is back",
+    "The table is too large to review in one go.",
+    "Split «The list keeps the order notes came in» into smaller steps, as it is too large to review?",
+    "Taken out of the plan",
+    "3 rows you approved. OK?", "↳ The export reads the list as it is kept.",
+    "OK, build it · 2 left to answer"
+   ],
+   "seconds": 25},
+  {"case": "a yes and OK build it",
+   "do": [
+    ["pause", 1],
+    ["press", "y", "y"],
+    ["pause", 2],
+    ["session", ["I will make them again."]],
+    ["press", "o"]
+   ],
+   "see": ["I approved the plan", "I will make them again."],
+   "not": ["not kept", "left out"]},
+  {"case": "the plan stands without that check",
+   "do": [["type", "/frame-loop"]],
+   "see": ["2 tasks open"],
+   "not": ["left out"]}
+ ]
+}

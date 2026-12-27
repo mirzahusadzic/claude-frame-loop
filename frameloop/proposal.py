@@ -882,6 +882,9 @@ def _composed(tree: claims.Tree, proposal: dict, items: list, plan: str, finishe
         _put(frame, item, plan, closing.get(item["words"]))
     _put_holds(frame, proposal["holds"], plan)
     _put_found(frame, proposal, plan)
+    apart = _unjoined(frame, plan)
+    if apart is not None:
+        leaving[plan] = _joined(leaving.get(plan), apart)
     return {place: frame}, leaving
 
 
@@ -1268,6 +1271,23 @@ def split_off(frame: dict, said: str, plan: str) -> dict:
     frame["claims"] = [each for each in frame["claims"] if not its_own(each)]
     frame["holds"] = [each for each in frame["holds"] if not its_own(each)]
     return {**old, **left, claims.FOUND: []}
+
+
+def _unjoined(frame: dict, plan: str) -> Optional[dict]:
+    """Take out each contract of the plan that names a step no longer in it, split or laid out again without the others
+    it joins, and give them as the file kept beside the frame, or none: it leaves with that step, as nothing is left
+    for it to join, and the picker asks so."""
+    own = claims.only(frame, plan)
+    steps_ = {each["words"] for each in own["claims"]}
+    apart = [
+        each
+        for each in own["holds"]
+        if "contract" in each and not steps_ >= {each["contract"]["provider"], *each["contract"]["dependents"]}
+    ]
+    if not apart:
+        return None
+    frame["holds"] = [each for each in frame["holds"] if each not in apart]
+    return {**own, "claims": [], "holds": apart, claims.FOUND: []}
 
 
 def _resting(frame: dict, reached: dict, again: set, linked: bool = False):

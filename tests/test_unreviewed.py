@@ -24,7 +24,7 @@ from reviewed import (
     states,
     work,
 )
-from scene import declared, entry, lay, on_item
+from scene import Scene, declared, entry, lay, on_item
 from test_propose_text import FIELDS
 
 from frameloop import claims, hooks, recoil, words
@@ -137,6 +137,26 @@ def approved(scene, ident, given):
     assert code == 0, answer
     scene.hook("UserPromptSubmit", prompt="Made up.")  # as the band sends the approval on
     return answer
+
+
+class JoinedTests(unittest.TestCase):
+    def test_a_step_a_contract_joins_can_be_split_and_the_contract_leaves_with_it(self):
+        """Kept, the contract would name a step that is gone, so no split of it could be approved."""
+        scene, fits = Scene(self), "The two steps fit together."
+        joins = {"how": "contract", "words": "Run it.", "command": "true", "provider": KEEPS, "dependents": [FINDS]}
+        rows = [entry(f"W{n}", said, rests=[on_item("T1")]) for n, said in enumerate((SORTED, LISTED, HITS), 1)]
+        items = [declared("T1", ONE), *rows, entry("K", fits, joins, [on_item("T1")])]
+        approved(scene, *offered(scene, lay(items, [(KEEPS, ["W1", "W2"]), (FINDS, ["W3"])], title="Two steps")))
+        scene.by_hand("switch", "on")
+        scene.hook("UserPromptSubmit", prompt="Made up.")
+        work(scene, KEEPS, table("name", 9000))
+        self.assertIn(KEEPS, ends(scene)[1])
+        ident, split = offered(scene, split_plan())
+        self.assertEqual((split["proposal"]["split"], split["leaves"]), (KEEPS, [fits]))  # the picker asks both
+        approved(scene, ident, split)
+        self.assertEqual(claims.load(scene.project).faults, {})
+        self.assertNotIn(KEEPS, states(scene))
+        self.assertEqual([states(scene)[each] for each in (NORTH, SOUTH, FINDS)], ["unread"] * 3)
 
 
 class LargeTests(unittest.TestCase):

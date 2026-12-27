@@ -591,6 +591,7 @@ These keep the contracts of [the plan built by code](docs/proposing.md#n2): one 
 - **What joins them.** A ledger item checked `contract` names the providing step and those that use it (`ledger.CONTRACT_KEYS`), built as a hold of the root naming the pieces it joins, in its plan.
 - **When it runs.** At the done of any piece it joins, once a turn, at the addresses of the pieces done (`hold.pacts`, `hold.done`). One that failed runs again with the commands of a piece it joins.
 - **Across it.** One that did not hold opens the pieces across it, under `across` in `holds.json` (`hold.across`, `recoil.Piece.across`), and every task they reach stays open.
+- **Gone with a step.** One that joins a step the plan laid out again no longer has leaves with it, and the picker asks so (`proposal._unjoined`). Kept, it would name no step, and no split of that step could be approved.
 - **Told** as its own failing row of the block, which holds the turn open in the same turn.
 
 #### The review
