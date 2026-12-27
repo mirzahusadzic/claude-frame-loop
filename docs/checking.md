@@ -160,6 +160,22 @@ When the check is on and a piece is declared done, one review reads the piece's 
 are its parts seen in the work or settled by you, and one call answers for all of them. Lines another piece or another
 hand wrote in the same file stand around the change, never in it.
 
+#### What its own change does not show
+
+Work is often written under another piece than the one whose row it makes so. So a row is looked for once more before it
+counts as failed.
+
+- **Which rows.** Each one the piece's own review answered no, and every row of a piece that changed no code of its own
+  or whose lines later pieces rewrote.
+- **Where.** In the changes of all the pieces of its plan that are done, read together. One call asks for all such rows
+  of a plan, at the same turn's end.
+- **What it can do.** It passes a row where the answer is a yes that rests on a line of another piece. It never fails
+  one, so with any other answer the row stays as its own review left it.
+- **As long as that piece stays as it was.** Where the piece it rests on changes, the row reads «done, check still to
+  come», and is looked for again once that piece is done.
+- **Not asked twice.** A row that is not there either is looked for again only once another piece of the plan is done.
+- **Past the limit of one review,** the changes are read as far as they fit, the piece's own first.
+
 #### The review
 
 What goes to the reviewer for a piece, and what never does.
@@ -199,7 +215,8 @@ no.
 
 - <a id="n19"></a>**A row passes on the reviewer's yes, and fails on its no.** That yes or no alone decides. No rule of
   frame-loop's weighs the wording of the sentence, or overrules the answer.
-- **On a no,** the agent is given the row and the reviewer's sentence, and you read both in your block.
+- **On a no** that no other piece's change answers, the agent is given the row and the reviewer's sentence, and you
+  read both in your block.
 - **Asked once more.** A call that fails, or an answer without a yes or no for every row, is asked once more for the
   whole piece. After that the piece reads "not reviewed", with the reason.
 - **Where your router's model gives no answer,** the Claude model your session works with reviews the piece in its
@@ -214,12 +231,12 @@ What a row or a task can read, and when:
 | State | When |
 | --- | --- |
 | passed | the reviewer said yes, or its commands held where they alone check it |
-| failed | the reviewer said no, and its sentence follows the row, or a command failed |
+| failed | the reviewer said no, no other piece shows it either, and its sentence follows the row; or a command failed |
 | documents, not read | its piece's own work is documents alone |
 | not reviewed | no review could be made, and the reason follows the row; the picker asks you about it (see [what it asks](#what-the-picker-asks-by-itself)) |
 | not read | the review is still to come: no time, cut short, or a file of the piece nobody can read (see [each case](#when-a-check-cannot-run-or-is-switched-off)) |
 | not done | a row whose piece is not done yet |
-| not read, «done, check still to come» | a step declared done, its turn or its check still going on |
+| not read, «done, check still to come» | a step declared done, its turn or its check still going on, or a row that passed by another step that changed since |
 | open | a task whose work is not done yet, or a row whose change is too large to review |
 | open again | a later change touched its piece's own lines after its done, or a contract that joins it failed |
 | skipped, the check off | a task whose work is done, and which no review read as the check is off; the head says the switch once |
@@ -462,7 +479,7 @@ Where a piece gets no answer, what happened decides what it reads and when it is
 | Every call failed, or none gave a yes or no for every row | not reviewed | at its next done |
 | The `claude` command is not installed, or the review itself broke | not reviewed | at its next done |
 | Its change holds no code, nothing of it may be sent, or git cannot show it | not reviewed | at its next done |
-| It changed no line of its own, as where its work lies outside the repository | not reviewed, «no lines changed» | at its next done |
+| It changed no line of its own, as where its work lies outside the repository, and no other piece shows its rows | not reviewed, «no lines changed» | at its next done |
 | Later pieces rewrote every line it changed, and it had not passed (see [lines taken over](working.md#lines-taken-over)) | open again, then not reviewed once declared done; not reviewed at once where they did so in the turn it was done | once its lines are made again and it is declared done |
 | The turn ran out of time, another turn's end held the check, or the session closed on it | not read | at the next turn's end |
 | A file of its own cannot be read | not read | at its next done once it can be |

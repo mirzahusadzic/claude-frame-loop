@@ -73,7 +73,7 @@ class PlaceTests(unittest.TestCase):
                     "in plain words of your own",
                     "Leave none out",
                     "One item says one thing",
-                    "one review reads each finished step’s code change, and nothing else",
+                    "looked for in the plan’s other finished steps",
                     "Ask which lines would show it",
                     "It proves only what it tests",
                     "old behaviour that stays",

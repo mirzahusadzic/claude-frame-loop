@@ -228,8 +228,11 @@ class OutsideThePlanTests(unittest.TestCase):
 
 
 class TakenOverTests(unittest.TestCase):
-    """A piece whose every line later work rewrote in another piece's window owns no line, so its row is not
-    reviewed: the block says so under its task, with the pieces whose windows took its lines over."""
+    """A piece whose every line later work rewrote in another piece's window owns no line, so its row is looked for in
+    that piece's change. Where it is not there either, it is not reviewed: the block says so under its task, with the
+    pieces whose windows took its lines over."""
+
+    AGAIN = {"reviews": ["yes", "yes", "no"]}  # each piece's own review, then the look in the other's change
 
     def test_a_piece_whose_lines_another_window_rewrote_is_told_taken_over_by_that_piece(self):
         task, first, second = (
@@ -248,7 +251,7 @@ class TakenOverTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="On.")  # the person's switch, taken
         code, said = scene.approving(ident, "--ticked", "0,1,2")
         self.assertEqual(code, 0, said)
-        scene.fakes()
+        scene.fakes(claude=self.AGAIN)
         handle = {said: handle_for(scene, said) for said in (first, second)}
         turned(scene, f"carries {handle[first]}", ("list.py", "a = 1\nb = 1\n"), f"done {handle[first]}")
         self.assertEqual(scene.standing("", first).tension, "fulfilled")
@@ -259,7 +262,7 @@ class TakenOverTests(unittest.TestCase):
         found = [line for line in block if line.endswith(row)]
         self.assertEqual(len(found), 1, block)
         self.assertEqual(found[0].split()[:3], ["!", *words.STATE_NOT_REVIEWED.split()])
-        self.assertEqual(len(scene.calls()), 2)  # nothing of its own to ask about
+        self.assertEqual(len(scene.calls()), 3)  # nothing of its own to ask about, but the other's change
 
     def _two(self, first_text, second_text):
         """The task and its two pieces approved with the check on; the first's work, then the second's rewrite."""
@@ -279,7 +282,7 @@ class TakenOverTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="On.")
         code, said = scene.approving(ident, "--ticked", "0,1,2")
         self.assertEqual(code, 0, said)
-        scene.fakes()
+        scene.fakes(claude=self.AGAIN)
         handle = {said: handle_for(scene, said) for said in (first, second)}
         turned(scene, f"carries {handle[first]}", ("list.py", first_text), f"done {handle[first]}")
         turned(scene, f"carries {handle[second]}", ("list.py", second_text), f"done {handle[second]}")
@@ -300,7 +303,7 @@ class TakenOverTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="On.")
         code, said = scene.approving(ident, "--ticked", ",".join(str(n) for n in range(len(items))))
         self.assertEqual(code, 0, said)
-        scene.fakes()
+        scene.fakes(claude=self.AGAIN)
         return scene, first, second, {said: handle_for(scene, said) for said in (first, second)}
 
     def test_an_extra_whose_lines_another_window_rewrote_says_by_whom_on_its_own_line(self):
@@ -420,7 +423,7 @@ class TakenOverTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="On.")
         code, said = scene.approving(ident, "--ticked", "0,1")
         self.assertEqual(code, 0, said)
-        scene.fakes()
+        scene.fakes(claude=self.AGAIN)
         handle = handle_for(scene, first)
         block = "\n".join(turned(scene, f"carries {handle}", ("list.py", "\n\n"), f"done {handle}"))
         self.assertIn(words.NO_WORK, block)  # no work of its own: never «taken over», as no piece wrote in its place

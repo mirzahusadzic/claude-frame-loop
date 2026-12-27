@@ -170,6 +170,8 @@ The text of one review, and what never goes into it.
 - **What the reviewer is sent.** For each finished piece, its words, its rows in the words you approved, and the code
   the piece itself changed. That code goes with its files' names, its comments and the function around each change, or a
   few lines where that is long.
+- **A row the piece's own change does not show** goes once more, with the changes of the plan's other finished pieces,
+  screened in the same way.
 - **What a lens adds.** Its question goes with the same text, and nothing more of your project. A piece checked by
   commands alone is sent too once you tick a lens beside Scope, with the words you approved for those commands.
 - **A reviewer asked once per step** gets one version of a piece, after its rows passed, and never the mend. Another

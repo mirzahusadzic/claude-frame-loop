@@ -904,6 +904,7 @@ REVIEWERS = {
     "asked": "frequency",
     "every": "every revision",
     "once": "once per step",
+    "beside": "in the plan’s other steps",
 }
 # A lens's own reviewer that is asked once per step: where it stands when it was not asked now, and why.
 ONCE = {

@@ -22,6 +22,7 @@ class AloneTests(unittest.TestCase):
         scene = begun(self)
         turn(scene, (KEEPS, lambda: scene.write("keep.py", "kept = 1\n")))
         turn(scene, (FINDS, lambda: (scene.project / "keep.py").unlink()))
+        answers(scene, "no")  # nor does the other's change show it
         self.assertIn(words.taken_over([FINDS]), turn(scene, (KEEPS, lambda: None)))
 
 

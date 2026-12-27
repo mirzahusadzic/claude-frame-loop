@@ -4,8 +4,9 @@
   "approved": "two-tasks"
  },
  "cases": [
-  {"case": "both done in one turn, the first reads taken over",
+  {"case": "both done in one turn, and the second does not show the first’s row either",
    "do": [
+    ["reviews", ["yes", "no"]],
     ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, {"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.extend([text])\n\n\ndef export():\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "Both are there."]],
     ["type", "Go on."]
    ],

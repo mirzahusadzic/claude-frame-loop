@@ -594,6 +594,7 @@ effort
 frequency
 every revision
 once per step
+in the plan’s other steps
 ````
 
 ### Names: where a reviewer asked once per step stands, and why it was not asked
@@ -912,7 +913,7 @@ What to send
 - The steps, in `order`, each carrying the work it does.
 
 How each item is checked
-With the check on, one review reads each finished step’s code change, and nothing else, and answers yes or no for each item checked `seen` or `person`.
+With the check on, one review reads each finished step’s code change and answers yes or no for each item checked `seen` or `person`. What that change does not show is looked for in the plan’s other finished steps.
 - `seen`: something the software does that the changed lines show. Ask which lines would show it. If none would, or only a test’s, use another check.
 - `command`: something only a run shows, such as tests that pass, an exact number, or old behaviour that stays. It proves only what it tests.
 - `person`: a choice only they can make, such as what a word of theirs means. The check’s words ask them as they approve. The item says what the software does if they say yes, and the review looks for that in your change. A limit they accept in code you leave as it is shows in no change, so it is a risk.

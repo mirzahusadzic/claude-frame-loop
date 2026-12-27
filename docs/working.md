@@ -87,11 +87,11 @@ What counts as a piece's work, from its first line to its last change.
   piece whose own lines it changes or comes between.
 - **Code it deleted** is its work too, so a piece that only deletes code is reviewed like any other. A review shows a
   deletion to no piece but the one that made it.
-- **A piece that owns no line** and deleted none leaves nothing to review, so once done it reads «not reviewed · no
-  lines changed». Where its work lies outside the repository, as in another service's settings, ask for a command that
-  shows it.
-- **Where its lines went to another step,** they were reviewed with that step's rows. Ask the agent to make them again
-  under this one, or close this one as it stands.
+- **A piece that owns no line** and deleted none leaves nothing of its own to review, so its rows are looked for in the
+  plan's other pieces (see [checking](checking.md#what-its-own-change-does-not-show)). Where none shows them, it reads
+  «not reviewed · no lines changed»: ask for a command that shows work outside the repository.
+- **Where its lines went to another step,** its rows are looked for there in the same way. Where they do not show there,
+  ask the agent to make them again under this one, or close this one as it stands.
 - **A file held whole** counts as work of the piece that last changed it.
 - **Followed through later changes.** A line left as it was keeps its piece. A file that is not text or is larger than
   256 KiB cannot be followed line by line, so the piece whose work changed it last holds it whole.
@@ -129,8 +129,8 @@ Later work can replace every line a piece had, and what then stands for the piec
   Its commands run again, and where one fails the piece fails.
 - **Only finished pieces count.** Where your own edit, or a piece not done yet, took one of those lines, the piece is
   open again. A line of brackets or signs alone is no line of its own here.
-- **A piece that had not passed** is open again first. Declared done once more, it has no work of its own left, so it
-  reads not reviewed and names the pieces that took its lines over.
+- **A piece that had not passed** is open again first. Declared done once more, it reads not reviewed and names the
+  pieces that took its lines over, unless the plan's other pieces show its rows.
 - **It counts as settled.** Its lines are the later pieces' now, and those are reviewed, so nothing is asked of you.
-- **Taken over in the turn it was done.** Where that later work came in the very same turn, the piece reads not reviewed
-  at once, with the same words.
+- **Taken over in the turn it was done.** Where that later work came in the very same turn, its rows are looked for in
+  the same way at once, with no second done.

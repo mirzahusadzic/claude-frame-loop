@@ -837,12 +837,12 @@ def tested_only(
         stands = _parts(project, where, now, cid, prints, owners)
         moved = {each[0] for each in was if each not in stands} | {each[0] for each in stands if each not in was}
         unread = all(intent.kind(path) in (intent.TEST, intent.DOC) for path in moved)
-        if moved and (unread or _all_closed(place, each, ticks)):
+        if moved and (unread or all_closed(place, each, ticks)):
             found[cid] = (done[1], at)
     return found
 
 
-def _all_closed(place: str, each: dict, ticks: frozenset) -> bool:
+def all_closed(place: str, each: dict, ticks: frozenset) -> bool:
     """Whether the person closed every row of a piece as it stood, so none of it is ever reviewed again."""
     parts = [(row, part["words"]) for row in each["rows"] for part in (row.get("ledger") or {}).get("parts") or []]
     return bool(parts) and all(claims.part_tick(place, row, said) in ticks for row, said in parts)
@@ -1545,6 +1545,16 @@ def owners_at(project: Path, where: Path, tree: str) -> Optional[Owners]:
                 _AT[key] = kept if snap.tree == tree else _follow(project, where, kept, snap.tree, tree, UNSAID)
             return _AT[key]
     return None
+
+
+def stands(project: Path, where: Path, held: work.Chain, now: str, pieced: dict) -> dict:
+    """By (place, claim id), each of the pieces of `of` as the work at the snapshot `now` has it: its footprint, its
+    address and its last done."""
+    found = {}
+    for (place, cid), each in sorted(pieced.items()):
+        prints = footprint(project, where, held, cid)
+        found[(place, cid)] = prints, address_now(project, where, held, now, place, each, prints), last_done(held, cid)
+    return found
 
 
 def last_done(held: work.Chain, cid: str) -> Optional[tuple[int, Optional[str]]]:

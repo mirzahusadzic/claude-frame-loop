@@ -606,13 +606,18 @@ def _kept_in(where: Path, plan: str) -> Path:
     return where / machine.REVIEWS / machine.plan_folder(plan)
 
 
-def said(held: Optional[dict], row: str) -> tuple[Optional[str], Optional[str]]:
+def said(held: Optional[dict], row: str, there=None) -> tuple[Optional[str], Optional[str]]:
     """What a kept review says of a row, by the row's words, as (rests, gap, large, unreviewed or skipped, why): the
     reviewer's sentence beside a no, and why there is no answer beside the last three; none of either where nothing
-    is kept of the row."""
+    is kept of the row. `there`, the addresses at which the plan's steps stand, is given where a yes that rests on
+    another step's change counts too (`wider`): it stands while each step it rests on does, and else its check is
+    still to come."""
     found = next((each for each in held["rows"] if each["words"] == row), None) if held else None
     if found is None:
         return None, None
+    leans = [each["on"] for each in (held.get("wider") or {}).get("rows", []) if each["words"] == row and each["on"]]
+    if there is not None and leans:
+        return ("rests", None) if set(leans[0]) <= set(there) else ("unread", words.BLOCK_TO_RUN)
     if "verdict" in found:
         return ("rests", None) if found["verdict"] == "yes" else ("gap", words.sentence(found["sentence"]))
     if "why" in found:  # not asked, as Scope was off
@@ -658,6 +663,7 @@ def _keep(where: Path, asked: Step, found: dict) -> Optional[dict]:
         looked[name] = {"question": lens.digest(name, asked.documents), **said.get(name, {"why": found.get("why")})}
     record = {"version": VERSION, "why": None, "step": asked.words, "address": asked.address, "rows": rows, **found}
     record.update({"lenses": looked} if looked else {})
+    record.update({"wider": before["wider"]} if "wider" in before else {})
     if record["why"] and "large" not in record:
         record.setdefault("cause", ASKED)
     name = name_of(asked)

@@ -4,8 +4,9 @@
 
 Each review, the oldest first, starts with its step's words, who answered it and what it took, or why there is none.
 Each of its rows then follows with the review's answer, the row's words and the one sentence the review gives, and
-each lens it asked with what that found. The attempts of the reviewers asked once per step come last, each with the
-version it saw. It calls no model and writes nothing.
+each lens it asked with what that found. The rows its own change did not show follow, as the plan's other steps show
+them. The attempts of the reviewers asked once per step come last, each with the version it saw. It
+calls no model and writes nothing.
 """
 
 import sys
@@ -42,6 +43,11 @@ def main(argv: list) -> int:
             print(words.reviews_row(row)) if "verdict" in row else None
         for line in words.reviews_lenses(review.lenses(held), review.held_back(held)):
             print(line)
+        wider = held.get("wider") or {}
+        if wider.get("tries"):  # what its own change did not show, looked for in the plan's other steps
+            print(words.reviews_head({**wider, "step": held["step"]}, words.REVIEWERS["beside"]))
+        for row in wider.get("rows", ()):
+            print(words.reviews_row(row))
     for attempt in (each for each in asked if each["once"]):
         print(words.once_head(attempt))
         for line in words.reviews_lenses([(name, once.said(attempt, name)) for name in attempt["lenses"]]):

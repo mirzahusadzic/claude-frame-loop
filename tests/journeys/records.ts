@@ -4244,7 +4244,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 1, \"fulfilled\": 1, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"2 model calls, 220 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 4, \"total\": 5, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  ✗ failed  2  Notes can be exported.\"], \"asks\": \"2\", \"reviewers\": [], \"check\": null, \"reports\": [{\"said\": \"frame-loop · 1 of 2 tasks passed · 0 s · 2 model calls, 220 tokens\\n  ✓ passed  1  Notes are listed in the order they came.\\n  ✗ failed  2  Notes can be exported.\\n    ✗ failed   The export writes one file per note.\\n               «The line changes the work.»\\n  ✓ held       checks 1 of 1\\n    review     The list keeps the order notes came in. · 1 model call, 110 tokens\\n               Notes leave as files. · 1 model call, 110 tokens\\nClaude goes on with these.\", \"at\": 2001.5}, {\"said\": \"\", \"at\": 2002.5}]}\n"
+       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 1, \"fulfilled\": 1, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"3 model calls, 330 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 4, \"total\": 5, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  ✗ failed  2  Notes can be exported.\"], \"asks\": \"2\", \"reviewers\": [], \"check\": null, \"reports\": [{\"said\": \"frame-loop · 1 of 2 tasks passed · 0 s · 3 model calls, 330 tokens\\n  ✓ passed  1  Notes are listed in the order they came.\\n  ✗ failed  2  Notes can be exported.\\n    ✗ failed   The export writes one file per note.\\n               «The line changes the work.»\\n  ✓ held       checks 1 of 1\\n    review     The list keeps the order notes came in. · 1 model call, 110 tokens\\n               Notes leave as files. · 2 model calls, 220 tokens\\nClaude goes on with these.\", \"at\": 2001.5}, {\"said\": \"\", \"at\": 2002.5}]}\n"
       },
       "args": [
        "journey"
@@ -4281,7 +4281,7 @@ export const JOURNEYS: Record<string, any> = {
     "draft": null,
     "ended": true,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":1,\"fulfilled\":1,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"2 model calls, 220 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":4,\"total\":5,\"pieces\":1},\"faults\":[],\"tasks\":[\"  ✗ failed  2  Notes can be exported.\"],\"asks\":\"2\",\"reviewers\":[],\"check\":null,\"reports\":[{\"said\":\"frame-loop · 1 of 2 tasks passed · 0 s · 2 model calls, 220 tokens\\n  ✓ passed  1  Notes are listed in the order they came.\\n  ✗ failed  2  Notes can be exported.\\n    ✗ failed   The export writes one file per note.\\n               «The line changes the work.»\\n  ✓ held       checks 1 of 1\\n    review     The list keeps the order notes came in. · 1 model call, 110 tokens\\n               Notes leave as files. · 1 model call, 110 tokens\\nClaude goes on with these.\",\"at\":2001.5},{\"said\":\"\",\"at\":2002.5}]}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":1,\"fulfilled\":1,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"3 model calls, 330 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":4,\"total\":5,\"pieces\":1},\"faults\":[],\"tasks\":[\"  ✗ failed  2  Notes can be exported.\"],\"asks\":\"2\",\"reviewers\":[],\"check\":null,\"reports\":[{\"said\":\"frame-loop · 1 of 2 tasks passed · 0 s · 3 model calls, 330 tokens\\n  ✓ passed  1  Notes are listed in the order they came.\\n  ✗ failed  2  Notes can be exported.\\n    ✗ failed   The export writes one file per note.\\n               «The line changes the work.»\\n  ✓ held       checks 1 of 1\\n    review     The list keeps the order notes came in. · 1 model call, 110 tokens\\n               Notes leave as files. · 2 model calls, 220 tokens\\nClaude goes on with these.\",\"at\":2001.5},{\"said\":\"\",\"at\":2002.5}]}"
     },
     "running": [
      {
@@ -4326,7 +4326,7 @@ export const JOURNEYS: Record<string, any> = {
     "saw": [
      {
       "from": "Stop",
-      "text": "frame-loop · 1 of 2 tasks passed · 0 s · 2 model calls, 220 tokens\n  ✓ passed  1  Notes are listed in the order they came.\n  ✗ failed  2  Notes can be exported.\n    ✗ failed   The export writes one file per note.\n               «The line changes the work.»\n  ✓ held       checks 1 of 1\n    review     The list keeps the order notes came in. · 1 model call, 110 tokens\n               Notes leave as files. · 1 model call, 110 tokens\nClaude goes on with these."
+      "text": "frame-loop · 1 of 2 tasks passed · 0 s · 3 model calls, 330 tokens\n  ✓ passed  1  Notes are listed in the order they came.\n  ✗ failed  2  Notes can be exported.\n    ✗ failed   The export writes one file per note.\n               «The line changes the work.»\n  ✓ held       checks 1 of 1\n    review     The list keeps the order notes came in. · 1 model call, 110 tokens\n               Notes leave as files. · 2 model calls, 220 tokens\nClaude goes on with these."
      }
     ],
     "see": [
@@ -4352,7 +4352,7 @@ export const JOURNEYS: Record<string, any> = {
      }
     ],
     "sent back": [
-     "frame-loop · 1 of 2 tasks passed · 0 s · 2 model calls, 220 tokens\n  ✓ passed  1  Notes are listed in the order they came.\n  ✗ failed  2  Notes can be exported.\n    ✗ failed   The export writes one file per note.\n               «The line changes the work.»\n  ✓ held       checks 1 of 1\n    review     The list keeps the order notes came in. · 1 model call, 110 tokens\n               Notes leave as files. · 1 model call, 110 tokens\nClaude goes on with these."
+     "frame-loop · 1 of 2 tasks passed · 0 s · 3 model calls, 330 tokens\n  ✓ passed  1  Notes are listed in the order they came.\n  ✗ failed  2  Notes can be exported.\n    ✗ failed   The export writes one file per note.\n               «The line changes the work.»\n  ✓ held       checks 1 of 1\n    review     The list keeps the order notes came in. · 1 model call, 110 tokens\n               Notes leave as files. · 2 model calls, 220 tokens\nClaude goes on with these."
     ],
     "step": {
      "kind": "the session",
@@ -4422,7 +4422,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 1, \"fulfilled\": 1, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"2 model calls, 220 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 4, \"total\": 5, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  ✗ failed  2  Notes can be exported.\"], \"asks\": \"2\", \"reviewers\": [], \"check\": null, \"reports\": [{\"said\": \"\", \"at\": 2003.5}]}\n"
+       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 1, \"fulfilled\": 1, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"3 model calls, 330 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 4, \"total\": 5, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  ✗ failed  2  Notes can be exported.\"], \"asks\": \"2\", \"reviewers\": [], \"check\": null, \"reports\": [{\"said\": \"\", \"at\": 2003.5}]}\n"
       },
       "args": [
        "journey"
@@ -4459,7 +4459,7 @@ export const JOURNEYS: Record<string, any> = {
     "draft": null,
     "ended": true,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":1,\"fulfilled\":1,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"2 model calls, 220 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":4,\"total\":5,\"pieces\":1},\"faults\":[],\"tasks\":[\"  ✗ failed  2  Notes can be exported.\"],\"asks\":\"2\",\"reviewers\":[],\"check\":null,\"reports\":[{\"said\":\"\",\"at\":2003.5}]}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":1,\"fulfilled\":1,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"3 model calls, 330 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":4,\"total\":5,\"pieces\":1},\"faults\":[],\"tasks\":[\"  ✗ failed  2  Notes can be exported.\"],\"asks\":\"2\",\"reviewers\":[],\"check\":null,\"reports\":[{\"said\":\"\",\"at\":2003.5}]}"
     },
     "saw": [],
     "see": [

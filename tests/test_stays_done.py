@@ -92,7 +92,7 @@ class StaysDoneTests(unittest.TestCase):
         self.assertEqual(states(scene)[KEEPS], "opened")
         told = turn(scene, (KEEPS, lambda: None))
         self.assertIn(words.taken_over([FINDS]), told)
-        self.assertEqual(len(scene.calls()), 2)
+        self.assertEqual(len(scene.calls()), 3)  # its row was looked for in the other's change, and is not there
 
 
 class StillOutTests(unittest.TestCase):

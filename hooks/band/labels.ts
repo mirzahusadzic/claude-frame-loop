@@ -247,8 +247,8 @@ export const LABELS = {
     '- What you found that the plan depends on, as `found`.\n' +
     '- The steps, in `order`, each carrying the work it does.\n\n' +
     'How each item is checked\n' +
-    'With the check on, one review reads each finished step’s code change, and nothing else, and answers yes or no ' +
-    'for each item checked `seen` or `person`.\n' +
+    'With the check on, one review reads each finished step’s code change and answers yes or no for each item ' +
+    'checked `seen` or `person`. What that change does not show is looked for in the plan’s other finished steps.\n' +
     '- `seen`: something the software does that the changed lines show. Ask which lines would show it. If none ' +
     'would, or only a test’s, use another check.\n' +
     '- `command`: something only a run shows, such as tests that pass, an exact number, or old behaviour that stays. ' +

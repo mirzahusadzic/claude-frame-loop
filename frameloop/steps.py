@@ -28,6 +28,7 @@ from frameloop import (
     review,
     router,
     watch,
+    wider,
     words,
     work,
 )
@@ -193,17 +194,21 @@ def worst(found: list) -> Said:
     return Said("rests")
 
 
-def answered(where: Path, kept: list, place: str, claim: dict, parts: list, address: Optional[str]) -> dict:
+def answered(
+    where: Path, kept: list, place: str, claim: dict, parts: list, address: Optional[str], there: Optional[dict] = None
+) -> dict:
     """What stands for each row of a step at its address, by the row's words: the pass an older release's check gave
-    it there, among the readings `kept`, or what the step's review said; nothing where no address is asked of, nor of
-    a row skipped with Scope off where the person has ticked it since."""
+    it there, among the readings `kept`, or what the step's review said, with what the plan's other steps showed of it
+    where `there` gives how those stand (`wider.there`); nothing where no address is asked of, nor of a row skipped
+    with Scope off where the person has ticked it since."""
     if address is None:
         return {part["words"]: Said() for part in parts}
     held = review.kept(where, claims.plan_of(claim), address)
+    near = None if there is None else there.get(claims.plan_of(claim), {}).values()
     found = {
         part["words"]: Said("rests")
         if _passed_before(kept, place, part, address)
-        else Said(*review.said(held, part["words"]))
+        else Said(*review.said(held, part["words"], near))
         for part in parts
     }
     skipped = [row for row, each in found.items() if each == SKIPPED]
@@ -260,14 +265,14 @@ def pieces_now(
         return found
     held = work.chain(project, where)
     passed, meanings = piece.kept(held), ledger.settled(tree.frames[""])
+    stood = piece.stands(project, where, held, now, pieced)
+    there = wider.there(tree, pieced, stood, ticks)
     with watch.event():  # the watch read once for every record
         for (place, cid), each in sorted(pieced.items()):
-            prints = piece.footprint(project, where, held, cid)
-            address = piece.address_now(project, where, held, now, place, each, prints)
-            done = piece.last_done(held, cid)
-            there = done is not None and done[1] == address
-            documents = there and piece.documents(project, where, held, cid, prints)
-            shut = tuple(review.unread(project, where, held, cid, now)) if there and on else ()
+            prints, address, done = stood[(place, cid)]
+            stays = done is not None and done[1] == address
+            documents = stays and piece.documents(project, where, held, cid, prints)
+            shut = tuple(review.unread(project, where, held, cid, now)) if stays and on else ()
             wanted = [piece.checked_at(place, hold, address) for hold in each["holds"]]
             for claim in each["rows"]:
                 every = part_claims(claim, meanings)
@@ -275,7 +280,7 @@ def pieces_now(
                 # each row the person closed, one that needs opening too, as none of those is asked about
                 closed = tuple(said for said in rows_of if claims.part_tick(place, claim, said) in ticks)
                 parts = [part for part in every if part["words"] not in closed]
-                said = answered(where, kept, place, claim, parts, address if on else None)
+                said = answered(where, kept, place, claim, parts, address if on else None, there)
                 said = _none_passes(said) if shut else said
                 whole = worst(list(said.values()))
                 found[(place, claims.row_id(place, claim))] = recoil.Piece(
@@ -298,20 +303,23 @@ def pieces_now(
 def passed_at(where: Path, tree: claims.Tree, held: work.Chain, ticks: frozenset):
     """Whether a piece had passed at the address a done of it kept, as a function of (its place, the piece, that
     address): every command held there, and each row a review answers for, less those the person closed, was answered
-    yes there, whatever the switch says now; never one with a step and no row of it a review could answer for. What an
-    older release kept is read once, where one is first asked of."""
+    yes there, whatever the switch says now, by the plan's other steps as each was last done too; never one with a step
+    and no row of it a review could answer for. What an older release kept is read once, where one is first asked of."""
     read: dict = {}
 
     def passed(place: str, each: dict, address: str) -> bool:
         if not read:
             plans = {plan for frame in tree.frames.values() for plan in claims.plans(frame)}
-            read.update(kept=machine.readings(where, plans), meanings=ledger.settled(tree.frames[""]))
+            read.update(kept=machine.readings(where, plans), meanings=ledger.settled(tree.frames[""]), there={})
+            for (_, cid), one in piece.of(tree).items():
+                done = piece.last_done(held, cid)
+                read["there"].setdefault(claims.plan_of(one["rows"][0]), {}).update({cid: done[1]} if done else {})
         if any(piece.checked_at(place, hold, address) not in piece.kept(held) for hold in each["holds"]):
             return False
         if any(claim["step"] is not None and not part_claims(claim) for claim in each["rows"]):
             return False
         asked = [(claim, _parts(ticks, place, claim, read["meanings"])) for claim in each["rows"]]
-        said = [answered(where, read["kept"], place, claim, parts, address) for claim, parts in asked]
+        said = [answered(where, read["kept"], place, claim, parts, address, read["there"]) for claim, parts in asked]
         return all(one.outcome == "rests" for rows in said for one in rows.values())
 
     return passed
@@ -493,18 +501,30 @@ def _turn(
     looks = [*_to_look(where, tree, ticks, ready), *_unread(where, alone)]
     for place, claim, address, cid in [*_to_judge(tree, ticks, ready), *looks]:
         steps.setdefault((place, cid, address), []).append(claim)
-    lines, unread, block, parted, shares, by, looked, back = [], {}, [], {}, [], [], [], set()
+    lines, unread, block, parted, shares, looked, back = [], {}, [], {}, {}, [], set()
+    pieced, now, judged = piece.of(tree), held.snaps[-1].tree if held.snaps else "", {}
+    stood = piece.stands(project, where, held, now, pieced)
+    there = wider.there(tree, pieced, stood, frozenset(ticks))
+    until = deadline - review.SPARE_SECONDS
     for n, ((place, cid, address), mine) in enumerate(steps.items(), 1):
         running.doing(words.now_review(n, len(steps)))
-        until = deadline - review.SPARE_SECONDS
-        only = (place, cid) in papers
-        said, took, who, seen, out = _judged(
-            project, where, tree, ticks, held, place, cid, address, mine, event, until, only
+        ask = _looks_alone if (place, cid) in papers else _reviewed
+        judged[(place, cid, address)] = ask(
+            project, where, tree, ticks, held, place, cid, address, mine, event, until, there
         )
-        step = piece.of(tree)[(place, cid)]["words"]
+    more, spent = _widened(project, where, tree, ticks, held, pieced, stood, there, event, until)
+    by = [who for _, who in spent.values() if who]
+    for key, said in more.items():  # what the plan's other steps show of a row its own step's change does not
+        steps.setdefault(key, [claim for _, claim, _, _ in _open(tree, ticks, {key[:2]: key[2]})])
+        judged[key] = (said, *judged[key][1:]) if key in judged else (said, (0, 0), None, [], [])
+    for (place, cid, address), mine in steps.items():
+        step, only = pieced[(place, cid)]["words"], (place, cid) in papers
+        said, took, who, seen, out = _once_a_step(
+            project, where, tree, ticks, held, place, cid, address, mine, event, until, judged[(place, cid, address)]
+        )
         looked += [(step, *each) for each in seen]
         back |= set(out)
-        shares += [(step, *took)] if took[0] else []
+        shares[step] = tuple(map(sum, zip(took, spent.get(step, ((0, 0), None))[0])))
         by += [who] if who and who not in by else []
         for claim in () if only else mine:
             if not part_claims(claim):  # each row of it needs opening first: nothing of it was asked about, nor passed
@@ -521,20 +541,88 @@ def _turn(
     idle = [
         each for place, each in idles(held, declared(rows, session)) if place in tree.frames and place not in in_turn
     ]
+    shares = [(step, *took) for step, took in shares.items() if took[0]]
     told = {"rows": block, "parts": parted, "shares": shares, "by": by, "lenses": looked, "back": sorted(back)}
     return [*lines, *idle], unread, told
 
 
-def _judged(
-    project: Path, where: Path, tree, ticks: set, held: work.Chain, place, cid, address, mine, event, deadline, only
-):
-    """One finished step judged, as `_reviewed` gives it, and then, where all its rows passed, each lens's own reviewer
-    that is asked once a step and has not been at this one. A step its commands alone show has no row to wait for, nor
-    has one with Scope off, nor one `only` of documents, of which no row is asked about. One that waits is told so
-    with why, and one that saw another version of the step is told so too."""
-    said, took, by, seen, back = (_looks_alone if only else _reviewed)(
-        project, where, tree, ticks, held, place, cid, address, mine, event, deadline
+def _widened(project, where, tree, ticks, held, pieced, stood, there, event, deadline) -> tuple[dict, dict]:
+    """What the finished steps of a plan show of the rows that others of it lack, each looked for beside the changes of
+    them all in one call for the plan (`wider.ask`): by (place, claim id, address) each step asked about, with what
+    stands for its rows since; and by the words of the first step each call was about, what it took and who answered,
+    where the person is told."""
+    looks, found, spent = {}, {}, {}
+    for look in _lacking(project, where, tree, ticks, held, pieced, stood, there):
+        looks.setdefault(look.plan, []).append(look)
+    for n, (plan, mine) in enumerate(looks.items(), 1):
+        running.doing(words.now_review(n, len(looks)))
+        named = machine.arranged(where)[0][router.ROLE]  # read as each review is asked
+        took, record = wider.ask(project, where, held, mine, review.reviewer(event), deadline, named)
+        spent[mine[0].words] = took, words.reviewed_by(record, named)
+        for look in mine:
+            said = _stands(where, tree, ticks, (look.place, look.cid), look.address, there)
+            found[(look.place, look.cid, look.address)] = said
+            passed = {row: each.outcome for rows in said.values() for row, each in rows.items() if row in look.rows}
+            passed = {row: outcome for row, outcome in passed.items() if outcome == "rests"}
+            if passed:
+                history.remember(where, plan, passed, review.digest(where, review.Step(plan, "", look.address, ())))
+    return found, spent
+
+
+def _stands(where: Path, tree: claims.Tree, ticks: set, key: tuple, address: str, there: Optional[dict]) -> dict:
+    """What stands for the open rows of a step at its address, as `answered` gives it, by each of its claims' words."""
+    plans = {plan for frame in tree.frames.values() for plan in claims.plans(frame)}
+    kept, meanings = machine.readings(where, plans), ledger.settled(tree.frames[""])
+    return {
+        claim["words"]: answered(where, kept, key[0], claim, _parts(ticks, key[0], claim, meanings), address, there)
+        for _, claim, _, _ in _open(tree, ticks, {key: address})
+        if claim["step"] is not None
+    }
+
+
+def _lacking(project, where, tree, ticks, held, pieced, stood, there) -> list:
+    """Each step done, its commands held, with rows its own change does not show, as a `wider.Look`: where another step
+    of its plan was done since they were last looked for, or where one they passed by changed and no step of the plan is
+    left to come."""
+    found, commands, ticked, now = (
+        [],
+        piece.kept(held),
+        machine.lenses(where),
+        held.snaps[-1].tree if held.snaps else "",
     )
+
+    def ran(key: tuple, address: str) -> bool:
+        return all(piece.checked_at(key[0], hold, address) in commands for hold in pieced[key]["holds"])
+
+    for key, each in pieced.items():
+        plan, address = claims.plan_of(each["rows"][0]), stood[key][1]
+        near = there.get(plan, {})
+        record = review.kept(where, plan, address) if near.get(key[1]) == address else None
+        if record is None or not ran(key, address) or lens.SCOPE not in lens.ticked(ticked, plan):
+            continue
+        if piece.closed(tree, key[0], each) or review.unread(project, where, held, key[1], now):
+            continue
+        said = {
+            row: at for rows in _stands(where, tree, ticks, key, address, there).values() for row, at in rows.items()
+        }
+        lack = tuple(row for row, at in said.items() if wider.lacks(record, *at))
+        mine = [one for one, that in pieced.items() if claims.plan_of(that["rows"][0]) == plan and one != key]
+        others = {one[1]: near[one[1]] for one in mine if one[1] in near and ran(one, near[one[1]])}
+        lost = any(said[row].outcome == "unread" for row in lack) and all(one[1] in near for one in mine)
+        if lack and (lost or set(others.values()) - wider.looked(record)):
+            found.append(wider.Look(*key, each["words"], plan, address, lack, others, record))
+    return found
+
+
+def _once_a_step(
+    project: Path, where: Path, tree, ticks: set, held: work.Chain, place, cid, address, mine, event, deadline, judged
+):
+    """One finished step as its review and the plan's other steps left it, `judged` as `_reviewed` gives it, and then,
+    where all its rows passed, each lens's own reviewer that is asked once a step and has not been at this one. A step
+    its commands alone show has no row to wait for, nor has one with Scope off, nor one of documents alone, of which no
+    row is asked about. One that waits is told so with why, and one that saw another version of the step is told so
+    too."""
+    said, took, by, seen, back = judged
     stands = [each.outcome for rows_ in said.values() for each in rows_.values()]
     looks = _lenses(where, mine[0], address, cid)
     seen = [*seen, *_seen_once(looks.had, address)]
@@ -616,7 +704,7 @@ def _open_plans(tree: claims.Tree) -> tuple:
     return tuple({plan for each in tree.frames.values() for plan in claims.plans(each)})
 
 
-def _looks_alone(project, where, tree, ticks, held, place, cid, address, mine, event, deadline) -> tuple:
+def _looks_alone(project, where, tree, ticks, held, place, cid, address, mine, event, deadline, _there) -> tuple:
     """A step of documents alone, as `_reviewed` gives one, read by the lenses ticked and by nothing else: no row of it
     is asked about, so nothing is said of any."""
     looks, (who, asked) = _lenses(where, mine[0], address, cid), machine.arranged(where)
@@ -643,25 +731,25 @@ def _reviewed(
     mine: list,
     event: dict,
     deadline: float,
+    there: dict,
 ) -> tuple[dict, tuple, Optional[str], list, list]:
-    """One finished step judged: by each of its claims' words, what stands for each row of it at the step's address;
-    what asking took, as (model calls, tokens); who answered, where the person is told (words.reviewed_by); what each
-    lens asked said (`_looked`); and the files held back from what was reviewed now (`review.held_back`). Only the rows
-    with no yes or no there are asked about, all in one review, and none where none lacks one, nor where the step's
-    change was past what a review reads: as it stands it would be again. The lenses the person ticked for its plan go
-    with the rows, each with no answer there yet; with Scope off, or for a step its commands alone show, they go alone,
-    and no row is asked about. So does one that was asked there and gave no answer, where every row has one. A lens with
-    a reviewer of its own goes to that one, beside whatever is asked."""
-    plans = {plan for frame in tree.frames.values() for plan in claims.plans(frame)}
-    kept, meanings, said = machine.readings(where, plans), ledger.settled(tree.frames[""]), {}
-    for claim in mine:
-        said[claim["words"]] = answered(where, kept, place, claim, _parts(ticks, place, claim, meanings), address)
+    """One finished step judged by its own change: by each of its claims' words, what stands for each row of it at the
+    step's address, by the plan's other steps too, as `there` has them; what asking took, as (model calls, tokens); who
+    answered, where the person is told (words.reviewed_by); what each lens asked said (`_looked`); and the files held
+    back from what was reviewed now (`review.held_back`). Only the rows with no yes or no there are asked about, all in
+    one review, and none where none lacks one, nor where the step's change was past what a review reads: as it stands it
+    would be again. The lenses the person ticked for its plan go with the rows, each with no answer there yet; with
+    Scope off, or for a step its commands alone show, they go alone, and no row is asked about. So does one that was
+    asked there and gave no answer, where every row has one. A lens with a reviewer of its own goes to that one, beside
+    whatever is asked."""
+    said = _stands(where, tree, ticks, (place, cid), address, there)
+    own = _stands(where, tree, ticks, (place, cid), address, None)  # by its own change: what decides if it is asked now
     plan, ticked, looks, missed, *_, papers = _lenses(where, mine[0], address, cid)
     scope = ticked and mine[0]["step"] is not None
     if review.unread(project, where, held, cid, held.snaps[-1].tree):
         shut = [(name, {"why": words.SHUT_WHY}) for name in looks]
         return {key: _none_passes(rows_) for key, rows_ in said.items()}, (0, 0), None, shut, []
-    stands = [(row, each.outcome) for rows_ in said.values() for row, each in rows_.items()]
+    stands = [(row, each.outcome) for rows_ in own.values() for row, each in rows_.items()]
     wanted = [row for row, outcome in stands if outcome not in ("rests", *MISSED)]
     if scope and not wanted:  # every row is answered: only a lens that was asked and gave no answer is asked again
         scope, looks = False, missed if all(outcome != "large" for _, outcome in stands) else ()
@@ -682,7 +770,8 @@ def _reviewed(
     rows = tuple(wanted if scope else every)
     step = review.Step(plan, names[cid], address, rows, names, beside, scope, shown, apart, papers, _open_plans(tree))
     record, why, took = review.step(project, where, held, cid, step, review.reviewer(event), deadline, named)
-    found = {row: Said(*review.said(record, row)) if record else Said("unread", why) for row in wanted}
+    near = there.get(plan, {}).values()
+    found = {row: Said(*review.said(record, row, near)) if record else Said("unread", why) for row in wanted}
     given = {row: each.outcome for row, each in found.items() if each.outcome in ("rests", "gap")}
     if given:
         history.remember(where, step.plan, given, review.digest(where, step))
