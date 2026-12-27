@@ -39,7 +39,10 @@ PICKER = (  # what the look of the picker is known by
     "To answer",
     "Review",
     "Yes",
+    "No",
     "OK, build it",
+    "OK, send back the rows marked no",
+    "send your change",
     " · {n} left to answer",
     "same as Scope",
     "enter",
@@ -76,6 +79,7 @@ SETTINGS = (
     "once per step",
     "every revision",
     "reviewed together with Scope, in one call",
+    "off in new plans",
     "model default",
     "no limit",
     "input tokens per call",
@@ -184,7 +188,7 @@ class NewLookTests(unittest.TestCase):
 
     def test_the_description_tells_what_is_answered_in_it(self):
         told = pictures(README)["frame-loop.gif"]
-        self.assertIn("say yes to the three tasks, and press OK", told)
+        self.assertIn("mark the first task no and take that back, say yes to the three tasks, and press OK", told)
 
 
 class IconTests(unittest.TestCase):
