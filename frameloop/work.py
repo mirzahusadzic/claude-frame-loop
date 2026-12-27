@@ -730,6 +730,15 @@ def unreadable(project: Path, path: str) -> bool:
     return False
 
 
+def _no_file(at: Path) -> bool:
+    """Whether a pipe, a socket or a device stands here."""
+    try:
+        mode = os.lstat(at).st_mode
+    except OSError:
+        return False
+    return not (stat.S_ISREG(mode) or stat.S_ISLNK(mode) or stat.S_ISDIR(mode))
+
+
 def unread(where: Path) -> list[str]:
     """The files the event's newest snapshot could not read, and the folders it could not look into, in order."""
     return _SHUT.get(str(where), [])
@@ -750,11 +759,13 @@ def _past(
 ) -> list[str]:
     """Takes in the work where git could not take all of it, as nobody can read some of its files, and gives those. One
     the tool's index lacks, or that was written since it was last read, enters it under a line of SHUT; any other
-    keeps its entry, as only who may read it changed. Where git fails on anything else, GitFailed."""
+    keeps its entry, as only who may read it changed. A file git knows with a pipe, a socket or a device now in its
+    place is gone, as git keeps none. Where git fails on anything else, GitFailed."""
     said = _must(git(project, "ls-files", "-m", "-o", "--exclude-standard", "-z", more=indexed)).split("\0")
     left = sorted({name for name in (*said, *forced) if name and unreadable(project, name)})
     listed = _must(git(project, "ls-files", "-s", "-z", more=indexed)).split("\0")
     known = {name: meta.split(" ")[:2] for meta, name in (each.split("\t", 1) for each in listed if each)}
+    _drop_excluded(project, indexed, [name for name in known if _no_file(project / name)])
     without = [*nested, *(name for name in left if name in known or name not in hidden)]  # git refuses to skip a hidden
     if not _added(project, indexed, without, [name for name in forced if name not in left]):
         raise GitFailed(_LAST[0])

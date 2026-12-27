@@ -362,6 +362,24 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(work.changes(scene.project, scene.where, held, len(held.snaps) - 1, ""), [])
 
 
+class NoFileTests(unittest.TestCase):
+    @unittest.skipIf(os.name == "nt", "Windows has no os.mkfifo for this pipe test")
+    def test_a_pipe_where_a_known_file_stood_is_that_file_gone_and_the_rest_is_taken(self):
+        scene = Scene(self)
+        scene.write("kept.py", "kept = 1\n")
+        scene.write("piped.py", "piped = 1\n")
+        scene.write(".frame/frame.json", "{}\n")
+        scene.commit()
+        work.snapshot(scene.project, scene.where)  # the tool's own index knows both from here on
+        for path in ("piped.py", ".frame/frame.json"):
+            (scene.project / path).unlink()
+            os.mkfifo(scene.project / path)
+        scene.write("kept.py", "kept = 2\n")
+        tree = work.snapshot(scene.project, scene.where)
+        self.assertEqual(scene.snapped("ls-tree", "-r", "--name-only", tree).split(), ["kept.py"])
+        self.assertEqual(scene.snapped("show", f"{tree}:kept.py"), "kept = 2\n")
+
+
 class RunLingerTests(unittest.TestCase):
     def _holder(self, scene, name="child-pid"):
         """A command that ends at once while its child still holds the output pipe, and where it wrote its pid."""
