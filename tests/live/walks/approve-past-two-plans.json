@@ -1,29 +1,28 @@
 {
- "what": "A third plan approved at a terminal, where the picker would ask first",
+ "what": "A third plan approved at a terminal, which no picker holds back",
  "start": {"approved": "two-tasks", "files": {"way.py": "\"\"\"What `approve` takes for a whole plan, from what `show` answers.\"\"\"\n\nimport json\nimport sys\n\nshown = json.load(sys.stdin)\nprint(\"--ticked\", \",\".join(map(str, range(len(shown[\"proposal\"][\"items\"])))), \"--shown\", shown[\"shown\"])\n"}},
  "cases": [
-  {"case": "a second plan is approved beside the first",
+  {"case": "a plan waits in the picker, and one more takes its place",
    "do": [
     ["session", [{"propose": "third"}, "It is in the picker."]],
     ["type", "Notes can be searched."],
     ["until", "OK, build it"],
-    ["session", ["I will search."]],
-    ["pause", 2],
-    ["press", "o"]
+    ["pause", 1],
+    ["press", "Escape"],
+    ["session", [{"propose": "one-task"}, "The count is in the picker."]],
+    ["type", "The list says how many notes there are."],
+    ["until", "The count is in the picker."]
    ],
-   "see": ["I will search."]},
-  {"case": "a third waits in the picker, which asks about the two",
+   "see": ["The list says how many notes there are."],
+   "not": ["2 plans are open"]},
+  {"case": "it is approved beside the first",
+   "do": [["pause", 2], ["session", ["I will count."]], ["type", "/frame-loop"], ["pause", 1.5], ["press", "o"]],
+   "see": ["I will count."]},
+  {"case": "the one it replaced, approved at a terminal, is refused",
    "do": [
-    ["session", [{"propose": "one-task"}, "The third is in the picker."]],
-    ["type", "The list says how many notes there are."]
+    ["terminal", "\"$PLUGIN/hooks/hand.sh\" approve 2 $(\"$PLUGIN/hooks/hand.sh\" show 2 | python3 way.py)"]
    ],
-   "see": ["2 plans are open already"]},
-  {"case": "approved at a terminal with nothing said of them, it is refused",
-   "do": [
-    ["pause", 2],
-    ["terminal", "\"$PLUGIN/hooks/hand.sh\" approve 3 $(\"$PLUGIN/hooks/hand.sh\" show 3 | python3 way.py)"]
-   ],
-   "see": ["nothing written", "frame full with 2 open plans"],
+   "see": ["nothing written", "2 plans are open", "finish or close one of them first"],
    "other": true}
  ]
 }

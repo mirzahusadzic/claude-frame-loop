@@ -71,8 +71,8 @@ export type Open = {
   settled: string[]
   // the omitted rows, as `show` read them, each drawn in Decide under what the person takes on
   leaves: string[]
-  // the plans open already, by their first tasks, where this one would be past the two a frame holds with nothing asked
-  beside?: string[]
+  // why it cannot be approved now, as it would be one plan more than there may be open; none where it can
+  full?: string
   // each Git filter that waits for the person's yes, by its name and what it runs, asked once
   filters?: string[]
   // the lenses the person may tick for this plan, `scope`, its own rows, the first; none where the plan offers none

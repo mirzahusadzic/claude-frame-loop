@@ -2,7 +2,7 @@
  "what": "A plan approved in another session while one waits here",
  "start": {"approved": "two-tasks"},
  "cases": [
-  {"case": "OK here is refused with how many are open",
+  {"case": "OK here builds nothing, and says which two are open",
    "do": [
     ["other", "session", [{"propose": "third"}, "It is in my picker."]],
     ["session", [{"propose": "one-task"}, "It is in the picker."]],
@@ -14,12 +14,11 @@
     ["pause", 2],
     ["other", "press", "o"],
     ["other", "until", "I will search."],
-    ["pause", 1],
-    ["press", "y"],
     ["pause", 1.5],
     ["press", "o"]
    ],
-   "see": ["2 plans are open already"],
+   "see": ["2 plans are open, «", "finish or close one of them first"],
+   "not": ["I approved the plan: 1 task"],
    "seconds": 30}
  ]
 }

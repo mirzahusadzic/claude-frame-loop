@@ -1,6 +1,5 @@
-"""At most two plans stay open in a frame: a third is refused when it is proposed and when it is approved, until one
-is finished or closed; a finished plan retiring at that approval makes room, and a frame that held more before may
-still close or lay out again what it holds, but never grows."""
+"""What makes room for a new plan where as many are open as may be: a finished plan, which leaves at the approval of
+the new one, and a plan that only paused commands hold open, once the person closed it."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
@@ -8,9 +7,9 @@ import unittest
 from types import SimpleNamespace
 
 from scene import Scene, by_command, claim, declared, entry, frame, lay, on_item
-from test_plans import PB, A, B, D, F, approve, closed_task, command_plan, finished_frame
+from test_plans import PB, A, D, F, approve, closed_task, command_plan, finished_frame
 
-from frameloop import claims, hold, hooks, proposal, words
+from frameloop import claims, hold, hooks, words
 
 THIRD = "Notes can be found by a word."
 PAUSED_TASK = "The guide keeps its agreed order."
@@ -59,17 +58,6 @@ class PlanLimitTests(unittest.TestCase):
         self.assertEqual(len(claims.plans(scene.framed())), 2)
         self.assertNotIn("A", claims.plans(scene.framed()))
 
-    def test_a_frame_past_the_limit_closes_with_nothing_asked_and_grows_only_at_a_yes(self):
-        older = frame(
-            "", [claim(said, owner="parts", step=None, plan=plan) for said, plan in ((A, "A"), (B, "B"), (F, "C"))]
-        )
-        tree = claims.Tree(frames={"": older}, faults={})
-        self.assertEqual(proposal._beside(tree, "", older), [])  # laid out again as it stands: three, as before
-        closed = frame("", [claim(A, owner="parts", step=None, plan="A"), claim(B, owner="parts", step=None, plan="B")])
-        self.assertEqual(proposal._beside(tree, "", closed), [])  # one plan closed: fewer, never asked
-        grown = frame("", [*older["claims"], claim(D, owner="parts", step=None, plan="D")])
-        self.assertEqual(proposal._beside(tree, "", grown), ["A", "B", "C"])  # a new plan beside three: asked
-
 
 class PausedPieceTests(unittest.TestCase):
     def test_a_plan_held_open_by_a_paused_command_piece_closes_and_makes_room(self):
@@ -77,7 +65,7 @@ class PausedPieceTests(unittest.TestCase):
         approved_whole(scene, paused_plan(), current=True)
         approve(scene, command_plan("Export", PB, "B1", F))
         offered = scene.propose(command_plan("Search", THIRD, "C1", D))
-        self.assertIsNotNone(offered["id"], offered)  # full, two plans open: kept, and asked of the person
+        self.assertEqual(offered["said"], words.third_plan([PAUSED_TASK, PB], "propose"))  # two are open
         shown, answer = approved_whole(
             scene, lay([], [], title="Close the paused plan", reason=PAUSED, asked=PAUSED_TASK)
         )

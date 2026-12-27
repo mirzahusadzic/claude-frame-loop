@@ -12,7 +12,7 @@ from unittest import mock
 from scene import Scene, declared, entry, lay, on_item
 
 from frameloop import __main__ as command
-from frameloop import claims, hooks, host, ledger, machine, mends, piece, proposal, review, watch, words, work
+from frameloop import claims, hooks, host, ledger, machine, mends, piece, review, watch, words, work
 
 MINE, OTHERS = "mine", "others"
 
@@ -74,9 +74,6 @@ class FileTests(unittest.TestCase):
         self.assertIs(raised.exception, full)
         self.assertIsNone(full.filename)
         self.assertEqual(kept.read_text("utf-8"), "before\n")
-
-    def test_a_project_with_no_frame_has_no_plan_to_ask_beside(self):
-        self.assertEqual(proposal.open_beside(Scene(self).project, {"kind": "piece", "place": "", "items": []}), [])
 
     def test_an_approval_cut_short_that_another_event_finished_first_leaves_nothing_to_do(self):
         scene = Scene(self)

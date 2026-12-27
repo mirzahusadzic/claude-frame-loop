@@ -872,6 +872,8 @@ APPROVE_WHY = {
     "moved": "a plan in the frame changed meanwhile",
 }
 FRAME_FULL = APPROVE_REFUSED.format(why=APPROVE_WHY["full"])
+# Why a plan that would be one more than a root holds open is neither kept nor approved, and what the picker says of it.
+THIRD_PLAN = "{n} plans are open, {names} · finish or close one of them first"
 PIECE_WHOLE = APPROVE_REFUSED.format(why=APPROVE_WHY["whole"])
 NO_PROPOSAL = APPROVE_REFUSED.format(why=APPROVE_WHY["none"])
 UNWRITTEN = APPROVE_REFUSED.format(why=APPROVE_WHY["unwritten"])
@@ -1310,7 +1312,7 @@ TOLD = (
     ("Names: what a mend made of a row", (NO_NAME_STEP, *MENDS.values())),
     (
         "The writer, the switch and filter trust: the person's own hand, which the band calls",
-        (PLAN_APPROVED, APPROVE_REFUSED, HAND_REFUSED)
+        (PLAN_APPROVED, APPROVE_REFUSED, THIRD_PLAN, HAND_REFUSED)
         + (
             READ_ASK,
             RISK_TAKEN,
@@ -2066,6 +2068,13 @@ def retired(n: int) -> Optional[str]:
 def frame_full(n: int) -> str:
     """An approval refused at the frame's bound, with how many plans in it are still open."""
     return FRAME_FULL.format(open=_open_plans(n))
+
+
+def third_plan(names: list[str], verb: str = "") -> str:
+    """Why a plan waits for one of those open to end, each named by a task of it: alone, as the picker says it, or in
+    the refusal of `propose` or `approve`."""
+    why = THIRD_PLAN.format(n=len(names), names=listed([f"«{name}»" for name in names]))
+    return {"propose": f"{NOT_PROPOSED} · {why}", "approve": APPROVE_REFUSED.format(why=why)}.get(verb, why)
 
 
 def _open_plans(n: int) -> str:

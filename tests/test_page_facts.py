@@ -119,7 +119,7 @@ def facts() -> dict:
         ],
         "docs/proposing.md": [
             f"More than {WORDS[proposal.OPEN_PLANS]} plans",
-            f"A plan past {WORDS[proposal.OPEN_PLANS]} open ones",
+            f"A plan past {WORDS[proposal.OPEN_PLANS]} open ones never reaches your picker",
             f"Your newest {newest} messages or {size} KB",
             f"A message of more than {folded} lines",
             f"One longer than {ledger.ROW_CHARS} characters goes back",

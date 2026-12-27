@@ -17,9 +17,9 @@ const RAW = {
   ...PIECES_FILE, reason: { words: WHY, about: 'x' },
   items: PIECES_FILE.items.map((it: any, n: number) => (n === 2 ? { ...it, ledger: { ...it.ledger, parts: it.ledger.parts.map(risky) } } : it)),
 }
-// A plan laid out again that asks of every kind: questions, a risk, a step to split, a plan past two, filters, a row left out.
+// A plan laid out again that asks of every kind: questions, a risk, a step to split, filters, a row left out.
 const full = (more: Partial<Open> = {}): Open => ({
-  ...opened(RAW as unknown as typeof PIECES_FILE), revision: COUNTS, leaves: ['Notes carry a time.'], beside: ['Task A.', 'Task B.'],
+  ...opened(RAW as unknown as typeof PIECES_FILE), revision: COUNTS, leaves: ['Notes carry a time.'], 
   filters: ['lfs · git-lfs clean'], ...more,
 })
 const at = (o: Open, ...events: Parameters<typeof run>[0]) => run(events, { open: o, waiting: [], told: [], ever: true, closing: '' }).state.open!
@@ -58,7 +58,7 @@ test('a risk and a row that leaves stand under headings that say so, every other
   assert.deepEqual(under(o, LABELS.decideRisks).map(l => l.trim().replace(/\s+│.*/, '')), ['1b  add keeps every tag in order. OK?'])
   assert.deepEqual(under(o, LABELS.decideLeaves).map(l => l.trim().replace(/\s+│.*/, '')), ['Notes carry a time. OK?'])
   const asked = under(o, LABELS.decideAsks).join('\n')
-  for (const said of ['Tags match exactly. OK?', '2 plans are open already.', 'Let them run?']) assert.ok(asked.includes(said), asked)
+  for (const said of ['Tags match exactly. OK?', 'Let them run?']) assert.ok(asked.includes(said), asked)
   const heads = drawn(o).lines.filter(l => l.kind === 'heading').map(l => l.segs[0]!.text.trim())
   assert.deepEqual(heads, [LABELS.again, LABELS.decideAsks, LABELS.decideRisks, LABELS.decideLeaves]) // each once, in this order
   assert.doesNotMatch(text(o).join('\n'), /Risk: |Left out: /)

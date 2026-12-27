@@ -491,11 +491,11 @@ const dispatch = async ($: $, event: Event, of?: Place): Promise<string[]> => {
 }
 // Who reviews each lens offered, to tell whether one changed.
 const whoOf = (lenses: Lens[] = []) => lenses.map(l => `${l.name} ${l.who ?? ''} ${l.by ?? ''}`).join('\n')
-// Whether the frame moved under a proposal shown: it leaves out other rows now, stands beside other open plans, or
+// Whether the frame moved under a proposal shown: it leaves out other rows now, waits for another plan to end, or
 // has other Git filters to ask about; or the person chose another reviewer since, for the plan's rows or a lens.
-const moved = (got: { leaves: string[]; beside: string[]; filters: string[]; lenses: Lens[] }, o: Open) =>
+const moved = (got: { leaves: string[]; full: string; filters: string[]; lenses: Lens[] }, o: Open) =>
   whoOf(got.lenses) !== whoOf(o.lenses) ||
-  got.leaves.join('\n') !== o.leaves.join('\n') || got.beside.join('\n') !== (o.beside ?? []).join('\n') || got.filters.join('\n') !== (o.filters ?? []).join('\n')
+  got.leaves.join('\n') !== o.leaves.join('\n') || got.full !== (o.full ?? '') || got.filters.join('\n') !== (o.filters ?? []).join('\n')
 // The switch is not part of the proposal's digest. Read it with the proposal when the person asks to reopen, or after
 // their own switch, so the picker says whether the check is off; `drawn`, shown again all the same, where the header
 // changes with `onNext` alone.
@@ -556,9 +556,8 @@ const carry = async ($: $, fx: Effect, drawnAt: number, mine: Place): Promise<st
     }
     const done = writtenOf(fx.id, ran)
     const now = done.type === 'unwritten' && held ? await show($, fx.id, mine) : null
-    if (done.type === 'unwritten' && held && now && moved(now, held)) { // refused over what moved since: it asks of it now
-      const one = now.beside.join('\n') !== (held.beside ?? []).join('\n') // one plan more, whose question says why itself
-      await dispatch($, one ? { ...done, text: '' } : done, mine)
+    if (done.type === 'unwritten' && held && now && (now.full || moved(now, held))) { // refused over what moved since: shown as it is now
+      await dispatch($, now.full ? { ...done, text: '' } : done, mine) // one plan too many, which stands under OK
       return dispatch($, { type: 'reshown', ...now }, mine)
     }
     if (done.type === 'waits') okLater($, mine)
@@ -812,6 +811,8 @@ const tick = async ($: $) => {
   if (held !== lastLive || askAgain(lineOf(await read($, live)), await seconds($), askedAt)) {
     lastLive = held
     askedAt = await seconds($)
+    const full = await read($, picker) // a turn ended: the plan theirs waits for may have ended with it
+    if (full.open?.full && !full.open.writing && !full.open.changed) await refresh($, full.open, false, full.at)
     const kept = answersKept
     const drawn = held ? lineOfRan(await run($, 'line', [id], 15000)) : ''
     if (drawn !== (await read($, live))) await update($, live, () => drawn)

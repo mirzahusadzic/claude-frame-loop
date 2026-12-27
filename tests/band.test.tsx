@@ -54,7 +54,7 @@ type Ran = { exitCode: number; stdout: string; stderr: string }
 type Given = {
   faults?: string[]; approve?: () => Ran | Promise<Ran>; files?: Record<string, string>; stored?: Record<string, unknown>; now?: number
   check?: 'on' | 'off'; drop?: boolean; narrow?: boolean
-  beside?: string[] // the plans open already, as `show` reads them now: an approval said yes to fewer is refused
+  full?: string // why `show` says it cannot be approved now, as two plans are open: an approval is refused for it
   filters?: string[] // the Git filters nobody answered for, as `show` reads them now: a yes to others is refused
   limits?: unknown[] // what a lens's own reviewer may be held to, as the verb `reviewer` offers it
   gate?: boolean // the Python side gives the prompt for a request before it keeps a ledger, as `propose` does
@@ -178,11 +178,11 @@ const world = async ($: any, on: any, given: Given = {}) => {
       if (now === '') return ok({ proposal: null, gone: GONE, said: 'It is gone.' }, 1)
       const held = seen.files[`${at}/proposals/${now}.json`]
       if (held === undefined) return ok({ proposal: null, said: 'No such proposal.' }, 1)
-      return ok({ proposal: JSON.parse(held), shown: await shownNow(held), check: given.takes ? seen.taken : seen.check, beside: given.beside ?? [], filters: given.filters ?? [],
+      return ok({ proposal: JSON.parse(held), shown: await shownNow(held), check: given.takes ? seen.taken : seen.check, full: given.full ?? '', filters: given.filters ?? [],
         lenses: (given.lenses ?? []).map(l => ({ ...l, ...(l.name === 'security' && seen.security === 'scope' ? { by: 'same as Scope' } : { by: named(l.name === 'security' ? seen.security : seen.reviewer), apart: l.name === 'security' }) })) })
     }
     if (verb === 'approve') {
-      if ((given.beside?.length ?? 0) > (args.includes('--beside') ? Number(args.at(-1)) : 0)) return ok({ written: [], approved: 0, said: 'The frame is full.' }, 1)
+      if (given.full) return ok({ written: [], approved: 0, said: `frame-loop: approve · nothing written · ${given.full}` }, 1)
       const yes = args.includes('--filters') ? args[args.indexOf('--filters') + 1] : 'off'
       if (yes !== 'off' && yes !== JSON.stringify(given.filters)) return ok({ written: [], approved: 0, said: 'The proposal changed after it was shown.' }, 1)
       if (given.approve) return { value: await given.approve() }
@@ -709,29 +709,35 @@ test('a changed check whose plan moved is shown again, built on the plan as it s
   expect(seen.submitted.some((said: string) => said.includes('I approved 2 rows.'))).toBe(true)
 })
 
-// «A third open plan is added at your yes», also where the second was approved elsewhere while this one stood open.
-test('an OK refused as more plans stand open now asks whether to add this one, and the yes builds it', async ($, on) => {
+// «At most two plans are open at any time», also where the second was approved elsewhere while this one stood open.
+test('an OK refused as two plans are open says so under it once, and builds after one of them ended', async ($, on) => {
   const given: Given = {}
   const { seen, propose, clock } = await world($, on, given)
   await propose(QUIET)
-  given.beside = ['Every note keeps its tags.', 'Notes can be exported.'] // approved in another session meanwhile
-  const first = await pane($)
-  await first.ui.press({ key: 'ok' })
+  const FULL = '2 plans are open, «Every note keeps its tags.», «Notes can be exported.» · finish or close one of them first'
+  given.full = FULL // approved in another session meanwhile
+  const press = async () => {
+    const { ui } = await pane($)
+    await ui.press({ key: 'ok' })
+    await clock.settle()
+    await ui.unmount()
+  }
+  await press()
+  const said = async () => {
+    const { ui, lines } = await pane($)
+    await ui.unmount()
+    return lines.map((l: string) => l.trim()).join(' ')
+  }
+  expect((await said()).split('2 plans are open').length).toBe(2) // once: the refusal says no more than the line under OK
+  expect(await said()).not.toContain('nothing written')
+  expect(seen.submitted).toEqual([])
+  given.full = ''
+  seen.files[`${FOLDER}/live/s1.json`] = JSON.stringify({ line: 'frame-loop · checked', tension: { open: 1, fulfilled: 1, rest: 0 }, at: 9 })
+  await clock.advance(1000) // a turn's end wrote the line: the plan is read again with nothing pressed
   await clock.settle()
-  await first.ui.unmount()
-  const asked = await pane($)
-  expect(asked.lines.some((l: string) => l.includes(LABELS.onePlanMore.replace('{n}', '2')))).toBe(true)
-  expect(asked.lines.join('\n')).not.toContain('The frame is full') // the question stands in the refusal's place
-  expect((await asked.ui.find({ key: 'b0' }))?.props.autoFocus).toBe(true)
-  await asked.ui.press({ key: 'key-y' })
-  await clock.settle()
-  await asked.ui.unmount()
-  const back = await pane($)
-  await back.ui.press({ key: 'ok' })
-  await clock.settle()
-  expect(seen.ran.filter((argv: string[]) => argv.includes('approve')).map((argv: string[]) => argv.slice(-2)[0])).toEqual(['--shown', '--beside'])
+  expect(await said()).not.toContain('2 plans are open')
+  await press()
   expect(seen.submitted.some((said: string) => said.includes('I approved 2 rows.'))).toBe(true)
-  await back.ui.unmount()
 })
 
 // «Your yes is to the very commands it shows.»

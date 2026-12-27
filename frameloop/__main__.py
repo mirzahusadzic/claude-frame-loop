@@ -208,6 +208,8 @@ def _laid(project: Path, draft: dict, waiting=()) -> int:
         return _answer({"id": None, "path": None, "faults": faults, "said": words.NOT_PROPOSED}, 1)
     draft = _fresh(project, draft)
     current = draft.get("reason") is None  # a new plan answers the request since the last approval
+    if current and (full := _full(project)):  # a title alone too: nothing is laid out that nobody could approve
+        return _answer(full, 1)
     asked = None if current else _asked_before(project, draft["reason"])
     if asked is None:
         asked = ledger.standing(draft.get("asked"), hooks.prompts(machine.folder(project), current=current))
@@ -222,6 +224,22 @@ def _laid(project: Path, draft: dict, waiting=()) -> int:
         lay = {"lay": words.lay_out(asked), "laid": known[0]}
         return _answer({"id": None, "path": None, "faults": [], **lay, "said": words.LAY_ANSWER}, 0)
     return _built(project, {**draft, "laid": ledger.laid_of(asked)}, told=told, waiting=waiting)
+
+
+def _full(project: Path, plan: Optional[str] = None, seen: Optional[hooks.Seen] = None) -> Optional[dict]:
+    """The answer to a plan that would be one more than the root holds open, a new one where `plan` is None; None
+    where there is room."""
+    names = _one_more(project, {"kind": "piece", **({"plan": plan} if plan is not None else {})}, seen)
+    return {"id": None, "path": None, "faults": [], "said": words.third_plan(names, "propose")} if names else None
+
+
+def _one_more(project: Path, held: dict, seen: Optional[hooks.Seen] = None) -> list[str]:
+    """The plans open now where approving this proposal would open one more than a root holds; none for a close or an
+    answer about a step, which open none. The work is looked at only where the frame names as many plans."""
+    named = claims.plans(claims.load(project).frames.get("") or {})
+    if len(named) < proposal.OPEN_PLANS or held["kind"] not in ("piece", proposal.TAKE):
+        return []
+    return hooks.open_beside(seen or hooks.see_anyway(project), held.get("plan"))
 
 
 def _asked_before(project: Path, reason) -> Optional[str]:
@@ -277,6 +295,8 @@ def _built(project: Path, draft: dict, more: Optional[dict] = None, told=(), wai
     draft = _expanded(project, draft, root, waiting)  # a short answer set out in full, its ids free in every other plan
     taken = _waiting_plan(project, draft, root)
     if taken is not None:  # a reason alone naming a task of a plan approved elsewhere: that plan, taken on whole
+        if full := _full(project, taken):
+            return _answer(full, 1)
         return _take_laid(project, draft, root, taken, told)
     if _close_draft(draft, root):  # the frame already holds every row the named tasks need
         return _close_laid(project, draft, root, told)
@@ -296,6 +316,8 @@ def _built(project: Path, draft: dict, more: Optional[dict] = None, told=(), wai
         target = _about_plan(root, about) if about is not None else None
         scope = claims.only(root, target) if root is not None and target is not None else root
         seen = hooks.see_anyway(project)
+        if target is not None and (full := _full(project, target, seen)):  # one that finished would be open again
+            return _answer(full, 1)
         split = proposal.splits(scope, draft, hooks.too_large(seen))  # a step too large to review: it alone gives way
         if split is not None:  # its rows and its tasks by the ids the frame has, so what stays is told apart
             draft = ledger.adopted(scope, draft)
@@ -696,17 +718,15 @@ def approve(
     ref: str,
     ticked: list[int],
     seen: Optional[str],
-    beside: int = 0,
     trusted: Optional[list] = None,
     lenses: Optional[tuple] = None,
 ) -> int:
     """The person's pick written and ticked, where the proposal is what the picker showed it by, `seen`; with no
-    such digest, nothing is written, since what the person saw is not known. `beside`, how many open plans they said
-    yes to add one more to: with more open now nothing is written, and the picker asks. `trusted`, the Git
-    filters they let run here, none at their no, where it asked: their word is kept first, so the plan is written over
-    the work as it then can be seen. `lenses`, those they ticked for the plan, are kept first too, so no plan stands
-    approved with a tick of theirs lost. Its sentence is the plan in the person's voice; its pieces' handles go to the
-    session."""
+    such digest, nothing is written, since what the person saw is not known; nor is a plan written that would be one
+    more than the root holds open. `trusted`, the Git filters they let run here, none at their no, where it asked:
+    their word is kept first, so the plan is written over the work as it then can be seen. `lenses`, those they ticked
+    for the plan, are kept first too, so no plan stands approved with a tick of theirs lost. Its sentence is the plan in
+    the person's voice; its pieces' handles go to the session."""
     project, refused = _project()
     refused = _refused(refused, "approve")
     out = _out(project, "approve") if refused is None else None
@@ -717,7 +737,10 @@ def approve(
 
         def finished_now():
             seen_now = hooks.see_anyway(project)
-            return hooks.finished(seen_now), seen_now.tree.frames.get(""), _for_them(seen_now)
+            names = _one_more(project, asked[0], seen_now) if asked is not None else []
+            if names:
+                raise proposal.Refused(words.third_plan(names, "approve"))
+            return hooks.finished(seen_now), seen_now.tree.frames.get("")
 
         try:
             asked = proposal.read(where, ref)
@@ -735,7 +758,6 @@ def approve(
                 seen,
                 strict=True,
                 finished_now=finished_now,
-                beside=beside,
             )
         except proposal.Stale:
             return _again(project, ref)
@@ -813,11 +835,11 @@ def show(ref: str) -> int:
     """A kept proposal as the picker shows it: the proposal; `shown`, the digest of its bytes as they were read here,
     which the band sends back with the person's pick; the switch the picker goes by; and `settled`, the questions of a
     plan the person already said yes to; `leaves`, the rows a plan laid out again would leave; `revision`, for a plan
-    laid out again, the checks it held before and what it adds, revises and carries; `beside`, for a new plan past
-    the open ones, each plan open now by its first task; `filters`, each Git filter command the person has not
-    answered for; `lenses`, each lens the person may tick for it; and `ticked`, what the picker says of the calls the
-    ticks take. A close whose rows moved since it was kept, as another plan was approved before it, is built again and
-    shown as it then is, under an id of its own; one with nothing left of it answers why under `gone`."""
+    laid out again, the checks it held before and what it adds, revises and carries; `full`, why it cannot be
+    approved while the root holds as many plans open as it may, '' where it can; `filters`, each Git filter command the
+    person has not answered for; `lenses`, each lens the person may tick for it; and `ticked`, what the picker says of
+    the calls the ticks take. A close whose rows moved since it was kept, as another plan was approved before it, is
+    built again and shown as it then is, under an id of its own; with nothing left of it, `gone` says why."""
     project, refused = _project()
     held = proposal.read(machine.folder(project), ref) if refused is None else None
     if held is None:
@@ -836,7 +858,7 @@ def show(ref: str) -> int:
             "settled": proposal.settled(project, where, held[0]),
             "leaves": proposal.leaving(project, held[0]),
             "revision": proposal.revision(project, held[0]),
-            "beside": _open_now(project, held[0]),
+            "full": words.third_plan(names) if (names := _one_more(project, held[0])) else "",
             "filters": _filters_to_ask(project, where, held[0]),
             "lenses": _lenses_told(project, where, held[0]),
             "ticked": _ticked_told(project, where, held[0]),
@@ -858,21 +880,6 @@ def _reviewers_told(where: Path) -> list[dict]:
         {"lenses": alike, "said": words.reviewer(rows)},
         *({"lenses": [name], "said": words.reviewer(own[name][0])} for name in lens.OFFERED if name in own),
     ]
-
-
-def _open_now(project: Path, held: dict) -> list[str]:
-    """The plans open beside a new one, read as the approval would read them, only where the frame holds enough."""
-    root = claims.load(project).frames.get("")
-    if root is None or len(claims.plans(root)) < proposal.OPEN_PLANS:
-        return []
-    seen = hooks.see_anyway(project)
-    return proposal.open_beside(project, held, hooks.finished(seen), {*seen.apart, *_for_them(seen)})
-
-
-def _for_them(seen: hooks.Seen) -> set:
-    """The plans that wait for the person's word alone, looked for only where the root may hold more than two."""
-    root = seen.tree.frames.get("")
-    return settle.waiting(seen) if root and len(claims.plans(root)) >= proposal.OPEN_PLANS else set()
 
 
 def _filters_to_ask(project: Path, where: Path, held: dict) -> list[str]:
@@ -1448,16 +1455,16 @@ def _waits(rest: list[str]) -> Optional[tuple]:
 
 
 def _picked(rest: list[str]) -> Optional[tuple]:
-    """--ticked, --shown, --beside, --filters and --lenses, each at most once and in any order; None where they are not
-    so. The filters are `off`, the person's no, or the list of the commands they said yes to, as JSON; the lenses are
+    """--ticked, --shown, --filters and --lenses, each at most once and in any order; None where they are not so. The
+    filters are `off`, the person's no, or the list of the commands they said yes to, as JSON; the lenses are
     the names they ticked, one or more."""
     given = dict(zip(rest[::2], rest[1::2]))
-    known = {"--ticked", "--shown", "--beside", "--filters", "--lenses"}
+    known = {"--ticked", "--shown", "--filters", "--lenses"}
     if len(rest) % 2 or len(given) != len(rest) // 2 or not set(given) <= known:
         return None
     try:
         ticked = [int(n) for n in given.get("--ticked", "").split(",") if n.strip()]
-        beside, said = int(given.get("--beside", 0)), given.get("--filters")
+        said = given.get("--filters")
         filters = None if said is None else [] if said == "off" else json.loads(said)
     except ValueError:
         return None
@@ -1466,7 +1473,7 @@ def _picked(rest: list[str]) -> Optional[tuple]:
     lenses = lens.chosen(given["--lenses"].split(",")) if "--lenses" in given else None
     if "--lenses" in given and lenses is None:
         return None
-    return ticked, given.get("--shown"), beside, filters, lenses
+    return ticked, given.get("--shown"), filters, lenses
 
 
 def _answer(out: dict, code: int) -> int:

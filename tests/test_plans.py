@@ -40,7 +40,7 @@ SHOWN = (
     "settled",
     "leaves",
     "revision",
-    "beside",
+    "full",
     "filters",
     "lenses",
     "ticked",

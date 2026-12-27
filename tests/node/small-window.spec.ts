@@ -82,12 +82,9 @@ test('a no gives the agent the words of its row whole, a number they begin with 
   const raw = copy()
   raw.holds[0].words = '12 tests pass.'
   raw.items[2].ledger.parts[0].ask = '3 blocks, one a note. OK?'
-  const asks = { ...proposed(raw, 'off'), beside: ['Task A.', 'Task B.', 'Task C.'] } as ReturnType<typeof proposed>
-  const open = step(EMPTY, asks).state
+  const open = step(EMPTY, proposed(raw, 'off')).state
   const check = run([{ type: 'group', to: 'checks' }, { type: 'no' }], open).state
   assert.ok(/«12 tests pass\./.test(declineText(check.open!)))
-  const beside = run([{ type: 'go', stop: 'b0' }, { type: 'no' }], open).state
-  assert.ok(/«3 plans are open already/.test(declineText(beside.open!)))
   const question = rowsOf(open.open!).find(r => r.text.includes('3 blocks'))!
   const no = run([{ type: 'go', stop: question.id }, { type: 'no' }], open).state
   assert.ok(/«3 blocks, one a note\. OK\?»/.test(declineText(no.open!))) // the picker's own number alone is left out

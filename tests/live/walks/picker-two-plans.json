@@ -10,11 +10,9 @@
     ["type", "The list says how many notes there are."]
    ],
    "see": ["The list says how many notes there are.", "It is in the picker."],
-   "not": ["plans are open already"]},
+   "not": ["2 plans are open"]},
   {"case": "approved too, both are open",
    "do": [
-    ["pause", 1],
-    ["press", "y"],
     ["session", ["Begun both."]],
     ["pause", 2],
     ["press", "o"],
@@ -22,14 +20,32 @@
     ["type", "/frame-loop"]
    ],
    "see": ["Notes can be exported.", "The list says how many notes there are.", "3 tasks open"]},
-  {"case": "a third asks whether to add it",
-   "do": [["session", [{"propose": "third"}, "A third."]], ["type", "Notes can be searched."]],
-   "see": ["2 plans are open already. Add this one too?"]},
-  {"case": "a no to it is sent back as a change",
-   "do": [["press", "n"]],
-   "see": ["No"]},
-  {"case": "a yes adds it",
-   "do": [["press", "y"], ["session", ["Begun all."]], ["pause", 2], ["press", "o"]],
-   "see": ["I approved the plan", "Begun all."]}
+  {"case": "a third never reaches the picker, and Claude is told which two are open",
+   "do": [["session", [{"propose": "third"}, "Two are open already."]], ["type", "Notes can be searched."]],
+   "see": ["Two are open already."],
+   "not": ["A word gives each note that holds it."],
+   "told": ["not kept · 2 plans are open, «Notes are listed in the order they came.», «The list says how many notes there are.» · finish or close one of them first"]},
+  {"case": "one of the two is closed",
+   "do": [
+    ["session", [{"propose": {"title": "Leave the count", "reason": {"words": "Nobody counts notes.", "about": ["The list says how many notes there are."]}}}, "I asked to close it."]],
+    ["type", "Close the count."],
+    ["until", "I asked to close it."],
+    ["pause", 1.5],
+    ["session", ["It is closed."]],
+    ["press", "y"],
+    ["pause", 1],
+    ["press", "o"]
+   ],
+   "see": ["It is closed."]},
+  {"case": "and the third now has its place",
+   "do": [
+    ["session", [{"propose": "third"}, "It is in my picker."]],
+    ["type", "Notes can be searched, please."],
+    ["until", "It is in my picker."],
+    ["session", ["Begun the search."]],
+    ["pause", 2],
+    ["press", "o"]
+   ],
+   "see": ["I approved the plan", "Begun the search."]}
  ]
 }

@@ -433,9 +433,9 @@ class CheckTests(unittest.TestCase):
         raw = (scene.where / "proposals" / f"{held}.json").read_bytes()
         # and no count of calls to a model
         given = [
-            "beside",
             "check",
             "filters",
+            "full",
             "leaves",
             "lenses",
             "proposal",

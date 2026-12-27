@@ -17,7 +17,7 @@ import { LABELS } from './labels'
 import { answerKey, bare, declinedOf, firstCursor, firstGroup, groupOf, groupRows, groupsOf, INPUT, isAnswer, isOffered, noesOf, openCursor, rowsOf, shown, stopsOf, toReview } from './view'
 import type { RowView } from './view'
 
-type Shown = { id: string; proposal: Proposal; shown: string; check: 'on' | 'off'; settled?: string[]; leaves?: string[]; beside?: string[]; filters?: string[]; lenses?: Lens[]; ticked?: Open['ticked']; revision?: Open['revision'] }
+type Shown = { id: string; proposal: Proposal; shown: string; check: 'on' | 'off'; settled?: string[]; leaves?: string[]; full?: string; filters?: string[]; lenses?: Lens[]; ticked?: Open['ticked']; revision?: Open['revision'] }
 export type Event =
   | ({ type: 'proposed'; was?: string } & Shown) // stored, read back; `was`, the one it was built again from
   | { type: 'lost'; id: string; why?: string } // one that could not be read back, or can be approved no more, and why
@@ -109,7 +109,7 @@ const ticksKept = (now: Lens[], was: Lens[] = []): Lens[] => {
 const opened = (e: Shown, previous?: Open): Open => {
   const kept = previous && !previous.proposal.amend && !e.proposal.amend ? keptOf(previous) : []
   const o: Open = {
-    id: e.id, proposal: e.proposal, shown: e.shown, check: e.check, settled: e.settled ?? [], leaves: e.leaves ?? [], ...(e.beside?.length ? { beside: e.beside } : {}), ...(e.filters?.length ? { filters: e.filters } : {}), ...(e.lenses?.length ? { lenses: ticksKept(e.lenses, previous?.lenses), ticked: e.ticked ?? {} } : {}), ...(e.revision ? { revision: e.revision } : {}), cursor: '', answered: [], kept,
+    id: e.id, proposal: e.proposal, shown: e.shown, check: e.check, settled: e.settled ?? [], leaves: e.leaves ?? [], ...(e.full ? { full: e.full } : {}), ...(e.filters?.length ? { filters: e.filters } : {}), ...(e.lenses?.length ? { lenses: ticksKept(e.lenses, previous?.lenses), ticked: e.ticked ?? {} } : {}), ...(e.revision ? { revision: e.revision } : {}), cursor: '', answered: [], kept,
     changing: '', typed: '', changed: '', details: '', help: false, aside: false, writing: false, failed: '',
   }
   const answered = previous && previous.answered.includes('amend') && sameAmend(previous.proposal, o.proposal)
@@ -263,7 +263,7 @@ export const step = (s: Picker, e: Event): Step => {
     case 'reshown': {
       if (e.id !== o.id || o.writing) return same_ // under the writer nothing changes: the write tells what it found
       // `show` answers what the plan revises, so none given is none: what was shown before is dropped, never kept stale
-      const next: Open = { ...o, proposal: e.proposal, shown: e.shown, check: e.check, settled: e.settled ?? o.settled, leaves: e.leaves ?? o.leaves, beside: e.beside ?? o.beside, filters: e.filters ?? o.filters, lenses: e.lenses ? ticksKept(e.lenses, o.lenses) : o.lenses, ticked: e.ticked ?? o.ticked, revision: e.revision }
+      const next: Open = { ...o, proposal: e.proposal, shown: e.shown, check: e.check, settled: e.settled ?? o.settled, leaves: e.leaves ?? o.leaves, full: e.full ?? o.full, filters: e.filters ?? o.filters, lenses: e.lenses ? ticksKept(e.lenses, o.lenses) : o.lenses, ticked: e.ticked ?? o.ticked, revision: e.revision }
       if (e.shown !== o.shown || ((o.proposal.amend || e.proposal.amend) && !sameAmend(o.proposal, e.proposal))) {
         const fresh = { ...next, kept: next.proposal.amend || o.proposal.amend ? [] : next.kept, declined: keptNoes(o, next), answered: [], changing: '', typed: '', details: '' }
         const answered = keptAnswers(fresh)

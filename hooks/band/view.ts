@@ -45,7 +45,6 @@ export type Status = '' | 'Review' | 'Yes' | 'No'
 export type RowView = {
   id: string; text: string; status: Status; notes: string[]; details: string[]; hang?: number; before?: boolean; risk?: true; files?: string[]
   leave?: string[] // the rows a plan leaves out, all of them behind its one question
-  beside?: string[] // the plans open already, behind the one question that adds this plan to them
   filters?: string[] // the Git filters behind the one question whether they may run: a no answers it, and builds
   elsewhere?: true // the question of a lens asked once in a plan approved elsewhere: a no answers it, and builds
   split?: true // the row that asks to split a step too large to review
@@ -212,11 +211,6 @@ export const rowsOf = (o: Open): RowView[] => {
     const notes = leave.length > 1 ? [...leave.slice(0, LEAVES), ...(more > 0 ? [`${LABELS.cutMore}${more}`] : [])] : []
     rows.push({ ...row('l0', withAsk(text, LABELS.isOk), notes, leave.slice(LEAVES), true), leave })
   }
-  // a plan past the two a frame holds open: one question whether to add it, the open plans under d
-  const beside = (o.beside ?? []).map(shown)
-  if (beside.length) {
-    rows.push({ ...row('b0', LABELS.onePlanMore.replace('{n}', String(beside.length)), [], beside, true), beside })
-  }
   // Git filters the person never answered for: whether they may run, each with what it runs under d
   const filters = (o.filters ?? []).map(shown)
   if (filters.length) rows.push({ ...row('g0', LABELS.gitFilters, [], filters, true), filters })
@@ -242,7 +236,7 @@ const beforeOf = (o: Open, h: Hold): string[] => {
 // A row as an answer is kept by: its words and its one question, so a yes stands where both stand unchanged, and the
 // row a question of the session's own is about; for the rows left out, the plans open already and the Git filters,
 // every one of them; and for a step the picker asks about by itself, what keeps it from passing.
-export const answerKey = (r: RowView) => [r.text, ...(r.told ?? []), ...(r.leave ?? r.beside ?? r.filters ?? [r.notes[0] ?? '', ...(r.of ? [r.of] : [])])].join('\n')
+export const answerKey = (r: RowView) => [r.text, ...(r.told ?? []), ...(r.leave ?? r.filters ?? [r.notes[0] ?? '', ...(r.of ? [r.of] : [])])].join('\n')
 // A row's words as they were given, without the number the picker drew before them, as only a task, an extra and the
 // questions under one have: a number the words themselves begin with stays.
 export const bare = (r: RowView): string => (r.id.startsWith('c') ? r.text.replace(/^\s*\d+[a-z]?\s{2}/, '') : r.text).trim()
@@ -357,6 +351,8 @@ export const stopsOf = (o: Open): string[] => [...groupRows(o).map(r => r.id), .
 export const toReview = (o: Open) => rowsOf(o).filter(r => r.status === 'Review')
 // OK is offered once nothing is left to review.
 export const isOffered = (o: Open) => !o.writing && (toReview(o).length === 0 || noesOf(o).length > 0) // or sends the noes
+// Whether OK would be refused as the plans stand: it sends their noes all the same, and is asked again where pressed.
+export const isFull = (o: Open) => !!o.full && noesOf(o).length === 0
 // OK stands in Decide, and under the rows of every group once nothing is left to answer, so enter builds from there.
 export const okShown = (o: Open) => groupOf(o) === 'decide' || isOffered(o)
 // Where the cursor opens in the group shown: on its first row under review, else on its first row, else on OK.
@@ -458,7 +454,7 @@ const keysAt = (o: Open, paged: boolean): Key[] => {
   const help: Key[] = isAsk(o.proposal) ? [] : [{ key: LABELS.keys.help, means: LABELS.keys.helpMeans, hotkey: LABELS.keys.help }]
   const tail: Key[] = [...page, ...groups, ...help, ...close]
   if (o.writing) return close
-  const offered = isOffered(o) && !o.given // an OK kept needs no second press
+  const offered = isOffered(o) && !o.given && !isFull(o) // an OK kept needs no second press
   // with a row marked no, OK sends it back and builds nothing; and it saves the answers on steps asked about
   const does = isAsk(o.proposal) ? LABELS.keys.confirm : noesOf(o).length ? LABELS.keys.send : LABELS.keys.build
   const build: Key[] = offered ? [{ key: 'o', means: does, hotkey: 'o' }] : []
@@ -674,14 +670,17 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
     if (o.lastLens) lines.push({ kind: 'lens', segs: [{ text: `   ${LABELS.lastLens}` }] })
     if (okShown(o)) apart()
   }
-  if (okShown(o)) { // dim while it builds nothing: with rows still to answer, and how many, or where one given is kept
+  // dim while it builds nothing: with rows still to answer, and how many, where one given is kept, or while a plan has
+  // to end first, which stands under it
+  if (okShown(o)) {
     const left = toReview(o).length
     const okText = o.given ? LABELS.okGiven : o.writing ? LABELS.writing : noesOf(o).length ? LABELS.okDecline
       : `${isAsk(p) ? LABELS.okSave : LABELS.ok}${left ? LABELS.okLeft.replace('{n}', String(left)) : ''}`
-    const tone = o.writing ? undefined : isOffered(o) && !o.given ? 'bold' : 'dim'
+    const tone = o.writing ? undefined : isOffered(o) && !o.given && !isFull(o) ? 'bold' : 'dim'
     wrap(okText, w - 4).forEach((piece, i) =>
       lines.push({ kind: 'ok', segs: [{ text: ' ' }, ...(i ? [{ text: '  ' }] : gutter('ok')), { text: piece, ...(tone ? { tone } : {}) }], ...on('ok') }))
   }
+  if (okShown(o) && isFull(o)) for (const piece of wrap(shown(o.full!), w - 4)) lines.push({ kind: 'writer', segs: [{ text: `   ${piece}`, tone: 'dim' }] })
   if (o.failed) for (const piece of wrap(shown(o.failed), w - 2)) lines.push({ kind: 'writer', segs: [{ text: ` ${piece}` }] }) // its own head
   if (lines.at(-1) === GAP) lines.pop() // nothing stands under the rows
   lines.push({ kind: 'blank', segs: [{ text: '' }] })

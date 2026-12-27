@@ -36,11 +36,10 @@ export const argvOf = (root: string, verb: string, args: readonly string[] = [],
   [...(windows ? ['bash'] : []), pathOf(root, 'hooks', 'hand.sh'), verb, ...args]
 
 // approve <id> --ticked 0,1,2: the plan approved whole, every item, as shown.
-// The person's approval as `approve` takes it: every row ticked, the bytes shown, and how many open plans they said yes
-// to add this one beside, and where it asked of Git filters, the very ones they let run, or `off`
+// The person's approval as `approve` takes it: every row ticked, the bytes shown, and where it asked of Git filters, the
+// very ones they let run, or `off`
 export const approveArgs = (o: Open): string[] =>
   [o.id, '--ticked', o.proposal.items.map((_, i) => String(i)).filter(i => !isAsk(o.proposal) || !o.declined?.includes(`c${i}`)).join(','), '--shown', o.shown,
-    ...(o.beside?.length && o.answered.includes('b0') ? ['--beside', String(o.beside.length)] : []),
     ...(o.filters?.length ? ['--filters', o.declined?.includes('g0') ? 'off' : JSON.stringify(o.filters)] : []),
     ...(o.lenses?.length ? ['--lenses', ticksOf(o).join(',')] : [])]
 // Whether a proposal is what the picker asks by itself: no plan, but the steps nobody but the person can settle, each
@@ -56,11 +55,11 @@ const ticksOf = (o: Open): string[] => {
 // A proposal as `show` answers it, with the digest it was shown by, the switch of the check as it read it, and each
 // question of a plan the person already said yes to, by its part's words and the question; null where it was not.
 // `revision`: for a plan laid out again, the checks its plan held before, read as a proposal's are, and the tasks and
-// commands it adds, revises and carries, each as [tasks, commands]; `beside`: the plans open already that it would be
-// added to, each by its first task, where they are asked about it; `filters`: each Git filter they never answered for;
+// commands it adds, revises and carries, each as [tasks, commands]; `full`: why it cannot be approved while as
+// many plans are open as there may be, '' where it can; `filters`: each Git filter they never answered for;
 // `lenses`: what its reviews may look for, each ticked or not, with who reviews it; none where the plan offers none;
 // `ticked`: what the picker says of the calls those take
-export type Shown = { id: string; proposal: Proposal; shown: string; check: 'on' | 'off'; settled: string[]; leaves: string[]; beside: string[]; filters: string[]; lenses: Lens[]; ticked: Record<string, string>; revision?: Revision }
+export type Shown = { id: string; proposal: Proposal; shown: string; check: 'on' | 'off'; settled: string[]; leaves: string[]; full: string; filters: string[]; lenses: Lens[]; ticked: Record<string, string>; revision?: Revision }
 const count = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x > 0 ? Math.floor(x) : 0)
 const pair = (x: unknown): [number, number] => [count(list(x)[0]), count(list(x)[1])]
 export const revisionOf = (x: unknown): Revision | undefined => {
@@ -88,7 +87,7 @@ export const shownOf = (ran: Ran, id: string): Shown | null => {
   const now = str(obj(out?.proposal).id) || id // another than the one asked for, where it was built again
   const proposal = ran.exitCode === 0 ? proposalOf(out?.proposal, now) : null
   return proposal && typeof out?.shown === 'string'
-    ? { id: now, proposal, shown: out.shown, check: out.check === 'on' ? 'on' : 'off', settled: settledOf(out.settled), leaves: wordsOf(out.leaves), beside: wordsOf(out.beside), filters: wordsOf(out.filters),
+    ? { id: now, proposal, shown: out.shown, check: out.check === 'on' ? 'on' : 'off', settled: settledOf(out.settled), leaves: wordsOf(out.leaves), full: str(out.full), filters: wordsOf(out.filters),
       lenses: lensesOf(out.lenses), ticked: tickedOf(out.ticked), ...(revisionOf(out.revision) ? { revision: revisionOf(out.revision) } : {}) }
     : null
 }

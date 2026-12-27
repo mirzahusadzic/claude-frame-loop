@@ -549,6 +549,7 @@ no work serves it, asked of the person whether to leave it for later
 ````text
 I approved the plan: {counted}.
 frame-loop: approve · nothing written · {why}
+{n} plans are open, {names} · finish or close one of them first
 frame-loop: {verb} · refused · {why}
 Is reading the change enough for this row?
 taken as a risk at approval, since nothing here could settle it
@@ -791,7 +792,6 @@ Your words:
 Nothing here is planned for it. Leave it for later?
 Left out: 
 {n} rows you approved.
-{n} plans are open already. Add this one too?
 Nothing is checked unless Git filters run here, as you. Let them run?
 Split «{words}» into smaller steps, as it is too large to review?
 without a review?

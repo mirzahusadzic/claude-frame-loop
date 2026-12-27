@@ -338,18 +338,16 @@ def tick(
     finished=frozenset(),
     finished_from: Optional[dict] = None,
     finished_now=None,
-    beside: int = 0,
 ) -> Ticked:
     """Writes what the person picked of a proposal into the frame file, with the proposal's holds, and ticks it all
     as theirs, all of it under the watch's lock, so that nothing is read here that another hand changes before it is
     written. It writes only where the proposal is the bytes `seen` names, the digest the picker showed it by. A hold
     already ticked at that place is neither written twice nor counted as new, and one proposed under the words of a
-    hold already there takes its place. A plan past the open ones is written beside as many as the person said yes to,
-    `beside`. Which plans are finished, and which wait for the person's word alone and count toward no limit,
-    `finished_now` works out before the lock is taken, as that reads the whole
-    history and a check beside it needs the lock meanwhile. Under the lock their records must stand as they did, or
-    they are worked out again, up to AGAIN times. Where the frame still moved, another hand changes a plan in it, and
-    that is the reason; else a check writes on. Raises Refused, or machine.Locked before anything is written."""
+    hold already there takes its place. Which plans are finished `finished_now` works out before the lock is taken, as
+    that reads the whole history and a check beside it needs the lock meanwhile; it raises Refused for a plan that
+    would be one more than a root holds open. Under the lock its records must stand as they did, or it is asked again,
+    up to AGAIN times. Where the frame still moved, another hand changes a plan in it, and that is the reason; else a
+    check writes on. Raises Refused, or machine.Locked before anything is written."""
     from frameloop import watch  # it reads the machine's files, so it is reached only when asked
 
     def write() -> watch.Wrote:
@@ -361,19 +359,17 @@ def tick(
             if base != proposal[AMEND]["base"]:
                 raise Stale(words.AMEND_STALE)
         plan = proposal["plan"] if "plan" in proposal else shown(raw)[:16]
-        done, digests, sets = _written(
-            project, where, proposal, ticked, plan, set(current), current_from, seen, beside, waits
-        )
+        done, digests, sets = _written(project, where, proposal, ticked, plan, set(current), current_from, seen)
         wrote = [path.relative_to(project).as_posix() for path in done.written] + [approval.FILE]
         return watch.Wrote(done, wrote, digests, sets, unticked=list(done.unticked))
 
-    current, current_from, stood, waits = finished, finished_from, None, frozenset()
+    current, current_from, stood = finished, finished_from, None
     if finished_now is None:
         return watch.hand(where, write, project, strict, journal=True)
     for _ in range(AGAIN):
         _as_shown(where, ref, seen)  # refused at once, with nothing worked out for it
         stood = _finished_by(where, project)
-        current, current_from, waits = finished_now()
+        current, current_from = finished_now()
         try:
             return watch.hand(where, write, project, strict, journal=True)
         except _Moved as moved:
@@ -416,11 +412,8 @@ def _written(
     finished: set,
     finished_from: Optional[dict] = None,
     journal_id: str = "",
-    beside: int = 0,
-    waits=frozenset(),
 ) -> tuple:
-    """The approval written, a plan past the open ones only where no more than `beside` of them stand open now, those
-    of `waits` left out."""
+    """The approval written, or Refused with nothing written."""
     place, tree = proposal["place"], claims.load(project)
     earlier = place == "" and claims.earlier(tree) is not None  # kept beside the plan, never written over
     items = _picked(proposal, ticked)
@@ -429,11 +422,7 @@ def _written(
             raise Refused(words.not_taken(tree.faults[place]))
         if not _finished_still(tree, place, finished, finished_from):
             raise Refused(words.FRAME_MOVED)
-        record = approval.read(where)  # the plans approved elsewhere wait apart, and count toward no limit
-        waiting = approval.unnamed(tree.frames.get(""), record.ticks, record.sets) if record.fault is None else set()
-        frames, after, leaving = _framed(
-            project, tree, proposal, items, plan, set(finished), {*waiting, *waits}, beside
-        )
+        frames, after, leaving = _framed(project, tree, proposal, items, plan, set(finished))
         now = claims.load(project)
         if (now.frames.get(place), now.faults.get(place)) == (tree.frames.get(place), tree.faults.get(place)):
             break
@@ -781,38 +770,7 @@ def drop_journal(where: Path) -> None:
         pass
 
 
-OPEN_PLANS = 2  # the most plans a frame holds open with nothing asked: one more is asked of the person
-
-
-def _beside(tree: claims.Tree, place: str, frame: dict, waiting=frozenset()) -> list:
-    """The plans that stay open beside a plan this frame adds past OPEN_PLANS, in the frame's order, the finished ones
-    retired and those of `waiting` left out, approved elsewhere or in wait of the person's word alone; none where it
-    adds no plan, so a frame that holds more may still close or lay out again what it holds."""
-    held = claims.plans(frame) - set(waiting)
-    added = held - claims.plans(tree.frames.get(place) or {})
-    if not added or len(held) <= OPEN_PLANS:
-        return []
-    order = [claims.plan_of(row) for row in frame["claims"]]
-    return [plan for plan in dict.fromkeys(order) if plan in held - added]
-
-
-def open_beside(project: Path, proposal: dict, finished=frozenset(), waiting=frozenset()) -> list[str]:
-    """For a plan past the open ones a frame holds, a new one or one brought back whose plan has left since, each open
-    plan by the words of its first task (else its first row), as the picker asks whether to add one more; none where
-    there is room, or for any other proposal."""
-    if proposal.get("kind") != "piece" or AMEND in proposal:
-        return []
-    tree, place = claims.load(project), proposal["place"]
-    root = tree.frames.get(place)
-    if root is None:
-        return []
-    frames, _ = _composed(tree, proposal, list(proposal["items"]), proposal.get("plan", "0" * 16), set(finished))
-
-    def first(plan: str) -> str:
-        rows = claims.only(root, plan)["claims"]
-        return ([row for row in rows if row["owner"] == "parts"] or rows)[0]["words"]
-
-    return [first(plan) for plan in _beside(tree, place, frames[place], waiting)]
+OPEN_PLANS = 2  # the most plans a root holds open: one more is neither kept as a proposal nor approved
 
 
 def _framed(
@@ -822,16 +780,11 @@ def _framed(
     items: list,
     plan: str,
     finished: set,
-    waiting=frozenset(),
-    beside: int = 0,
 ) -> tuple[dict, claims.Tree, dict]:
     """The frame files an approval of `items` writes, built and not written, and the tree they make. Where the file
     it writes would be left out for the plan's own sake, Refused: why, and that the plan is to be asked for again."""
     place = proposal["place"]
     frames, leaving = _composed(tree, proposal, items, plan, finished)
-    others = _beside(tree, place, frames[place], waiting)
-    if len(others) > beside:  # more plans open than the person said yes beside: they are asked, and nothing is written
-        raise Refused(words.frame_full(len(others)))
     after = claims.load(project, instead=frames)
     if place not in after.frames:  # a frame of pieces stands at the root alone: no other file hangs on it
         others = claims.plans(frames[place]) - {plan}

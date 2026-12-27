@@ -72,7 +72,7 @@ class PlanTests(unittest.TestCase):
         self.assertIn("accepted or closed by you", finished)
         self.assertNotIn("not reviewed", finished)
         self.assertIn("**A step nobody reviewed keeps its plan.**", plans)
-        self.assertIn("A plan that waits for your answers alone is not counted among them", plans)
+        self.assertIn("The plan stays, and counts as open, until you answer for that step", plans)
 
     def test_the_page_says_what_becomes_of_lines_later_steps_replaced(self):
         taken = part("working.md", "Lines taken over")

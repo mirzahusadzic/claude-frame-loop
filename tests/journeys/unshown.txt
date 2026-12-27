@@ -323,6 +323,7 @@ not in this plan, stays as approved · unassigned
 not in this plan, leaves once it is approved · unassigned
 no work serves it, asked of the person whether to leave it for later · unassigned
 APPROVE_REFUSED · test_faults.RefusalTests
+THIRD_PLAN · unassigned
 HAND_REFUSED · test_faults.RefusalTests
 READ_ASK · unassigned
 RISK_TAKEN · test_judged.OneTurnTests
@@ -470,7 +471,6 @@ Found:  · view.spec.ts › what was found sits under the row resting on it, Fou
 Your words:  · view.spec.ts › what was found sits under the row resting on it, Found holds every one, and a declared item no task holds is asked
 Left out:  · view.spec.ts › what was found sits under the row resting on it, Found holds every one, and a declared item no task holds is asked
 {n} rows you approved. · unassigned
-{n} plans are open already. Add this one too? · unassigned
 Nothing is checked unless Git filters run here, as you. Let them run? · unassigned
 Split «{words}» into smaller steps, as it is too large to review? · picker.spec.ts › a split of a step too large to review asks as one row among what is to answer, and no sends it back
 lines pasted · band.test.tsx › a paste of forty lines is one line of the request, its first with its size

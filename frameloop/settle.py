@@ -113,15 +113,6 @@ def ask(seen: hooks.Seen, session: str, rows: list, wrong: set, others: set) -> 
     return next(same, None) or proposal.keep(seen.where, held)[0]
 
 
-def waiting(seen: hooks.Seen) -> set:
-    """Each plan that waits for the person alone: over but for the steps asked of them, by any session's newest turn's
-    end, or left open by them, each of which stands as it did then."""
-    open_, newest = steps(seen), _newest(hooks._recorded(seen.where), frozenset())
-    asked = {(each["step"], mark(each)) for held in _asks(seen.where, newest) for each in held[proposal.ASKS]}
-    named = {said for said, (_, how) in open_.items() if (how["step"], mark(how)) in asked}
-    return hooks.over(seen, frozenset(named | left(seen, open_))) - hooks.finished(seen)
-
-
 def last(rows: list, session: str) -> Optional[str]:
     """The id of the ask the session's own newest turn's end left; None where it left none."""
     mine = (row for row in reversed(rows) if row.get("event") == "turn" and row.get("session") == session)

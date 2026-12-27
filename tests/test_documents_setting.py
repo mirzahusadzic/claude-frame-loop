@@ -46,6 +46,14 @@ class DocumentsTests(unittest.TestCase):
         code, said = self.scene.approving(ident, "--ticked", whole, "--lenses", ",".join(names))
         self.assertEqual(code, 0, said)
 
+    def closed(self, said):
+        """That task closed as it stands, so its plan makes room for a new one."""
+        reason = {"words": "Not needed now.", "about": said}
+        ident = self.scene.propose({"title": "Close a task", "reason": reason}, current=True)["id"]
+        rows = range(len(proposal.read(self.scene.where, ident)[0]["items"]))
+        code, answer = self.scene.approving(ident, "--ticked", ",".join(map(str, rows)))
+        self.assertEqual(code, 0, answer)
+
     def as_opened(self, ident):
         """Approved with what the picker opened with, nothing changed."""
         lenses, papers = self.opens(ident)
@@ -71,6 +79,7 @@ class DocumentsTests(unittest.TestCase):
         self.assertEqual(self.opens(self.again(*SECOND)), ([SCOPE], True))
         self.set("off")
         self.assertEqual(self.opens(self.again(*SECOND)), ([SCOPE], True))
+        self.closed(FIRST[0])
         self.assertEqual(self.opens(self.new("Notes can be found.", "P3")), ([SCOPE], False))
 
     def test_a_plan_approved_with_scope_alone_opens_so_again_after_another_had_more(self):
@@ -80,6 +89,7 @@ class DocumentsTests(unittest.TestCase):
         self.set("on")
         self.assertEqual(self.opens(self.again(*FIRST)), ([SCOPE], False))
         self.assertEqual(self.opens(self.again(*SECOND)), ([SCOPE, SECURITY], False))
+        self.closed(FIRST[0])
         self.assertEqual(self.opens(self.new("Notes can be found.", "P3")), ([SCOPE, SECURITY], True))
 
     def test_a_plan_taken_on_starts_without_them_though_it_is_on(self):

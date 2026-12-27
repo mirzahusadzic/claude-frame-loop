@@ -1832,6 +1832,26 @@ def finished(seen: Seen) -> set:
     return done - _unsettled(seen, done) if done else done
 
 
+def open_beside(seen: Seen, plan: Optional[str] = None) -> list[str]:
+    """The plans open now, each by the words of its first task that is neither passed nor closed, where `plan` would
+    be one more than a root holds open: a new plan, `None`, or one that finished, left or was approved elsewhere. None
+    where there is room, or where `plan` is open already. A plan that waits for the person's word is open like any
+    other; one approved elsewhere is not until it is taken on, nor is one with no task and no extra left in it."""
+    frame, rows = seen.tree.frames.get("") or {"claims": []}, {}
+    by_words = {claim["words"]: claim for claim in frame["claims"]}
+    for _, _, said in piece.numbered(seen.tree)[0]:
+        rows.setdefault(claims.plan_of(by_words[said]), []).append(by_words[said])
+    done = finished(seen)
+    held = {each: of for each, of in rows.items() if each not in done}
+    if plan in held or len(held) < proposal.OPEN_PLANS:
+        return []
+
+    def to_do(claim: dict) -> bool:
+        return claim["state"] != "rest" and seen.shown[("", claims.row_id("", claim))].tension != "fulfilled"
+
+    return [next(filter(to_do, of), of[0])["words"] for of in held.values()]
+
+
 def _unsettled(seen: Seen, plans: set) -> set:
     """Each of the plans with an open step whose review could not answer for it as its work stands now, the reason one
     the person settles (`review.TAKEN` is none), whatever the switch says. A record an older release kept has no such
@@ -1851,22 +1871,18 @@ def _unsettled(seen: Seen, plans: set) -> set:
     return found
 
 
-def over(seen: Seen, alone: frozenset = frozenset()) -> set:
+def over(seen: Seen) -> set:
     """Each plan nothing more is asked of the work in: the root frame names at least one numbered row of it
     (`piece.numbered`), and every numbered row of it stands fulfilled, rest, documents or not reviewed in `seen.shown`.
-    A plan with no numbered row never counts. The steps named by `alone` are read as the person's yes would leave them.
-    With the check off nothing stands fulfilled, so a plan counts, for retiring alone, where every piece of it stands
-    closed by the person or done with its commands held at its address now (`_done_off`): nothing of it is said to
-    pass, and, retired, it is never read."""
+    A plan with no numbered row never counts. With the check off nothing stands fulfilled, so a plan counts, for
+    retiring alone, where every piece of it stands closed by the person or done with its commands held at its address
+    now (`_done_off`): nothing of it is said to pass, and, retired, it is never read."""
     frame = seen.tree.frames.get("")
     if frame is None:
         return set()
     numbered, _ = piece.numbered(seen.tree)
     if not numbered:
         return set()
-    if alone:
-        yes = [{**claim, "state": "rest"} if claim["words"] in alone else claim for claim in frame["claims"]]
-        frame = {**frame, "claims": yes}
     by_words = {claim["words"]: claim for claim in frame["claims"]}
     rows: dict = {}
     for _, _, said in numbered:
@@ -1886,10 +1902,7 @@ def over(seen: Seen, alone: frozenset = frozenset()) -> set:
         return not mine or any((claims.plan_of(thing), said) not in shut for said in mine)
 
     def settled(claim: dict) -> bool:
-        if seen.shown[("", claims.row_id("", claim))].tension in recoil.SETTLED or claim["state"] == "rest":
-            return True
-        above = alone and claim["owner"] == "parts" and seen.on  # what rests on it, its steps answered for
-        return bool(above) and recoil.above("", frame, claim, seen.pieces, reach) in recoil.SETTLED
+        return seen.shown[("", claims.row_id("", claim))].tension in recoil.SETTLED or claim["state"] == "rest"
 
     failed = {
         claims.plan_of(thing)
