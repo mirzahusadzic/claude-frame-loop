@@ -1,16 +1,17 @@
 {
- "what": "A step whose code was written under another step of its plan",
+ "what": "A step whose code was written under another step of its plan, a third step still to do",
  "start": {
-  "approved": "two-tasks"
+  "approved": "three-tasks",
+  "asked": "Notes are listed in the order they came. Notes can be exported. Notes can be searched."
  },
  "cases": [
   {"case": "its own review says no, and the other step's change shows its row in the same turn",
    "do": [
-    ["reviews", [{"structured_output": {"items": {"I1": {"lines": [1], "sentence": "It only makes the list.", "verdict": "no"}}}, "usage": {"input_tokens": 100, "output_tokens": 10}, "total_cost_usd": 0.01}, {"structured_output": {"items": {"I1": {"lines": [2], "sentence": "The export gives each note.", "verdict": "yes"}}}, "usage": {"input_tokens": 100, "output_tokens": 10}, "total_cost_usd": 0.01}, {"structured_output": {"items": {"I1": {"lines": [4, 5], "sentence": "A new note is appended.", "verdict": "yes"}}}, "usage": {"input_tokens": 100, "output_tokens": 10}, "total_cost_usd": 0.01}]],
+    ["reviews", [{"structured_output": {"items": {"I1": {"lines": [2], "sentence": "The export gives each note.", "verdict": "yes"}}}, "usage": {"input_tokens": 100, "output_tokens": 10}, "total_cost_usd": 0.01}, {"structured_output": {"items": {"I1": {"lines": [1], "sentence": "It only makes the list.", "verdict": "no"}}}, "usage": {"input_tokens": 100, "output_tokens": 10}, "total_cost_usd": 0.01}, {"structured_output": {"items": {"I1": {"lines": [4, 5], "sentence": "A new note is appended.", "verdict": "yes"}}}, "usage": {"input_tokens": 100, "output_tokens": 10}, "total_cost_usd": 0.01}]],
     ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n"}, {"done": "The list keeps the order notes came in"}, {"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export():\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "Both are there."]],
     ["type", "Go on."]
    ],
-   "see": ["2 of 2 tasks passed", "3 model calls"],
+   "see": ["2 of 3 tasks passed", "3 model calls"],
    "not": ["It only makes the list.", "Claude goes on with these."],
    "seconds": 40},
   {"case": "the step it leaned on changes, so its row is reviewed again",
@@ -19,7 +20,7 @@
     ["session", [{"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export():\n    return sorted(notes)\n"}, {"done": "Notes leave as files"}, "The export is sorted.", "It is as it was."]],
     ["type", "Sort the export."]
    ],
-   "see": ["The export is sorted.", "1 of 2 tasks passed", "✗ failed 1 Notes are listed in the order they came.", "Steps that did not pass"],
+   "see": ["The export is sorted.", "1 of 3 tasks passed", "✗ failed 1 Notes are listed in the order they came.", "Steps that did not pass"],
    "seconds": 60}
  ]
 }

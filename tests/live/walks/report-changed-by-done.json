@@ -1,7 +1,8 @@
 {
- "what": "A finished step whose line another finished step changed, reviewed again by itself",
+ "what": "A finished step whose line another finished step changed while a third is still to do, reviewed again by itself",
  "start": {
-  "approved": "two-tasks"
+  "approved": "three-tasks",
+  "asked": "Notes are listed in the order they came. Notes can be exported. Notes can be searched."
  },
  "cases": [
   {
@@ -30,7 +31,7 @@
    ],
    "see": [
     "The list is there.",
-    "frame-loop · 1 of 2 tasks passed"
+    "frame-loop · 1 of 3 tasks passed"
    ],
    "seconds": 40
   },
@@ -60,11 +61,11 @@
    ],
    "see": [
     "The export is there.",
-    "2 of 2 tasks passed",
+    "2 of 3 tasks passed",
     "✓ passed 1 Notes are listed in the order they came.",
     "✓ passed 2 Notes can be exported.",
-    "review The list keeps the order notes came in · 1 model call",
-    "Notes leave as files · 1 model call"
+    "review Notes leave as files · 1 model call",
+    "The list keeps the order notes came in · 1 model call"
    ],
    "not": [
     "open again"
@@ -77,8 +78,8 @@
     [
      "reviews",
      [
-      "no",
       "yes",
+      "no",
       "no"
      ]
     ],
@@ -106,7 +107,7 @@
    ],
    "see": [
     "The newest note is first.",
-    "1 of 2 tasks passed",
+    "1 of 3 tasks passed",
     "✗ failed 1 Notes are listed in the order they came.",
     "✓ passed 2 Notes can be exported.",
     "You asked for the newest first, so I undo nothing.",
