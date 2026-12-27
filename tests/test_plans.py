@@ -662,6 +662,22 @@ class JoinedPlanTests(unittest.TestCase):
         scene.approve("")
         self.closed_under_other_ids(scene)
 
+    def test_a_task_that_holds_a_command_is_asked_and_closed_as_it_stands(self):
+        scene = Scene(self)
+        checked = by_command("Run them.", "true")
+        items = [declared("U1", TASK), entry("S", S, rests=[on_item("U1")])]
+        items += [entry("C", "The list tests pass.", checked, [on_item("U1")])]
+        approve(scene, lay(items, [("The list is there.", ["S", "C"])]), "0,1")
+        reason = {"words": "You take this task as it stands.", "about": TASK}
+        kept = scene.propose(lay(items, [("The list is there.", ["S", "C"])], reason=reason))
+        self.assertIsNotNone(kept["id"], kept)
+        task = next(item for item in proposal.read(scene.where, kept["id"])[0]["items"] if item["words"] == TASK)
+        self.assertEqual(task.get("ask"), words.RECOIL_DISMISS.format(words="You take this task as it stands"))
+        code, said = scene.approving(kept["id"], "--ticked", "0,1")
+        self.assertEqual(code, 0, said)
+        row = next(each for each in scene.framed()["claims"] if each["words"] == TASK)
+        self.assertEqual((row["state"], row.get("whose")), ("rest", "person"))
+
     def test_a_joined_frame_leaves_whole_once_finished(self):
         scene = Scene(self)
         held = frame("", [claim(A, owner="parts", state="rest", step=None, ground=words.RISK_TAKEN, whose="person")])

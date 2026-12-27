@@ -1002,7 +1002,12 @@ def stands(frame: Optional[dict], built: dict, about=None) -> bool:
 def _content(plan: dict) -> dict:
     """Each item of a plan by its id, whole as the person approves it: a row above by its words and labels, a part
     by its words, labels and check, a check by its words, command or paths, piece or contract and labels, and an item
-    found by its words and labels."""
+    found by its words and labels. The plan a frame marks a check or an item found with is left out, as no proposal
+    names it."""
+
+    def bare(each: dict) -> dict:
+        return {key: value for key, value in each.items() if key != "plan"}
+
     found = {}
     for claim in plan["claims"]:
         labels = claim.get("ledger") or {}
@@ -1012,9 +1017,9 @@ def _content(plan: dict) -> dict:
             found[part["id"]] = ("part", claims.digest("part", {k: v for k, v in part.items() if k != "ask"}))
     for hold in plan["holds"]:
         if "id" in (hold.get("ledger") or {}):
-            found[hold["ledger"]["id"]] = ("hold", claims.digest("hold", hold))
+            found[hold["ledger"]["id"]] = ("hold", claims.digest("hold", bare(hold)))
     for each in plan.get(claims.FOUND) or []:
-        found[each["id"]] = ("found", claims.digest("found", each))
+        found[each["id"]] = ("found", claims.digest("found", bare(each)))
     return found
 
 

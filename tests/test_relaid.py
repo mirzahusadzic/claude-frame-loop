@@ -184,7 +184,8 @@ class RelaidTests(unittest.TestCase):
         code, shown = scene.by_hand("show", said["id"])
         self.assertEqual(code, 0)
         self.assertEqual(shown["leaves"], [pact["words"]])  # the picker names each row that would leave
-        laid = {**pact, "id": "K2", "rests": [on_item("UP4")]}  # laid out again on its new rows
+        laid = {**pact, "id": "K2", "rests": [on_item("UP4")]}  # laid out again on its new rows, one check in new words
+        again[3]["words"] = "Every viewer test passes."
         said = scene.propose(lay([*again, laid], [(P, ["C2"]), (VIEWER, ["D2"])], reason=why))
         self.assertEqual(said["faults"], [])
         code, answer = scene.approving(said["id"], "--ticked", "0,1,2,3")
