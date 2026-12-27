@@ -1,0 +1,52 @@
+{
+ "what": "The person's word as an older release kept it",
+ "start": {
+  "approved": "two-tasks"
+ },
+ "cases": [
+  {
+   "case": "it is set aside as the session starts, and the check is off",
+   "do": [
+    [
+     "hand",
+     "python3 - \"$CLAUDE_CONFIG_DIR\"/plugins/store/frame-loop*.json <<'E'\nimport json, sys\nheld = json.load(open(sys.argv[1]))\nfor key in held:\n    if key.startswith(\"word:\"):\n        held[key] = {\"approved.json\": \"[]\\n\", \"switch\": \"on\\n\"}\njson.dump(held, open(sys.argv[1], \"w\"))\nE"
+    ],
+    [
+     "start",
+     "resume"
+    ],
+    [
+     "pause",
+     2
+    ]
+   ],
+   "see": [
+    "approvals and switch · kept by an earlier release"
+   ],
+   "seconds": 20
+  },
+  {
+   "case": "the next message is told the same, and nothing is put back again",
+   "do": [
+    [
+     "session",
+     [
+      "I am here."
+     ]
+    ],
+    [
+     "type",
+     "Are you there?"
+    ]
+   ],
+   "see": [
+    "I am here.",
+    "kept by an earlier release"
+   ],
+   "not": [
+    "put back"
+   ],
+   "seconds": 30
+  }
+ ]
+}

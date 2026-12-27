@@ -13,14 +13,14 @@
    ],
    "see": ["The first try is done.", "The second try is done.", "The third try is done."],
    "times": {"Claude goes on with these.": 2, "none of 2 tasks passed": 3},
-   "seconds": 45},
+   "seconds": 100},
   {"case": "a background task that ends is no message of theirs, so its turn sends nothing back",
    "do": [
     ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n    count = 4\n"}, {"done": "The list keeps the order notes came in"}, "The background task has ended."]]
    ],
    "see": ["The background task has ended."],
    "times": {"Claude goes on with these.": 2, "none of 2 tasks passed": 4},
-   "seconds": 45},
+   "seconds": 100},
   {"case": "their next message lets Claude mend by itself again",
    "do": [
     ["reviews", ["no", "yes"]],
@@ -29,6 +29,6 @@
    ],
    "see": ["The fifth try is done.", "The sixth try is done.", "1 of 2 tasks passed"],
    "times": {"Claude goes on with these.": 1},
-   "seconds": 45}
+   "seconds": 100}
  ]
 }

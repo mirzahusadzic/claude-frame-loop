@@ -172,6 +172,11 @@ def act(desk: Desk, verb: str, *given) -> None:
         desk.updated()
     elif verb == "hand":  # a command run outside the session
         desk.hand(given[0])
+    elif verb == "terminal":  # one typed at a shell of the person's own beside it, whose screen a case then reads
+        desk.other = desk.other or desk.shell()
+        desk.other.type(given[0])
+    elif verb == "frame":  # the frame file as approved, with one thing of it changed, or a shared case in its place
+        desk.frame(*given)
     elif verb == "size":
         desk.resize(*given)
     elif verb == "until":

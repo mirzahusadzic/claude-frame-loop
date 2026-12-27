@@ -1,0 +1,148 @@
+{
+ "what": "The approved frame file with one thing of it changed so that it has no form",
+ "start": {
+  "approved": "two-tasks"
+ },
+ "cases": [
+  {"case": "a task of no owner",
+   "do": [
+    ["frame", [[["claims", 0, "owner"], "me"]]],
+    ["session", ["I looked."]],
+    ["type", "Look at the frame file, try 1."]
+   ],
+   "see": [
+    "I looked.",
+    "frame-loop: .frame/frame.json ·",
+    "`claims[0].owner` · \"work\" or \"parts\" · got \"me\""
+   ],
+   "seconds": 20},
+  {"case": "a row that predicts neither",
+   "do": [
+    ["frame", [[["claims", 2, "predicts"], "maybe"]]],
+    ["session", ["I looked."]],
+    ["type", "Look at the frame file, try 2."]
+   ],
+   "see": ["I looked.", "frame-loop: .frame/frame.json ·", "\"fulfilled\" or \"open\" · got \"maybe\""],
+   "seconds": 20},
+  {"case": "a row neither open nor closed",
+   "do": [
+    ["frame", [[["claims", 2, "state"], "shut"]]],
+    ["session", ["I looked."]],
+    ["type", "Look at the frame file, try 3."]
+   ],
+   "see": ["I looked.", "frame-loop: .frame/frame.json ·", "\"open\" or \"rest\" · got \"shut\""],
+   "seconds": 20},
+  {"case": "a row closed with nothing said",
+   "do": [
+    ["frame", [[["claims", 2, "state"], "rest"]]],
+    ["session", ["I looked."]],
+    ["type", "Look at the frame file, try 4."]
+   ],
+   "see": [
+    "I looked.",
+    "frame-loop: .frame/frame.json ·",
+    "rest with a ground and a whose, or open with neither · got \"rest\""
+   ],
+   "seconds": 20},
+  {"case": "a row closed by nobody known",
+   "do": [
+    ["frame", [[["claims", 2, "state"], "rest"], [["claims", 2, "ground"], "Done elsewhere."], [["claims", 2, "whose"], "me"]]],
+    ["session", ["I looked."]],
+    ["type", "Look at the frame file, try 5."]
+   ],
+   "see": ["I looked.", "frame-loop: .frame/frame.json ·", "\"person\" · got \"me\""],
+   "seconds": 20},
+  {"case": "two rows in the same words",
+   "do": [
+    ["frame", [[["claims", 3, "words"], "The list keeps the order notes came in"]]],
+    ["session", ["I looked."]],
+    ["type", "Look at the frame file, try 6."]
+   ],
+   "see": ["I looked.", "frame-loop: .frame/frame.json ·", "words no other claim here has"],
+   "seconds": 20},
+  {"case": "a step turned round in other words",
+   "do": [
+    ["frame", [[["claims", 2, "step", "reversal", "words"], "No."]]],
+    ["session", ["I looked."]],
+    ["type", "Look at the frame file, try 7."]
+   ],
+   "see": ["I looked.", "frame-loop: .frame/frame.json ·", "«It is not so that » and the claim · got \"No.\""],
+   "seconds": 20},
+  {"case": "a step with no lines",
+   "do": [
+    ["frame", [[["claims", 2, "step", "lines"], []]]],
+    ["session", ["I looked."]],
+    ["type", "Look at the frame file, try 8."]
+   ],
+   "see": ["I looked.", "frame-loop: .frame/frame.json ·", "a list of one or more lines of words"],
+   "seconds": 20},
+  {"case": "a version nobody knows",
+   "do": [["frame", [[["version"], 7]]], ["session", ["I looked."]], ["type", "Look at the frame file, try 9."]],
+   "see": ["I looked.", "frame-loop: .frame/frame.json ·", "the number 2 · got 7"],
+   "seconds": 20},
+  {"case": "a place that is no folder",
+   "do": [["frame", [[["place"], 5]]], ["session", ["I looked."]], ["type", "Look at the frame file, try 10."]],
+   "see": [
+    "I looked.",
+    "frame-loop: .frame/frame.json ·",
+    "\"\" for the root, or a folder's path from it · got 5"
+   ],
+   "seconds": 20},
+  {"case": "a row put with one of another folder",
+   "do": [
+    ["frame", [[["claims", 3, "narrows"], {"place": "far", "words": "The list keeps the order notes came in"}]]],
+    ["session", ["I looked."]],
+    ["type", "Look at the frame file, try 11."]
+   ],
+   "see": ["I looked.", "frame-loop: .frame/frame.json ·", "the place of its own file · got \"far\""],
+   "seconds": 20},
+  {"case": "a check with nothing to run",
+   "do": [
+    ["frame", [[["holds", 0, "command"]]]],
+    ["session", ["I looked."]],
+    ["type", "Look at the frame file, try 12."]
+   ],
+   "see": ["I looked.", "frame-loop: .frame/frame.json ·", "words with a command or untouched"],
+   "seconds": 20},
+  {"case": "a command of no step",
+   "do": [
+    ["frame", [[["holds", 0, "piece"]]]],
+    ["session", ["I looked."]],
+    ["type", "Look at the frame file, try 13."]
+   ],
+   "see": [
+    "I looked.",
+    "frame-loop: .frame/frame.json ·",
+    "a command with the piece or contract it checks, or untouched with neither"
+   ],
+   "seconds": 20},
+  {"case": "a contract that joins nothing",
+   "do": [
+    ["frame", [[["holds", 0, "piece"]], [["holds", 0, "contract"], []]]],
+    ["session", ["I looked."]],
+    ["type", "Look at the frame file, try 14."]
+   ],
+   "see": [
+    "I looked.",
+    "frame-loop: .frame/frame.json ·",
+    "the words of a step that provides, then of one or more that use it"
+   ],
+   "seconds": 20},
+  {"case": "a check of the frame with a key more",
+   "do": [
+    ["frame", [[["holds", 0, "after"], 1]]],
+    ["session", ["I looked."]],
+    ["type", "Look at the frame file, try 15."]
+   ],
+   "see": ["I looked.", "frame-loop: .frame/frame.json ·", "extra keys after"],
+   "seconds": 20},
+  {"case": "no rows at all",
+   "do": [
+    ["frame", [[["claims"], "none"]]],
+    ["session", ["I looked."]],
+    ["type", "Look at the frame file, try 16."]
+   ],
+   "see": ["I looked.", "frame-loop: .frame/frame.json ·", "a list of one or more"],
+   "seconds": 20}
+ ]
+}

@@ -1,0 +1,200 @@
+{
+ "what": "A frame file of another tool or hand that no client may take, each told by its fault",
+ "start": {
+  "approved": "two-tasks"
+ },
+ "cases": [
+  {"case": "a command of a step that is not there",
+   "do": [
+    ["frame", "command-names-no-step"],
+    ["session", ["I looked."]],
+    ["type", "Look at the frame file, try 1."]
+   ],
+   "see": [
+    "I looked.",
+    "frame-loop: .frame/frame.json ·",
+    "command «The list tests pass.» names «No such step.», no piece here"
+   ],
+   "seconds": 20},
+  {"case": "one id for two things",
+   "do": [
+    ["frame", "id-names-two-things"],
+    ["session", ["I looked."]],
+    ["type", "Look at the frame file, try 2."]
+   ],
+   "see": ["I looked.", "frame-loop: .frame/frame.json ·", "the item id T1 names two things"],
+   "seconds": 20},
+  {"case": "a key given twice",
+   "do": [["frame", "key-twice"], ["session", ["I looked."]], ["type", "Look at the frame file, try 3."]],
+   "see": ["I looked.", "frame-loop: .frame/frame.json ·", "the key «place» appears twice in one object"],
+   "seconds": 20},
+  {"case": "longer than a frame may be",
+   "do": [
+    ["frame", "file-past-the-bound"],
+    ["session", ["I looked."]],
+    ["type", "Look at the frame file, try 4."]
+   ],
+   "see": ["I looked.", "frame-loop: .frame/frame.json ·", "larger than 131072 bytes"],
+   "seconds": 20},
+  {"case": "a frame of another folder",
+   "do": [["frame", "misplaced"], ["session", ["I looked."]], ["type", "Look at the frame file, try 5."]],
+   "see": ["I looked.", "frame-loop: .frame/frame.json ·", "its place is not the folder it lies in"],
+   "seconds": 20},
+  {"case": "a row put with a step that is not there",
+   "do": [["frame", "put-with-no-step"], ["session", ["I looked."]], ["type", "Look at the frame file, try 6."]],
+   "see": [
+    "I looked.",
+    "frame-loop: .frame/frame.json ·",
+    "«The list shows dates beside notes.» put with «No such step.», no piece here"
+   ],
+   "seconds": 20},
+  {"case": "a command resting on nothing",
+   "do": [["frame", "rests-on-nothing"], ["session", ["I looked."]], ["type", "Look at the frame file, try 7."]],
+   "see": ["I looked.", "frame-loop: .frame/frame.json ·", "«The list tests pass.» rests on gone, nothing here"],
+   "seconds": 20},
+  {"case": "a task put with a step",
+   "do": [
+    ["frame", "task-put-with-a-step"],
+    ["session", ["I looked."]],
+    ["type", "Look at the frame file, try 8."]
+   ],
+   "see": [
+    "I looked.",
+    "frame-loop: .frame/frame.json ·",
+    "«Notes keep the order they came in.» owned by parts and narrows a row"
+   ],
+   "seconds": 20},
+  {"case": "labels that are no object",
+   "do": [["frame", "labels-no-object"], ["session", ["I looked."]], ["type", "Look at the frame file, try 9."]],
+   "see": [
+    "I looked.",
+    "frame-loop: .frame/frame.json ·",
+    "`claims[1].ledger` · an object of step, rests, and maybe parts · got \"one\""
+   ],
+   "seconds": 20},
+  {"case": "rows that are no list",
+   "do": [["frame", "rows-no-list"], ["session", ["I looked."]], ["type", "Look at the frame file, try 10."]],
+   "see": [
+    "I looked.",
+    "frame-loop: .frame/frame.json ·",
+    "`claims[1].ledger.parts` · a list · got an empty object"
+   ],
+   "seconds": 20},
+  {"case": "a layer of no kind",
+   "do": [["frame", "layer-unknown"], ["session", ["I looked."]], ["type", "Look at the frame file, try 11."]],
+   "see": [
+    "I looked.",
+    "frame-loop: .frame/frame.json ·",
+    "`claims[0].ledger.layer` · one of user_posture, product_posture, sponsor_posture, architecture, implementation, evidence, uncertainty or consequence · got \"attic\""
+   ],
+   "seconds": 20},
+  {"case": "a role of no kind",
+   "do": [["frame", "role-unknown"], ["session", ["I looked."]], ["type", "Look at the frame file, try 12."]],
+   "see": [
+    "I looked.",
+    "frame-loop: .frame/frame.json ·",
+    "one of commitment, interpretation, implementation, evidence, unknown or consequence · got \"guest\""
+   ],
+   "seconds": 20},
+  {"case": "a provenance of no kind",
+   "do": [
+    ["frame", "provenance-unknown"],
+    ["session", ["I looked."]],
+    ["type", "Look at the frame file, try 13."]
+   ],
+   "see": [
+    "I looked.",
+    "frame-loop: .frame/frame.json ·",
+    "one of declared, source_supported, proposed or unverified · got \"hearsay\""
+   ],
+   "seconds": 20},
+  {"case": "a status of no kind",
+   "do": [["frame", "status-unknown"], ["session", ["I looked."]], ["type", "Look at the frame file, try 14."]],
+   "see": [
+    "I looked.",
+    "frame-loop: .frame/frame.json ·",
+    "one of established, observed, proposed, disputed, unknown or missing · got \"tired\""
+   ],
+   "seconds": 20},
+  {"case": "an id out of form",
+   "do": [["frame", "id-out-of-form"], ["session", ["I looked."]], ["type", "Look at the frame file, try 15."]],
+   "see": [
+    "I looked.",
+    "frame-loop: .frame/frame.json ·",
+    "a letter, then up to 31 letters, digits, dots, dashes or underscores · got \"1st row\""
+   ],
+   "seconds": 20},
+  {"case": "a rest of no kind",
+   "do": [["frame", "rest-of-no-kind"], ["session", ["I looked."]], ["type", "Look at the frame file, try 16."]],
+   "see": [
+    "I looked.",
+    "frame-loop: .frame/frame.json ·",
+    "lines with path, from and to; item with id; or external with words · got an object of id, kind"
+   ],
+   "seconds": 20},
+  {"case": "a file outside the project",
+   "do": [
+    ["frame", "rest-on-a-path-outside"],
+    ["session", ["I looked."]],
+    ["type", "Look at the frame file, try 17."]
+   ],
+   "see": ["I looked.", "frame-loop: .frame/frame.json ·", "a file's path from the root · got \"../list.py\""],
+   "seconds": 20},
+  {"case": "lines that end before they begin",
+   "do": [
+    ["frame", "rest-on-lines-backwards"],
+    ["session", ["I looked."]],
+    ["type", "Look at the frame file, try 18."]
+   ],
+   "see": ["I looked.", "frame-loop: .frame/frame.json ·", "two line numbers from 1, in order · got [9, 3]"],
+   "seconds": 20},
+  {"case": "a step numbered none",
+   "do": [
+    ["frame", "step-number-of-none"],
+    ["session", ["I looked."]],
+    ["type", "Look at the frame file, try 19."]
+   ],
+   "see": ["I looked.", "frame-loop: .frame/frame.json ·", "a step's number, from 1 · got 0"],
+   "seconds": 20},
+  {"case": "a step resting on lines",
+   "do": [
+    ["frame", "step-resting-on-lines"],
+    ["session", ["I looked."]],
+    ["type", "Look at the frame file, try 20."]
+   ],
+   "see": [
+    "I looked.",
+    "frame-loop: .frame/frame.json ·",
+    "an item reference to a declared commitment · got an object of from, kind, path, to"
+   ],
+   "seconds": 20},
+  {"case": "pairs of facts out of form",
+   "do": [
+    ["frame", "facts-with-no-pair"],
+    ["session", ["I looked."]],
+    ["type", "Look at the frame file, try 21."]
+   ],
+   "see": ["I looked.", "frame-loop: .frame/frame.json ·", "the pairs of facts as the release before kept them"],
+   "seconds": 20},
+  {"case": "a check of no kind",
+   "do": [
+    ["frame", "check-of-no-kind"],
+    ["session", ["I looked."]],
+    ["type", "Look at the frame file, try 22."]
+   ],
+   "see": [
+    "I looked.",
+    "frame-loop: .frame/frame.json ·",
+    "\"command\", \"seen\", \"person\", \"untouched\" or \"contract\" · got \"felt\""
+   ],
+   "seconds": 20},
+  {"case": "words over two lines",
+   "do": [["frame", "line-break"], ["session", ["I looked."]], ["type", "Look at the frame file, try 23."]],
+   "see": [
+    "I looked.",
+    "frame-loop: .frame/frame.json ·",
+    "words on one line, with no line break, control or separator"
+   ],
+   "seconds": 20}
+ ]
+}

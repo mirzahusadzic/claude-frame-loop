@@ -178,6 +178,26 @@ class Desk:
         env = {**self.env, "PLUGIN": str(self.plugin)}
         subprocess.run(["sh", "-c", command], cwd=self.project, env=env, capture_output=True)
 
+    def frame(self, case) -> None:
+        """The frame file of a shared case by its name, or the one approved here with each [path, value] of a list set
+        in it, and each [path] alone taken out."""
+        file, kept = self.project / ".frame" / "frame.json", self.folder / "frame.json"
+        if not kept.exists():
+            shutil.copy2(file, kept)
+        if isinstance(case, str):
+            file.write_bytes((ROOT / "contract" / "cases" / case / "frame.json").read_bytes())
+            return
+        frame = json.loads(kept.read_text("utf-8"))
+        for (*to, last), *value in case:
+            held = frame
+            for each in to:
+                held = held[each]
+            if value:
+                held[last] = value[0]
+            else:
+                del held[last]
+        file.write_text(json.dumps(frame), "utf-8")
+
     # The terminal.
 
     def tmux(self, *args) -> str:
@@ -191,6 +211,14 @@ class Desk:
         other.session, other.asked = str(uuid.uuid4()), ""
         other.env = {**self.env, "ANTHROPIC_BASE_URL": other.api.url}
         other.start()
+        return other
+
+    def shell(self) -> "Desk":
+        """A shell of the person's own at the project, in a second terminal."""
+        other = copy.copy(self)
+        other.socket, other.api, other.router, other.asked = f"{self.socket}-s", Api(), None, ""
+        other.env = {**self.env, "PLUGIN": str(self.plugin), "PS1": "❯ "}
+        other._open("sh")
         return other
 
     def anew(self, how: str) -> None:
@@ -226,6 +254,10 @@ class Desk:
             "--allowedTools",
         ]
         run += [*ALLOWED, *more]
+        self._open(*run)
+
+    def _open(self, *run) -> None:
+        """A terminal of its own that runs this, up to its prompt."""
         size = ["-x", str(self.width), "-y", str(self.height)]
         conf = str(self.folder / "tmux.conf")
         self.tmux("-f", conf, "new-session", "-d", "-s", "p", *size, "-c", str(self.project), *run)

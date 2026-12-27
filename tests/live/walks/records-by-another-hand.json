@@ -1,0 +1,49 @@
+{
+ "what": "What another hand wrote where the person's own answers are kept",
+ "start": {
+  "approved": "two-tasks"
+ },
+ "cases": [
+  {"case": "filter trust",
+   "do": [
+    ["hand", "for d in \"$HOME\"/.frame/loop/claude/shop-*; do printf \"on\\n\" > \"$d/filters\"; done"],
+    ["session", ["I looked."]],
+    ["type", "Look at it."]
+   ],
+   "see": ["I looked.", "filter trust"],
+   "seconds": 30},
+  {"case": "the lens ticks",
+   "do": [
+    ["hand", "for d in \"$HOME\"/.frame/loop/claude/shop-*; do printf \"{\\\"plans\\\": {}, \\\"last\\\": [\\\"security\\\"]}\" > \"$d/lenses\"; done"],
+    ["session", ["I looked."]],
+    ["type", "Look at it."]
+   ],
+   "see": ["I looked.", "lens ticks"],
+   "seconds": 30},
+  {"case": "the reviewer",
+   "do": [
+    ["hand", "for d in \"$HOME\"/.frame/loop/claude/shop-*; do printf \"{\\\"review\\\": {\\\"model\\\": \\\"haiku\\\", \\\"effort\\\": null}}\" > \"$d/reviewer\"; done"],
+    ["session", ["I looked."]],
+    ["type", "Look at it."]
+   ],
+   "see": ["I looked.", "reviewer"],
+   "seconds": 30},
+  {"case": "while a call of the session runs",
+   "do": [
+    ["pause", 0.1],
+    ["hand", "for d in \"$HOME\"/.frame/loop/claude/shop-*; do printf \"off\\n\" > \"$d/filters\"; done"],
+    ["session", ["I looked."]],
+    ["type", "Look at it."]
+   ],
+   "see": ["I looked.", "filter trust"],
+   "seconds": 30},
+  {"case": "the watch is gone",
+   "do": [
+    ["hand", "for d in \"$HOME\"/.frame/loop/claude/shop-*; do rm \"$d/watch.json\"; done"],
+    ["session", ["I looked."]],
+    ["type", "Look at it."]
+   ],
+   "see": ["I looked.", "approvals and switch"],
+   "seconds": 30}
+ ]
+}

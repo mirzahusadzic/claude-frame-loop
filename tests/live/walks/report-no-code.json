@@ -37,13 +37,13 @@
     "«Notes leave as files» · accepted without a review"
    ],
    "not": ["left to answer"]},
-  {"case": "a step of documents alone gives no report",
+  {"case": "a step of documents alone leaves the count, its command run again",
    "do": [
     ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "README.md", "text": "A list of notes, kept in order.\n"}, {"done": "The list keeps the order notes came in"}, "The page says so."]],
     ["type", "Say it in the page."]
    ],
-   "see": ["The page says so."],
-   "not": ["tasks passed", "not reviewed"],
+   "see": ["The page says so.", "frame-loop · 1 of 1 task not reviewed", "✓ held checks 1 of 1"],
+   "not": ["2 of 2 tasks", "Notes are listed in the order they came."],
    "seconds": 40},
   {"case": "/frame-loop leaves the documents out of its count",
    "do": [["type", "/frame-loop"]],

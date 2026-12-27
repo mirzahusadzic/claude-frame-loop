@@ -1,0 +1,32 @@
+{
+ "what": "The tool's own files with something else in their place",
+ "start": {
+  "approved": "two-tasks"
+ },
+ "cases": [
+  {"case": "the switch is a folder",
+   "do": [
+    ["hand", "for d in \"$HOME\"/.frame/loop/claude/shop-*; do rm \"$d/switch\"; mkdir \"$d/switch\"; done"],
+    ["session", ["I looked."]],
+    ["type", "Look at it."]
+   ],
+   "see": ["I looked.", "not a plain file"],
+   "seconds": 30},
+  {"case": "the reviewer is a link",
+   "do": [
+    ["hand", "for d in \"$HOME\"/.frame/loop/claude/shop-*; do printf \"{}\" > \"$d/other\"; ln -s other \"$d/reviewer\"; done"],
+    ["session", ["I looked."]],
+    ["type", "Look at it."]
+   ],
+   "see": ["I looked.", "not a plain file"],
+   "seconds": 30},
+  {"case": "the lens ticks are a pipe",
+   "do": [
+    ["hand", "for d in \"$HOME\"/.frame/loop/claude/shop-*; do rm -f \"$d/lenses\"; mkfifo \"$d/lenses\"; done"],
+    ["session", ["I looked."]],
+    ["type", "Look at it."]
+   ],
+   "see": ["I looked.", "not a plain file"],
+   "seconds": 30}
+ ]
+}

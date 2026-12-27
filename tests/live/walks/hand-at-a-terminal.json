@@ -1,0 +1,71 @@
+{
+ "what": "The person's own commands at a terminal of theirs, beside a session",
+ "start": {
+  "approved": "two-tasks"
+ },
+ "cases": [
+  {"case": "with no word it says how each is given",
+   "do": [["terminal", "\"$PLUGIN/hooks/hand.sh\""]],
+   "see": ["usage: hooks/hand.sh propose <file>", "switch on|off"],
+   "other": true},
+  {"case": "the status tells the whole plan",
+   "do": [["terminal", "\"$PLUGIN/hooks/hand.sh\" status"]],
+   "see": ["Notes are listed in the order they came.", "not done"],
+   "other": true},
+  {"case": "off",
+   "do": [["terminal", "\"$PLUGIN/hooks/hand.sh\" switch off"]],
+   "see": ["check off"],
+   "other": true},
+  {"case": "on",
+   "do": [["terminal", "\"$PLUGIN/hooks/hand.sh\" switch on"]],
+   "see": ["check on"],
+   "other": true},
+  {"case": "a word it does not know",
+   "do": [["terminal", "\"$PLUGIN/hooks/hand.sh\" sideways"]],
+   "see": ["usage: hooks/hand.sh"],
+   "other": true},
+  {"case": "no plan of that number",
+   "do": [["terminal", "\"$PLUGIN/hooks/hand.sh\" approve 9 --ticked 0 --shown none"]],
+   "see": ["no proposal 9"],
+   "other": true},
+  {"case": "a plan waits in the picker",
+   "do": [
+    ["session", [{"propose": "third"}, "It is in the picker."]],
+    ["type", "The notes can be searched."],
+    ["until", "It is in the picker."]
+   ],
+   "see": ["OK, build it"]},
+  {"case": "approved with nothing shown",
+   "do": [["terminal", "\"$PLUGIN/hooks/hand.sh\" approve 2 --ticked 0"]],
+   "see": ["no digests shown"],
+   "other": true},
+  {"case": "approved in part",
+   "do": [
+    ["terminal", "\"$PLUGIN/hooks/hand.sh\" approve 2 --ticked 0 --shown \"$(shasum -a 256 \"$HOME\"/.frame/loop/claude/shop-*/proposals/2.json | cut -c1-64)\""]
+   ],
+   "see": ["a plan is approved whole"],
+   "other": true},
+  {"case": "asked from inside a hook",
+   "do": [["terminal", "FRAME_LOOP_IN_HOOK=1 \"$PLUGIN/hooks/hand.sh\" switch off"]],
+   "see": ["inside a hook"],
+   "other": true},
+  {"case": "while a call of the session runs",
+   "do": [
+    ["session", [{"run": "sleep 20"}, "It has slept."]],
+    ["type", "Sleep a while."],
+    ["until", "sleep 20"],
+    ["pause", 1.5],
+    ["terminal", "\"$PLUGIN/hooks/hand.sh\" approve 2 --ticked 0 --shown \"$(shasum -a 256 \"$HOME\"/.frame/loop/claude/shop-*/proposals/2.json | cut -c1-64)\""]
+   ],
+   "see": ["a Bash call is out"],
+   "other": true},
+  {"case": "who reviews",
+   "do": [["pause", 18], ["terminal", "\"$PLUGIN/hooks/hand.sh\" reviewer sonnet medium"]],
+   "see": ["sonnet at medium"],
+   "other": true},
+  {"case": "each attempt of a reviewer asked once",
+   "do": [["terminal", "\"$PLUGIN/hooks/hand.sh\" again"]],
+   "see": ["again"],
+   "other": true}
+ ]
+}

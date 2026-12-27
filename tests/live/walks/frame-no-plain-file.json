@@ -1,0 +1,32 @@
+{
+ "what": "Something else where the frame file stands",
+ "start": {
+  "approved": "two-tasks"
+ },
+ "cases": [
+  {"case": "a pipe",
+   "do": [
+    ["hand", "mv .frame/frame.json keep.json; mkfifo .frame/frame.json"],
+    ["session", ["I looked."]],
+    ["type", "Look at the frame file, try 1."]
+   ],
+   "see": ["I looked.", "frame-loop: .frame/frame.json · not a plain file (a pipe) · left out"],
+   "seconds": 20},
+  {"case": "a socket",
+   "do": [
+    ["hand", "rm .frame/frame.json; cd .frame && python3 -c \"import socket; socket.socket(socket.AF_UNIX).bind('frame.json')\""],
+    ["session", ["I looked."]],
+    ["type", "Look at the frame file, try 2."]
+   ],
+   "see": ["I looked.", "frame-loop: .frame/frame.json · not a plain file (a socket) · left out"],
+   "seconds": 20},
+  {"case": "a folder that is a link",
+   "do": [
+    ["hand", "rm .frame/frame.json; mv .frame kept; cp keep.json kept/frame.json; ln -s kept .frame"],
+    ["session", ["I looked."]],
+    ["type", "Look at the frame file, try 3."]
+   ],
+   "see": ["I looked.", "frame-loop: .frame/frame.json · not a plain file (in a linked folder) · left out"],
+   "seconds": 20}
+ ]
+}
