@@ -16,11 +16,11 @@ from frameloop import claims, hooks, host, ledger, machine, proposal, watch, wor
 
 def _called(func, *args, tty=False, **given):
     """A command function called as its verb calls it, with its printed answer read back as JSON; `tty`, typed at a
-    terminal."""
+    terminal, where it is what the person reads."""
     with mock.patch.object(command.sys, "stdout", io.StringIO()) as out:
         out.isatty = lambda: tty
         code = func(*args, **given)
-    return code, json.loads(out.getvalue())
+    return code, out.getvalue() if tty else json.loads(out.getvalue())
 
 
 def paused(during):
@@ -106,7 +106,9 @@ class CliEdgeTests(unittest.TestCase):
                 paused(lambda: next(pauses)()),  # noqa: B023
             ):
                 code, answer = _called(write, True, tty=True)
-                self.assertEqual((code, answer[verb]), (0, "on"))
+                self.assertEqual(
+                    (code, answer), (0, f"{getattr(words, 'switched' if verb == 'switch' else 'filters')(True)}\n")
+                )
                 self.assertEqual(said.getvalue(), f"frame-loop: {verb} on · waits for a Bash call to end\n")  # once
                 self.assertTrue(stands(scene.where))
             scene.hook("PreToolUse", **call)
@@ -116,8 +118,21 @@ class CliEdgeTests(unittest.TestCase):
                 paused(mock.Mock(side_effect=KeyboardInterrupt)),  # they let it go
             ):
                 code, answer = _called(write, False, tty=True)
-                self.assertEqual((code, answer[verb], answer["said"]), (1, "on", words.during_call(verb, "Bash")))
+                self.assertEqual((code, answer), (1, f"{words.during_call(verb, 'Bash')}\n"))
             scene.hook("PostToolUse", **call)
+
+    def test_a_verb_typed_at_a_terminal_prints_what_a_person_reads_and_none_of_its_json(self):
+        scene = Scene(self)
+        with mock.patch.object(command, "_project", return_value=(scene.project, None)):
+            self.assertEqual(_called(command.switch, True, tty=True), (0, f"{words.switched(True)}\n"))
+            self.assertEqual(_called(command.where, tty=True), (0, f"{scene.where}\n"))
+            code, said = _called(command.reviewer_named, tty=True)
+            told = _called(command.reviewer_named)[1]
+        self.assertEqual(code, 0)
+        self.assertEqual(
+            said.splitlines(),
+            [*(each["said"] for each in told["lenses"]), "", *(each["said"] for each in told["choices"])],
+        )
 
     def test_an_older_answer_that_waited_never_undoes_a_newer_one_from_another_window(self):
         call = {"tool_name": "Bash", "tool_use_id": "out", "tool_input": {}}

@@ -1471,9 +1471,19 @@ _RULES: dict = {}
 
 
 def _answer(out: dict, code: int) -> int:
+    """A verb's answer: JSON for the band, and at a person's own terminal what they read of it alone."""
     out = {**out, **_RULES} if _RULES and out.get("faults") else out
-    print(json.dumps(out, ensure_ascii=False))
+    plain = _read(out) if sys.stdout.isatty() else None
+    print(json.dumps(out, ensure_ascii=False) if plain is None else plain)
     return code
+
+
+def _read(out: dict) -> Optional[str]:
+    """An answer as a person reads it: who reviews each lens and who could, its sentence, or the folder it names; None
+    where it has none of them."""
+    if "choices" in out:
+        return "\n".join([*(each["said"] for each in out["lenses"]), "", *(each["said"] for each in out["choices"])])
+    return out.get("said") or out.get("folder")
 
 
 if __name__ == "__main__":

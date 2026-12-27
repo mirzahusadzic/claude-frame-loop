@@ -869,6 +869,7 @@ The band runs `hooks/hand.sh <verb>` from the project's folder, reads the JSON i
 - **The band's gate.** Each ledger carries `asked`, the person's request, and `laid`, the digest `propose` last answered for it, to a title alone or beside a whole answer's faults (the `laid` atom); a change to an open proposal keeps `asked`.
 - **The request** is every message since the last plan was approved or withdrawn, a long paste folded (`frameloop.folded`, `frameloop.requestOf`). A plan proposed again with a reason goes under the request its own plan was approved under, read only where a row of it stands as ticked (`__main__._asked_before`), else the band's `approvedAsked`, and its prompt says so (`LABELS.laidUnderApproved`).
 - **The words after the command** stand once, in `LABELS.usage`, which the answer to an unknown word lists and the host's `prompt.autocomplete` offers by the letters typed (`line.completions`). The list opens on a heading, as the host puts the command's name before an answer's first line, which would break its columns.
+- **At a person's own terminal** a verb prints what they read alone, its sentence, the folder, or who reviews and who could (`__main__._read`), and its JSON to anything else.
 - **Cut at its time.** A verb that gave no answer in its time is told by `LABELS.noAnswer`, never by the host's own error (`frameloop.lostOf`).
 - **Sent again.** `propose` reads an older band's `--again` as no flag, since no plan it could keep is sent back.
 
