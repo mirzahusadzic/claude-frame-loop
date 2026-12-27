@@ -234,9 +234,9 @@ def address_now(
 ) -> str:
     """The piece's address at a snapshot, to hold against what its last done kept: that done's address while the
     piece's own lines stand as that done's own turn kept them, by this release's rule, where that done kept the address
-    the release before this one made; or as a turn's commands left them since that done (`left_by_commands`). So an
-    upgrade opens no piece and asks for no review again, nor does a line outside every piece, nor what a check's
-    command writes. Else its address now."""
+    the release before this one made, or where the piece only lost rows since; or as a turn's commands left them since
+    that done (`left_by_commands`). So an upgrade opens no piece and asks for no review again, nor does a line outside
+    every piece, nor what a check's command writes. Else its address now."""
     found = address(project, where, tree, place, piece, paths, owners)
     done = last_done(held, claims.claim_id(place, piece["words"], claims.plan_of(piece["rows"][0])))
     if done is None or done[1] in (None, found):
@@ -246,7 +246,21 @@ def address_now(
     legacy, _ = _translated(project, where, held.snaps[done[0]], place, piece, upto)  # as that done saw its footprint
     _, then = _translated(project, where, held.snaps[done[0]], place, piece, paths)
     left = {dict(snap.left).get(cid) for snap in held.snaps[done[0] :]}  # as a turn's commands left it since
-    return done[1] if (legacy, then) == (done[1], found) or found in left else found
+    stood = then == found and (legacy == done[1] or _less_since(where, held, place, piece, done[1]))
+    return done[1] if stood or found in left else found
+
+
+def _less_since(where: Path, held: work.Chain, place: str, piece: dict, address: str) -> bool:
+    """Whether a piece only lost rows since its done at this address, as a plan laid out again took them out: the
+    review kept there was asked every row it has now, and each command it has held there. So what is left keeps the
+    answers it had. One an amend gave a command in a row's place has that command still to run."""
+    from frameloop import review  # it reads the pieces, so it is reached only when asked
+
+    said = review.kept(where, claims.plan_of(piece["rows"][0]), address)
+    rows = {part["words"] for row in piece["rows"] for part in (row.get("ledger") or {}).get("parts") or []}
+    asked = {row["words"] for row in said["rows"]} if said is not None else set()
+    ran = kept(held)
+    return bool(asked) and rows <= asked and all(checked_at(place, hold, address) in ran for hold in piece["holds"])
 
 
 def left_by_commands(

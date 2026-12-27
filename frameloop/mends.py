@@ -28,10 +28,13 @@ USES = {  # what each kind of check that runs holds beside its words; it is chec
 UNSAID = {"how": "seen", "words": words.READ_ASK}  # the check of work sent with none, asked of the person
 
 
-def mended(project: Path, draft: dict, held: Optional[dict] = None, once: bool = True) -> tuple[dict, list[str]]:
+def mended(
+    project: Path, draft: dict, held: Optional[dict] = None, once: bool = True, done: frozenset = frozenset()
+) -> tuple[dict, list[str]]:
     """A draft with its small mistakes mended, and the line that tells each; `held` is the plan of the frame that a
-    draft with a reason brings back. Rows stand in the order they were sent, any made here after them, so the form
-    names a row by the place the agent gave it; one sent twice is kept once, but without `once`."""
+    draft with a reason brings back, and `done` its finished tasks, by their words. Rows stand in the order they were
+    sent, any made here after them, so the form names a row by the place the agent gave it; one sent twice is kept
+    once, but without `once`."""
     told: list = []
     out = _fields(draft, (*ledger.DRAFT_KEYS, *ledger.PAIRS), str(draft.get("title")), told)
     rows = out.get("items")
@@ -43,7 +46,7 @@ def mended(project: Path, draft: dict, held: Optional[dict] = None, once: bool =
     if bare:  # no row, or one with no words: the plan goes back, and names these alone, the rest of it mended
         ids = {n: each.get("id") if isinstance(each, dict) else None for n, each in bare.items()}
         whole = [{"id": ids[n], "words": f"{n}"} if n in bare else each for n, each in enumerate(rows)]
-        out, _ = mended(project, {**out, "items": whole}, held, once=False)
+        out, _ = mended(project, {**out, "items": whole}, held, once=False, done=done)
         return {**out, "items": [bare.get(n, row) for n, row in enumerate(out["items"])]}, []
     rows, commands = map(list, zip(*(_row(project, each, told) for each in rows))) if rows else ([], [])
     rows, commands, again = _once(rows, commands, told) if once else (rows, commands, [])
@@ -57,7 +60,7 @@ def mended(project: Path, draft: dict, held: Optional[dict] = None, once: bool =
     rows = _unlooped(_turned(rows, told), told)
     rows, beside = _beside(rows, commands, told)
     out = _title({**out, "items": rows}, rows, told)
-    return _only_listed(_steps(out, find, beside, told), held, told), told
+    return _only_listed(_less_finished(_steps(out, find, beside, told), held, done, told), held, told), told
 
 
 def near(said) -> str:
@@ -201,6 +204,83 @@ def _with_tasks(rows: list, find, reason, held: Optional[dict], told: list) -> l
         elif said in about:
             told.append(words.mended(said, "stays"))
     return [*rows, *out]
+
+
+def _less_finished(draft: dict, held: Optional[dict], done: frozenset, told: list) -> dict:
+    """A draft without each finished task of the plan brought back that it only repeats: its reason is not about the
+    task, and each row it has under it the plan holds there too. The task and all of its work stay as they are, so
+    nothing is asked about it, and a row the draft forgot there leaves nothing. A draft that has other work alone."""
+    items = {row["id"]: row for row in map(ledger.set_out, draft["items"]) if isinstance(row.get("id"), str)}
+    if not held or not done or not any(map(ledger.works, items.values())):
+        return draft
+    under = _under_tasks(held, set(ledger.abouts(draft["reason"].get("about"))))
+    tasks = {ident for ident, row in items.items() if row["words"] in done and row["words"] in under}
+    rests = {ident: _tasks_of(items, ident) for ident in items}
+    before = None
+    while tasks != before:  # one with a row of its own, or a row that serves another task too, is laid out again
+        before = tasks
+        tasks = {
+            at
+            for at in tasks
+            if all(
+                on <= tasks and _checked(items[row]) in under[items[at]["words"]]
+                for row, on in rests.items()
+                if at in on
+            )
+        }
+    gone = {row for row, on in rests.items() if on & tasks}
+    left = [row for row in draft["items"] if row.get("id") not in gone]
+    if not gone or not any(ledger.works(ledger.set_out(row)) for row in left):
+        return draft
+    told += [words.mended(items[at]["words"], "stays") for at in items if at in tasks]
+    order = [{**step, "carries": [at for at in step["carries"] if at not in gone]} for step in draft["order"]]
+    return {**draft, "items": left, "order": [step for step in order if step["carries"]]}
+
+
+def _under_tasks(held: dict, named: set) -> dict:
+    """By the words of each task of a plan, how each row, command and item found under it is checked (`_checked`), but
+    of a task the `named` words are about, as its own, one of its rows' or of a step that serves it."""
+    reached, found = ledger.reach(held), {}
+    tasks = {task["ledger"]["id"]: task["words"] for task in held["claims"] if "id" in (task.get("ledger") or {})}
+    rows = [
+        (part, claim["words"]) for claim in held["claims"] for part in (claim.get("ledger") or {}).get("parts") or []
+    ]
+    rows += [({**_ran(hold), "id": (hold.get("ledger") or {}).get("id")}, hold.get("piece")) for hold in held["holds"]]
+    rows += [({**each, "check": None}, None) for each in held.get(claims.FOUND) or []]
+    for said in tasks.values():
+        found[said] = {_checked({"words": said, "check": None})}
+    about = {said for said in found if said in named}
+    for row, step in rows:
+        for said in {tasks[at] for at in reached.get(row.get("id"), ()) if at in tasks}:
+            found[said].add(_checked(row))
+            about |= {said} if {row["words"], step} & named else set()
+    return {said: rows for said, rows in found.items() if said not in about}
+
+
+def _ran(hold: dict) -> dict:
+    """A check of the frame that runs, or a path rule, as a row of a draft has it."""
+    if "untouched" in hold:
+        return {"words": hold["words"], "check": {"how": "untouched", "paths": hold["untouched"]}}
+    how = "contract" if "contract" in hold else "command"
+    return {"words": hold["words"], "check": {"how": how, "command": hold["command"]}}
+
+
+def _checked(row: dict) -> tuple:
+    """A row by its words and how it is checked: what is run or held, or what the person is asked."""
+    check = row.get("check") or {}
+    by = check.get("command") or check.get("paths") or (check.get("words") if check.get("how") == "person" else None)
+    return near(row["words"]), check.get("how"), tuple(by) if isinstance(by, list) else by
+
+
+def _tasks_of(items: dict, ident: str) -> set:
+    """The ids of the tasks of a draft that a row serves, at any depth, itself one where it is a task."""
+    seen, walk = set(), [ident]
+    while walk:
+        at = walk.pop()
+        if at in items and at not in seen:
+            seen.add(at)
+            walk += _on(items[at])
+    return {at for at in seen if ledger.declared(items[at])}
 
 
 def _only_listed(draft: dict, held: Optional[dict], told: list) -> dict:

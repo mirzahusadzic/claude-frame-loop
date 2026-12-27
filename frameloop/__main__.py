@@ -287,10 +287,15 @@ def _built(project: Path, draft: dict, more: Optional[dict] = None, told=(), wai
     told = list(told)
     read = (proposal.read(machine.folder(project), ident) for ident in waiting)
     waiting = [each[0] for each in read if each]
+    seen = None
     if not more and not _past_bound(draft):  # an amend lays out a ledger that was in its form as the person approved it
         reason = draft.get("reason")
         plan = _about_plan(root, reason.get("about")) if isinstance(reason, dict) else None
-        draft, now = mends.mended(project, draft, claims.only(root, plan) if plan is not None else None)
+        held, done = None, frozenset()
+        if plan is not None:
+            seen, held = hooks.see_anyway(project), claims.only(root, plan)
+            done = hooks.finished_tasks(seen, plan)
+        draft, now = mends.mended(project, draft, held, done=done)
         told += now
     draft = _expanded(project, draft, root, waiting)  # a short answer set out in full, its ids free in every other plan
     taken = _waiting_plan(project, draft, root)
@@ -315,7 +320,7 @@ def _built(project: Path, draft: dict, more: Optional[dict] = None, told=(), wai
             return _answer({"id": None, "path": None, "faults": [why], "said": words.NOT_PROPOSED}, 1)
         target = _about_plan(root, about) if about is not None else None
         scope = claims.only(root, target) if root is not None and target is not None else root
-        seen = hooks.see_anyway(project)
+        seen = seen or hooks.see_anyway(project)
         if target is not None and (full := _full(project, target, seen)):  # one that finished would be open again
             return _answer(full, 1)
         split = proposal.splits(scope, draft, hooks.too_large(seen))  # a step too large to review: it alone gives way

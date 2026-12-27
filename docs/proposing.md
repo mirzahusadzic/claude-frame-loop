@@ -93,6 +93,10 @@ What the agent brings back changes its own plan, and nothing you approved leaves
 - **Laid out again, its own rows alone.** A plan proposed again with a reason replaces only the rows of its own plan,
   leaving other plans as they stand (see [when the check finds a mismatch](#when-the-check-finds-a-mismatch)). A task it
   does not lay out stays as it is with the work that serves it alone.
+- **A finished task asks you nothing.** Where the reason is not about it and the plan only repeats it, it stays as it is
+  with all its rows, those the agent forgot to repeat too. With the check off, one that passed before still counts so.
+- **A step that serves two tasks** keeps its rows and commands for the one the plan leaves alone. If it only loses rows,
+  it stays passed, and if it gets new ones, it is to be done again.
 - **What it leaves out.** Rows it no longer lays out under a task it lays out again are kept with what left, and the
   picker asks once for all of them.
 - **A command left out** is shown by what it ran where a task of the plan has the same words. So it never reads as if

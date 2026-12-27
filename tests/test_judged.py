@@ -554,7 +554,8 @@ class OneTurnTests(unittest.TestCase):
         self.assertEqual(
             row["ask"], words.RECOIL_DISMISS.format(words=found.rstrip("."))
         )  # asked of the person in the picker
-        code, said = scene.approving(ident, "--ticked", "0,1,2")
+        self.assertNotIn(TASK, [each["words"] for each in kept["items"]])  # finished, so nothing is asked of it
+        code, said = scene.approving(ident, "--ticked", "0,1")
         self.assertEqual(code, 0, said)
         closed = next(each for each in claims.load(scene.project).frames[""]["claims"] if each["words"] == other)
         self.assertEqual((closed["state"], closed["whose"]), ("rest", "person"))
@@ -596,7 +597,8 @@ class OneTurnTests(unittest.TestCase):
         first = scene.propose(relaid(scene, other, {"words": "Not sure of it.", "about": other}))["id"]
         self.assertEqual(scene.approving(first, "--ticked", "0,1,2")[0], 0)
         self.assertEqual(scene.standing("", other).tension, "rest")  # dismissed
-        second = scene.propose(relaid(scene, other, {"words": "Not sure of it either.", "about": TASK}))["id"]
+        why, said = {"words": "Not sure of it either.", "about": TASK}, "A note with no tags has a dash."
+        second = scene.propose(relaid(scene, other, why, part=said))["id"]  # a row of its own brings that task back too
         self.assertEqual(scene.approving(second, "--ticked", "0,1,2")[0], 0)
         self.assertEqual(scene.standing("", TASK).tension, "rest")  # the second dismissal
         self.assertEqual(scene.standing("", other).tension, "rest")  # and the first kept, though laid out again

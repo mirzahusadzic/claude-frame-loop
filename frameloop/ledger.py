@@ -1124,11 +1124,65 @@ def kept_by(frame: dict, built: dict) -> set:
     """In the frame of a plan laid out again, the ids of what it keeps as the person approved it: the work under no task
     it lays out again (`kept_work`); or where it only splits a step, the frame given without that step, every row and
     check there is, of the same tasks too."""
-    named, asked = _named(frame), put_off(built)
-    later = {ident for ident, held in named.items() if asked.get(ident) == held[1]}  # a task left for later
+    later = _later(frame, built)
     if built.get("split") is not None:
-        return {ident for ident, held in named.items() if held[0] != "found"} - later
+        return {ident for ident, held in _named(frame).items() if held[0] != "found"} - later
     return kept_work(frame, laid_tasks(frame, built) | later)
+
+
+def _later(frame: dict, built: dict) -> set:
+    """The ids of the frame's tasks a plan laid out again leaves for later."""
+    asked = put_off(built)
+    return {ident for ident, held in _named(frame).items() if asked.get(ident) == held[1]}
+
+
+def replaced(frame: dict, built: dict) -> set:
+    """In the frame of a plan laid out again, the ids of what that plan takes the place of or leaves out: each that
+    serves a task it lays out again or leaves for later, and each it names again and does not keep (`kept_by`)."""
+    mine = ids({"claims": built["items"], "holds": built["holds"], "found": built["found"]})
+    again, named = laid_tasks(frame, built) | _later(frame, built), mine - kept_by(frame, built)
+    return {ident for ident, served in reach(frame).items() if ident in named or served & again}
+
+
+def step_less(frame: dict, claim: dict, gone: set) -> dict:
+    """A step of the frame with what serves other tasks alone, its rows and commands less those `gone` by their ids:
+    its lines, the tasks it rests on and what it predicts are those of what stays."""
+    labels, reached = claim["ledger"], reach(frame)
+    parts = [part for part in labels["parts"] if part.get("id") not in gone]
+    commands = [_label(each) for each in frame["holds"] if each.get("piece") == claim["words"]]
+    served = {at for ident in {part["id"] for part in parts} | set(commands) - gone for at in reached.get(ident, ())}
+    rests = [ref for ref in labels["rests"] if ref.get("id") in served]
+    tasks = {_label(each): each["words"] for each in frame["claims"] if each["owner"] == "parts"}
+    lines = [line for line in (claim["step"] or {}).get("lines") or [] if line in {part["words"] for part in parts}]
+    opens = any(part["check"] is None and part["words"] in lines for part in parts)
+    return {
+        **claim,
+        "of": tasks[rests[0]["id"]] if rests else claim["of"],
+        "step": made_step(claim["words"], lines) if lines else None,
+        "predicts": "open" if opens else "fulfilled",
+        "ledger": {**labels, "rests": rests, "parts": parts},
+    }
+
+
+def step_with(held: dict, laid: dict) -> dict:
+    """A step laid out again, with the rows the one there before keeps: those first, then the plan's own."""
+    labels, now = held["ledger"], laid["ledger"]
+    own = {part["words"] for part in now["parts"]}
+    before = [part for part in labels["parts"] if part["words"] not in own]
+    lines = [line for line in (held["step"] or {}).get("lines") or [] if line not in own]
+    lines += (laid["step"] or {}).get("lines") or []
+    rests = labels["rests"] + [ref for ref in now["rests"] if ref not in labels["rests"]]
+    return {
+        **laid,
+        "of": held["of"] if labels["rests"] else laid["of"],
+        "step": made_step(laid["words"], lines) if lines else None,
+        "predicts": "open" if "open" in (held["predicts"], laid["predicts"]) else "fulfilled",
+        "ledger": {**now, "rests": rests, "parts": before + now["parts"]},
+    }
+
+
+def _label(thing: dict) -> Optional[str]:
+    return (thing.get("ledger") or {}).get("id")
 
 
 def laid_tasks(frame: dict, built: dict) -> set:
@@ -1143,9 +1197,9 @@ def laid_tasks(frame: dict, built: dict) -> set:
 
 def kept_work(frame: dict, laid: set) -> set:
     """In the frame of a plan laid out again, the ids of the work it keeps as the person approved it, under no task it
-    lays out again: each task outside `laid`; every part and command of a step that serves such tasks alone; and each
-    other check that rests on them alone. A step that serves a task laid out again is laid out again or left, and an
-    extra, serving none, and an item found are laid out in place."""
+    lays out again: each task outside `laid`; every part and command of a step that serves such tasks alone, and of any
+    other step each one that does; and each other check that rests on them alone. An extra, serving none, and an item
+    found are laid out in place."""
     reached = reach(frame)
 
     def apart(ids: list) -> bool:  # it serves tasks, and none the plan lays out again
@@ -1164,8 +1218,7 @@ def kept_work(frame: dict, laid: set) -> set:
             kept |= {labels.get("id")} - laid
             continue
         held = [part.get("id") for part in labels.get("parts") or []] + checks.get(claim["words"], [])
-        if apart(held):
-            kept |= set(held)
+        kept |= set(held) if apart(held) else {ident for ident in held if apart([ident])}
     return {ident for ident in kept if isinstance(ident, str)}
 
 

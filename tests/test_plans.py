@@ -595,14 +595,17 @@ class JoinedPlanTests(unittest.TestCase):
         left = proposal.leaving(scene.project, self.only_the_tags(scene))
         self.assertEqual(left, [R, "The list tests pass."])  # both approved, and in no step it lays out
 
-    def test_a_plan_laid_out_again_offers_only_what_it_drops_under_a_task_it_lays_out(self):
+    def test_a_plan_laid_out_again_leaves_a_shared_step_what_serves_a_task_it_does_not_lay_out(self):
         scene, _ = tasked(self, second="Every note keeps its tags.")
         held = self.only_the_tags(scene)
-        left = proposal.leaving(scene.project, held)
-        self.assertNotIn(TASK, left)  # a task it does not lay out stays as it is
-        self.assertIn("The list tests pass.", left)  # the check of the piece it lays out, dropped
-        parts = {part["words"] for item in held["items"] for part in (item.get("ledger") or {}).get("parts") or []}
-        self.assertFalse(set(left) & ({item["words"] for item in held["items"]} | parts))  # never in it and out
+        self.assertEqual(proposal.leaving(scene.project, held), [])  # its row and its command serve the other task
+        every = ",".join(str(n) for n in range(len(held["items"])))
+        self.assertEqual(scene.approving(held["id"], "--ticked", every)[0], 0)
+        frame = claims.load(scene.project).frames[""]
+        step = next(each for each in frame["claims"] if each["words"] == P)
+        self.assertEqual(sorted(part["words"] for part in step["ledger"]["parts"]), sorted([R, S]))
+        self.assertEqual([each["words"] for each in frame["holds"]], ["The list tests pass."])
+        self.assertIn(TASK, [each["words"] for each in frame["claims"]])
 
     def test_a_check_laid_out_again_under_another_step_is_none_the_plan_leaves(self):
         scene, _ = tasked(self)

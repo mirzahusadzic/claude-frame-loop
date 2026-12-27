@@ -816,6 +816,7 @@ def _composed(tree: claims.Tree, proposal: dict, items: list, plan: str, finishe
     frame = claims.without(before, gone)
     leaving = _whole(before, gone)
     closed = {}  # the rows the person closed, kept closed where the plan lays them out again in the same words
+    shared: set = set()
     if proposal["reason"] is not None:  # a reframe: it takes the place of what it re-lays
         rows = claims.only(frame, plan)["claims"]
         # a risk taken stays closed only where the plan still lays it out as one (`_risks`), never on its old ground
@@ -825,6 +826,7 @@ def _composed(tree: claims.Tree, proposal: dict, items: list, plan: str, finishe
             if c["state"] == "rest" and c.get("whose") == "person" and c.get("ground") != words.RISK_TAKEN
         }
         split = proposal.get(SPLIT)
+        shared = _shared(frame, proposal, plan) if split is None else set()
         omitted = _omitted(frame, proposal, plan) if split is None else split_off(frame, split, plan)
         if claims.plans(omitted):
             leaving[plan] = _joined(leaving.get(plan), omitted)
@@ -834,7 +836,7 @@ def _composed(tree: claims.Tree, proposal: dict, items: list, plan: str, finishe
             leaving[plan] = _joined(leaving.get(plan), moved)
     closing = closed | {said: words.RISK_TAKEN for said in _risks(proposal)} | _dismissed(proposal)
     for item in items:
-        _put(frame, item, plan, closing.get(item["words"]))
+        _put(frame, item, plan, closing.get(item["words"]), item["words"] in shared)
     _put_holds(frame, proposal["holds"], plan)
     _put_found(frame, proposal, plan)
     apart = _unjoined(frame, plan)
@@ -983,21 +985,25 @@ def revision(project: Path, proposal: dict) -> Optional[dict]:
 
 def _scopes(frame: dict) -> dict:
     """Each task and extra of one plan's frame by its words, with all that serves it, as a revision is counted by: its
-    own row, then each step whose parts or commands reach it, with that step's commands, in no order. A step that
-    serves two tasks stands in both."""
+    own row, then of each step the rows and commands that reach it, in no order. A step that serves two tasks stands in
+    both by its words, each with its own."""
     reached = ledger.reach(frame)
     tasks = [each for each in frame["claims"] if each["owner"] == "parts" and each["narrows"] is None]
     named = {(each.get(LEDGER) or {}).get("id"): each["words"] for each in tasks}
     scopes = {each["words"]: [_bare_of(each)] for each in tasks}
+
+    def serves(ident) -> set:
+        return {named[at] for at in reached.get(ident, ()) if at in named}
+
     for claim in frame["claims"]:
         if claim["narrows"] is not None or claim["owner"] != "work":
             continue
+        rows = [(serves(part.get("id")), part) for part in (claim.get(LEDGER) or {}).get("parts") or []]
         commands = [each for each in frame["holds"] if each.get("piece") == claim["words"]]
-        ids = [part.get("id") for part in (claim.get(LEDGER) or {}).get("parts") or []]
-        ids += [(each.get(LEDGER) or {}).get("id") for each in commands]
-        served = {named[at] for ident in ids for at in reached.get(ident, ()) if at in named}
-        for said in sorted(served) or [claim["words"]]:  # an extra stands for itself
-            scopes.setdefault(said, []).extend(_bare_of(each) for each in [claim, *commands])
+        rows += [(serves((each.get(LEDGER) or {}).get("id")), _bare_of(each)) for each in commands]
+        bare = {key: claim[key] for key in ("words", "state", "predicts")}
+        for said in sorted(set().union(*(served for served, _ in rows))) or [claim["words"]]:  # an extra: itself
+            scopes.setdefault(said, []).extend([bare, *(each for served, each in rows if said in served or not served)])
     return {said: sorted(json.dumps(each, sort_keys=True) for each in rows) for said, rows in scopes.items()}
 
 
@@ -1109,9 +1115,9 @@ def _prior(old: list, new: list, by: tuple) -> list:
     return found
 
 
-def _put(frame: dict, item: dict, plan: str, ground: Optional[str] = None) -> None:
+def _put(frame: dict, item: dict, plan: str, ground: Optional[str] = None, shared: bool = False) -> None:
     """Sets an item down as an open claim, or with a `ground` as one the person closes on it as they approve it, in
-    the place of one of the same words."""
+    the place of one of the same words; a step `shared` with a task the plan leaves alone keeps the rows it has."""
     claim = _claim(item, plan, ground)
     held = frame["claims"]
     at = next(
@@ -1121,7 +1127,7 @@ def _put(frame: dict, item: dict, plan: str, ground: Optional[str] = None) -> No
     if at is None:
         held.append(claim)
     else:
-        held[at] = claim
+        held[at] = ledger.step_with(held[at], claim) if shared else claim
 
 
 def _ticks(
@@ -1170,6 +1176,29 @@ def _claim(item: dict, plan: str = "", ground: Optional[str] = None) -> dict:
     if "parts" in held:
         held = {**held, "parts": [{key: value for key, value in part.items() if key != ASK} for part in held["parts"]]}
     return {**claim, LEDGER: held, **({"plan": plan} if plan else {})}
+
+
+def _shared(frame: dict, proposal: dict, plan: str) -> set:
+    """The steps of a plan laid out again that serve a task it leaves alone, by their words: the rows and commands
+    that serve such a task alone stay in the step, as approved, whatever the plan does with the others. One that serves
+    a task laid out again too loses here what serves that one; what the plan lays out in the step's words goes beside
+    what stays (`_put`). None in the joined plan of a frame an earlier release wrote, which loses only what the new
+    plan names by its ids (`_displace`)."""
+    if plan == "":
+        return set()
+    own, stays = claims.only(frame, plan), {}
+    gone = ledger.replaced(own, proposal)
+    for claim in own["claims"]:
+        if claim["owner"] != "work" or "parts" not in (claim.get(LEDGER) or {}):
+            continue
+        held = {part["id"] for part in claim[LEDGER]["parts"]} | set(_run_for(own, claim["words"]))
+        if held - gone:
+            stays[claim["words"]] = ledger.step_less(own, claim, gone) if held & gone else claim
+    frame["claims"] = [
+        stays.get(each["words"], each) if claims.plan_of(each) == plan and each["owner"] == "work" else each
+        for each in frame["claims"]
+    ]
+    return set(stays)
 
 
 def _omitted(frame: dict, proposal: dict, plan: str) -> dict:

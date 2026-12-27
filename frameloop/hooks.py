@@ -1840,6 +1840,27 @@ def finished(seen: Seen) -> set:
     return done - _unsettled(seen, new) if new else done
 
 
+def finished_tasks(seen: Seen, plan: str) -> frozenset:
+    """The tasks of a plan that nothing more is asked of, by their words: passed, closed or not reviewed. With the
+    check off too, by the answers kept before it went off."""
+    rows = claims.only(seen.tree.frames[""], plan)["claims"] if "" in seen.tree.frames else []
+    tasks = [each for each in rows if each["owner"] == "parts" and each["narrows"] is None]
+    shown = seen.shown if seen.on or seen.snap is None else _as_answered(seen)
+    return frozenset(each["words"] for each in tasks if shown[("", claims.row_id("", each))].tension in recoil.SETTLED)
+
+
+def _as_answered(seen: Seen) -> dict:
+    """With the check off, each claim's standing by the answers kept of the work as it stands, for telling which tasks
+    a plan brought back leaves alone. Nothing is reviewed or written, and nobody is shown it: a step no review
+    answered for passes no more than it did."""
+    tree, where, ticks = seen.tree, seen.where, frozenset(seen.ticks)
+    kept = machine.readings(where, {plan for frame in tree.frames.values() for plan in claims.plans(frame)})
+    down, crossed = _opened(tree, seen.lasts, seen.sets)
+    pieces = steps.pieces_now(seen.project, where, tree, seen.snap, kept, down, True, crossed, ticks)
+    adrift = proposal.adrift(where, tree, seen.sets, seen.ticks)
+    return recoil.standings(tree, seen.ticks, True, seen.sets, seen.failing, pieces, adrift)
+
+
 def open_beside(seen: Seen, plan: Optional[str] = None) -> list[str]:
     """The plans open now, each by the words of its first task that is neither passed nor closed, where `plan` would
     be one more than a root holds open: a new plan, `None`, or one that finished, left or was approved elsewhere. None
