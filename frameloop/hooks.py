@@ -1067,6 +1067,25 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                 if owners
                 else {}
             )
+            # one that only steps done now or before have changed since is taken as done again, as the work stands
+            taken = (
+                piece.renewed(
+                    project,
+                    where,
+                    seen.tree,
+                    held,
+                    now,
+                    owners,
+                    finished,
+                    tested,
+                    {cid for _, cid in mine} - {cid for _, cid in finished},
+                    told,
+                    seen.sets,
+                )
+                if owners
+                else {}
+            )
+            addresses = {**addresses, **taken}
             again = {**again, **{cid: done for cid, (done, _) in tested.items()}}
             rerun = {
                 piece.checked_at(place, hold, again[cid])

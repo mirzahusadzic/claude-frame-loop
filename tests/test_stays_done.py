@@ -8,6 +8,7 @@ import unittest
 from unittest import mock
 
 from reviewed import FINDS, KEEPS, answers, states
+from test_plan_waits import reviews
 from test_taken_lines import LESS, OLD, begun, turn
 
 from frameloop import claims, piece, words, work
@@ -32,7 +33,7 @@ class StaysDoneTests(unittest.TestCase):
         turn(scene, (FINDS, two))
         self.assertEqual((states(scene)[KEEPS], len(scene.calls())), ("fulfilled", 2))
         turn(scene, (FINDS, lambda: scene.write("app.py", OLD.replace("return 1", "return 12"))))
-        self.assertEqual(states(scene)[KEEPS], "opened")  # its own code this time
+        self.assertEqual(reviews(scene, KEEPS), 2)  # its own code this time
 
     def test_other_code_in_the_place_of_what_a_step_deleted_opens_nothing(self):
         scene = begun(self)
@@ -41,9 +42,9 @@ class StaysDoneTests(unittest.TestCase):
         turn(scene, (FINDS, lambda: scene.write("app.py", there)))
         self.assertEqual((states(scene)[KEEPS], len(scene.calls())), ("fulfilled", 2))
         turn(scene, (FINDS, lambda: scene.write("app.py", OLD.replace("def f8", OTHER + "def f8"))))
-        self.assertEqual(states(scene)[KEEPS], "opened")  # what it deleted is back, before the other code
+        self.assertEqual(reviews(scene, KEEPS), 2)  # what it deleted is back, before the other code
 
-    def test_any_line_a_step_took_out_opens_it_once_it_is_back(self):
+    def test_a_step_is_read_again_once_any_line_it_took_out_is_back(self):
         f6, f7 = ("def f6():\n    return 6\n\n\n", "def f7():\n    return 7\n\n\n")
         noted = OLD.replace(f7, "NOTE = 'one less'\n\n\n")
         for case, first, second in (
@@ -55,14 +56,14 @@ class StaysDoneTests(unittest.TestCase):
                 scene = begun(self)
                 turn(scene, (KEEPS, functools.partial(scene.write, "app.py", first)))
                 turn(scene, (FINDS, functools.partial(scene.write, "app.py", second)))
-                self.assertEqual(states(scene)[KEEPS], "opened")
+                self.assertEqual(reviews(scene, KEEPS), 2)
 
-    def test_a_file_deleted_and_back_with_more_in_it_opens_the_step(self):
+    def test_a_file_deleted_and_back_with_more_in_it_has_the_step_looked_at_again(self):
         scene = begun(self)
         more = "import os\n\n\ndef old():\n    return 1\n\n\ndef new():\n    return 2\n"
         turn(scene, (KEEPS, lambda: (scene.project / "old.py").unlink()))
-        turn(scene, (FINDS, lambda: scene.write("old.py", more)))
-        self.assertEqual(states(scene)[KEEPS], "opened")
+        answers(scene, "yes", "no")  # nothing of the step is left to read, nor does the other's change show its rows
+        self.assertIn(words.taken_over([FINDS]), turn(scene, (FINDS, lambda: scene.write("old.py", more))))
 
     def test_what_a_retired_step_took_out_is_kept_no_more_but_for_a_file_it_left_gone(self):
         """Every turn's end keeps the stretches again, so those of steps long finished would slow each one more."""
@@ -88,9 +89,7 @@ class StaysDoneTests(unittest.TestCase):
         scene = begun(self)
         answers(scene, "no")
         turn(scene, (KEEPS, lambda: scene.write("app.py", OLD.replace("return 1", "return 11"))))
-        turn(scene, (FINDS, lambda: scene.write("app.py", OLD.replace("return 1", "return 12"))))
-        self.assertEqual(states(scene)[KEEPS], "opened")
-        told = turn(scene, (KEEPS, lambda: None))
+        told = turn(scene, (FINDS, lambda: scene.write("app.py", OLD.replace("return 1", "return 12"))))
         self.assertIn(words.taken_over([FINDS]), told)
         self.assertEqual(len(scene.calls()), 3)  # its row was looked for in the other's change, and is not there
 

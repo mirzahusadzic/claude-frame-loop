@@ -41,7 +41,7 @@ claude · hand-refused · NO_REQUEST
 screen · hand-at-a-terminal · HANDLE
 claude · again-given · NEXT_ACTS_HEAD
 claude · start-with-plan · NEXT_ACT
-claude · picker-amend ·   failed, «what the reviewer said» → mend the work by that sentence and declare the step done again; where the work is right and no line of its change can show it, `amend` its check to a command; where the sentence is wrong about the work, propose the reason alone, to close it
+claude · report-changed-by-done ·   failed, «what the reviewer said» → mend the work by that sentence and declare the step done again; where something the person asked for since makes the row untrue, undo nothing and leave the step, as the picker asks the person; where the work is right and no line of its change can show it, `amend` its check to a command; where the sentence is wrong about the work, propose the reason alone, to close it
 claude · report-open-again ·   open again, files changed after done → read the step as it stands: where it still holds, declare it done again; where it does not, mend it and declare it done; where something the person asked for since makes it untrue, undo nothing and leave it, as the picker asks the person
 claude · report-while-it-runs ·   not done, or no review kept → declare the step done
 claude · once-waits ·   command failed, exit <code> → run the command yourself; then fix the work, or propose the plan again where the command is at fault

@@ -5,6 +5,7 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 import unittest
 
 from reviewed import FINDS, KEEPS, answers, states, told
+from test_plan_waits import reviews
 from test_taken_lines import LESS, OLD, begun, turn
 
 from frameloop import work
@@ -23,12 +24,12 @@ class AgainTests(unittest.TestCase):
         self.assertIn("1 of 2 tasks passed", turn(scene, (KEEPS, lambda: scene.write("app.py", changed(LESS)))))
         self.assertEqual(len(scene.calls()), 2)
 
-    def test_deleted_code_that_comes_back_opens_the_step_that_deleted_it(self):
+    def test_the_step_that_deleted_code_is_read_again_where_it_comes_back(self):
         scene = begun(self)
         turn(scene, (KEEPS, lambda: scene.write("app.py", changed(LESS))))
         self.assertEqual(states(scene)[KEEPS], "fulfilled")
         turn(scene, (FINDS, lambda: scene.write("app.py", changed(OLD))))
-        self.assertEqual(states(scene)[KEEPS], "opened")
+        self.assertEqual(reviews(scene, KEEPS), 2)
 
     def test_what_is_kept_as_taken_out_is_read_only_in_its_form(self):
         cut = [3, 4, "x", True, "tree", 9, 11, "said"]

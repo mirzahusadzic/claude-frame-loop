@@ -33,13 +33,13 @@ class MoreTests(unittest.TestCase):
         turn(scene, (FINDS, lambda: scene.write("app.py", LESS.replace("return 1", "return 11"))))
         self.assertEqual(states(scene)[KEEPS], "fulfilled")
 
-    def test_a_step_that_only_deletes_is_reviewed_again_for_more_and_opens_for_code_put_back(self):
+    def test_a_step_that_only_deletes_is_reviewed_again_for_more_and_fails_again_for_code_put_back(self):
         scene = begun(self)
         answers(scene, told(("yes", "It is kept."), ("no", "f7 is still there.")), "yes")
         self.assertIn("f7 is still there.", turn(scene, (KEEPS, lambda: (scene.project / "old.py").unlink())))
         self.assertIn("1 of 2 tasks passed", turn(scene, (KEEPS, lambda: scene.write("app.py", LESS))))
-        turn(scene, (FINDS, lambda: scene.write("app.py", OLD)))
-        self.assertEqual(states(scene)[KEEPS], "opened")
+        self.assertIn("f7 is still there.", turn(scene, (FINDS, lambda: scene.write("app.py", OLD))))
+        self.assertEqual(states(scene)[KEEPS], "open")  # as its review said of that very version
 
 
 if __name__ == "__main__":

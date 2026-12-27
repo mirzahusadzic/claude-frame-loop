@@ -161,6 +161,11 @@ KEPT = "def keep(note):\n    return [note]\n"  # the first step's work
 NEW = "def hold(entry):\n    return [entry, 1]\n"  # no line of it left
 
 
+def reviews(scene, said):
+    """How many reviews were asked of a step's own change, by its words."""
+    return [json.loads(call["stdin"])["task"] for call in scene.calls()].count(said)
+
+
 class WrittenOverTests(unittest.TestCase):
     """A step that passed, and a later step that writes over its lines in its own turn."""
 
@@ -207,13 +212,13 @@ class WrittenOverTests(unittest.TestCase):
         ends(scene)
         self.assertEqual((states(scene)[KEEPS], states(scene)[FINDS]), ("fulfilled", "fulfilled"))
 
-    def test_a_line_of_its_own_left_opens_it_but_a_bracket_does_not(self):
+    def test_a_line_of_its_own_left_has_it_reviewed_again_but_a_bracket_does_not(self):
         text = "KEPT = [\n    1,\n]\n"
-        for new, state in (("HELD = {\n    2,\n]\n", "fulfilled"), ("KEPT = [\n    2,\n]\n", "opened")):
+        for new, made in (("HELD = {\n    2,\n]\n", 1), ("KEPT = [\n    2,\n]\n", 2)):
             with self.subTest(new=new):
                 scene = self.kept(text=text)
                 self.over(scene, new)
-                self.assertEqual(states(scene)[KEEPS], state)
+                self.assertEqual((states(scene)[KEEPS], reviews(scene, KEEPS)), ("fulfilled", made))
 
     def test_a_change_no_step_made_opens_it(self):
         def by_hand(scene):  # a line of it changed by the person, and then the rest by the later step
@@ -233,7 +238,7 @@ class WrittenOverTests(unittest.TestCase):
                 self.assertEqual(states(scene)[KEEPS], "opened")
 
     def test_a_file_it_holds_whole_goes_with_its_lines(self):
-        for hand, state in ((False, "fulfilled"), (True, "opened")):
+        for hand, made in ((False, 1), (True, 2)):  # past another hand's change it is read again as it stands
             with self.subTest(hand=hand):
                 scene = planned(self)
                 scene.declare("", KEEPS)
@@ -248,7 +253,7 @@ class WrittenOverTests(unittest.TestCase):
                 scene.write("keep.py", NEW)
                 scene.done(FINDS)
                 ends(scene)
-                self.assertEqual(states(scene)[KEEPS], state)
+                self.assertEqual((states(scene)[KEEPS], reviews(scene, KEEPS)), ("fulfilled", made))
 
     def test_a_turn_whose_windows_nobody_kept_says_nothing_of_whose_change_it_was(self):
         scene = self.kept()
@@ -267,6 +272,7 @@ class WrittenOverTests(unittest.TestCase):
         for given in ((NO,), (SILENT, SILENT)):  # a no, and no answer the second time it is asked either
             with self.subTest(given=given):
                 scene = self.kept(*given)
+                answers(scene, "yes", "no")  # nor does the later step's change show it
                 self.over(scene)
                 self.assertNotEqual(states(scene)[KEEPS], "fulfilled")
 
@@ -292,15 +298,15 @@ class WrittenOverTests(unittest.TestCase):
         ends(scene)
         self.assertEqual(states(scene)[step], "unread")
         self.over(scene)
-        self.assertEqual(states(scene)[step], "opened")
+        self.assertEqual(states(scene)[step], "unread")
 
     def test_one_that_took_lines_out_itself_is_still_its_own(self):
         scene = self.kept(text=KEPT, files={"keep.py": "old = 1\nend = 2\n"})
         self.over(scene)
-        self.assertEqual(states(scene)[KEEPS], "fulfilled")  # it put its own lines in their place
+        self.assertEqual((states(scene)[KEEPS], reviews(scene, KEEPS)), ("fulfilled", 1))  # its lines took their place
         scene = self.kept(text="end = 2\n" + KEPT, files={"keep.py": "old = 1\nend = 2\n"})
         self.over(scene, "end = 2\n" + NEW)
-        self.assertEqual(states(scene)[KEEPS], "opened")  # what it took out alone still stands
+        self.assertEqual(reviews(scene, KEEPS), 2)  # what it took out alone still stands, so it is read again
 
 
 if __name__ == "__main__":

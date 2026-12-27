@@ -81,7 +81,7 @@ frame-loop: propose · no new message asks for this plan · the picker asks the 
 ````text
 frame-loop · next acts
   {state} → {act}
-  failed, «what the reviewer said» → mend the work by that sentence and declare the step done again; where the work is right and no line of its change can show it, `amend` its check to a command; where the sentence is wrong about the work, propose the reason alone, to close it
+  failed, «what the reviewer said» → mend the work by that sentence and declare the step done again; where something the person asked for since makes the row untrue, undo nothing and leave the step, as the picker asks the person; where the work is right and no line of its change can show it, `amend` its check to a command; where the sentence is wrong about the work, propose the reason alone, to close it
   open again, files changed after done → read the step as it stands: where it still holds, declare it done again; where it does not, mend it and declare it done; where something the person asked for since makes it untrue, undo nothing and leave it, as the picker asks the person
   not done, or no review kept → declare the step done
   command failed, exit <code> → run the command yourself; then fix the work, or propose the plan again where the command is at fault

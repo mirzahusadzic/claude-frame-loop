@@ -95,8 +95,7 @@ class RestTests(unittest.TestCase):
         work_on(scene, {"list.py": "notes = sorted(notes)\nlast = 1\n"}, f"carries {handle}", f"done {handle}")
         scene.hook("UserPromptSubmit", prompt="Made up.")
         scene.shell(f": frame-loop carries {other}", call="q-0")
-        scene.write("list.py", "notes = sorted(notes, key=added)\nlast = 1\n")  # one of its lines, not each
-        scene.shell(f": frame-loop done {other}", call="q-1")
+        scene.write("list.py", "notes = sorted(notes, key=added)\nlast = 1\n")  # by a step that is not done yet
         person = shown(scene.hook("Stop", stop_hook_active=False)).splitlines()
         row = next(line for line in person if P in line)
         self.assertTrue(

@@ -399,9 +399,10 @@ NOT_CARRIED = "no step carried"  # its row of the table is found by this state, 
 NEXT_ACTS = (
     (
         "failed, «what the reviewer said»",
-        "mend the work by that sentence and declare the step done again; where the work is right and no line of its "
-        "change can show it, `amend` its check to a command; where the sentence is wrong about the work, propose the "
-        "reason alone, to close it",
+        "mend the work by that sentence and declare the step done again; where something the person asked for since "
+        "makes the row untrue, undo nothing and leave the step, as the picker asks the person; where the work is right "
+        "and no line of its change can show it, `amend` its check to a command; where the sentence is wrong about the "
+        "work, propose the reason alone, to close it",
     ),
     (
         "open again, files changed after done",

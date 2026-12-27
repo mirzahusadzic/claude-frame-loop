@@ -90,7 +90,9 @@ def spans(project: Path, where: Path, held: work.Chain, cid: str) -> list[Span]:
     """A finished step's work from the chain, each of its turns that changed any, two joined into one where the later
     began at the work the earlier left, so what the later undid is in neither, and one in which any step took in an
     earlier turn's edits in the place of each since those, as its windows are (`piece.walked_from`); its own lines
-    alone, as `own_step` takes them, and no path of another step's."""
+    alone, as `own_step` takes them, and no path of another step's. From the first turn whose work another step has
+    changed since, up to the step's last done, it is one, so a review reads the work as it stands and never a line that
+    is gone."""
     runs: list = []
     for n in piece.turns(held, cid):
         at = piece.walked_from(held, n)
@@ -102,13 +104,21 @@ def spans(project: Path, where: Path, held: work.Chain, cid: str) -> list[Span]:
             runs[-1] = (runs[-1][0], n)
         else:
             runs.append((at, n))
+    done = piece.last_done(held, cid)
+    upto = max(runs[-1][1] if runs else 0, done[0] if done else 0)
+    others = [(piece.moved_by(project, where, held, cid, n, upto) or set()) - {cid} for _, n in runs]
+    since = next((k for k, by in enumerate(others) if by), None)
+    through = since is not None  # its last span goes through turns of other steps
+    if through:
+        runs[since:] = [(runs[since][0], upto)]
     own = piece.own_paths(project, where, held, cid, held.snaps[runs[-1][1]].tree) if runs else None
     found = []
     for at, n in runs:
         sides = held.snaps[at].tree, held.snaps[n].tree
         hidden = frozenset(work.hidden(where, sides[0]) | work.hidden(where, sides[1]))
         if own is not None:
-            sides = piece.own_step(project, where, held, at, n, own, frozenset({cid}))
+            every = through and (at, n) == runs[-1]
+            sides = piece.own_step(project, where, held, at, n, own, frozenset({cid}), every)
         paths = tuple(path for path in work.changed(project, where, *sides) if own is None or path in own)
         if paths:
             found.append(Span(*sides, paths, hidden))

@@ -103,11 +103,16 @@ What counts as a piece's work, from its first line to its last change.
 A pass says something only about the work it read, so it no longer stands once that work changes. A change elsewhere
 does not open work it did not touch, unless a check of that work then fails.
 
-- <a id="n13"></a>**A piece's work is known by its own lines, and a change to them opens it again.** When a later turn
-  changes the lines of a piece that was done, the piece is "open again", with the files that moved it. Its rows wait for
-  it to be declared done again.
-- **Code that comes back.** Where later work puts back any line a piece deleted or replaced, that piece is open again
-  too, while other code in its place opens nothing. After a no, deleting more has it reviewed again.
+- <a id="n13"></a>**A piece's work is known by its own lines, and a change to them ends its pass.** What follows depends
+  on who made the change.
+- **Another finished piece changed them.** At the end of that turn the piece's commands run and its rows are reviewed
+  again by themselves, on the code as it stands then.
+- **Anyone else changed them,** as you did by hand, or a piece that is not done yet. Then the piece is "open again", with
+  the files that moved it, and its rows wait for it to be declared done once more.
+- **After a no there,** the agent is told to undo nothing that you asked for since. Where the row can no longer be true,
+  the picker asks you to close it.
+- **Code that comes back.** Any line a piece deleted or replaced counts as a change to it once later work puts it back,
+  while other code in its place does not. After a no, deleting more has it reviewed again.
 - **A line that stands elsewhere too.** Code put back is known by its lines, and one that also stands elsewhere in the
   file, as a common `return`, says nothing by itself. So a piece may stay done where only such lines are back.
 - **A change beside it.** When a change touches other lines of its files, in another piece's work or in none, the piece
@@ -125,12 +130,10 @@ does not open work it did not touch, unless a check of that work then fails.
 
 Later work can replace every line a piece had, and what then stands for the piece depends on whether it had passed.
 
-- **A piece that passed keeps its pass** once the pieces that replaced its lines are done, with no review made again.
-  Its commands run again, and where one fails the piece fails.
+- **A piece that passed keeps its pass** once the pieces that replaced every line of it are done, with no review made
+  again. Its commands run again, and where one fails the piece fails.
 - **Only finished pieces count.** Where your own edit, or a piece not done yet, took one of those lines, the piece is
   open again. A line of brackets or signs alone is no line of its own here.
-- **A piece that had not passed** is open again first. Declared done once more, it reads not reviewed and names the
-  pieces that took its lines over, unless the plan's other pieces show its rows.
+- **A piece that had not passed** has its rows looked for in the plan's other pieces, at the end of that same turn. Where
+  none shows them, it reads not reviewed and names the pieces that took its lines over.
 - **It counts as settled.** Its lines are the later pieces' now, and those are reviewed, so nothing is asked of you.
-- **Taken over in the turn it was done.** Where that later work came in the very same turn, its rows are looked for in
-  the same way at once, with no second done.

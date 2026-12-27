@@ -238,7 +238,7 @@ What a row or a task can read, and when:
 | not done | a row whose piece is not done yet |
 | not read, «done, check still to come» | a step declared done, its turn or its check still going on, or a row that passed by another step that changed since |
 | open | a task whose work is not done yet, or a row whose change is too large to review |
-| open again | a later change touched its piece's own lines after its done, or a contract that joins it failed |
+| open again | you, or a piece not done yet, changed its piece's own lines after its done, or a contract that joins it failed |
 | skipped, the check off | a task whose work is done, and which no review read as the check is off; the head says the switch once |
 | skipped, Scope off | a row, or its task, that no review was asked about, as you ticked other lenses alone |
 | closed by you | you settled it in the picker |
@@ -480,7 +480,7 @@ Where a piece gets no answer, what happened decides what it reads and when it is
 | The `claude` command is not installed, or the review itself broke | not reviewed | at its next done |
 | Its change holds no code, nothing of it may be sent, or git cannot show it | not reviewed | at its next done |
 | It changed no line of its own, as where its work lies outside the repository, and no other piece shows its rows | not reviewed, «no lines changed» | at its next done |
-| Later pieces rewrote every line it changed, and it had not passed (see [lines taken over](working.md#lines-taken-over)) | open again, then not reviewed once declared done; not reviewed at once where they did so in the turn it was done | once its lines are made again and it is declared done |
+| Later pieces rewrote every line it changed, and it had not passed (see [lines taken over](working.md#lines-taken-over)) | not reviewed, unless another piece of the plan shows its rows | once its lines are made again and it is declared done |
 | The turn ran out of time, another turn's end held the check, or the session closed on it | not read | at the next turn's end |
 | A file of its own cannot be read | not read | at its next done once it can be |
 | It was done with the check off | nothing beside its task, which reads skipped | at the first turn's end with the check on |

@@ -1,0 +1,121 @@
+{
+ "what": "A finished step whose line another finished step changed, reviewed again by itself",
+ "start": {
+  "approved": "two-tasks"
+ },
+ "cases": [
+  {
+   "case": "the first step passes",
+   "do": [
+    [
+     "session",
+     [
+      {
+       "carries": "The list keeps the order notes came in"
+      },
+      {
+       "write": "notes.py",
+       "text": "notes = []\n\n\ndef add(text):\n    at = len(notes)\n    notes.insert(at, text)\n    return at\n"
+      },
+      {
+       "done": "The list keeps the order notes came in"
+      },
+      "The list is there."
+     ]
+    ],
+    [
+     "type",
+     "Go on."
+    ]
+   ],
+   "see": [
+    "The list is there.",
+    "frame-loop · 1 of 2 tasks passed"
+   ],
+   "seconds": 40
+  },
+  {
+   "case": "the second changes a line of it, and both are reviewed at that turn's end",
+   "do": [
+    [
+     "session",
+     [
+      {
+       "carries": "Notes leave as files"
+      },
+      {
+       "write": "notes.py",
+       "text": "notes = []\n\n\ndef add(text):\n    at = len(notes)\n    notes.insert(at, text)\n    return at + 1\n\n\ndef export():\n    return list(notes)\n"
+      },
+      {
+       "done": "Notes leave as files"
+      },
+      "The export is there."
+     ]
+    ],
+    [
+     "type",
+     "And the export."
+    ]
+   ],
+   "see": [
+    "The export is there.",
+    "2 of 2 tasks passed",
+    "✓ passed 1 Notes are listed in the order they came.",
+    "✓ passed 2 Notes can be exported.",
+    "review The list keeps the order notes came in · 1 model call",
+    "Notes leave as files · 1 model call"
+   ],
+   "not": [
+    "open again"
+   ],
+   "seconds": 40
+  },
+  {
+   "case": "a no there is told, and Claude leaves what was asked for since",
+   "do": [
+    [
+     "reviews",
+     [
+      "no",
+      "yes",
+      "no"
+     ]
+    ],
+    [
+     "session",
+     [
+      {
+       "carries": "Notes leave as files"
+      },
+      {
+       "write": "notes.py",
+       "text": "notes = []\n\n\ndef add(text):\n    at = 0\n    notes.insert(at, text)\n    return at + 1\n\n\ndef export():\n    return list(notes)\n"
+      },
+      {
+       "done": "Notes leave as files"
+      },
+      "The newest note is first.",
+      "You asked for the newest first, so I undo nothing."
+     ]
+    ],
+    [
+     "type",
+     "Put the newest first."
+    ]
+   ],
+   "see": [
+    "The newest note is first.",
+    "1 of 2 tasks passed",
+    "✗ failed 1 Notes are listed in the order they came.",
+    "✓ passed 2 Notes can be exported.",
+    "You asked for the newest first, so I undo nothing.",
+    "Keep this row as it stands, closed by you?"
+   ],
+   "not": [
+    "open again"
+   ],
+   "seconds": 50
+  }
+ ]
+}

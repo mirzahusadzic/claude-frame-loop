@@ -137,11 +137,12 @@ class GitTests(unittest.TestCase):
         with mock.patch.object(work, "trees", return_value={"a.py": "blob"}):
             found = piece._parts(scene.project, scene.where, "tree", MINE, ["a.py"], None)
         self.assertEqual([each[0] for each in found], ["a.py"])
-        turn = SimpleNamespace(kind="turn", tree="after", carries=(MINE,), done=(MINE,))
-        held = SimpleNamespace(snaps=[SimpleNamespace(kind="prompt", tree="before"), turn])
+        turn = SimpleNamespace(kind="turn", tree="after", carries=(MINE,), done=(MINE,), addresses=())
+        held = SimpleNamespace(snaps=[SimpleNamespace(kind="prompt", tree="before", done=(), addresses=()), turn])
         with (
             mock.patch.object(piece, "turns", return_value=[1]),
             mock.patch.object(piece, "own_paths", return_value=None),
+            mock.patch.object(piece, "moved_by", return_value=None),  # whose its changes since are, nobody knows
             mock.patch.object(piece, "walked_from", return_value=0),
             mock.patch.object(work, "hidden", return_value=frozenset()),
             mock.patch.object(work, "changed", return_value=["a.py", "b.py"]),

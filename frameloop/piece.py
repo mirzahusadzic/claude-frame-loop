@@ -406,8 +406,8 @@ def _blank_only(project: Path, where: Path, tree: str, tags, cid: str, path: str
 def taken_by(project: Path, where: Path, held: work.Chain, cid: str, tree: str) -> list[str]:
     """Where later work rewrote or took out every line the piece's windows changed, so it owns none now (`own_paths`
     empty): the claim id of each piece whose window owns, at `tree`, a line put in place of one of its own, or took
-    one of its own out, from the newest turn's end, or window of a turn, at which it owned any. None where it
-    still holds work of its own, or never owned a line."""
+    one of its own out, from the newest turn's end, or window of a turn, at which it owned any; for one that only took
+    lines out, each that put them back. None where it still holds work of its own, or never changed a line."""
     if own_paths(project, where, held, cid, tree) != frozenset():
         return []
     now = owners_at(project, where, tree)
@@ -426,7 +426,9 @@ def taken_by(project: Path, where: Path, held: work.Chain, cid: str, tree: str) 
                 cuts = now.taken.get(path, ())
                 found |= {cut.by for cut in cuts if own & {line.strip() for line in _cut(project, where, path, cut)}}
             return sorted(found - {cid})
-    return []
+    mine = turns(held, cid)  # one that only took lines out never owned any: who put them back since
+    back = moved_by(project, where, held, cid, mine[-1], len(held.snaps) - 1) if mine else None
+    return sorted(by for by in (back or set()) - {cid} if by and not _nobody(by))
 
 
 def _owned_at(project: Path, where: Path, held: work.Chain, cid: str):
@@ -458,6 +460,22 @@ def _walk(project: Path, where: Path, windows, tree: Optional[str], owners: Owne
         tree, owners = after, left
 
 
+def _walks(project: Path, where: Path, held: work.Chain, since: int, upto: int, turn: tuple = ()) -> Optional[list]:
+    """Each window of the turns that ended after snapshot `since`, up to `upto`, and of a `turn` that ends now, as (its
+    work, its owners), as `_walk` gives them. None where they do not lead to a turn's end, as one an earlier release
+    kept with none."""
+    ends = [n for n in range(since + 1, upto + 1) if held.snaps[n].kind == "turn"]
+    walks = [(held.snaps[n].tree, held.snaps[n].windows or (), *_walked(held, n)) for n in ends]
+    walks += [(turn[0], turn[1].windows, *turn[1].walked)] if turn else []
+    found: list = []
+    for end, windows, tree, before in walks:
+        walked = list(_walk(project, where, windows, tree, before))
+        if (walked[-1][2][0] if walked else tree) != end:
+            return None
+        found += walked
+    return found
+
+
 def written_over(project: Path, where: Path, held: work.Chain, cid: str, now: str, owners: Owners) -> Optional[set]:
     """The pieces whose windows wrote over or took out every line with a letter or a digit that a piece held at its last
     done, as this turn's `owners` have the work: by claim id. None where it still holds work of its own or took lines
@@ -466,17 +484,36 @@ def written_over(project: Path, where: Path, held: work.Chain, cid: str, now: st
     done, own = last_done(held, cid), own_paths(project, where, held, cid, now, owners)
     if done is None or own is None or any(_holds(project, where, now, owners, cid, path) for path in own):
         return None
-    ends = [n for n in range(done[0] + 1, len(held.snaps)) if held.snaps[n].kind == "turn"]
-    walks = [(held.snaps[n].tree, held.snaps[n].windows or (), *_walked(held, n)) for n in ends]
-    paths, takers = footprint(project, where, held, cid), set()
-    for end, *walk in [*walks, (now, owners.windows, *owners.walked)]:
-        at = walk[1]
-        for whose, (tree, before), (at, _) in _walk(project, where, *walk):
-            if whose != cid and any(_loses(project, where, cid, path, before, tree, at) for path in paths):
-                takers.add(whose)
-        if at != end:  # a turn an earlier release kept, whose windows nobody knows
-            return None
+    walked = _walks(project, where, held, done[0], len(held.snaps) - 1, (now, owners))
+    if walked is None:
+        return None
+    paths = footprint(project, where, held, cid)
+    takers = {
+        whose
+        for whose, (tree, before), (at, _) in walked
+        if whose != cid and any(_loses(project, where, cid, path, before, tree, at) for path in paths)
+    }
     return takers if takers and not any(whose is None or _nobody(whose) for whose in takers) else None
+
+
+def moved_by(
+    project: Path, where: Path, held: work.Chain, cid: str, since: int, upto: int, turn: tuple = ()
+) -> Optional[set]:
+    """Whose windows changed what the address of a piece holds, from snapshot `since` of the chain to `upto` and to the
+    end of a `turn` that ends now, as `_walks` takes them: claim ids, and what stands for a change of no piece. None
+    where nobody knows whose its changes are."""
+    walked, paths = _walks(project, where, held, since, upto, turn), footprint(project, where, held, cid)
+    if walked is None:
+        return None
+
+    def parts(at: tuple) -> list:
+        return _parts(project, where, at[0], cid, paths, at[1])
+
+    return {
+        whose
+        for whose, before, after in walked
+        if set(paths) & set(work.changed(project, where, before[0], after[0])) and parts(before) != parts(after)
+    }
 
 
 def _holds(project: Path, where: Path, tree: str, owners: Owners, cid: str, path: str) -> bool:
@@ -546,7 +583,7 @@ def _whole(owners: Optional[dict], cid: str, paths: list) -> list:
 
 
 def own_step(
-    project: Path, where: Path, held: work.Chain, at: int, n: int, own: frozenset, mine: frozenset
+    project: Path, where: Path, held: work.Chain, at: int, n: int, own: frozenset, mine: frozenset, every: bool = False
 ) -> tuple[str, str]:
     """The change of the turn from snapshot `at` to its end, snapshot n, as a review of the pieces `mine` takes it:
     their own paths alone, each file as the turn's end leaves it, and only their own stretches as they stood on the
@@ -554,11 +591,12 @@ def own_step(
     leaves it, stands on both sides as it is at the end, context and never change, so the review reads the real
     file and their lines alone as its change, a file added whole across several windows among them. A line taken out
     is the change of the piece whose window took it (`_woven`). A path whose lines are not followed is the change's
-    whole. Where the turn's end kept no owners, the turn's whole change."""
+    whole. Where the turn's end kept no owners, the turn's whole change. With `every`, turns of other pieces lie between
+    the two, and their windows are walked too."""
     before, after = held.snaps[at].tree, held.snaps[n].tree
     if held.snaps[n].owners is None:
         return before, after
-    windows = _windows(held, at, n, mine)
+    windows = _windows(held, at, n, None if every else mine)
     olds, news = owners_of(project, where, held, at), owners_of(project, where, held, n)
     was_at, now_at = work.entries(project, where, before, sorted(own)), work.entries(project, where, after, sorted(own))
     was, now = {}, {}
@@ -627,13 +665,15 @@ def _writer(closer: Optional[str], owner: Optional[str], text: list) -> Optional
     return closer if text and closer is not None and not _nobody(closer) else owner
 
 
-def _windows(held: work.Chain, at: int, n: int, mine: frozenset) -> Optional[list]:
-    """The windows of the turns of the pieces `mine` from snapshot `at` to snapshot n, in order, each (whose, the tree
-    it left); None where a turn's end that changed anything kept none, or they do not lead to it, as of two sessions'
-    turns at once, each walked from before the other's end. A turn that took in an earlier one's edits walked every
-    window since that one began again, whosever, so none kept between the two is among them."""
+def _windows(held: work.Chain, at: int, n: int, mine: Optional[frozenset]) -> Optional[list]:
+    """The windows of the turns of the pieces `mine`, of every turn with None, from snapshot `at` to snapshot n, in
+    order, each (whose, the tree it left); None where a turn's end that changed anything kept none, or they do not lead
+    to it, as of two sessions' turns at once, each walked from before the other's end. A turn that took in an earlier
+    one's edits walked every window since that one began again, whosever, so none kept between the two is among
+    them."""
     found: list = []
-    for k in sorted({k for cid in mine for k in turns(held, cid) if at < k <= n}):
+    whose = [turns(held, cid) for cid in mine] if mine is not None else [range(len(held.snaps))]
+    for k in sorted({k for each in whose for k in each if at < k <= n and held.snaps[k].kind == "turn"}):
         began = walked_from(held, k)
         if held.snaps[k].windows is None:
             if began is not None and held.snaps[began].tree == held.snaps[k].tree:
@@ -840,6 +880,43 @@ def tested_only(
         if moved and (unread or all_closed(place, each, ticks)):
             found[cid] = (done[1], at)
     return found
+
+
+def renewed(
+    project: Path,
+    where: Path,
+    tree: claims.Tree,
+    held: work.Chain,
+    now: str,
+    owners: Owners,
+    finished,
+    tested,
+    carried,
+    changed,
+    sets: Optional[dict] = None,
+) -> dict:
+    """Each piece done in an earlier turn that only steps done now or before have changed since, by claim id with its
+    address now: at this turn's end it is taken as done again, so its commands run and its rows are reviewed as the
+    work stands. One the turn declared done (`finished`) is so by its own word, one `tested` stands where its done left
+    it (`tested_only`), and one still `carried` is not done. One another hand changed since, or a step not done yet,
+    opens again as ever. Asked where the turn declared a piece done, or `changed` a file of the one moved."""
+    pieced, built = of(tree, sets), {}
+    at, moved, stands = {}, {}, {*(cid for _, cid in finished), *tested}
+    for (place, cid), each in sorted(pieced.items()):
+        done = last_done(held, cid)
+        if done is None or done[1] is None or cid in stands:
+            continue
+        prints = footprint(project, where, held, cid)
+        at[cid] = address_now(project, where, held, now, place, each, prints, owners)
+        if at[cid] == done[1] or closed(tree, place, each, built):
+            stands.add(cid)
+        elif cid not in carried and (finished or set(changed) & set(prints)):
+            moved[cid] = moved_by(project, where, held, cid, done[0], len(held.snaps) - 1, (now, owners)) or {None}
+    known = {cid for _, cid in pieced}
+    stands |= {by for by in set().union(*moved.values()) - known if by and last_done(held, by)}  # of a plan that left
+    while not all(by <= stands | moved.keys() - {cid} for cid, by in moved.items()):
+        moved = {cid: by for cid, by in moved.items() if by <= stands | moved.keys() - {cid}}
+    return {cid: at[cid] for cid in moved}
 
 
 def all_closed(place: str, each: dict, ticks: frozenset) -> bool:
@@ -1558,11 +1635,13 @@ def stands(project: Path, where: Path, held: work.Chain, now: str, pieced: dict)
 
 
 def last_done(held: work.Chain, cid: str) -> Optional[tuple[int, Optional[str]]]:
-    """The last turn of the chain that declared the piece done, by its index, with the address kept with it; None
-    where no turn did."""
+    """The last turn of the chain that declared the piece done, or at whose end it was taken as done again where done
+    ones changed it (`renewed`), which keeps its address alone; by its index, with that address. None where no turn
+    did."""
     for n in range(len(held.snaps) - 1, -1, -1):
-        if cid in held.snaps[n].done:
-            return n, dict(held.snaps[n].addresses).get(cid)
+        address = dict(held.snaps[n].addresses).get(cid)
+        if address is not None or cid in held.snaps[n].done:
+            return n, address
     return None
 
 
