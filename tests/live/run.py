@@ -31,7 +31,7 @@ from terminal import COLOURS, ROOT, WORK, Desk, Late, flat  # noqa: E402  (besid
 WALKS, PLANS, RECORD = HERE / "walks", HERE / "plans", HERE.parent / ".work" / "live-ran.json"
 SCREENS = WORK / "live-screens"
 TRIED = {"code": ROOT}  # the plugin each desk copies: this one, or an older one named with --code
-CODE = ("frameloop/*.py", "hooks/*", "hooks/band/*", "types/*", "tests/live/walks/*", "tests/live/plans/*")
+CODE = ("frameloop/*.py", "hooks/*", "hooks/band/*", "types/*", "tests/live/plans/*")
 BODY = "q7Xw2Rk9" * 13
 KEYS = {  # made-up secrets, one of each kind, as a walk names them: whole in no file of the project
     "<KEY>": "AKIA" + "ABCDEFGHIJKLMNOP",
@@ -51,10 +51,15 @@ SECONDS = 25  # how long a case waits for what it expects
 
 
 def code() -> str:
-    """What a run tries, as one digest: the code and the cases themselves."""
+    """What a run tries, as one digest: the code, and the plans its walks begin with."""
     files = sorted({each for pattern in CODE for each in ROOT.glob(pattern) if each.is_file()})
     held = [f"{each.relative_to(ROOT)} {hashlib.sha256(each.read_bytes()).hexdigest()}" for each in files]
     return hashlib.sha256("\n".join(held).encode()).hexdigest()[:16]
+
+
+def cases_of(name: str) -> str:
+    """A walk's own cases as one digest, so a changed walk asks for its own run and for no other."""
+    return hashlib.sha256((WALKS / f"{name}.json").read_bytes()).hexdigest()[:16]
 
 
 def walk_of(name: str) -> dict:
@@ -354,16 +359,17 @@ def told(name: str, found: dict) -> None:
 
 
 def ran(chosen: list) -> int:
-    now, held = code(), recorded()
+    now, held, as_run = code(), recorded(), {name: cases_of(name) for name in chosen}
     kept = held["walks"] if held["code"] == now else {}
     with concurrent.futures.ThreadPoolExecutor(AT_ONCE) as pool:
         going = {pool.submit(walked, name): name for name in chosen}
         for done in concurrent.futures.as_completed(going):
             name = going[done]
             told(name, done.result())
-            kept[name] = {case: not lacks for case, lacks in done.result().items()}
-    failed = [case for walk in chosen for case, good in kept[walk].items() if not good]
-    print(f"live: {sum(map(len, (kept[each] for each in chosen))) - len(failed)} passed, {len(failed)} failed")
+            kept[name] = {"as": as_run[name], "cases": {case: not lacks for case, lacks in done.result().items()}}
+    went = [good for walk in chosen for good in kept[walk]["cases"].values()]
+    failed = went.count(False)
+    print(f"live: {len(went) - failed} passed, {failed} failed")
     if TRIED["code"] != ROOT:
         return 1 if failed else 0
     record = {"code": now, "walks": {name: kept[name] for name in sorted(kept) if name in names()}}
@@ -373,15 +379,16 @@ def ran(chosen: list) -> int:
 
 
 def covered() -> int:
-    """Whether the last run holds for the code as it stands: every case of every walk, and each passed."""
+    """Whether the last run holds for the code as it stands: every case of every walk as it stands, and each passed."""
     held = recorded()
     if held["code"] != code():
-        print("live: the code or a case changed since the last run")
+        print("live: the code changed since the last run")
         return 1
     want = {name: [case["case"] for case in walk_of(name)["cases"]] for name in names()}
-    wrong = [
-        f"{name}: {case}" for name, cases in want.items() for case in cases if not held["walks"].get(name, {}).get(case)
-    ]
+    ran_so = {
+        name: each["cases"] for name, each in held["walks"].items() if name in want and each["as"] == cases_of(name)
+    }
+    wrong = [f"{name}: {case}" for name, cases in want.items() for case in cases if not ran_so.get(name, {}).get(case)]
     print("\n".join(wrong) if wrong else f"live: all {sum(map(len, want.values()))} cases passed")
     return 1 if wrong or not want else 0
 

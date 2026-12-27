@@ -68,7 +68,7 @@ hooks/hand.sh status
 | `claude plugin test .` | The band's shell, `tests/band.test.tsx`, under the host's own kit, and its half of each journey, `tests/journeys.test.tsx`. |
 | `python3 tests/journey.py` | Walks one journey through the real hooks and command line and prints what they show, as a storyboard would say it. With `--write`, makes the journeys' record again after any change to what the person sees. |
 | `python3 tests/live/run.py` | Walks each case of `tests/live/walks/` through the real Claude Code in a real terminal, and holds its screen to what the case expects. A stand-in answers for the API, so no model is called; it needs `claude`, `tmux` and `git`. |
-| `python3 tests/live/run.py --covered` | Whether the last such run holds for the code as it stands: every case of every walk passed since the code last changed. |
+| `python3 tests/live/run.py --covered` | Whether the last such run holds for the code as it stands: every case of every walk passed since the code last changed, and since that walk did. |
 | `python3 tests/live/texts.py --write` | Makes `tests/live/texts.txt` again after a whole live run: each text of `docs/told.md` with the walk that shows it or tells it to Claude, or the reason none does, which a hand writes beside the test that holds its words. |
 | `python3 tests/test_git_once.py --write` | Makes the golden files of `tests/git-once/` again from the records, only after a change meant to move what the chain, the pieces or the person's lines give. |
 | `python3 tests/test_contract.py --write` | Writes `contract/MANIFEST` again, only after a change to the shared cases, with `contract/VERSION` raised. |

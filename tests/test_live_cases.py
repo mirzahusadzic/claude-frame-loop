@@ -135,7 +135,8 @@ class Recorded(unittest.TestCase):
         """What `--covered` answers of a record that holds each case as passed, once `change` was made to it."""
         held = {"code": run.code(), "walks": {}}
         for name in run.names():
-            held["walks"][name] = {case["case"]: True for case in run.walk_of(name)["cases"]}
+            cases = {case["case"]: True for case in run.walk_of(name)["cases"]}
+            held["walks"][name] = {"as": run.cases_of(name), "cases": cases}
         change(held)
         with tempfile.TemporaryDirectory() as folder, mock.patch("builtins.print"):
             record = Path(folder) / "ran.json"
@@ -148,8 +149,9 @@ class Recorded(unittest.TestCase):
         first = run.walk_of(walk)["cases"][0]["case"]
         self.assertEqual(self.covered(lambda held: None), 0)
         self.assertEqual(self.covered(lambda held: held.update(code="another")), 1)
-        self.assertEqual(self.covered(lambda held: held["walks"][walk].update({first: False})), 1)
-        self.assertEqual(self.covered(lambda held: held["walks"][walk].pop(first)), 1)
+        self.assertEqual(self.covered(lambda held: held["walks"][walk]["cases"].update({first: False})), 1)
+        self.assertEqual(self.covered(lambda held: held["walks"][walk]["cases"].pop(first)), 1)
+        self.assertEqual(self.covered(lambda held: held["walks"][walk].update({"as": "another"})), 1)
         self.assertEqual(self.covered(lambda held: held["walks"].pop(walk)), 1)
 
     def test_a_plan_of_many_steps_is_made_from_the_one_it_gives(self):
@@ -157,6 +159,47 @@ class Recorded(unittest.TestCase):
         self.assertGreaterEqual(len(plan["order"]), 50)
         self.assertEqual(len({each["words"] for each in plan["order"]}), len(plan["order"]))
         self.assertNotIn("{n}", json.dumps(plan))
+
+
+class CoveredTests(unittest.TestCase):
+    """A run after a change: a walk alone, where only its own cases changed."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        self.walk("one", "first")
+        self.walk("two", "second")
+        for name, value in (("WALKS", self.folder), ("RECORD", self.folder / "kept" / "ran.json")):
+            swap = mock.patch.object(run, name, value)
+            swap.start()
+            self.addCleanup(swap.stop)
+
+    def walk(self, name: str, case: str) -> None:
+        (self.folder / f"{name}.json").write_text(json.dumps({"cases": [{"case": case}]}), "utf-8")
+
+    def ran(self, *names) -> int:
+        went = lambda name: {case["case"]: [] for case in run.walk_of(name)["cases"]}  # noqa: E731
+        with mock.patch.object(run, "walked", went), mock.patch("builtins.print"):
+            return run.ran(list(names))
+
+    def covered(self) -> int:
+        with mock.patch("builtins.print"):
+            return run.covered()
+
+    def test_a_walk_changed_since_asks_for_its_own_run_alone(self):
+        self.ran("one", "two")
+        self.walk("two", "another")
+        self.assertEqual(self.covered(), 1)
+        self.ran("two")
+        self.assertEqual(self.covered(), 0)
+
+    def test_the_code_changed_since_asks_for_a_whole_run(self):
+        self.ran("one", "two")
+        with mock.patch.object(run, "code", lambda: "another"):
+            self.assertEqual(self.covered(), 1)
+            self.ran("two")
+            self.assertEqual(self.covered(), 1)
 
 
 if __name__ == "__main__":
