@@ -121,7 +121,7 @@ COMMAND_SAID = {
 }
 RESULT_UNKNOWN = "unknown · record changed by another hand"
 RESULT_WHY = "{state} · {why}"  # a result and why, inside a fault line
-READY = "ready"
+READY = "ready, nothing left to do"
 UNCOVERED_HERE = "ready · files outside the plan ({paths})"
 MORE_LINES = "frame-loop: {n} line{s} more · hooks/hand.sh status"
 # What a session reads first, before the plan as it stands: a model that never met the tool knows no more of it. The
@@ -129,8 +129,9 @@ MORE_LINES = "frame-loop: {n} line{s} more · hooks/hand.sh status"
 # met by the picker, or the person gets the same plan twice, one of them with a start of its own.
 PROPOSE = (
     "frame-loop is on in this project. The person sees a plan of the work in a picker and approves it there. With the "
-    "check on, a review reads each finished step once your turn ends. With the check off none does. Plan in the same "
-    "way then, and as you report the work done, say that no review read it.\n"
+    "check on, a review reads each finished step once your turn ends, never between two steps, so finish them all "
+    "first and say in your last message that the review is still to come. With the check off none does. Plan in the "
+    "same way then, and say there that no review read the work.\n"
     "When they ask for work that changes the project, call mcp__frame-loop__propose before your first edit, for a "
     "small change too, without asking whether to. A question needs no plan, nor does measuring, a try that leaves the "
     "project's files as they were, or pushing, nor work that an approved plan covers.\n"

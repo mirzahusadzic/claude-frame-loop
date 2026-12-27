@@ -55,12 +55,17 @@ class FirstWordsTests(unittest.TestCase):
     def test_a_session_knows_when_the_review_reads_and_what_no_review_means(self):
         for said in (
             "a review reads each finished step once your turn ends",
-            "Plan in the same way then, and as you report the work done, say that no review read it",
+            "never between two steps, so finish them all first",  # or a session ends its turn at each done
+            "say in your last message that the review is still to come",
+            "Plan in the same way then, and say there that no review read the work",
             "nor does measuring, a try that leaves the project's files as they were, or pushing",
         ):
             with self.subTest(said=said):
                 self.assertIn(said, words.PROPOSE)
         self.assertIn("With the check on, one review reads each finished step’s code change", FRONT)
+
+    def test_the_turn_s_line_says_what_is_ready(self):
+        self.assertTrue(words.READY.endswith("nothing left to do"))
 
     def test_the_markers_say_when_what_they_take_and_what_the_new_folder_is(self):
         carry, done = words.CARRY.index("carries <handle>"), words.CARRY.index("done <handle>")
