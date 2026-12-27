@@ -142,9 +142,9 @@ export const rowsOf = (o: Open): RowView[] => {
   const letter = (k: number) => String.fromCharCode(97 + k)
   const rows: RowView[] = []
   let k = 0
-  const under = (number: number, mine: typeof questions) =>
+  const under = (number: number, mine: typeof questions, alone = false) =>
     mine.map((q, i) => ({
-      ...row(`c${q.n}p${q.j}`, `   ${number}${letter(i)}  ${said(q.part, !q.part.under && p.items[q.n]!.under.length > 0)}`, q.part.kind === 'read' ? [shown(q.part.ask)] : [], [], true,
+      ...row(`c${q.n}p${q.j}`, `${alone ? number : `   ${number}${letter(i)}`}  ${said(q.part, !q.part.under && p.items[q.n]!.under.length > 0)}`, q.part.kind === 'read' ? [shown(q.part.ask)] : [], [], true,
         ['question', 'read', 'risk'].includes(q.part.kind) && (o.settled ?? []).includes(`${q.part.words}\n${q.part.ask}`)),
       ...(q.part.kind === 'risk' ? { risk: true as const } : {}),
       ...(q.part.kind === 'read' ? { read: true as const } : {}),
@@ -168,8 +168,17 @@ export const rowsOf = (o: Open): RowView[] => {
     }
     rows.push(...under(k, questionsByTask.get(it.lid) ?? []))
   }
-  for (const e of pieces.filter(e => !e.it.under.some(id => lids.has(id)))) { // what rests on nothing they asked for
+  // what rests on nothing they asked for; a risk alone, no work to keep or leave out, comes last with its one question
+  const risky = (e: { it: Item }) => p.kind === 'piece' && e.it.parts.length > 0 && e.it.parts.every(part => part.kind === 'risk')
+    && !p.holds.some(h => h.piece === e.it.words)
+  const beyond = pieces.filter(e => !e.it.under.some(id => lids.has(id)))
+  for (const e of [...beyond.filter(e => !risky(e)), ...beyond.filter(risky)]) {
     k += 1
+    const mine = questionsByPiece.get(e.n) ?? []
+    if (risky(e)) {
+      rows.push(...under(k, mine, mine.length === 1))
+      continue
+    }
     // kept or not; in a close that names it, the close's own question under it, as a task's is
     const closing = p.kind === 'close' && e.it.ask ? [shown(e.it.ask)] : []
     // a row of a step a close names is no extra of its own, nor is a piece of a task, its task not in the close
@@ -177,7 +186,7 @@ export const rowsOf = (o: Open): RowView[] => {
     const kept = p.kind === 'take' // taken on as it stands: an extra the other tool kept is asked nothing again
     const text = `${k}  ${mark}${closing.length || kept ? shown(e.it.words) : `${stopped(shown(e.it.words))} ${LABELS.keepIt}`}`
     rows.push({ ...row(`c${e.n}`, text, closing, linesOf(e.it), !closing.length && !kept), own: shown(e.it.words) })
-    rows.push(...under(k, questionsByPiece.get(e.n) ?? []))
+    rows.push(...under(k, mine))
   }
   // what the session found: under the details of each row resting on it; and what the person said that became no
   // task, nothing resting on it, a row each, asking whether to leave it out. Found holds every one, and Checks every

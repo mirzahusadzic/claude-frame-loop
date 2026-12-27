@@ -354,7 +354,7 @@ These keep [an approval cut short, and one that could not be written](docs/propo
 
 These keep [a new request over an earlier plan](docs/proposing.md#a-new-request-over-an-earlier-plan): what the person settled before stays settled, and a frame never holds more open than it can carry.
 
-- **A risk taken.** A piece of unknowns alone, with no command, is written closed by the person (`proposal._risks`, `words.RISK_TAKEN`), once they said yes to each.
+- **A risk taken.** A piece of unknowns alone, with no command, is written closed by the person (`proposal._risks`, `words.RISK_TAKEN`), once they said yes to each. One no task needs is asked once, under the risks alone, and counts as no task (`view.rowsOf`, `piece.numbered`).
 - **Closed stays closed** where a plan proposed again lays the row out in the same words (`proposal.tick`).
 - **Answered before.** A plan laid out again shows answered each question of a part, and each risk, said yes to before in that plan, but each part its reason names, alone or in a list (`proposal.settled`). The writer reads none of it.
 - **A full frame.** An approval whose frame would pass `claims.FRAME_BYTES` with other plans still in it is refused with how many are open (`words.frame_full`).

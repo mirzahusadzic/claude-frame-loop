@@ -442,6 +442,22 @@ class OneTurnTests(unittest.TestCase):
         self.assertTrue(person.splitlines()[0].startswith("frame-loop · 1 of 1 task passed"), person)
         self.assertNotIn(RISKY, person)  # a piece closed by them keeps nothing open, so it is no row
 
+    def test_a_risk_no_task_needs_is_no_task_of_the_plan(self):
+        """It was asked once, among the risks: the approval counts no task for it, and no report has a row of it."""
+        scene, _ = tasked(self)
+        items = [
+            declared("UP2", "Notes can be exported."),
+            entry("E", "A note is written to a file.", rests=[on_item("UP2")]),
+            entry("UN", UNKNOWN, None, [], "unknown", "unverified", "unknown", "uncertainty"),
+        ]
+        ident = scene.propose(lay(items, [("Notes are written out.", ["E"]), (RISKY, ["UN"])]))["id"]
+        code, said = scene.approving(ident, "--ticked", "0,1,2")
+        self.assertEqual(code, 0, said)
+        self.assertTrue(said["said"].startswith("I approved the plan: 1 task."), said["said"])
+        self.assertNotIn(RISKY, said["said"])
+        told = [each[1] for each in pieces.numbered(claims.load(scene.project))[0]]
+        self.assertEqual(told, [False, False])  # the two tasks, and no extra beside them
+
     def test_a_task_passes_by_the_items_resting_on_it_whatever_else_their_piece_holds(self):
         other = "Every note keeps its tags."
         scene, handle = tasked(self, second=other)

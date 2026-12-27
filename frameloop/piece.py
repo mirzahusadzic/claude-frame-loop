@@ -1707,7 +1707,9 @@ def numbered(tree: claims.Tree) -> tuple[list, dict]:
         for said in rests[n]:  # each a piece of the root, so a key of open_ already
             open_.setdefault(said, []).append(n)
     keeps = {said: numbers for said, numbers in open_.items() if numbers}
-    extras = [each["words"] for each in pieces if not open_[each["words"]]]
+    # a risk they took that no row of theirs needs is no work of the plan, and so no extra
+    risks = {claim["words"] for claim in taken if claim["narrows"] is None and claim.get("ground") == words.RISK_TAKEN}
+    extras = [each["words"] for each in pieces if not open_[each["words"]] and each["words"] not in risks]
     return [
         *((n, False, claim["words"]) for n, claim in enumerate(above, 1)),
         *((n, True, said) for n, said in enumerate(extras, len(above) + 1)),
