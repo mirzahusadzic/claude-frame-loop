@@ -1479,11 +1479,12 @@ def _answer(out: dict, code: int) -> int:
 
 
 def _read(out: dict) -> Optional[str]:
-    """An answer as a person reads it: who reviews each lens and who could, its sentence, or the folder it names; None
-    where it has none of them."""
+    """An answer as a person reads it: who reviews each lens and who could, its sentence with each fault it names, or
+    the folder it names; None where it has none of them."""
     if "choices" in out:
         return "\n".join([*(each["said"] for each in out["lenses"]), "", *(each["said"] for each in out["choices"])])
-    return out.get("said") or out.get("folder")
+    said = out.get("said")
+    return "\n".join([said, *out.get("faults", ())]) if said else out.get("folder")
 
 
 if __name__ == "__main__":

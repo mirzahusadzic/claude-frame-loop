@@ -48,6 +48,14 @@ class CliEdgeTests(unittest.TestCase):
             (1, {"id": None, "path": None, "faults": [], "said": words.NOT_GIT}),
         )
 
+    def test_a_plan_not_kept_says_why_at_a_terminal(self):
+        scene = Scene(self)
+        draft = scene.project / "draft.json"
+        draft.write_text("{", "utf-8")
+        with mock.patch.object(command, "_project", return_value=(scene.project, None)):
+            code, told = _called(command.propose, draft, tty=True)
+        self.assertEqual((code, told), (1, f"{words.NOT_PROPOSED}\n{words.proposal_not_json(str(draft))}\n"))
+
     def test_approve_where_nothing_can_be_written_writes_nothing(self):
         scene = Scene(self)
         held = scene.propose(plan())["id"]
