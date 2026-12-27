@@ -78,6 +78,11 @@ def shortest() -> int:
     return next(n for n in range(1, 60) if screen.secret_in(f'password = "{value[:n]}"'))
 
 
+def commanded() -> list[str]:
+    """The seconds the `propose` tool tells for one command of a plan, and for all of them together."""
+    return re.findall(r"within (\d+)", re.search(r"command: \{.*?\}", written("hooks/band/labels.ts"), re.S).group(0))
+
+
 def share(n: int) -> str:
     return {4: "a quarter"}[n]
 
@@ -88,6 +93,7 @@ def facts() -> dict:
     row = re.search(r"all of them fit one row of (\d+) columns", written("tests/node/view.spec.ts")).group(1)
     handed = int(re.search(r"^const HANDED_ON = (\d+)$", written("tests/node/told.spec.ts"), re.M).group(1))
     most = review.LIMIT_BYTES // KB
+    each, together = commanded()
     closing, folded = WORDS[band("band/line.ts", "CLOSING_SECONDS")], WORDS[ledger.PASTE_LINES]
     newest, size = WORDS[band("band/frameloop.ts", "REQUEST_LINES")], band("band/frameloop.ts", "REQUEST_BYTES") // KB
     return {
@@ -96,6 +102,7 @@ def facts() -> dict:
             f"{stop} seconds, to fit the {whole} Claude Code gives a hook",
             f"an answer that takes over {WORDS[router.CALL_SECONDS // 60]} minutes",
             f"only past {words.SENTENCE_CHARS} characters",
+            f"commands that end within {each} seconds, and within {together} for all of a plan together",
             f"Its code change is over {most} KB",
             f"A code change over {most} KB is not sent",
             f"dim, for {closing} seconds",
@@ -141,6 +148,7 @@ def facts() -> dict:
         "docs/working.md": [f"larger than {work.TEXT_BYTES // KB} KiB"],
         "AGENTS.md": [
             f"lines at {re.search(r'line-length = (.*)', written('ruff.toml')).group(1)}",
+            f"is within {each} seconds for each command, and within {together} for all of a plan together",
             f"Past {machine.LOG_BYTES // MIB} MiB it keeps its last {machine.LOG_TAIL // MIB} MiB",
             f"one for every {WORDS[limits.BYTES_A_TOKEN]} bytes of the whole request",
             f"they fit one row of {row} columns",

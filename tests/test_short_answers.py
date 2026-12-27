@@ -183,12 +183,6 @@ class ShortAnswerTests(unittest.TestCase):
         served = "Work rests on the task it serves, and a task on none of the work"
         self.assertIn(served, described("rests"))
 
-    def test_the_tool_asks_for_fast_checks(self):
-        said = described("command")
-        self.assertIn("5 seconds", said)
-        self.assertIn("within 10", said)
-        self.assertIn("apart, after approval", said)
-
 
 if __name__ == "__main__":
     unittest.main()

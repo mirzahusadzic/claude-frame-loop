@@ -490,7 +490,6 @@ Taken out of the plan · picker-sections.spec.ts › a risk and a row that leave
 a digit  show the tab of that number, as the bar counts the tabs that hold anything · the-groups
 n  no: marks the row under the cursor no; OK then sends the rows marked no back as your change, and builds nothing · view.spec.ts › the keys tell n on a row, and y on a row marked no, within 81 columns, and the help tells n
 enter  open a line under the row; enter in the empty line confirms a row under review, words send your change, and on OK it builds it · the-groups
-d  the details of the row: its steps, their parts and their checks · unassigned
 esc  close this list, or the picker for now, nothing approved; /frame-loop reopens the picker as you left it · the-groups
 a plan waits · unassigned
 a question waits · asked-by-itself.spec.ts › left in another project, the line above the prompt says a question waits there, not a plan
@@ -547,7 +546,7 @@ what the person reads in the picker and the review is asked: one plain sentence 
 what it rests on: { kind: "item", id } for another item, { kind: "lines", path, from, to } for lines of a file of the project, { kind: "external", words } for anything else; empty for nothing. Work rests on the task it serves, and a task on none of the work · test_propose_text.FieldTests
 how it is checked; null for what you found, and for a task that passes with the work under it. An `untouched` one gives the `paths` that stay as they are, and a `contract` a command failing while the work of one step and the steps using it do not fit. What nothing here can show, as how it runs on another system, is `work` with no check, the role `unknown` and the provenance `unverified`. The person takes it as a risk as they approve, and nothing is done for it · unassigned
 for a person, one question to them as "you" that has yes for an answer, of at most 80 characters, ending on its one question mark; none needed for any other, which takes its item's own · test_propose_text.WordlessTests
-for a command or a contract: one line, run from the top of the project as the step is done. It fails where its item is not so, which for something new is until the work is done. It ends within 5 seconds, all of a plan together within 10, and none is run only to time it. Slow suites, builds and live sessions run apart, after approval · test_propose_text.FieldTests
+for a command or a contract: one line, run from the top of the project as the turn that finished its step ends. It fails where its item is not so, which for something new is until the work is done. The real tests of the work fit: it ends within 30 seconds, all of a plan together within 60, and none is run only to time it. A slower suite or a build you run yourself before the step is done, and tell the person its result · test_command_time_told.CommandTimeTests
 for a contract: the words of the step whose work the others use · test_propose_text.FieldTests
 for a contract: the words of the steps that use it · unassigned
 true for what neither a review nor a command can settle in one go; a step still carries it · unassigned

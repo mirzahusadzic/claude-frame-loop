@@ -573,6 +573,8 @@ How long a turn's end may take, and where you read what it cost.
   tokens, is told once at the head of your block and added to the session's count in `/frame-loop`.
 - **Why a check failed.** The agent is given the last lines a failed command printed, unless they look like a
   secret, so it need not run the command again to see why. Your block tells the failure as before.
+- **How long a command should take.** The agent is told to plan commands that end within 30 seconds, and within 60 for
+  all of a plan together. It runs a slower suite itself before the step is done, and tells you the result.
 - **A slow check fails alone.** Each of your commands may take the time left, less 30 seconds for each one still to
   come, and always at least an even share of it. So a slow one is told as timed out and the rest still run.
 - **A check cut short runs once more.** Where the others left it at least 30 seconds more than it had, it runs again

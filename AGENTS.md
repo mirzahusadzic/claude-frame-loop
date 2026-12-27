@@ -375,6 +375,7 @@ These keep the command's road of [two roads](docs/proposing.md#two-roads) and [a
 - **A rise from a hold.** A check that did not hold stays in `holds.json` (`machine.RISES`) and keeps its own piece open, never its place (`hooks.see`); a path rule keeps its place open.
 - **A failed command's last lines** go to the session alone, under its check's line (`work.TAIL_LINES`, `hold.TAILS`, `words.failed_tails`), and none at all where one looks like a secret (`screen.secret_in`).
 - **Run once more.** A command cut short runs again after the others, once, where it may now take `hold.RESERVE` longer than it had and left nothing running (`hold._again`). A second run that came to no result of its own, as one the person stopped, leaves the first result standing.
+- **The time a plan may count on,** as `propose` tells it, is within 30 seconds for each command, and within 60 for all of a plan together. So the real tests of the work fit, where a shorter bound had plans that only searched a test file for a name (`tests/test_command_time_told.py`).
 - **The time told.** The seconds a command had stand in its check alone (`words.given`), for that turn's line and row. `holds.json` keeps none, so its shape stands, and a later turn says «timed out» with no time.
 - **A command mended.** A command never run where its piece's work still stands as last done runs at the next turn's end, the piece judged as at that done (`piece.mended`).
 - **Another hand.** A change to `holds.json` by another hand makes every result there unknown.

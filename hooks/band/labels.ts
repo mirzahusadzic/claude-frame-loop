@@ -331,9 +331,10 @@ export const SCHEMA = {
                 'answer, of at most 80 characters, ending on its one question mark; none needed for any other, which ' +
                 'takes its item\'s own' },
               command: { type: 'string', description: 'for a command or a contract: one line, run from the top of the ' +
-                'project as the step is done. It fails where its item is not so, which for something new is until the ' +
-                'work is done. It ends within 5 seconds, all of a plan together within 10, and none is run only to ' +
-                'time it. Slow suites, builds and live sessions run apart, after approval' },
+                'project as the turn that finished its step ends. It fails where its item is not so, which for ' +
+                'something new is until the work is done. The real tests of the work fit: it ends within 30 seconds, ' +
+                'all of a plan together within 60, and none is run only to time it. A slower suite or a build you ' +
+                'run yourself before the step is done, and tell the person its result' },
               paths: { type: 'array', items: text },
               provider: { type: 'string', description: 'for a contract: the words of the step whose work the others use' },
               dependents: { type: 'array', items: text, description: 'for a contract: the words of the steps that use it' },
