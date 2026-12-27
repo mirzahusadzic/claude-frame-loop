@@ -238,8 +238,8 @@ export const LABELS = {
     'before the first edit when they ask for work that no approved plan covers, however small, and again, with a ' +
     '`reason`, when approved work turns out wrong. Don’t call it for a question, or for work an approved plan ' +
     'already covers.\n\n' +
-    'Send the whole plan in one call. frame-loop fills in the labels you leave out, mends small slips, and answers ' +
-    'with what to do next or what to put right. For the full guide, at any time, send only a title.\n\n' +
+    'Send the whole plan in one call. frame-loop mends small slips, and answers with what to do next or what to put ' +
+    'right. For the full guide, at any time, send only a title.\n\n' +
     'What to send\n' +
     '- A task for each thing they asked for: what the software does once it is done, in plain words of your own. ' +
     'Leave none out, as the picker asks about one that no work serves.\n' +
@@ -286,8 +286,8 @@ export const SCHEMA = {
     items: {
       type: 'array',
       description: 'one entry for each thing they asked for (a `task`, the kind where none is given), for all the work ' +
-        'that makes a task so (`work`) and for each thing you found (`found`). Leave out its layer, role, ' +
-        'provenance and status, as its kind fills them in, but the role and provenance of a risk',
+        'that makes a task so (`work`), for each thing you found (`found`) and for each doubt or limit they would take ' +
+        'as it is (`risk`)',
       items: {
         type: 'object',
         properties: {
@@ -297,11 +297,7 @@ export const SCHEMA = {
             'plain sentence of at most 80 characters about the software, never about "the person". It begins with ' +
             'what they get or see, never a path, a flag or an id, and has none of frame-loop\'s own words for a ' +
             'plan, as ledger, item, claim or provenance. Words copied whole from their request may be longer' },
-          kind: { enum: ['task', 'work', 'found'] },
-          layer: { enum: ['user_posture', 'product_posture', 'sponsor_posture', 'architecture', 'implementation', 'evidence', 'uncertainty', 'consequence'] },
-          role: { enum: ['commitment', 'interpretation', 'implementation', 'evidence', 'unknown', 'consequence'] },
-          provenance: { enum: ['declared', 'source_supported', 'proposed', 'unverified'] },
-          status: { enum: ['established', 'observed', 'proposed', 'disputed', 'unknown', 'missing'] },
+          kind: { enum: ['task', 'work', 'found', 'risk'] },
           rests: {
             type: 'array',
             description: 'what it rests on: { kind: "item", id } for another item, { kind: "lines", path, from, to } ' +
@@ -323,16 +319,15 @@ export const SCHEMA = {
           check: { type: ['object', 'null'], description: 'how it is checked; null for what you found, and for a task ' +
               'that passes with the work under it. An `untouched` one gives the `paths` that stay as they are, and a ' +
               '`contract` a command failing while the work of one step and the steps using it do not fit. What nothing ' +
-              'here can show, as how it runs on another system or a limit they accept, is a risk: `work` with no ' +
-              'check, the role `unknown` and the provenance `unverified`. The person takes it as they approve, and ' +
-              'nothing is done for it',
+              'here can show, as how it runs on another system or a limit they accept, is a `risk` with no check. The ' +
+              'person takes it as they approve, and nothing is done for it',
             properties: {
               how: { enum: ['seen', 'command', 'person', 'untouched', 'contract'] },
               words: { type: 'string', description: 'for a person, one question to them as "you" that has yes for an ' +
                 'answer, of at most 80 characters, ending on its one question mark; none needed for any other, which ' +
                 'takes its item\'s own' },
-              command: { type: 'string', description: 'for a command or a contract: one line, run from the top of the ' +
-                'project as the turn that finished its step ends. It fails where its item is not so, which for ' +
+              command: { type: 'string', description: 'for a command or a contract: one line, run as the person from the top ' +
+                'of the project as the turn that finished its step ends. It fails where its item is not so, which for ' +
                 'something new is until the work is done. It ends within 30 seconds, and all of a plan together ' +
                 'within 60, time for the real tests of the work. What takes longer you run yourself before the ' +
                 'step is done, and tell the person its result. Leave `.frame/`, where frame-loop writes the plan, out of a ' +
@@ -362,9 +357,10 @@ export const SCHEMA = {
     },
     reason: {
       type: ['object', 'null'],
-      description: '{ words, about } where approved work turned out wrong: what is wrong, and the words of the task it ' +
-        'is about, or of several rows of one plan. The reason alone, no items, closes each task, step or row it names ' +
-        'as it stands. Null for a new plan',
+      description: '{ words, about } where approved work turned out wrong or is to change: what is wrong, and the ' +
+        'words of the task it is about, or of several rows of one plan. Send with it each task it is about and every ' +
+        'row under that task, those that stay too; a task left out stays as it is. The reason alone, no items, closes ' +
+        'each task, step or row it names as it stands, once the person says yes, and never as passed. Null for a new plan',
       properties: { words: text, about: { type: ['string', 'array'], items: text } },
       required: ['words', 'about'],
     },

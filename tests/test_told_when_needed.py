@@ -185,14 +185,14 @@ class ActWithItsStateTests(unittest.TestCase):
         if once:
             again = told(scene.hook("SessionStart", source="resume", **banded(scene)))
             self.assertEqual(asked(again), [state], again)
-            self.assertTrue(again.endswith("\n".join([words.CARRY, words.SETTLE])))
+            self.assertTrue(again.endswith(words.CARRY))
 
-    def test_an_approved_plan_brings_the_markers_and_the_close_and_no_act(self):
+    def test_an_approved_plan_brings_the_markers_and_no_act(self):
         scene = Scene(self)
         scene.hook("SessionStart", source="startup", **banded(scene))
         approved(scene)
         said = told(scene.hook("UserPromptSubmit", prompt="I approved the plan.", **banded(scene)))
-        self.assertIn("\n".join([words.CARRY, words.SETTLE]), said)
+        self.assertIn(words.CARRY, said)
         self.assertNotIn(words.NEXT_ACTS_HEAD, said)
         self.assertNotIn(words.NEXT_ACTS_HEAD, told(scene.hook("SessionStart", source="resume", **banded(scene))))
 

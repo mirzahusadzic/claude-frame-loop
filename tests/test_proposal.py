@@ -200,10 +200,6 @@ class ProposeTests(unittest.TestCase):
         drafted = [key for key in ledger.DRAFT_KEYS if key not in ("asked", "laid")]
         self.assertEqual(tops, drafted)
         for field, allowed in (
-            ("layer", ledger.LAYERS),
-            ("role", ledger.ROLES),
-            ("provenance", ledger.PROVENANCE),
-            ("status", ledger.STATUSES),
             ("kind", ledger.REF_KINDS),
             ("how", ledger.CHECKS),
         ):
@@ -313,7 +309,9 @@ class ShownTests(unittest.TestCase):
         ident = scene.propose(plan())["id"]
         said = scene.approving(ident, "--ticked", "0")[1]["said"]
         told = "\n".join(texts(scene.hook("UserPromptSubmit", prompt=said)))
-        self.assertNotIn(".frame/frame.json", told.replace(words.PROPOSE, ""))  # the writer's own file, ticked
+        acts = "\n".join(words.briefing())  # which name the file for the state it may be in
+        self.assertIn(acts, told)
+        self.assertNotIn(".frame/frame.json", told.replace(acts, ""))  # the writer's own file, ticked
         self.assertNotIn(f"proposals/{ident}.json", told)  # propose's own write
         path = scene.where / "proposals" / f"{ident}.json"
         out = scene.call(lambda: path.write_text(path.read_text("utf-8").replace("counted", "dropped"), "utf-8"))

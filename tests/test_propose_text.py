@@ -179,14 +179,28 @@ class FieldTests(unittest.TestCase):
                 self.assertIn(rule, FIELDS[name])
 
     def test_a_risk_the_field_tells_of_is_taken_with_no_check(self):
-        self.assertIn("no check, the role `unknown` and the provenance `unverified`", FIELDS["check"])
-        held = example()
-        risk = {"id": "R1", "kind": "work", "words": "Counting may be slow on old machines."}
-        labels = {"role": "unknown", "provenance": "unverified", "rests": held["items"][1]["rests"]}
-        held["items"].append({**risk, **labels})
-        held["order"][0]["carries"].append("R1")
-        kept = Scene(self).propose(held)
-        self.assertEqual((kept["faults"], kept["said"]), ([], words.PROPOSED.format(id=kept["id"])))
+        self.assertIn("is a `risk` with no check", FIELDS["check"])
+        labels = {"kind": "work", "role": "unknown", "provenance": "unverified"}  # as the field asked for it before
+        for sent in ({"kind": "risk"}, labels):
+            with self.subTest(sent=sent):
+                held, scene = example(), Scene(self)
+                risk = {
+                    "id": "R1",
+                    "words": "Counting may be slow on old machines.",
+                    "rests": held["items"][1]["rests"],
+                }
+                held["items"].append({**risk, **sent})
+                kept = scene.propose(held)
+                self.assertEqual((kept["faults"], kept["said"]), ([], words.PROPOSED.format(id=kept["id"])))
+                self.assertEqual(scene.approving(kept["id"], "--ticked", "0,1,2")[0], 0)
+                closed = [each["words"] for each in scene.framed()["claims"] if each.get("ground") == words.RISK_TAKEN]
+                self.assertEqual(closed, [risk["words"]])  # taken by the person as they approved, and never work to do
+
+    def test_no_field_asks_for_a_label_its_kind_fills_in(self):
+        """Every session said of them that it was told to leave out what the form asked for."""
+        for label in ("layer", "role", "provenance", "status"):
+            with self.subTest(label=label):
+                self.assertNotRegex(SCHEMA, rf"\b{label}: {{")
 
 
 class GuideTests(unittest.TestCase):

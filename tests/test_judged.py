@@ -516,7 +516,7 @@ class OneTurnTests(unittest.TestCase):
         self.assertEqual(under(out["reason"], other), [failed(S)])  # what did not hold
         self.assertEqual(lines[-1], words.BLOCK_GOES_ON)
         told = scene.hook("SessionStart", source="startup")["hookSpecificOutput"]["additionalContext"]
-        self.assertIn(words.SETTLE, told.splitlines())  # how to settle each state: told once, as a session starts
+        self.assertIn(words.CARRY, told.splitlines())  # the markers, told once, as a session starts
 
     def test_with_the_check_off_only_a_command_that_failed_in_the_turn_holds_it_open(self):
         other = "Every note keeps its tags."
@@ -614,7 +614,6 @@ class OneTurnTests(unittest.TestCase):
         self.assertLessEqual({task, piece}, rows)  # every row the plan words anew, in one proposal
         self.assertIn(part, parts)
         self.assertFalse({other, P} & rows or S in parts)
-        self.assertIn("each task it is about and every row under that task", words.SETTLE)  # and the session is told so
 
     def test_a_reframe_may_give_its_reason_about_a_part_of_a_piece(self):
         other = "Every note keeps its tags."

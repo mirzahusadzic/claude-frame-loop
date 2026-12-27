@@ -228,19 +228,11 @@ class WordsTests(unittest.TestCase):
         self.assertIn("; where the sentence is wrong about the work, propose the reason alone, to close it", way)
         self.assertIn("where the work is right and no line of its change can show it, `amend` its check", way)
 
-    def test_the_session_is_told_what_closing_a_task_as_it_stands_takes(self):
-        for told in (
-            "a title and a reason whose `about` names its words, with no items",  # the frame already holds the rows
-            "each asked of the person",
-            "never as passed",
-        ):
-            self.assertIn(told, words.SETTLE)
-
     def test_the_propose_schema_lets_a_reason_name_one_task_or_several(self):
         source = told.LABELS.read_text("utf-8")
         schema = told.block(source, "SCHEMA")
         self.assertIn("about: { type: ['string', 'array'], items: text }", schema)
-        self.assertIn("The reason alone, no items, closes each task", source)
+        self.assertIn("The reason alone, no items, closes ' +\n        'each task", source)
 
 
 # The words a person reads, made here: the frame's status, the turn's line, a check's line and its outcomes, the

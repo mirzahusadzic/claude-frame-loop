@@ -5,6 +5,7 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 import unittest
 from unittest import mock
 
+import reviewed
 from scene import Scene, shop
 
 from frameloop import hooks, words
@@ -27,6 +28,16 @@ class CountedWordsTests(unittest.TestCase):
                 with mock.patch.object(hooks.recoil, "ready", return_value=False):
                     self.assertIn(f"frame-loop: {said} · {hooks.HAND} status", hooks.told(seen).splitlines())
                 self.assertIn(said, words.more_lines(n, str(hooks.HAND)))
+
+    def test_a_step_of_documents_alone_is_counted_and_said_to_be_one(self):
+        """A session of a plan of two steps read «1 step, 1 passed» and could not tell which was left out."""
+        scene = reviewed.planned(self)
+        reviewed.work(scene, reviewed.KEEPS, "KEEP = 1\n")
+        scene.declare("", reviewed.FINDS)
+        scene.write("README.md", "A list of notes, and how to search it.\n")
+        scene.done(reviewed.FINDS)
+        reviewed.ends(scene)
+        self.assertIn("2 steps, 1 passed, 1 of documents alone", reviewed.session_told(scene))
 
 
 if __name__ == "__main__":

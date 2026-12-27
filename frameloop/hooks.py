@@ -2769,12 +2769,11 @@ def _turn_told(
 ) -> str:
     ways = ways if ways is not None else recoil.borne(seen.tree, changed)
     skipped = {_row_key(seen, said) for said in _done_unread(seen)}  # done, and only the switch keeps its review
-    counts = {key: 0 for key in TENSION}
+    counts = {key: 0 for key in (*TENSION, "documents")}  # documents alone: neither passed nor open
     whys = _whys(seen, [key for key in ways if key not in skipped], unread)
     for key in ways:
         tension = "skipped" if key in skipped else seen.shown[key].tension
-        if tension != "documents":  # documents alone: counted neither passed nor open
-            counts[tension if tension in counts else "open"] += 1
+        counts[tension if tension in counts else "open"] += 1
     uncovered = _outside(seen, changed, seen.snap or work.snapshot(seen.project, seen.where))
     ready = (
         not uncovered and recoil.ready(seen.tree, seen.ticks, seen.shown, seen.sets, seen.failing) and not _holes(seen)

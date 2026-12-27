@@ -129,9 +129,10 @@ MORE_LINES = "frame-loop: {n} line{s} more · {hand} status"  # the plugin's own
 # met by the picker, or the person gets the same plan twice, one of them with a start of its own.
 PROPOSE = (
     "frame-loop is on in this project. The person sees a plan of the work in a picker and approves it there. With the "
-    "check on, a review reads each finished step once your turn ends, never between two steps, so finish them all "
-    "first and say in your last message that the review is still to come. With the check off none does. Plan in the "
-    "same way then, and say there that no review read the work.\n"
+    "check on, a review reads the code each finished step changed, once your turn ends and never between two steps, so "
+    "finish them all first and say in your last message that the review of the code is still to come. With the check "
+    "off, until the person types `/frame-loop on`, none does and each step reads «skipped». Plan in the same way then, "
+    "and say there that no review read the work.\n"
     "When they ask for work that changes the project, call mcp__frame-loop__propose before your first edit, for a "
     "small change too, without asking whether to. A question needs no plan, nor does measuring, a try that leaves the "
     "project's files as they were, or pushing, nor work that an approved plan covers. A small change that a step "
@@ -293,6 +294,7 @@ INSIDE = (FAULT, UNFORMED, RESULT_WHY)
 # owed until the next turn's end.
 COUNTED = "{n} step{s}, {counts}"
 COUNT = "{n} {tension}"
+COUNT_DOCUMENTS = "{n} of documents alone"  # done and never read, so neither passed nor open
 # Those the change bears on that were not read: how many, and their state, a name of NOT_READ_STATES.
 NOT_READ_OF = "{n} of them {state}"
 NOT_READ_STATES = {
@@ -470,14 +472,8 @@ CARRY = (
     "frame-loop · before the first edit of a step, `: frame-loop carries <handle>` · once it is finished, "
     "`: frame-loop done <handle>` · in a shell call of markers alone, one or more, a line each, which needs no "
     "permission · edits made with no step carried go to the step the next marker names · a carry lasts until its done "
-    "or the next carry · "
+    "or the next carry · to change a step after its done, carry it and declare it done again · "
     "`.frame/` holds the approved plan and stays in place · committing it is the person's choice"
-)
-SETTLE = (
-    "frame-loop · to change an approved plan, propose again with a reason, each task it is about and every row under "
-    "that task, those that stay too · a task left out stays as it is · to close a row as it stands, propose a title "
-    "and a reason whose `about` names its words, with no items · each asked of the person · their yes closes it, never "
-    "as passed"
 )
 BLOCK_CHECKS = "checks {n} of {m}"  # commands, path rules and contracts, as the picker sets them out together
 HELD_CHECKS = f"{STATE_HOLDS} {BLOCK_CHECKS}"  # how many held of those that ran, in the block's own words
@@ -1119,7 +1115,7 @@ TOLD = (
     (
         "As a session starts: what to do next, by the state or cause read",
         (NEXT_ACTS_HEAD, NEXT_ACT, *(NEXT_ACT.format(state=state, act=act) for state, act in NEXT_ACTS))
-        + (CARRY, PROPOSE, SETTLE),
+        + (CARRY, PROPOSE),
     ),
     (
         "A claim's tension, and whose a thing is",
@@ -1162,6 +1158,7 @@ TOLD = (
             STILL_FAILED,
             COUNTED,
             COUNT,
+            COUNT_DOCUMENTS,
             NOT_READ_OF,
         )
         + (CHECK_FAILED,)
@@ -1377,11 +1374,11 @@ def head(on: bool) -> str:
 
 
 def briefing(whole: bool = True) -> list[str]:
-    """What a session is told to do once a plan is approved: the markers and the close as it stands, after the `whole`
-    next-act table where nothing tells its rows later. A session with no plan is told when to propose alone
-    (`PROPOSE`)."""
+    """What a session is told to do once a plan is approved: the markers, after the `whole` next-act table where
+    nothing tells its rows later. How a plan is changed or closed stands in the propose tool's own `reason`. A session
+    with no plan is told when to propose alone (`PROPOSE`)."""
     table = [NEXT_ACTS_HEAD, *(NEXT_ACT.format(state=state, act=act) for state, act in NEXT_ACTS)] if whole else []
-    return [*table, CARRY, SETTLE]
+    return [*table, CARRY]
 
 
 def acts(told: str) -> list[str]:
@@ -1498,9 +1495,10 @@ NOT_READ = {
 def counted(counts: dict) -> str:
     """How many steps stand where the change was made, and the tension of them, so the count says what it is of and
     adds up: each tension that is not naught."""
-    told = ", ".join(COUNT.format(n=counts[key], tension=TENSIONS[key]) for key in COUNTED_ORDER if counts.get(key))
+    told = [COUNT.format(n=counts[key], tension=TENSIONS[key]) for key in COUNTED_ORDER if counts.get(key)]
+    told += [COUNT_DOCUMENTS.format(n=counts["documents"])] if counts.get("documents") else []
     n = sum(counts.values())
-    return COUNTED.format(n=n, s="" if n == 1 else "s", counts=told)
+    return COUNTED.format(n=n, s="" if n == 1 else "s", counts=", ".join(told))
 
 
 def not_read(why: str, n: int) -> str:
@@ -1735,8 +1733,10 @@ def carries_unknown(handle: str, project: str, known: list[str]) -> str:
 
 
 def to_session(text: str) -> str:
-    """The state «closed by you» as the session reads it, which would take «you» for itself; a row's own words stay."""
-    return re.sub(rf"(?m)(^- |\d |· ){REST}\b", r"\1" + REST.replace("you", "the person"), text)
+    """A text as the session reads it: «closed by you» would be itself there, and a switch told after the start's own
+    says that it stands now. A row's own words stay."""
+    text = re.sub(rf"(?m)(^- |\d |· ){REST}\b", r"\1" + REST.replace("you", "the person"), text)
+    return re.sub(r"(?m)^frame-loop: check (?=on$|off\b)", "frame-loop: check now ", text)
 
 
 def landed(lines: list[str]) -> str:

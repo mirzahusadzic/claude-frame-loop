@@ -134,7 +134,7 @@ These keep what [the block](docs/checking.md#n23) and [inert text](docs/trust.md
 - **One colon a line.** No line the tool prints holds more than one colon, outside code spans, «quoted words» and slots (`tests/test_one_colon.py`). A piece set inside a line takes no colon and no dot of its own, and the reviewer's instruction stands apart, as its answers were measured with it word for word.
 - **"Claim" never reaches the person.** The picker says "row", and a count needs no noun.
 - **Spend and time, one rule each.** `words.spent_said` words the spend, for the band too. `words.duration` and `line.ts`'s `duration` word time by the same templates (`words.TIME_UNITS`).
-- **The session's own channel.** What the session alone needs goes as context, or in the result of `propose`, which the band hides from the transcript; else one plain line serves both. There «closed by you» reads «closed by the person», or the session takes «you» for itself (`words.to_session`).
+- **The session's own channel.** What the session alone needs goes as context, or in the result of `propose`, which the band hides from the transcript; else one plain line serves both. There «closed by you» reads «closed by the person», or the session takes «you» for itself, and a switch told after the start says «check now on» (`words.to_session`).
 - **A new key,** or a new meaning for a known one, says why no known pattern fits.
 
 #### Lengths and cuts
@@ -267,7 +267,7 @@ These keep [a plan before work](docs/proposing.md#whether-a-message-gets-a-plan)
   beginning alone and a file's path, so a start over a long plan would end after its first steps. So a start leaves out first
   what nothing is left to do for, then the plan's last steps, and counts them with the command that tells all
   (`hooks._fitted`).
-- **The rest when it is of use.** With no plan in the project they are all a session is told (`hooks.told`). The markers and the close come with the first plan it finds, once, as its own `briefed` row keeps since its last start (`hooks._to_brief`).
+- **The rest when it is of use.** With no plan in the project they are all a session is told (`hooks.told`). The markers come with the first plan it finds, once, as its own `briefed` row keeps since its last start (`hooks._to_brief`).
 - **What a state asks, with that state.** Where the band runs, each act of `words.NEXT_ACTS` stands under the lines that show its state, as a session starts and at each prompt, one that wakes it after a check too (`words.acts`). Told whole at an approval, sixteen acts were read by every new session, which then met one or two of them.
 - **Told whole with no band,** as nothing comes back to the session there but the stop itself (`hooks._banded`, `words.briefing`). A new act has its sign in `words.ACT_SIGNS`, in the table's order, or no session with the band is ever told it.
 - **The tool says the same** of small work (`LABELS.tool`), as a session may look at its tools and not at its start.
@@ -322,7 +322,7 @@ Beyond its form, a plan is held to the frame it goes into, by whichever road it 
 
 These keep [tasks written for you](docs/proposing.md#n4): from a ledger in its form, the plan is made by code alone.
 
-- **A short answer.** An item may give only its id, words, check, rests and kind, and `ledger.expanded` fills in its kind's labels (`ledger.KINDS`), no opening, and with no order one step in the title's words, before the form reads it.
+- **A short answer.** An item may give only its id, words, check, rests and kind, and `ledger.expanded` fills in its kind's labels (`ledger.KINDS`), no opening, and with no order one step in the title's words, before the form reads it. The tool's fields ask for none of those labels, a doubt or a limit the person takes being the kind `risk`, though one sent is read.
 - **A check's words** may be left out, and are then the item's own with nothing told (`ledger.expanded`, `mends._check_words`), but a question's, which goes back. A step digest is made from a seen check's as every release made it (`steps.part_claims`, `ledger.made_step`), so an older pass is still found.
 - **The build.** `ledger.build` makes each step of the order a piece, and each item it carries a command or a part: seen, asked, needing opening, or a risk the person takes.
 - **Its step** is made by code from its parts (`ledger._step`); a piece its commands alone show has none, and is never read.

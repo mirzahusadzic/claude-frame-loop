@@ -61,6 +61,7 @@ KINDS = {
     "task": ("user_posture", "commitment", "declared", "established"),
     "work": ("implementation", "implementation", "proposed", "proposed"),
     "found": ("evidence", "evidence", "source_supported", "observed"),
+    "risk": ("uncertainty", "unknown", "unverified", "unknown"),  # what the person takes as it is, with no check
 }
 REPLACES = "replaces"  # an amend's new check: the id of the one it takes the place of, in the ledger alone
 STEP_KEYS = ("words", "carries")

@@ -54,9 +54,10 @@ class ActTests(unittest.TestCase):
 class FirstWordsTests(unittest.TestCase):
     def test_a_session_knows_when_the_review_reads_and_what_no_review_means(self):
         for said in (
-            "a review reads each finished step once your turn ends",
+            "a review reads the code each finished step changed, once your turn ends",  # and no page or command
             "never between two steps, so finish them all first",  # or a session ends its turn at each done
-            "say in your last message that the review is still to come",
+            "say in your last message that the review of the code is still to come",
+            "off, until the person types `/frame-loop on`, none does and each step reads «skipped»",
             "Plan in the same way then, and say there that no review read the work",
             "nor does measuring, a try that leaves the project's files as they were, or pushing",
         ):
@@ -74,6 +75,7 @@ class FirstWordsTests(unittest.TestCase):
         self.assertLess(words.CARRY.index("once it is finished"), done)
         self.assertIn("`.frame/` holds the approved plan", words.CARRY)
         self.assertIn("one or more, a line each", words.CARRY)  # two joined by a semicolon are refused
+        self.assertIn("to change a step after its done, carry it and declare it done again", words.CARRY)
 
     def test_a_small_change_a_step_needs_asks_for_no_plan_of_its_own(self):
         self.assertIn("A small change that a step turns out to need is covered too", words.PROPOSE)
@@ -112,7 +114,8 @@ class SwitchTests(unittest.TestCase):
         self.assertIn("check off", words.NO_FRAME.format(switch=words.OFF))
         scene.hook("SessionStart", source="startup")
         self.assertEqual(texts(scene.hook("UserPromptSubmit", prompt="Made up.")), [])
-        for setting, said in (("on", words.SWITCHED), ("off", words.SWITCHED_OFF)):
+        now = "frame-loop: check now "  # or it reads as one more line beside the start's «check off»
+        for setting, said in (("on", f"{now}on"), ("off", words.SWITCHED_OFF.replace("frame-loop: check ", now))):
             with self.subTest(setting=setting):
                 scene.pressed("switch", setting)
                 self.assertEqual(texts(scene.hook("UserPromptSubmit", prompt="Made up.")), [said])
@@ -165,7 +168,7 @@ class PlanTests(unittest.TestCase):
 
     def test_the_tool_says_what_its_checks_leave_out(self):
         self.assertIn("A limit they accept in code you leave as it is shows in no change, so it is a risk", FRONT)
-        self.assertIn("or a limit they accept, is a risk", FIELDS["check"])
+        self.assertIn("or a limit they accept, is a `risk`", FIELDS["check"])
         self.assertIn("Tests you add unasked need no item", FRONT)
         self.assertIn(
             "Leave `.frame/`, where frame-loop writes the plan, out of a check of every file", FIELDS["command"]
@@ -174,7 +177,17 @@ class PlanTests(unittest.TestCase):
         self.assertIn("an untouched rule, a contract and a risk need no step", FIELDS["order"])
 
     def test_a_plan_brought_back_says_what_becomes_of_a_row_left_out(self):
-        self.assertIn("every row under that task, those that stay too", words.SETTLE)
+        for said in (
+            "each task it is about and every row under that task, those that stay too; a task left out stays as it is",
+            "The reason alone, no items, closes each task, step or row it names as it stands",
+            "once the person says yes, and never as passed",
+        ):
+            with self.subTest(said=said):
+                self.assertIn(said, FIELDS["reason"])  # where a plan is changed, not in every session's start
+        self.assertEqual(words.briefing(whole=False), [words.CARRY])
+
+    def test_a_command_says_who_runs_it(self):
+        self.assertIn("run as the person from the top of the project", FIELDS["command"])
 
     def test_the_guide_never_asks_for_labels_and_says_to_leave_them_out(self):
         self.assertIn("Leave out each item's layer, role, provenance and status, though the brief", words.LAY_ANSWER)
