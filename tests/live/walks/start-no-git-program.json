@@ -1,0 +1,18 @@
+{
+ "what": "A computer with no git on it",
+ "start": {"lacks": ["git"]},
+ "cases": [
+  {"case": "/frame-loop says why it stands aside",
+   "do": [
+    ["type", "/frame-loop"]
+   ],
+   "see": ["git · could not be run", "frame-loop stands aside"]},
+  {"case": "a session is told so as it starts",
+   "do": [
+    ["session", ["Hello to you."]],
+    ["type", "Hello."]
+   ],
+   "see": ["Hello to you."],
+   "told": ["frame-loop: git · could not be run · frame-loop stands aside"]}
+ ]
+}

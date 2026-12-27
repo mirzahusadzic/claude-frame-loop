@@ -1,0 +1,15 @@
+{
+ "what": "The history of the work deleted between two turns",
+ "start": {"approved": "two-tasks"},
+ "cases": [
+  {"case": "the next turn says what it is read against",
+   "do": [
+    ["hand", "for d in \"$HOME\"/.frame/loop/claude/shop-*; do rm -f \"$d/snapshots\"; done"],
+    ["reviews", ["yes"]],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
+    ["type", "Go on."]
+   ],
+   "see": ["Done.", "read against", "earlier work not found"],
+   "seconds": 60}
+ ]
+}

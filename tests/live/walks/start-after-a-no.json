@@ -1,0 +1,23 @@
+{
+ "what": "A new session after a review that said no, in a plan that keeps a file as it is",
+ "start": {"approved": "two-tasks"},
+ "cases": [
+  {"case": "the review says no",
+   "do": [
+    ["reviews", ["no"]],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done.", "I will ask you."]],
+    ["type", "Go on."]
+   ],
+   "see": ["✗ failed", "I will ask you."],
+   "seconds": 40},
+  {"case": "a new session is told how the step stands against the plan",
+   "do": [
+    ["start", "new"],
+    ["session", ["I see."]],
+    ["type", "What is there?"]
+   ],
+   "see": ["I see."],
+   "told": ["unlike the plan"],
+   "seconds": 30}
+ ]
+}

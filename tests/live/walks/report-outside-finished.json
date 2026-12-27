@@ -1,0 +1,37 @@
+{
+ "what": "A file changed once every task is finished",
+ "start": {"approved": "two-tasks"},
+ "cases": [
+  {"case": "both steps pass",
+   "do": [
+    ["reviews", ["yes", "yes"]],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, {"carries": "Notes leave as files"}, {"write": "export.py", "text": "from notes import notes\n\n\ndef export():\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "Done."]],
+    ["type", "Go on."]
+   ],
+   "see": ["2 of 2 tasks passed"],
+   "seconds": 60},
+  {"case": "a new session is told that nothing is left to do",
+   "do": [
+    ["start", "new"],
+    ["session", ["I see."]],
+    ["type", "What is there?"]
+   ],
+   "see": ["I see."],
+   "told": ["ready, nothing left to do"],
+   "seconds": 30},
+  {"case": "a file changed after it is told as outside the plan",
+   "do": [
+    ["session", [{"write": "extra.py", "text": "more = 1\n"}, "It is written."]],
+    ["type", "Write one more file."]
+   ],
+   "see": ["1 file changed outside a task"],
+   "seconds": 40},
+  {"case": "the status names it",
+   "do": [
+    ["terminal", "\"$PLUGIN/hooks/hand.sh\" status"]
+   ],
+   "see": ["ready, nothing left to do"],
+   "other": true,
+   "shows": ["PLACE", "CLAIM"]}
+ ]
+}

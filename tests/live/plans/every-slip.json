@@ -62,7 +62,9 @@
       "id": "T1"
      }
     ],
-    "check": null
+    "check": null,
+    "role": "unknown",
+    "provenance": "proposed"
    }
   ],
   "order": [
@@ -92,8 +94,25 @@
      }
     ],
     "check": {
-     "how": "seen",
-     "command": "true"
+     "how": "seen"
+    }
+   },
+   {
+    "id": "C1",
+    "kind": "work",
+    "words": "The check passes.",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "command": "true",
+     "paths": [
+      "a"
+     ]
     }
    }
   ],
@@ -101,7 +120,8 @@
    {
     "words": "The list keeps its order",
     "carries": [
-     "W1"
+     "W1",
+     "C1"
     ]
    }
   ]
@@ -432,7 +452,7 @@
    {
     "id": "W2",
     "kind": "work",
-    "words": "Each note stands once.",
+    "words": "Notes are listed in the order they came.",
     "rests": [
      {
       "kind": "item",
@@ -922,5 +942,171 @@
     ]
    }
   ]
+ },
+ "check words": {
+  "title": "Keep the notes",
+  "items": [
+   {
+    "id": "T1",
+    "words": "Notes are listed in the order they came."
+   },
+   {
+    "id": "W1",
+    "kind": "work",
+    "words": "A new note goes last.",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "check": {
+     "how": "seen"
+    }
+   },
+   {
+    "id": "W2",
+    "kind": "work",
+    "words": "Is it fine that notes may be long?",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "check": {
+     "how": "person"
+    }
+   }
+  ],
+  "order": [
+   {
+    "words": "The list keeps its order",
+    "carries": [
+     "W1",
+     "W2"
+    ]
+   }
+  ]
+ },
+ "one go": {
+  "title": "Keep the notes",
+  "items": [
+   {
+    "id": "T1",
+    "words": "Notes are listed in the order they came."
+   },
+   {
+    "id": "W1",
+    "kind": "work",
+    "words": "A new note goes last.",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "check": {
+     "how": "seen"
+    }
+   },
+   {
+    "id": "C1",
+    "kind": "work",
+    "words": "The check passes.",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "command": "true"
+    },
+    "opening": true
+   }
+  ],
+  "order": [
+   {
+    "words": "The list keeps its order",
+    "carries": [
+     "W1",
+     "C1"
+    ]
+   }
+  ]
+ },
+ "path": {
+  "title": "Keep the notes",
+  "items": [
+   {
+    "id": "T1",
+    "words": "Notes are listed in the order they came."
+   },
+   {
+    "id": "W1",
+    "kind": "work",
+    "words": "A new note goes last.",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "check": {
+     "how": "seen"
+    }
+   },
+   {
+    "id": "P1",
+    "kind": "work",
+    "words": "The page stays.",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "check": {
+     "how": "untouched",
+     "paths": [
+      "{project}/README.md"
+     ]
+    }
+   }
+  ],
+  "order": [
+   {
+    "words": "The list keeps its order",
+    "carries": [
+     "W1"
+    ]
+   }
+  ]
+ },
+ "no words left": {
+  "title": "Notes are listed in the order they came.",
+  "items": [
+   {
+    "id": "T1",
+    "words": "Notes are listed in the order they came."
+   },
+   {
+    "id": "W1",
+    "kind": "work",
+    "words": "Notes are listed in the order they came.",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "check": {
+     "how": "seen"
+    }
+   }
+  ],
+  "order": []
  }
 }

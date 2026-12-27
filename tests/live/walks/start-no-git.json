@@ -6,7 +6,8 @@
  "cases": [
   {"case": "/frame-loop says why it stands aside",
    "do": [["type", "/frame-loop"]],
-   "see": ["not a git repository", "frame-loop stands aside"]},
+   "see": ["not a git repository", "frame-loop stands aside"],
+   "shows": ["git"]},
   {"case": "a proposal says so too",
    "do": [
     ["session", [{"propose": "two-tasks"}, "I could not propose it."]],

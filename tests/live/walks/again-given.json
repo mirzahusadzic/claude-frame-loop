@@ -29,7 +29,8 @@
     "security · The list keeps the order notes came in",
     "openrouter/openai/gpt-9-astra",
     "needs about"
-   ]},
+   ],
+   "shows": ["${n}"]},
   {"case": "a name nobody has is refused",
    "do": [["type", "/frame-loop again nothing"]],
    "see": ["no attempt by that name"],

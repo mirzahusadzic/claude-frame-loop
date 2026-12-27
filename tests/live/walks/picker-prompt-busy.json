@@ -1,0 +1,30 @@
+{
+ "what": "A plan in the picker while the prompt holds words",
+ "start": {"size": [230, 50]},
+ "cases": [
+  {"case": "proposed meanwhile, the line above the prompt says how to reach it",
+   "do": [
+    ["type", "/frame-loop on"],
+    ["hold"],
+    ["session", [{"propose": "one-task"}, "It is in the picker."]],
+    ["type", "The list says how many notes there are."],
+    ["pause", 1.5],
+    ["write", "And also"],
+    ["go"],
+    ["until", "proposed Count the notes"]
+   ],
+   "see": ["ctrl+x tab answers it"],
+   "seconds": 30},
+  {"case": "a letter that is no key of the picker goes to the prompt, and the line says so",
+   "do": [
+    ["press", "C-u"],
+    ["pause", 0.5],
+    ["type", "/frame-loop"],
+    ["until", "OK, build it"],
+    ["pause", 1],
+    ["press", "z"]
+   ],
+   "see": ["the prompt holds words: empty it, then /frame-loop answers it"],
+   "seconds": 20}
+ ]
+}

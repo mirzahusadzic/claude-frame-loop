@@ -1,0 +1,22 @@
+{
+ "what": "A picture that two steps wrote, one after the other",
+ "start": {"approved": "two-tasks"},
+ "cases": [
+  {"case": "the first step passes with it",
+   "do": [
+    ["reviews", ["yes"]],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"run": "printf 'a\\000b' > icon.bin"}, {"done": "The list keeps the order notes came in"}, "Done."]],
+    ["type", "Go on."]
+   ],
+   "see": ["1 of 2 tasks passed"],
+   "seconds": 60},
+  {"case": "the second replaces it, and the first is not read again",
+   "do": [
+    ["reviews", ["yes"]],
+    ["session", [{"carries": "Notes leave as files"}, {"write": "export.py", "text": "from notes import notes\n\n\ndef export():\n    return list(notes)\n"}, {"run": "printf 'c\\000d' > icon.bin"}, {"done": "Notes leave as files"}, "Done too."]],
+    ["type", "And the export."]
+   ],
+   "see": ["2 of 2 tasks passed", "1 file replaced · 1 passed step not read again"],
+   "seconds": 60}
+ ]
+}

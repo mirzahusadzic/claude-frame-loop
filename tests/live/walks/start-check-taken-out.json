@@ -1,0 +1,16 @@
+{
+ "what": "A path rule taken out of the frame file by another hand",
+ "start": {"approved": "checks", "keys": ["y"]},
+ "cases": [
+  {"case": "a new session is told which files it kept",
+   "do": [
+    ["hand", "python3 -c 'import json; p=\".frame/frame.json\"; d=json.load(open(p)); d[\"holds\"]=[h for h in d[\"holds\"] if \"untouched\" not in h]; open(p,\"w\").write(json.dumps(d,ensure_ascii=False,indent=1)+\"\\n\")'"],
+    ["start", "new"],
+    ["session", ["I see."]],
+    ["type", "What is there?"]
+   ],
+   "see": ["I see."],
+   "told": ["untouched: README.md"],
+   "seconds": 30}
+ ]
+}

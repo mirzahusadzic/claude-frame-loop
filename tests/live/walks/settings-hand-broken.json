@@ -1,0 +1,19 @@
+{
+ "what": "The plugin's own command line broken, then silent",
+ "start": {"approved": "two-tasks"},
+ "cases": [
+  {"case": "broken, the pane says that it could not run",
+   "do": [
+    ["hand", "cp \"$PLUGIN/hooks/hand.sh\" ../hand.kept; printf '#!/bin/sh\\nexit 3\\n' > \"$PLUGIN/hooks/hand.sh\""],
+    ["type", "/frame-loop settings"]
+   ],
+   "see": ["could not run"]},
+  {"case": "silent, it says how long nothing came",
+   "do": [
+    ["hand", "printf '#!/bin/sh\\nexec sleep 40\\n' > \"$PLUGIN/hooks/hand.sh\""],
+    ["type", "/frame-loop settings"]
+   ],
+   "see": ["no answer within"],
+   "seconds": 50}
+ ]
+}

@@ -1,0 +1,28 @@
+{
+ "what": "A marker where no plan is, and one that fits two steps",
+ "cases": [
+  {"case": "with no plan",
+   "do": [
+    ["session", [{"run": ": frame-loop carries abc123"}, "No plan is there."]],
+    ["type", "Begin."]
+   ],
+   "see": ["No plan is there."],
+   "told": ["no plan there"]},
+  {"case": "two steps fit the name",
+   "do": [
+    ["type", "/frame-loop on"],
+    ["session", [{"propose": "two-tasks"}, "The plan is in the picker."]],
+    ["type", "Notes are listed in the order they came. Notes can be exported."],
+    ["until", "OK, build it"],
+    ["session", ["I will begin."]],
+    ["pause", 1.5],
+    ["press", "o"],
+    ["until", "I will begin."],
+    ["session", [{"run": ": frame-loop carries notes"}, "It fits two."]],
+    ["type", "Go on."]
+   ],
+   "see": ["It fits two."],
+   "told": ["names several rows"],
+   "seconds": 30}
+ ]
+}

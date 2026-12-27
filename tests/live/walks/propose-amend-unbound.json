@@ -1,0 +1,23 @@
+{
+ "what": "A check to change, of a plan whose proposal is gone",
+ "start": {"approved": "two-tasks"},
+ "cases": [
+  {"case": "the review says no",
+   "do": [
+    ["reviews", ["no"]],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done.", "A command shows it."]],
+    ["type", "Go on."]
+   ],
+   "see": ["✗ failed A new note goes after the last one.", "A command shows it."],
+   "seconds": 40},
+  {"case": "Claude is asked for the plan again",
+   "do": [
+    ["hand", "for d in \"$HOME\"/.frame/loop/claude/shop-*; do rm -f \"$d\"/proposals/*.json; done"],
+    ["session", [{"amend": {"target": "A new note goes after the last one.", "reason": "The order is counted by a test.", "check": {"how": "command", "command": "test -f pass"}}}, "I will propose it again."]],
+    ["type", "Check it by a command."]
+   ],
+   "see": ["I will propose it again."],
+   "told": ["the proposal its plan was approved from is no longer kept"],
+   "seconds": 30}
+ ]
+}

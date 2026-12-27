@@ -15,7 +15,8 @@
     "1–5: tabs · tab: next · enter: change · esc: close",
     "frame-loop: reviewer · opus at medium · this project only"
    ],
-   "not": ["Save"]},
+   "not": ["Save"],
+   "shows": ["tab"]},
   {"case": "Security says what it looks for and who reviews it",
    "do": [["press", "2"]],
    "see": [

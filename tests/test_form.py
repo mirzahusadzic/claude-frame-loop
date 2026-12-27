@@ -246,6 +246,10 @@ class FormTests(unittest.TestCase):
                 tree = claims.load(scene.project)
                 self.assertEqual((tree.frames, tree.faults), ({}, {"": said}))
 
+    @unittest.skipUnless(os.path.exists("/dev/null"), "no device file on this system")
+    def test_a_device_is_named_as_one(self):
+        self.assertEqual(words.PLAIN_KINDS[host.kind(os.stat("/dev/null"))], "a device")
+
     def test_a_step_is_the_pair_and_an_old_single_step_is_read_as_no_reversal_kept(self):
         for step, kept in ((pair(C), pair(C)["reversal"]), (STEP, None)):
             with self.subTest(reversal=kept is not None):

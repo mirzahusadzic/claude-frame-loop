@@ -1,0 +1,25 @@
+{
+ "what": "A plan closed for now, and one Claude may not take back",
+ "cases": [
+  {"case": "Claude may not withdraw a plan nobody asked it to drop",
+   "do": [
+    ["type", "/frame-loop on"],
+    ["session", [{"propose": "one-task"}, {"call": "mcp__frame-loop__withdraw", "with": {"id": "1"}}, "It is still there."]],
+    ["type", "The list says how many notes there are."]
+   ],
+   "see": ["It is still there."],
+   "told": ["refused · no change of the person’s stands to proposal"],
+   "seconds": 30},
+  {"case": "closed by esc, the next message tells Claude so",
+   "do": [
+    ["pause", 1],
+    ["press", "Escape"],
+    ["pause", 0.6],
+    ["session", ["It waits for you."]],
+    ["type", "What now?"]
+   ],
+   "see": ["It waits for you.", "/frame-loop opens it"],
+   "told": ["closed for now by the person"],
+   "seconds": 30}
+ ]
+}

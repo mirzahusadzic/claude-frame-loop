@@ -1,0 +1,17 @@
+{
+ "what": "The check switched on while a plan is open",
+ "cases": [
+  {"case": "the header says from when it is on",
+   "do": [
+    ["type", "/frame-loop off"],
+    ["session", [{"propose": "one-task"}, "It is in the picker."]],
+    ["type", "The list says how many notes there are."],
+    ["until", "OK, build it"],
+    ["type", "/frame-loop on"],
+    ["pause", 0.6],
+    ["type", "/frame-loop"]
+   ],
+   "see": ["check on from next prompt"],
+   "seconds": 30}
+ ]
+}

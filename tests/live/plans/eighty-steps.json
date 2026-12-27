@@ -1,0 +1,31 @@
+{
+ "title": "Move the notes in many small steps",
+ "times": 110,
+ "items": [
+  {
+   "id": "T1",
+   "words": "Notes are listed in the order they came."
+  }
+ ],
+ "each": {
+  "id": "C{n}",
+  "kind": "work",
+  "words": "The small test of move number {n} passes, as each of the moves has a test.",
+  "rests": [
+   {
+    "kind": "item",
+    "id": "T1"
+   }
+  ],
+  "check": {
+   "how": "command",
+   "command": "test -e pass # {n}"
+  }
+ },
+ "step": {
+  "words": "The notes stand where move number {n} of the long list of moves puts them",
+  "carries": [
+   "C{n}"
+  ]
+ }
+}

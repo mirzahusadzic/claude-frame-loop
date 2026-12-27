@@ -10,7 +10,8 @@
     ["type", "Go on."]
    ],
    "see": ["KB of code, limit 256 KB · split it, or accept it without a review", "I will split it."],
-   "seconds": 40},
+   "seconds": 40,
+   "shows": ["BLOCK_WHY_TWO"]},
   {"case": "the smaller steps are asked in one row",
    "do": [["session", [{"propose": "split"}, "I split it."]], ["type", "Split it."]],
    "see": [

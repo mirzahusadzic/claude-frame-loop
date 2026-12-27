@@ -50,6 +50,9 @@ class Desk:
         env=None,
         git=True,
         router=False,
+        lacks=(),
+        inside=False,
+        folders=(),
         code=ROOT,
     ):
         self.folder = Path(tempfile.mkdtemp(prefix="live-")).resolve()
@@ -57,8 +60,10 @@ class Desk:
         # the tool follows the pin only to a home named so, that lies here and holds the mark
         # (`machine._made_by_the_suite`)
         self.home = self.plugin / "tests" / ".work" / "home-live"
-        for each in (self.home, self.project, self.settings):
-            each.mkdir(parents=True)
+        self.project = self.home if inside else self.project  # a project that holds the tool's own folder
+        self.folders = [str(self.folder / name) for name in folders]  # folders a session may work in too
+        for each in (self.home, self.project, self.settings, *map(Path, self.folders)):
+            each.mkdir(parents=True, exist_ok=True)
         for each in (each for pattern in PLUGIN for each in Path(code).glob(pattern) if each.is_file()):
             to = self.plugin / each.relative_to(code)
             to.parent.mkdir(parents=True, exist_ok=True)
@@ -81,7 +86,7 @@ class Desk:
         self.env = {key: value for key, value in os.environ.items() if not key.startswith(OWN)}
         self.env.update(
             HOME=str(self.home),
-            PATH=os.pathsep.join([str(FAKES), self.env.get("PATH", "")]),
+            PATH=os.pathsep.join([str(FAKES), self._programs(lacks)]),
             FRAME_LOOP_TESTS_HOME=str(self.home),
             FAKE_LOG=str(self.log),
             FAKE_CLAUDE=str(self.scenario),
@@ -110,6 +115,17 @@ class Desk:
             self.git("commit", "-q", "-m", "Begin")
         self._stays_here()
 
+    def _programs(self, lacks) -> str:
+        """The PATH of this session: the computer's own, or a folder of links to all it holds but what it `lacks`."""
+        if not lacks:
+            return os.environ.get("PATH", "")
+        links = self.folder / "programs"
+        links.mkdir()
+        for each in (each for at in os.get_exec_path() if os.path.isdir(at) for each in Path(at).iterdir()):
+            if each.name not in lacks and not os.path.lexists(links / each.name):
+                (links / each.name).symlink_to(each)
+        return str(links)
+
     def _stays_here(self) -> None:
         """No desk begins whose records would lie anywhere but in its own home."""
         asked = [str(self.plugin / "hooks" / "hand.sh"), "where"]
@@ -127,7 +143,7 @@ class Desk:
             "hasCompletedOnboarding": True,
             "theme": self.theme,
             "customApiKeyResponses": {"approved": [KEY[-20:]], "rejected": []},
-            "projects": {str(self.project): trusted},
+            "projects": {each: trusted for each in (str(self.project), *self.folders)},
             "numStartups": 5,
         }
 
@@ -135,7 +151,7 @@ class Desk:
 
     def git(self, *args) -> str:
         done = subprocess.run(
-            ["git", *args], cwd=self.project, env=self.env, check=True, capture_output=True, text=True
+            [shutil.which("git"), *args], cwd=self.project, env=self.env, check=True, capture_output=True, text=True
         )
         return done.stdout
 
@@ -253,7 +269,7 @@ class Desk:
             self.mode,
             "--allowedTools",
         ]
-        run += [*ALLOWED, *more]
+        run += [*ALLOWED, *more, *(word for each in self.folders for word in ("--add-dir", each))]
         self._open(*run)
 
     def _open(self, *run) -> None:

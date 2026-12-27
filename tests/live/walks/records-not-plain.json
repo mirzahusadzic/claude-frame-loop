@@ -1,32 +1,35 @@
 {
- "what": "The tool's own files with something else in their place",
- "start": {
-  "approved": "two-tasks"
- },
+ "what": "Records of the person's that are no plain files",
+ "start": {"approved": "two-tasks"},
  "cases": [
-  {"case": "the switch is a folder",
+  {"case": "the switch is a folder, and the check is off",
    "do": [
     ["hand", "for d in \"$HOME\"/.frame/loop/claude/shop-*; do rm \"$d/switch\"; mkdir \"$d/switch\"; done"],
-    ["session", ["I looked."]],
-    ["type", "Look at it."]
+    ["terminal", "clear; \"$PLUGIN/hooks/hand.sh\" status"]
    ],
-   "see": ["I looked.", "not a plain file"],
-   "seconds": 30},
+   "see": ["switch · not a plain file in the machine folder (a folder) · not counted", "check off"],
+   "other": true},
   {"case": "the reviewer is a link",
    "do": [
-    ["hand", "for d in \"$HOME\"/.frame/loop/claude/shop-*; do printf \"{}\" > \"$d/other\"; ln -s other \"$d/reviewer\"; done"],
-    ["session", ["I looked."]],
-    ["type", "Look at it."]
+    ["hand", "for d in \"$HOME\"/.frame/loop/claude/shop-*; do printf \"{}\" > \"$d/other\"; rm -f \"$d/reviewer\"; ln -s other \"$d/reviewer\"; done"],
+    ["terminal", "clear; \"$PLUGIN/hooks/hand.sh\" status"]
    ],
-   "see": ["I looked.", "not a plain file"],
-   "seconds": 30},
+   "see": ["reviewer · not a plain file in the machine folder (a link) · not counted"],
+   "other": true},
   {"case": "the lens ticks are a pipe",
    "do": [
     ["hand", "for d in \"$HOME\"/.frame/loop/claude/shop-*; do rm -f \"$d/lenses\"; mkfifo \"$d/lenses\"; done"],
+    ["terminal", "clear; \"$PLUGIN/hooks/hand.sh\" status"]
+   ],
+   "see": ["lenses · not a plain file in the machine folder (a pipe) · not counted"],
+   "other": true},
+  {"case": "the next message says what could not be put back",
+   "do": [
     ["session", ["I looked."]],
     ["type", "Look at it."]
    ],
-   "see": ["I looked.", "not a plain file"],
-   "seconds": 30}
+   "see": ["I looked.", "approvals and switch not put back"],
+   "seconds": 30,
+   "shows": ["DATA"]}
  ]
 }

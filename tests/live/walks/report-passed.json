@@ -13,7 +13,8 @@
    "seconds": 40},
   {"case": "/frame-loop shows where the work stands",
    "do": [["type", "/frame-loop"]],
-   "see": ["1 of 2"]},
+   "see": ["1 of 2"],
+   "shows": ["of"]},
   {"case": "the last step done says every task passed",
    "do": [
     ["session", [{"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export(path):\n    with open(path, 'w') as file:\n        file.write('\\n'.join(notes))\n"}, {"done": "Notes leave as files"}, "Both are done."]],

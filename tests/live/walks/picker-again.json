@@ -9,7 +9,8 @@
     ["session", [{"propose": "again"}, "It is laid out again."]],
     ["type", "Export them as one file instead."]
    ],
-   "see": ["Why it is back", "The notes leave as one file now.", "added", "kept"]},
+   "see": ["Why it is back", "The notes leave as one file now.", "added", "kept"],
+   "shows": ["and"]},
   {"case": "rows taken out are asked in one row",
    "do": [["press", "1"]],
    "see": ["Taken out of the plan"]},

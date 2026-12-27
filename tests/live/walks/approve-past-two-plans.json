@@ -1,0 +1,29 @@
+{
+ "what": "A third plan approved at a terminal, where the picker would ask first",
+ "start": {"approved": "two-tasks", "files": {"way.py": "\"\"\"What `approve` takes for a whole plan, from what `show` answers.\"\"\"\n\nimport json\nimport sys\n\nshown = json.load(sys.stdin)\nprint(\"--ticked\", \",\".join(map(str, range(len(shown[\"proposal\"][\"items\"])))), \"--shown\", shown[\"shown\"])\n"}},
+ "cases": [
+  {"case": "a second plan is approved beside the first",
+   "do": [
+    ["session", [{"propose": "third"}, "It is in the picker."]],
+    ["type", "Notes can be searched."],
+    ["until", "OK, build it"],
+    ["session", ["I will search."]],
+    ["pause", 2],
+    ["press", "o"]
+   ],
+   "see": ["I will search."]},
+  {"case": "a third waits in the picker, which asks about the two",
+   "do": [
+    ["session", [{"propose": "one-task"}, "The third is in the picker."]],
+    ["type", "The list says how many notes there are."]
+   ],
+   "see": ["2 plans are open already"]},
+  {"case": "approved at a terminal with nothing said of them, it is refused",
+   "do": [
+    ["pause", 2],
+    ["terminal", "\"$PLUGIN/hooks/hand.sh\" approve 3 $(\"$PLUGIN/hooks/hand.sh\" show 3 | python3 way.py)"]
+   ],
+   "see": ["nothing written", "frame full with 2 open plans"],
+   "other": true}
+ ]
+}

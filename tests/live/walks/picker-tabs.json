@@ -20,7 +20,8 @@
     "y: yes · n: no · enter: change · 1–5: tabs · h: help · esc: close",
     "Review Review",
     "frame-loop · in the picker · proposed Keep and export the notes"
-   ]},
+   ],
+   "shows": ["h", "esc", "1–{n}"]},
   {"case": "2 shows the tasks with the steps under them",
    "do": [["press", "2"]],
    "see": [

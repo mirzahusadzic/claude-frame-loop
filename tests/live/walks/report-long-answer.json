@@ -1,0 +1,24 @@
+{
+ "what": "What a check took in thousands and millions, and a sentence too long to stand whole",
+ "start": {"approved": "two-tasks", "keys": ["5", "Down", "Space"]},
+ "cases": [
+  {"case": "a sentence past its length is cut, with what the check took in thousands",
+   "do": [
+    ["reviews", ["yes"], {"tokens": 1300, "found": {"security": "Anyone can read the file of the notes, and whoever opens the folder sees each line of it as it was written, and whoever opens the folder sees each line of it as it was written, and whoever opens the folder sees each line of it as it was written, and whoever opens the folder sees each line of it as it was written, and whoever opens the folder sees each line of it as it was written, and whoever opens the folder sees each line of it as it was written, and whoever opens the folder sees each line of it as it was written, and whoever opens the folder sees each line of it as it was written, which is the end of it."}}],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done.", "I will tell you why."]],
+    ["type", "Go on."]
+   ],
+   "see": ["1 of 2 tasks passed", "1 model call, 1.3k tokens", "sees each line of …»"],
+   "shows": ["GOT_CUT", "THOUSANDS", "SPENT_BOTH"],
+   "seconds": 40},
+  {"case": "and in millions",
+   "do": [
+    ["reviews", ["yes"], {"tokens": 1250000}],
+    ["session", [{"carries": "Notes leave as files"}, {"write": "export.py", "text": "from notes import notes\n\n\ndef export():\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "The export is there."]],
+    ["type", "And the export."]
+   ],
+   "see": ["2 of 2 tasks passed", "1 model call, 1.3m tokens"],
+   "shows": ["MILLIONS"],
+   "seconds": 40}
+ ]
+}

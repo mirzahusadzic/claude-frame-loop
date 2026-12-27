@@ -1,0 +1,132 @@
+{
+ "what": "A plan sent whole from a terminal with one thing of it out of its form",
+ "start": {"files": {"sent.py": "\"\"\"The plan in the picker with some of it changed, as a file of its own: a way in and a value each, `-` to take out.\"\"\"\n\nimport glob\nimport json\nimport os\nimport sys\n\nplan = json.load(open(glob.glob(os.environ[\"HOME\"] + \"/.frame/loop/claude/shop-*/proposals/1.json\")[0]))\nfor way, value in zip(sys.argv[1::2], sys.argv[2::2]):\n    *into, last = json.loads(way)\n    at = plan\n    for each in into:\n        at = at[each]\n    if value == \"-\":\n        del at[last]\n    else:\n        at[last] = json.loads(value)\njson.dump(plan, open(\"sent.json\", \"w\"))\n"}},
+ "cases": [
+  {"case": "the plan as Claude sent it waits in the picker",
+   "do": [
+    ["session", [{"propose": "every-row"}, "The plan is in the picker."]],
+    ["type", "Keep the notes in the order they came, export them and share them."]
+   ],
+   "see": ["To answer"]},
+  {"case": "a kind nobody knows",
+   "do": [
+    ["terminal", "python3 sent.py '[\"kind\"]' '\"other\"' '[\"ledger\"]' '-' '[\"found\"]' '-' && \"$PLUGIN/hooks/hand.sh\" propose sent.json"]
+   ],
+   "see": ["frame-loop: propose · not kept", "`kind` · \"piece\" or \"close\""],
+   "other": true},
+  {"case": "a key more than it has",
+   "do": [
+    ["terminal", "python3 sent.py '[\"note\"]' '1' && \"$PLUGIN/hooks/hand.sh\" propose sent.json"]
+   ],
+   "see": ["frame-loop: propose · not kept", "the proposal as a whole · extra keys note"],
+   "other": true},
+  {"case": "a folder of the project",
+   "do": [
+    ["terminal", "python3 sent.py '[\"place\"]' '\"docs\"' && \"$PLUGIN/hooks/hand.sh\" propose sent.json"]
+   ],
+   "see": ["frame-loop: propose · not kept", "`place` · \"\", the root"],
+   "other": true},
+  {"case": "a reason over two lines",
+   "do": [
+    ["terminal", "python3 sent.py '[\"reason\"]' '{\"words\": \"It\\nis so.\", \"about\": \"x\"}' && \"$PLUGIN/hooks/hand.sh\" propose sent.json"]
+   ],
+   "see": ["frame-loop: propose · not kept", "`reason.words` · words on one line, with no line break or control"],
+   "other": true},
+  {"case": "a reason that says itself whether the plan stands",
+   "do": [
+    ["terminal", "python3 sent.py '[\"reason\"]' '{\"words\": \"It is so.\", \"about\": \"x\", \"kept\": false}' && \"$PLUGIN/hooks/hand.sh\" propose sent.json"]
+   ],
+   "see": ["frame-loop: propose · not kept", "`reason.kept` · true where frame-loop found the plan stands, else absent"],
+   "other": true},
+  {"case": "a request that is no text",
+   "do": [
+    ["terminal", "python3 sent.py '[\"ledger\", \"asked\"]' '5' && \"$PLUGIN/hooks/hand.sh\" propose sent.json"]
+   ],
+   "see": ["frame-loop: propose · not kept", "`ledger.asked` · the person's request as the band saw it"],
+   "other": true},
+  {"case": "a digest that is no text",
+   "do": [
+    ["terminal", "python3 sent.py '[\"ledger\", \"laid\"]' '5' && \"$PLUGIN/hooks/hand.sh\" propose sent.json"]
+   ],
+   "see": ["frame-loop: propose · not kept", "`ledger.laid` · the digest of the prompt the band gave"],
+   "other": true},
+  {"case": "an id twice",
+   "do": [
+    ["terminal", "python3 sent.py '[\"ledger\", \"items\", 1, \"id\"]' '\"T1\"' && \"$PLUGIN/hooks/hand.sh\" propose sent.json"]
+   ],
+   "see": ["frame-loop: propose · not kept", "`ledger.items[1].id` · an id no other item has"],
+   "other": true},
+  {"case": "a rest on nothing there",
+   "do": [
+    ["terminal", "python3 sent.py '[\"ledger\", \"items\", 2, \"rests\"]' '[{\"kind\": \"item\", \"id\": \"T9\"}]' && \"$PLUGIN/hooks/hand.sh\" propose sent.json"]
+   ],
+   "see": ["frame-loop: propose · not kept", "`ledger.items[2].rests[0].id` · the id of another item"],
+   "other": true},
+  {"case": "a task on its own work",
+   "do": [
+    ["terminal", "python3 sent.py '[\"ledger\", \"items\", 0, \"rests\"]' '[{\"kind\": \"item\", \"id\": \"W1\"}]' && \"$PLUGIN/hooks/hand.sh\" propose sent.json"]
+   ],
+   "see": ["frame-loop: propose · not kept", "`ledger.items[0].rests[0].id` · a declared commitment rests on no proposed work"],
+   "other": true},
+  {"case": "two that rest on each other",
+   "do": [
+    ["terminal", "python3 sent.py '[\"ledger\", \"items\", 2, \"rests\"]' '[{\"kind\": \"item\", \"id\": \"W2\"}]' '[\"ledger\", \"items\", 4, \"rests\"]' '[{\"kind\": \"item\", \"id\": \"W1\"}]' && \"$PLUGIN/hooks/hand.sh\" propose sent.json"]
+   ],
+   "see": ["frame-loop: propose · not kept", "an item that does not rest on itself"],
+   "other": true},
+  {"case": "an opening that is neither yes nor no",
+   "do": [
+    ["terminal", "python3 sent.py '[\"ledger\", \"items\", 2, \"opening\"]' '\"maybe\"' && \"$PLUGIN/hooks/hand.sh\" propose sent.json"]
+   ],
+   "see": ["frame-loop: propose · not kept", "`ledger.items[2].opening` · true only where it cannot be checked in one go"],
+   "other": true},
+  {"case": "a command left open",
+   "do": [
+    ["terminal", "python3 sent.py '[\"ledger\", \"items\", 3, \"opening\"]' 'true' && \"$PLUGIN/hooks/hand.sh\" propose sent.json"]
+   ],
+   "see": ["frame-loop: propose · not kept", "`ledger.items[3].opening` · false for a command or a path rule"],
+   "other": true},
+  {"case": "work with no check",
+   "do": [
+    ["terminal", "python3 sent.py '[\"ledger\", \"items\", 2, \"check\"]' 'null' && \"$PLUGIN/hooks/hand.sh\" propose sent.json"]
+   ],
+   "see": ["frame-loop: propose · not kept", "`ledger.items[2].check` · how it is checked, unless it needs opening"],
+   "other": true},
+  {"case": "a step with nothing in it",
+   "do": [
+    ["terminal", "python3 sent.py '[\"ledger\", \"order\", 0, \"carries\"]' '[]' && \"$PLUGIN/hooks/hand.sh\" propose sent.json"]
+   ],
+   "see": ["frame-loop: propose · not kept", "`ledger.order[0].carries` · a list of one id or more"],
+   "other": true},
+  {"case": "a step that carries a task",
+   "do": [
+    ["terminal", "python3 sent.py '[\"ledger\", \"order\", 0, \"carries\"]' '[\"T1\"]' && \"$PLUGIN/hooks/hand.sh\" propose sent.json"]
+   ],
+   "see": ["frame-loop: propose · not kept", "an item checked by command, seen or person, one needing opening, or an unknown"],
+   "other": true},
+  {"case": "work in two steps",
+   "do": [
+    ["terminal", "python3 sent.py '[\"ledger\", \"order\", 1, \"carries\"]' '[\"W1\"]' && \"$PLUGIN/hooks/hand.sh\" propose sent.json"]
+   ],
+   "see": ["frame-loop: propose · not kept", "`ledger.order[1].carries[0]` · carried by one step"],
+   "other": true},
+  {"case": "work in no step",
+   "do": [
+    ["terminal", "python3 sent.py '[\"ledger\", \"order\", 2]' '-' && \"$PLUGIN/hooks/hand.sh\" propose sent.json"]
+   ],
+   "see": ["frame-loop: propose · not kept", "carried by a step"],
+   "other": true},
+  {"case": "a step in a task's words",
+   "do": [
+    ["terminal", "python3 sent.py '[\"ledger\", \"order\", 0, \"words\"]' '\"Notes are listed in the order they came.\"' && \"$PLUGIN/hooks/hand.sh\" propose sent.json"]
+   ],
+   "see": ["frame-loop: propose · not kept", "`ledger.order[0].words` · words of its own, or of an item it carries"],
+   "other": true},
+  {"case": "a check taken out of what its ledger builds",
+   "do": [
+    ["terminal", "python3 sent.py '[\"holds\"]' '[]' && \"$PLUGIN/hooks/hand.sh\" propose sent.json"]
+   ],
+   "see": ["frame-loop: propose · not kept", "`holds` · the rows and checks its ledger builds"],
+   "other": true}
+ ]
+}

@@ -11,7 +11,8 @@
     ["type", "Go on."]
    ],
    "see": ["The list is there.", "not started", "Leave it."],
-   "seconds": 40},
+   "seconds": 40,
+   "shows": ["BLOCK_WHY"]},
   {"case": "a command that leaves something running, and a contract that does not hold",
    "do": [
     ["session", [{"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export():\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "The export is there.", "Leave that too."]],

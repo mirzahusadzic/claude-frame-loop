@@ -5,7 +5,8 @@
  },
  "cases": [
   {"case": "it says nothing by itself",
-   "not": ["frame-loop: "]},
+   "not": ["frame-loop: "],
+   "shows": ["NEXT_ACT"]},
   {"case": "/frame-loop says the plan waits, unchecked here",
    "do": [["type", "/frame-loop"]],
    "see": ["1 plan approved elsewhere · waiting · not checked here"]},

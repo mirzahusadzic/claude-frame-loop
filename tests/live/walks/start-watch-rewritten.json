@@ -1,0 +1,25 @@
+{
+ "what": "The watch rewritten by another hand",
+ "start": {"approved": "two-tasks"},
+ "cases": [
+  {"case": "the next message puts back what the person approved",
+   "do": [
+    ["pause", 3],
+    ["hand", "for d in \"$HOME\"/.frame/loop/claude/shop-*; do echo \"{}\" > \"$d/watch.json\"; done"],
+    ["session", ["I see."]],
+    ["type", "What is there?"]
+   ],
+   "see": ["I see.", "record rewritten", "as last kept"],
+   "seconds": 30},
+  {"case": "within a turn, nothing counts as approved until then",
+   "do": [
+    ["session", [{"run": "sleep 6"}, {"run": "true"}, "I see it."]],
+    ["type", "Look around."],
+    ["pause", 4],
+    ["hand", "for d in \"$HOME\"/.frame/loop/claude/shop-*; do echo \"{}\" > \"$d/watch.json\"; done"]
+   ],
+   "see": ["I see it."],
+   "told": ["nothing approved · check off"],
+   "seconds": 40}
+ ]
+}

@@ -1,0 +1,30 @@
+{
+ "what": "A plan that waits while Claude works in a worktree",
+ "cases": [
+  {"case": "the plan opens in the picker",
+   "do": [
+    ["session", [{"propose": "two-tasks"}, "The plan is in the picker."]],
+    ["type", "Notes are listed in the order they came. Notes can be exported."]
+   ],
+   "see": ["OK, build it"]},
+  {"case": "in a worktree, the line above the prompt says where the plan waits",
+   "do": [
+    ["pause", 1],
+    ["session", [{"call": "EnterWorktree", "with": {"name": "side"}}, "I am in the worktree."]],
+    ["press", "Escape"],
+    ["type", "Work in a worktree."]
+   ],
+   "see": ["I am in the worktree.", "frame-loop · a plan waits in shop"],
+   "seconds": 40,
+   "shows": ["in"]},
+  {"case": "back in the project, /frame-loop opens it as it was",
+   "do": [
+    ["session", [{"call": "ExitWorktree", "with": {"action": "keep"}}, "I am back."]],
+    ["type", "Leave the worktree."],
+    ["until", "I am back."],
+    ["type", "/frame-loop"]
+   ],
+   "see": ["OK, build it"],
+   "seconds": 40}
+ ]
+}

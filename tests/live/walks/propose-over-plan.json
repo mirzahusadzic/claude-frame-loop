@@ -1,0 +1,35 @@
+{
+ "what": "Plans sent over an approved one, by a name or a part of it",
+ "start": {"approved": "two-tasks"},
+ "cases": [
+  {"case": "each is mended or sent back, and the last asks to keep the task closed",
+   "do": [
+    ["session", [{"each": "over-plan"}, "It is in the picker."]],
+    ["type", "Bring it back."]
+   ],
+   "see": ["The check found: The newest note stands first.", "It is in the picker."],
+   "told": ["added as approved, a row of this plan rests on it", "words no other plan has, approved or waiting", "not in this plan, stays as approved"],
+   "seconds": 60},
+  {"case": "a number that two plans have names neither, and words in other letters name their row",
+   "do": [
+    ["press", "y"],
+    ["pause", 1],
+    ["session", ["The task is closed."]],
+    ["press", "o"],
+    ["until", "The task is closed."],
+    ["session", [{"propose": "third"}, "A second plan is there."]],
+    ["type", "Notes can be searched."],
+    ["until", "A second plan is there.", "OK, build it"],
+    ["session", ["I will begin."]],
+    ["pause", 2],
+    ["press", "o"],
+    ["until", "I will begin."],
+    ["pause", 1],
+    ["session", [{"propose": {"title": "Close one", "reason": {"words": "No longer wanted.", "about": "1"}}}, {"propose": {"title": "No export", "reason": {"words": "No longer wanted.", "about": "notes can be exported"}}}, "Two have that number."]],
+    ["type", "Close the first of them."]
+   ],
+   "see": ["Two have that number."],
+   "told": ["one row by its own words · «1» fits", "named in full by the reason, not by «notes can be exported»"],
+   "seconds": 30}
+ ]
+}

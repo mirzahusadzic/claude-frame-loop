@@ -1,0 +1,15 @@
+{
+ "what": "A plan longer than a start tells",
+ "start": {"approved": "eighty-steps"},
+ "cases": [
+  {"case": "a new session is told how much more there is",
+   "do": [
+    ["start", "new"],
+    ["session", ["I see."]],
+    ["type", "What is there?"]
+   ],
+   "see": ["I see."],
+   "told": ["lines more · ", "hooks/hand.sh status", "a carry lasts until its done"],
+   "seconds": 30}
+ ]
+}

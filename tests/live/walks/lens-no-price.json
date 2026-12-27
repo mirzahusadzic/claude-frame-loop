@@ -1,0 +1,14 @@
+{
+ "what": "A lens with money set for it, once the router tells no price",
+ "start": {"router": true, "approved": "two-tasks", "keys": ["5", "Down", "Space"], "before": [["hand", "\"$PLUGIN/hooks/hand.sh\" reviewer security openrouter/openai/gpt-9-astra usd 5"]]},
+ "cases": [
+  {"case": "it is not sent, as nothing says what it may cost",
+   "do": [
+    ["unpriced"],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
+    ["type", "Go on."]
+   ],
+   "see": ["◦ security not reviewed · its maximum cost is unknown", "✓ passed 1"],
+   "seconds": 40}
+ ]
+}

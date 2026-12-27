@@ -1,0 +1,18 @@
+{
+ "what": "A project that holds the tool’s own folder",
+ "start": {"inside": true},
+ "cases": [
+  {"case": "/frame-loop says why it stands aside",
+   "do": [
+    ["type", "/frame-loop"]
+   ],
+   "see": ["~/.frame · inside this project", "frame-loop stands aside"]},
+  {"case": "a session is told so as it starts",
+   "do": [
+    ["session", ["Hello to you."]],
+    ["type", "Hello."]
+   ],
+   "see": ["Hello to you."],
+   "told": ["frame-loop: ~/.frame · inside this project · frame-loop stands aside"]}
+ ]
+}

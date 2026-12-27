@@ -1,0 +1,17 @@
+{
+ "what": "A model of the router's whose maker nobody can tell",
+ "start": {"router": true},
+ "cases": [
+  {"case": "the answer says who gets the code",
+   "do": [
+    ["terminal", "\"$PLUGIN/hooks/hand.sh\" reviewer made-up/large"]
+   ],
+   "see": ["the provider the router selects"],
+   "other": true},
+  {"case": "and so does the pane",
+   "do": [
+    ["type", "/frame-loop settings"]
+   ],
+   "see": ["made-up/large"]}
+ ]
+}

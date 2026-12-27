@@ -1,0 +1,52 @@
+{
+ "what": "The list of keys where the pane is too short for it",
+ "cases": [
+  {"case": "the plan opens in the picker",
+   "do": [
+    ["session", [{"propose": "two-tasks"}, "The plan is in the picker."]],
+    ["type", "Notes are listed in the order they came. Notes can be exported."]
+   ],
+   "see": ["OK, build it"]},
+  {"case": "in a short terminal ctrl+x tab goes to the talk, then to the picker",
+   "do": [
+    ["size", 100, 24],
+    ["pause", 1],
+    ["press", "C-x", "Tab"],
+    ["pause", 1],
+    ["press", "C-x", "Tab"]
+   ],
+   "see": ["h: help"],
+   "seconds": 15},
+  {"case": "h shows its first page, and says there is more",
+   "do": [
+    ["press", "h"]
+   ],
+   "see": ["h: more"],
+   "seconds": 15},
+  {"case": "h turns to the next page",
+   "do": [
+    ["press", "h"],
+    ["pause", 1],
+    ["press", "h"]
+   ],
+   "see": ["h: more"],
+   "seconds": 15},
+  {"case": "the last page says that h closes it",
+   "do": [
+    ["press", "h"],
+    ["pause", 1],
+    ["press", "h"],
+    ["pause", 1],
+    ["press", "h"]
+   ],
+   "see": ["h: close", "esc  close this list"],
+   "seconds": 15},
+  {"case": "and h does",
+   "do": [
+    ["press", "h"]
+   ],
+   "see": ["OK, build it"],
+   "not": ["h: more"],
+   "seconds": 15}
+ ]
+}

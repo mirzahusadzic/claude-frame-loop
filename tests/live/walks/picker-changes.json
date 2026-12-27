@@ -19,7 +19,8 @@
     ["press", "Enter"]
    ],
    "see": ["Export them as one file.", "your change went to Claude · the plan comes back after its answer"],
-   "not": ["To answer"]},
+   "not": ["To answer"],
+   "shows": ["row"]},
   {"case": "the plan comes back with the answer kept",
    "do": [["go"]],
    "see": [

@@ -1,0 +1,14 @@
+{
+ "what": "A reviewer that never answers",
+ "start": {"approved": "two-tasks"},
+ "cases": [
+  {"case": "the step is not reviewed, and says why",
+   "do": [
+    ["reviews", ["yes"], {"sleep": 190}],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done.", "I will wait."]],
+    ["type", "Go on."]
+   ],
+   "see": ["not reviewed", "gave no answer in time"],
+   "seconds": 480}
+ ]
+}

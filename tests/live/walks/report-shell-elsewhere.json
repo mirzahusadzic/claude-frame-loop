@@ -1,0 +1,14 @@
+{
+ "what": "A shell call made outside the project",
+ "start": {"approved": "two-tasks", "folders": ["other"]},
+ "cases": [
+  {"case": "Claude is told where its next commands go",
+   "do": [
+    ["session", [{"run": "cd ../other"}, {"run": "ls"}, "I looked."]],
+    ["type", "Look beside."]
+   ],
+   "see": ["I looked."],
+   "told": ["frame-loop: shell · in", "outside the project"],
+   "seconds": 30}
+ ]
+}

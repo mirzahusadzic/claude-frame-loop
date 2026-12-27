@@ -1,0 +1,16 @@
+{
+ "what": "A check stopped from outside",
+ "start": {"approved": "long-command"},
+ "cases": [
+  {"case": "the line above the prompt says that it stopped",
+   "do": [
+    ["reviews", ["yes"]],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
+    ["type", "Go on."],
+    ["until", "running 1 command"],
+    ["hand", "for f in \"$HOME\"/.frame/loop/claude/shop-*/live/*.json; do python3 -c 'import json,os,sys; n=json.load(open(sys.argv[1])).get(\"now\"); n and os.kill(n[\"pid\"],9)' \"$f\"; done"]
+   ],
+   "see": ["stopped before it finished"],
+   "seconds": 80}
+ ]
+}

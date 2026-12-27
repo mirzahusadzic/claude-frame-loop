@@ -1,0 +1,22 @@
+{
+ "what": "The results of the commands rewritten by another hand",
+ "start": {"approved": "two-tasks"},
+ "cases": [
+  {"case": "a command fails",
+   "do": [
+    ["hand", "rm -f pass"],
+    ["reviews", ["yes"]],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done.", "I will see why."]],
+    ["type", "Go on."]
+   ],
+   "see": ["The list keeps its order. · exit 1", "I will see why."],
+   "seconds": 60},
+  {"case": "the status no longer knows what it gave",
+   "do": [
+    ["hand", "for d in \"$HOME\"/.frame/loop/claude/shop-*; do echo \"{}\" > \"$d/holds.json\"; done"],
+    ["terminal", "\"$PLUGIN/hooks/hand.sh\" status"]
+   ],
+   "see": ["unknown · record changed by another hand"],
+   "other": true}
+ ]
+}

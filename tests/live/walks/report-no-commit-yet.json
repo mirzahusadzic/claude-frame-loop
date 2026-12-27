@@ -1,0 +1,16 @@
+{
+ "what": "The history of the work deleted in a repository with no commit",
+ "start": {"approved": "two-tasks", "before": [["hand", "git update-ref -d HEAD"]]},
+ "cases": [
+  {"case": "the turn is read against an empty tree",
+   "do": [
+    ["reviews", ["yes"]],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"run": "sleep 8"}, {"done": "The list keeps the order notes came in"}, "Done."]],
+    ["type", "Go on."],
+    ["pause", 5],
+    ["hand", "for d in \"$HOME\"/.frame/loop/claude/shop-*; do rm -f \"$d/snapshots\"; done"]
+   ],
+   "see": ["an empty tree, no commit yet"],
+   "seconds": 60}
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "what": "The keys the settings name in their last line",
+ "start": {"router": true},
+ "cases": [
+  {"case": "the settings open on Scope",
+   "do": [
+    ["type", "/frame-loop settings"]
+   ],
+   "see": ["Reviewer opus ▾", "tab: next"]},
+  {"case": "tab goes to the next row, whose list enter opens",
+   "do": [
+    ["press", "Tab"],
+    ["pause", 0.5],
+    ["press", "Enter"]
+   ],
+   "see": ["Effort medium ▴"],
+   "seconds": 15},
+  {"case": "esc closes the list, and tab goes on to the row after it",
+   "do": [
+    ["press", "Escape"],
+    ["pause", 1],
+    ["press", "Tab"],
+    ["pause", 0.5],
+    ["press", "Enter"]
+   ],
+   "see": ["Effort medium ▾", "Documents off in new plans ▴"],
+   "seconds": 15},
+  {"case": "shift+tab goes back",
+   "do": [
+    ["press", "Escape"],
+    ["pause", 1],
+    ["press", "BTab"],
+    ["pause", 0.5],
+    ["press", "Enter"]
+   ],
+   "see": ["Effort medium ▴"],
+   "seconds": 15},
+  {"case": "a digit shows another tab",
+   "do": [
+    ["press", "Escape"],
+    ["pause", 1],
+    ["press", "2"]
+   ],
+   "see": ["Security", "Reviewer same as Scope ▾"],
+   "seconds": 15}
+ ]
+}

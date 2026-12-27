@@ -1,0 +1,21 @@
+{
+ "what": "A command that never ends, and what the check had no time for",
+ "start": {"approved": "endless-command"},
+ "cases": [
+  {"case": "it is stopped at its time, and the reviews go to the next turn's end",
+   "do": [
+    ["reviews", ["yes"]],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, {"carries": "Notes leave as files"}, {"write": "export.py", "text": "from notes import notes\n\n\ndef export():\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "Done.", "I will look at the command."]],
+    ["type", "Go on."]
+   ],
+   "see": ["timed out after", "I will look at the command."],
+   "seconds": 640},
+  {"case": "the status tells it with no time",
+   "do": [
+    ["terminal", "\"$PLUGIN/hooks/hand.sh\" status"]
+   ],
+   "see": ["timed out"],
+   "other": true,
+   "shows": ["RESULT_WHY"]}
+ ]
+}

@@ -266,5 +266,164 @@
     ]
    }
   ]
+ },
+ "contract steps": {
+  "title": "Keep the notes",
+  "items": [
+   {
+    "id": "T1",
+    "words": "Notes are listed in the order they came."
+   },
+   {
+    "id": "W1",
+    "kind": "work",
+    "words": "A new note goes last.",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "check": {
+     "how": "seen"
+    }
+   },
+   {
+    "id": "K1",
+    "kind": "work",
+    "words": "Both agree.",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "check": {
+     "how": "contract",
+     "command": "true",
+     "provider": "Nothing here",
+     "dependents": [
+      "Nor this"
+     ]
+    }
+   }
+  ],
+  "order": [
+   {
+    "words": "The list keeps its order",
+    "carries": [
+     "W1"
+    ]
+   }
+  ]
+ },
+ "contract alone": {
+  "title": "Keep the notes",
+  "items": [
+   {
+    "id": "T1",
+    "words": "Notes are listed in the order they came."
+   },
+   {
+    "id": "W1",
+    "kind": "work",
+    "words": "A new note goes last.",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "check": {
+     "how": "seen"
+    }
+   },
+   {
+    "id": "K1",
+    "kind": "work",
+    "words": "Both agree.",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "check": {
+     "how": "contract",
+     "command": "true"
+    }
+   }
+  ],
+  "order": [
+   {
+    "words": "The list keeps its order",
+    "carries": [
+     "W1"
+    ]
+   }
+  ]
+ },
+ "two rows": {
+  "title": "Keep the notes",
+  "items": [
+   {
+    "id": "T1",
+    "words": "Notes are listed in the order they came."
+   },
+   {
+    "id": "W1",
+    "kind": "work",
+    "words": "A new note goes last.",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "check": {
+     "how": "seen"
+    }
+   },
+   {
+    "id": "W2",
+    "kind": "work",
+    "words": "A new note goes last.",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "check": {
+     "how": "person",
+     "words": "Is it so?"
+    }
+   }
+  ],
+  "order": [
+   {
+    "words": "The list keeps its order",
+    "carries": [
+     "W1",
+     "W2"
+    ]
+   }
+  ]
+ },
+ "no work": {
+  "title": "Keep the notes",
+  "items": [
+   {
+    "id": "T1",
+    "words": "Notes are listed in the order they came."
+   }
+  ]
+ },
+ "unknown reason": {
+  "title": "Keep the notes",
+  "reason": {
+   "words": "No longer wanted.",
+   "about": "Something nobody has."
+  }
  }
 }

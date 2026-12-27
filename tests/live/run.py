@@ -24,15 +24,28 @@ from functools import partial
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
+sys.path.append(str(HERE))  # last, as the suite has a run.py of its own
 
-from terminal import COLOURS, ROOT, WORK, Desk, Late, flat  # noqa: E402  (this folder on the path first)
+from terminal import COLOURS, ROOT, WORK, Desk, Late, flat  # noqa: E402  (beside this file)
 
 WALKS, PLANS, RECORD = HERE / "walks", HERE / "plans", HERE.parent / ".work" / "live-ran.json"
 SCREENS = WORK / "live-screens"
 TRIED = {"code": ROOT}  # the plugin each desk copies: this one, or an older one named with --code
 CODE = ("frameloop/*.py", "hooks/*", "hooks/band/*", "types/*", "tests/live/walks/*", "tests/live/plans/*")
-KEY = ("<KEY>", "AKIA" + "ABCDEFGHIJKLMNOP")  # a made-up key a walk names, whole in no file of the project
+BODY = "q7Xw2Rk9" * 13
+KEYS = {  # made-up secrets, one of each kind, as a walk names them: whole in no file of the project
+    "<KEY>": "AKIA" + "ABCDEFGHIJKLMNOP",
+    "<API>": "sk-" + "ant-" + BODY[:32],
+    "<AWS-SECRET>": "secret_access" + '_key = "' + BODY[:40] + '"',
+    "<AWS-SESSION>": "session" + '_token = "' + BODY + '"',
+    "<GITHUB>": "gh" + "p_" + BODY[:36],
+    "<SLACK>": "xo" + "xb-" + BODY[:20],
+    "<PRIVATE>": "-----BEGIN " + "RSA PRIVATE KEY-----",
+    "<GOOGLE>": "AI" + "za" + BODY[:35],
+    "<STRIPE>": "sk_" + "live_" + BODY[:24],
+    "<WEB-TOKEN>": ".".join(("ey" + "J" + BODY[:20], "ey" + "J" + BODY[:20], BODY[:20])),
+    "<ASSIGNED>": "client" + '_secret = "' + BODY[:40] + '"',
+}
 AT_ONCE = 6  # sessions at a time: each is a Claude Code of its own
 SECONDS = 25  # how long a case waits for what it expects
 
@@ -49,7 +62,13 @@ def walk_of(name: str) -> dict:
 
 
 def plan_of(name: str) -> dict:
-    return json.loads((PLANS / f"{name}.json").read_text("utf-8"))
+    """A plan by its file's name, or one of as many steps as its file says, each made from the one it gives."""
+    plan = json.loads((PLANS / f"{name}.json").read_text("utf-8"))
+    if "times" in plan:
+        times, each, step = (json.dumps(plan.pop(key)) for key in ("times", "each", "step"))
+        made = [[json.loads(text.replace("{n}", str(n))) for n in range(1, int(times) + 1)] for text in (each, step)]
+        plan = {**plan, "items": plan["items"] + made[0], "order": made[1]}
+    return plan
 
 
 # What a screen says, by its parts: the pane beside the talk, its column at the right, and the rest.
@@ -98,6 +117,9 @@ def missing(desk: Desk, case: dict) -> list:
     for words, times in case.get("times", {}).items():  # as often as the case says, no more and no less
         shown = max(part.count(flat(words)) for part in said)
         lacks += [f"there {shown} times: {words}"] if shown != times else []
+    if case.get("told"):  # what no screen shows, as it stands in what the session was sent
+        sent = flat("\n".join(told_claude(desk.api.sent)))
+        lacks += [f"not told to Claude: {want}" for want in case["told"] if flat(want) not in sent]
     return lacks + [f"there: {each}" for each in case.get("not", ()) if any(flat(each) in part for part in said)]
 
 
@@ -111,29 +133,35 @@ def steps_of(desk: Desk, said: list) -> list:
         if isinstance(step, str):
             found.append(step)
         elif "propose" in step:
-            found.append(
-                (
-                    "mcp__frame-loop__propose",
-                    plan_of(step["propose"]) if isinstance(step["propose"], str) else step["propose"],
-                )
-            )
-        elif "each" in step:  # every plan of a file, one after another in one turn
-            found += [("mcp__frame-loop__propose", each) for each in plan_of(step["each"]).values()]
+            sent = plan_of(step["propose"]) if isinstance(step["propose"], str) else step["propose"]
+            found.append(("mcp__frame-loop__propose", sent))
+        elif "each" in step:  # every plan of a file, one after another in one turn; a path in full names this project
+            plans = json.loads(json.dumps(plan_of(step["each"])).replace("{project}", str(desk.project)))
+            found += [("mcp__frame-loop__propose", each) for each in plans.values()]
         elif "agent" in step:
             asked = {"description": "Work on it", "prompt": step["agent"], "subagent_type": "general-purpose"}
             found.append(("Agent", asked))
+        elif "call" in step:  # any other tool, by its name
+            found.append((step["call"], step["with"]))
         elif "amend" in step:
             found.append(partial(_amended, step["amend"]))
         elif "write" in step:
             path = desk.project / step["write"]
             if path.exists():  # a file is overwritten only once it was read
                 found.append(("Read", {"file_path": str(path)}))
-            found.append(("Write", {"file_path": str(path), "content": step["text"].replace(*KEY)}))
+            found.append(("Write", {"file_path": str(path), "content": keyed(step["text"])}))
         else:
             marker = [f": frame-loop {verb} {desk.handle(step[verb])}" for verb in ("carries", "done") if verb in step]
             called = {"command": "\n".join(marker) or step["run"], "description": "Work on it"}
             found.append(("Bash", {**called, **({"run_in_background": True} if step.get("behind") else {})}))
     return found
+
+
+def keyed(text: str) -> str:
+    """A file's text with each made-up secret it names put in."""
+    for name, secret in KEYS.items():
+        text = text.replace(name, secret)
+    return text
 
 
 def _amended(asked: dict, sent: list) -> tuple:
@@ -166,6 +194,8 @@ def act(desk: Desk, verb: str, *given) -> None:
         desk.reviews(*given[0], **(given[1] if len(given) > 1 else {}))
     elif verb == "routed":  # what the router's models answer from the next review on
         desk.router.say(given[0])
+    elif verb == "unpriced":  # the router tells no price from here on
+        desk.router.priced = False
     elif verb == "file":  # changed by a hand outside the session
         desk.write(*given)
     elif verb == "updated":  # the plugin's own code changed, as an update of it does, so a reload loads it anew
@@ -213,7 +243,11 @@ def _file(text: str) -> str:
 def begun(walk: dict) -> Desk:
     start = walk.get("start", {})
     width, height = start.get("size", (165, 50))
-    more = {key: start[key] for key in ("theme", "mode", "env", "git", "router") if key in start}
+    more = {
+        key: start[key]
+        for key in ("theme", "mode", "env", "git", "router", "lacks", "inside", "folders")
+        if key in start
+    }
     files = {path: _file(text) for path, text in {**FILES, **start.get("files", {})}.items()}
     desk = Desk(files=files, width=width, height=height, code=TRIED["code"], **more)
     for each in start.get("before", ()):

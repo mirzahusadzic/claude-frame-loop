@@ -1,0 +1,20 @@
+{
+ "what": "The approvals and the switch, nobody can read",
+ "start": {"approved": "two-tasks"},
+ "cases": [
+  {"case": "the status at a terminal says that nothing is approved and the check is off",
+   "do": [
+    ["hand", "for d in \"$HOME\"/.frame/loop/claude/shop-*; do echo \"{\" > \"$d/approved.json\"; chmod 000 \"$d/switch\"; done"],
+    ["terminal", "\"$PLUGIN/hooks/hand.sh\" status"]
+   ],
+   "see": ["approved.json · unreadable or out of its form · nothing approved", "switch · unreadable · check off"],
+   "other": true},
+  {"case": "the next message puts both back as the person left them",
+   "do": [
+    ["session", ["I see."]],
+    ["type", "What is there?"]
+   ],
+   "see": ["I see.", "put back"],
+   "seconds": 30}
+ ]
+}

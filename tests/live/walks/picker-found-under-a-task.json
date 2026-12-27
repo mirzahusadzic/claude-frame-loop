@@ -1,0 +1,20 @@
+{
+ "what": "What was found, under the task that rests on it",
+ "cases": [
+  {"case": "d shows it with the task",
+   "do": [
+    ["type", "/frame-loop on"],
+    ["session", [{"propose": {"title": "Count the notes", "items": [{"id": "T1", "words": "The list says how many notes there are.", "rests": [{"kind": "item", "id": "F1"}]}, {"id": "W1", "kind": "work", "words": "The count follows each note added.", "rests": [{"kind": "item", "id": "T1"}], "check": {"how": "seen"}}, {"id": "F1", "kind": "found", "words": "The notes stand in one list.", "rests": []}], "order": [{"words": "The list counts its notes", "carries": ["W1"]}]}}, "It is in the picker."]],
+    ["type", "The list says how many notes there are."],
+    ["until", "OK, build it"],
+    ["pause", 1],
+    ["press", "Up", "Up", "d"]
+   ],
+   "see": ["Found: The notes stand in one list."]},
+  {"case": "h says what d shows",
+   "do": [
+    ["press", "h"]
+   ],
+   "see": ["the details of the row: its steps, their parts and their checks"]}
+ ]
+}

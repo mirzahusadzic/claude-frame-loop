@@ -1,0 +1,223 @@
+{
+ "a fault with a reason": {
+  "title": "Keep the notes in order",
+  "items": [
+   {
+    "id": "T1",
+    "words": "Notes are listed in the order they came."
+   },
+   {
+    "id": "W1",
+    "kind": "work",
+    "words": "A new note goes after the last one.",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "command": ""
+    }
+   }
+  ],
+  "order": [
+   {
+    "words": "The list keeps the order notes came in",
+    "carries": [
+     "W1",
+     "C1"
+    ]
+   }
+  ],
+  "reason": {
+   "words": "The end is the place.",
+   "about": "The list keeps the order notes came in"
+  }
+ },
+ "added as approved": {
+  "title": "Keep the notes in order",
+  "items": [
+   {
+    "id": "W1",
+    "kind": "work",
+    "words": "A new note goes at the end.",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "check": {
+     "how": "seen"
+    }
+   },
+   {
+    "id": "C1",
+    "kind": "work",
+    "words": "The list keeps its order.",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "command": "test -f pass"
+    }
+   }
+  ],
+  "order": [
+   {
+    "words": "The list keeps the order notes came in",
+    "carries": [
+     "W1",
+     "C1"
+    ]
+   }
+  ],
+  "reason": {
+   "words": "The end is the place.",
+   "about": "The list keeps the order notes came in"
+  }
+ },
+ "words of another plan": {
+  "title": "Count them",
+  "items": [
+   {
+    "id": "T1",
+    "words": "Notes can be exported."
+   },
+   {
+    "id": "W1",
+    "kind": "work",
+    "words": "Each is counted.",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "check": {
+     "how": "seen"
+    }
+   }
+  ],
+  "order": [
+   {
+    "words": "The count is there",
+    "carries": [
+     "W1"
+    ]
+   }
+  ]
+ },
+ "left as approved": {
+  "title": "Keep the notes in order",
+  "items": [
+   {
+    "id": "T1",
+    "words": "Notes are listed in the order they came."
+   },
+   {
+    "id": "T2",
+    "words": "Notes can be exported."
+   },
+   {
+    "id": "W1",
+    "kind": "work",
+    "words": "A new note goes at the end.",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "check": {
+     "how": "seen"
+    }
+   },
+   {
+    "id": "C1",
+    "kind": "work",
+    "words": "The list keeps its order.",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "command": "test -f pass"
+    }
+   }
+  ],
+  "order": [
+   {
+    "words": "The list keeps the order notes came in",
+    "carries": [
+     "W1",
+     "C1"
+    ]
+   }
+  ],
+  "reason": {
+   "words": "The end is the place.",
+   "about": "Notes are listed in the order they came."
+  }
+ },
+ "as it was": {
+  "title": "Keep the notes in order",
+  "items": [
+   {
+    "id": "T1",
+    "words": "Notes are listed in the order they came."
+   },
+   {
+    "id": "W1",
+    "kind": "work",
+    "words": "A new note goes after the last one.",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "check": {
+     "how": "seen"
+    }
+   },
+   {
+    "id": "C1",
+    "kind": "work",
+    "words": "The list keeps its order.",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "command": "test -f pass"
+    }
+   }
+  ],
+  "order": [
+   {
+    "words": "The list keeps the order notes came in",
+    "carries": [
+     "W1",
+     "C1"
+    ]
+   }
+  ],
+  "reason": {
+   "words": "The newest note stands first.",
+   "about": "Notes are listed in the order they came."
+  }
+ }
+}

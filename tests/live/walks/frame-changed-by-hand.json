@@ -15,7 +15,8 @@
     "frame-loop: .frame/frame.json ·",
     "`claims[0].owner` · \"work\" or \"parts\" · got \"me\""
    ],
-   "seconds": 20},
+   "seconds": 20,
+   "shows": ["UNFORMED", "EXPECTED_GOT"]},
   {"case": "a row that predicts neither",
    "do": [
     ["frame", [[["claims", 2, "predicts"], "maybe"]]],
@@ -54,7 +55,7 @@
    "seconds": 20},
   {"case": "two rows in the same words",
    "do": [
-    ["frame", [[["claims", 3, "words"], "The list keeps the order notes came in"]]],
+    ["frame", [[["claims", 3, "words"], "The list keeps the order notes came in"], [["claims", 3, "step", "reversal", "words"], "It is not so that The list keeps the order notes came in"]]],
     ["session", ["I looked."]],
     ["type", "Look at the frame file, try 6."]
    ],
@@ -77,7 +78,7 @@
    "see": ["I looked.", "frame-loop: .frame/frame.json ·", "a list of one or more lines of words"],
    "seconds": 20},
   {"case": "a version nobody knows",
-   "do": [["frame", [[["version"], 7]]], ["session", ["I looked."]], ["type", "Look at the frame file, try 9."]],
+   "do": [["frame", [[["version"], 7], [["found"]]]], ["session", ["I looked."]], ["type", "Look at the frame file, try 9."]],
    "see": ["I looked.", "frame-loop: .frame/frame.json ·", "the number 2 · got 7"],
    "seconds": 20},
   {"case": "a place that is no folder",
@@ -125,7 +126,7 @@
    "see": [
     "I looked.",
     "frame-loop: .frame/frame.json ·",
-    "the words of a step that provides, then of one or more that use it"
+    "an object of exactly provider, dependents"
    ],
    "seconds": 20},
   {"case": "a check of the frame with a key more",

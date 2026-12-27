@@ -1,0 +1,22 @@
+{
+ "what": "A second lens given to a reviewer that had its one look at a step",
+ "start": {"router": true, "approved": "two-tasks", "keys": ["5", "Down", "Space", "Down", "Space"], "before": [["hand", "\"$PLUGIN/hooks/hand.sh\" reviewer security openrouter/openai/gpt-9-astra once"]]},
+ "cases": [
+  {"case": "the first lens is asked once",
+   "do": [
+    ["routed", ["yes"]],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
+    ["type", "Go on."]
+   ],
+   "see": ["◦ security nothing found in this change"],
+   "seconds": 40},
+  {"case": "the second is not asked of it, as it saw the step",
+   "do": [
+    ["hand", "\"$PLUGIN/hooks/hand.sh\" reviewer concurrency openrouter/openai/gpt-9-astra once"],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(str(text))\n"}, {"done": "The list keeps the order notes came in"}, "It is mended."]],
+    ["type", "Keep text alone."]
+   ],
+   "see": ["It is mended.", "its reviewer was asked about this step before"],
+   "seconds": 40}
+ ]
+}

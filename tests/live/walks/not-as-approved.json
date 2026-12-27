@@ -14,7 +14,8 @@
     ["type", "/frame-loop"]
    ],
    "see": ["not as approved", "gone · Notes can be exported.", "new · Notes can be printed."],
-   "seconds": 30},
+   "seconds": 30,
+   "shows": ["DRIFT_ROW"]},
   {"case": "a row added is not run",
    "do": [
     ["hand", "sed 's/test -f pass/touch ran-by-another/' .frame/frame.json > new.json; cp new.json .frame/frame.json"],

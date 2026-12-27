@@ -47,6 +47,7 @@ python3 tests/journey.py <journey>
 python3 tests/journey.py --write
 python3 tests/live/run.py [<walk> …]
 python3 tests/live/run.py --covered
+python3 tests/live/texts.py --write
 python3 tests/test_git_once.py --write
 python3 tests/test_contract.py --write
 python3 scripts/told.py > docs/told.md
@@ -68,6 +69,7 @@ hooks/hand.sh status
 | `python3 tests/journey.py` | Walks one journey through the real hooks and command line and prints what they show, as a storyboard would say it. With `--write`, makes the journeys' record again after any change to what the person sees. |
 | `python3 tests/live/run.py` | Walks each case of `tests/live/walks/` through the real Claude Code in a real terminal, and holds its screen to what the case expects. A stand-in answers for the API, so no model is called; it needs `claude`, `tmux` and `git`. |
 | `python3 tests/live/run.py --covered` | Whether the last such run holds for the code as it stands: every case of every walk passed since the code last changed. |
+| `python3 tests/live/texts.py --write` | Makes `tests/live/texts.txt` again after a whole live run: each text of `docs/told.md` with the walk that shows it or tells it to Claude, or the reason none does, which a hand writes beside the test that holds its words. |
 | `python3 tests/test_git_once.py --write` | Makes the golden files of `tests/git-once/` again from the records, only after a change meant to move what the chain, the pieces or the person's lines give. |
 | `python3 tests/test_contract.py --write` | Writes `contract/MANIFEST` again, only after a change to the shared cases, with `contract/VERSION` raised. |
 | `python3 scripts/told.py > docs/told.md` | Makes the page again after any change to `words.py` or `labels.ts`. |
@@ -1093,7 +1095,7 @@ Which file holds what, and the names to look for.
 | `tests/node/`, `tests/band.test.tsx` | The band's plain tests, and its shell under the host's kit. |
 | `tests/drawn.ts` | A row and the bar of tabs as the band drew them, read back as lines, for the kit's tests and the journeys. |
 | `tests/journeys/`, `tests/journey.py`, `tests/test_journeys.py`, `tests/journeys.test.tsx` | The journeys: each storyboard, the walk through the real hooks and command line that holds what they show and makes the record, and the kit's replay of that record against the band. |
-| `tests/live/` | The live run: `terminal.py`, a desk of its own in a real terminal with its keys and its screen; `api.py`, the stand-ins for the API and the router; `run.py`, which walks `walks/`, each case with its screen written first, over the plans in `plans/`; and `texts.py`, which counts the texts nobody saw there. |
+| `tests/live/` | The live run: `terminal.py`, a desk of its own in a real terminal with its keys and its screen; `api.py`, the stand-ins for the API and the router; `run.py`, which walks `walks/`, each case with its screen written first, over the plans in `plans/`; and `texts.py`, which makes `texts.txt`, held to the walks by `tests/test_live_cases.py`. |
 | `tests/review/case.json`, `tests/review/lenses.json` | The made-up cases that pin a review's request to the byte, with Scope alone and with every lens. |
 | `tests/routed.py` | A stand-in for the person's model router, on a port of its own, for the tests of a review asked through it. |
 | `tests/reviewed.py` | A plan of two steps and the reviewer's answers, for the tests of a turn's end. |

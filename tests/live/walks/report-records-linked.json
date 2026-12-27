@@ -1,0 +1,15 @@
+{
+ "what": "The folder a review runs in, linked elsewhere",
+ "start": {"approved": "two-tasks"},
+ "cases": [
+  {"case": "the check says it did not run, and when it will",
+   "do": [
+    ["hand", "for d in \"$HOME\"/.frame/loop/claude/shop-*; do rmdir \"$d/writer\" 2>/dev/null; ln -s \"$HOME\" \"$d/writer\"; done"],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done.", "I will wait."]],
+    ["type", "Go on."]
+   ],
+   "see": ["is a link"],
+   "seconds": 60,
+   "shows": ["ROW", "SAID"]}
+ ]
+}

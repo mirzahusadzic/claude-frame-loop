@@ -98,10 +98,10 @@ PRICE = {"input": 2_000_000, "output": 10_000_000}  # as the router lists it
 class Router:
     """The person's router: it serves `SERVED` at a price each, and answers a review as `answers` says in turn, the last
     one every review after it: a yes or a no of every row, `found`, what a lens says by its name, or a refusal by its
-    status."""
+    status. Without `priced` it tells no price."""
 
     def __init__(self):
-        self.answers, self.asked = ["yes"], []
+        self.answers, self.asked, self.priced = ["yes"], [], True
         router = self
 
         class Handler(http.server.BaseHTTPRequestHandler):
@@ -118,7 +118,7 @@ class Router:
                     {"id": each, "price": PRICE, "basis": "own-api", "outputLimit": "includes-reasoning"}
                     for each in SERVED
                 ]
-                listed = {"/health": FIT, "/v1/prices": {"data": prices}}
+                listed = {"/health": FIT, "/v1/prices": {"data": prices if router.priced else []}}
                 self.reply(
                     200,
                     listed.get(

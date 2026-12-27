@@ -1,0 +1,19 @@
+{
+ "what": "A marker sent while another program holds the lock",
+ "start": {"approved": "two-tasks"},
+ "cases": [
+  {"case": "Claude is told to send it again",
+   "do": [
+    ["hold"],
+    ["session", [{"carries": "The list keeps the order notes came in"}, "I will send it again."]],
+    ["type", "Go on."],
+    ["pause", 4],
+    ["hand", "for f in ~/.frame/loop/claude/shop-*/watch.lock; do (python3 -c 'import fcntl,sys,time; f=open(sys.argv[1],\"a\"); fcntl.flock(f,2); time.sleep(12)' \"$f\" >/dev/null 2>&1 &) ; done"],
+    ["pause", 0.5],
+    ["go"]
+   ],
+   "see": ["I will send it again."],
+   "told": ["its call not watched, send it again"],
+   "seconds": 60}
+ ]
+}

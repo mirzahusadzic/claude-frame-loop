@@ -11,7 +11,8 @@
     ["type", "Go on."]
    ],
    "see": ["failed", "«The line changes the work.»", "Claude goes on with these."],
-   "seconds": 40},
+   "seconds": 40,
+   "shows": ["BLOCK_ROW", "BLOCK_TASK"]},
   {"case": "the mended step passes",
    "see": ["1 of 2 tasks passed", "It is mended."],
    "seconds": 40}
