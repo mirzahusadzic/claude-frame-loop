@@ -216,7 +216,11 @@ class TakenInTests(unittest.TestCase):
         self.assertNotIn("PERSON", sent(scene))
 
     def test_what_a_pull_or_a_change_of_branch_brought_goes_to_no_step(self):
-        for name, move in (("a pull", ("merge", "-q", "--no-edit", "side")), ("a branch", ("checkout", "-q", "side"))):
+        for name, move in (
+            ("a pull", ("merge", "-q", "--no-edit", "side")),
+            ("a branch", ("checkout", "-q", "side")),
+            ("a merge not committed yet", ("merge", "-q", "--no-commit", "side")),
+        ):
             with self.subTest(name):
                 scene = self.beside()
                 edit(scene, "keep.py", "EARLY = 1\n")
@@ -284,17 +288,21 @@ class TakenInTests(unittest.TestCase):
         def pick(scene):
             scene.git("cherry-pick", "side")
 
-        def resolved(scene):
+        def settled(scene):
             scene.write("both.py", "BOTH = 1\nMINE = 1\n")
             scene.commit("Mine")
             self.assertRaises(subprocess.CalledProcessError, scene.git, "merge", "-q", "side")
             scene.write("both.py", "BOTH = 1\nRESOLVED = 1\n")
+
+        def resolved(scene):
+            settled(scene)
             scene.commit("Together")
 
         for name, way, holds, less in (
             ("a revert", revert, "FAR = 1", "BROUGHT"),
             ("a pick", pick, "BROUGHT = 1", "FAR"),
             ("a merge resolved", resolved, "RESOLVED = 1", "BROUGHT"),
+            ("a merge resolved and not committed yet", settled, "RESOLVED = 1", "BROUGHT"),
         ):
             with self.subTest(name):
                 scene = self.beside()

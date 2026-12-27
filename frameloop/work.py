@@ -1249,17 +1249,29 @@ def by_calls(project: Path, where: Path, since: float, was: str, now: str, paths
     """Those of the `paths` changed from `was` to `now` that calls out since a moment changed themselves: each the disk
     shows touched since then, by its own time or, once gone, by its folder's, and each that came from one of those, as
     a folder moved keeps its files' times; less each that git brought in meanwhile (`_brought`), as a pull or a change
-    of branch does, which stands as HEAD has it."""
+    of branch does, which stands as HEAD has it, and each a merge still open brought (`_merging`)."""
     found = {path for path in paths if _touched(project, path, since)}
     if not found:
         return []
     before, after = entries(project, where, was, sorted(found)), entries(project, where, now, paths)
     left = {entry for path, entry in before.items() if path not in after}
     found |= {path for path in paths if after.get(path) in left}
+    found -= {path for path, entry in _merging(project, where, found).items() if after.get(path) == entry}
     brought = _brought(project, where, since)
     theirs = found if brought is None else found & brought
     head = entries(project, where, "HEAD", sorted(theirs)) if theirs else {}
     return [path for path in paths if path in found and (path not in theirs or after.get(path) != head.get(path))]
+
+
+def _merging(project: Path, where: Path, touched: set) -> dict:
+    """Those of the paths touched that a merge not committed yet brings, each as the other side left it, none where it
+    took the path away: git's log of HEAD says nothing of them until its commit. Empty where no merge is open."""
+    other = (git(project, "rev-parse", "-q", "--verify", "MERGE_HEAD") or "").strip()
+    base = (git(project, "merge-base", "HEAD", other) or "").strip() if other else ""
+    if not base:
+        return {}
+    paths = [path for path in changed(project, where, base, other) if path in touched]
+    return {**dict.fromkeys(paths), **entries(project, where, other, paths)}
 
 
 def _touched(project: Path, path: str, since: float) -> bool:

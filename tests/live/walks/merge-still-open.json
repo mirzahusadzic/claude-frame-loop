@@ -1,0 +1,29 @@
+{
+ "what": "A step done while a merge is still open: what the other branch brought is no work of the step's",
+ "start": {
+  "approved": "two-tasks",
+  "before": [["hand", "git stash -q -u 2>/dev/null; git checkout -q -b side && printf 'BROUGHT = 1\\n' > brought.py && git add brought.py && git commit -qm Beside && git checkout -q - && printf 'FAR = 1\\n' > far.py && git add far.py && git commit -qm Here; git stash pop -q"]]
+ },
+ "cases": [
+  {"case": "the merged file is not told as the step's, and the step passes",
+   "do": [
+    ["reviews", ["yes"]],
+    ["session", [{"run": "git merge -q --no-commit side; git status --short"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
+    ["type", "Merge side in, then go on."]
+   ],
+   "see": ["✓ passed 1 Notes are listed in the order they came."],
+   "told": ["done «The list keeps the order notes came in» · with notes.py · its check"],
+   "seconds": 40},
+  {"case": "the merge committed after it opens nothing again",
+   "do": [
+    ["session", [{"run": "git add -A . && git commit -qm Together && git log --oneline -1"}, "Committed."]],
+    ["type", "Commit it."],
+    ["until", "Committed."],
+    ["pause", 4],
+    ["type", "/frame-loop"]
+   ],
+   "see": ["1 of 2 tasks passed · 1 open"],
+   "not": ["open again"],
+   "seconds": 30}
+ ]
+}
