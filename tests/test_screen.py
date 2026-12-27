@@ -4,9 +4,13 @@ file holds none whole."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
+import json
 import random
 import string
+import subprocess
+import sys
 import unittest
+from pathlib import Path
 
 from test_footprint import work_on
 from test_judged import judging
@@ -94,6 +98,8 @@ class KindTests(unittest.TestCase):
             "password = os.environ['PASSWORD']",
             "token = hashlib.sha256(data).hexdigest()",
             'next_page_token = "orders_2024_partition_by_customer_id"',
+            'key: "orders/2024/partition-by-customer",',  # a file's place in a store of files, which is called its key
+            'S3_KEY = "uploads/2023/images/profile-pictures/user12.png"',
         ):
             with self.subTest(line=line):
                 self.assertIsNone(screen.secret_in(line))
@@ -106,6 +112,16 @@ class KindTests(unittest.TestCase):
             for name in ("Client" + "Key", "client" + "_secret", "access" + "Token"):
                 passed = [k for k in keys if screen.secret_in(f'{name} = "{k}"') is None]
                 self.assertLessEqual(len(passed), len(keys) // 100, (name, passed[:3]))
+
+    def test_a_long_run_of_letters_or_digits_is_searched_at_once(self):
+        """Each was tried in every way it can be split, without end, so a check of a step that held one never ended."""
+        texts = [f'key = "{(run * 4000)[:4000]}1/="' for run in ("ordinary", "0", "1a", "1ab", "aB1", "a_", "ab/")]
+        code = "import json, sys; from frameloop import screen; print(*map(screen.secret_in, json.load(sys.stdin)))"
+        given, top = json.dumps(texts), Path(screen.__file__).parents[1]
+        done = subprocess.run(  # a child, as nothing else can end a search that hangs
+            [sys.executable, "-c", code], cwd=top, input=given, capture_output=True, encoding="utf-8", timeout=20
+        )
+        self.assertEqual((done.stdout.split(), done.stderr), (["assigned-key"] * len(texts), ""))
 
 
 class CutTests(unittest.TestCase):
