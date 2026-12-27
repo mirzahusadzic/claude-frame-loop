@@ -134,7 +134,7 @@ These keep what [the block](docs/checking.md#n23) and [inert text](docs/trust.md
 - **One colon a line.** No line the tool prints holds more than one colon, outside code spans, «quoted words» and slots (`tests/test_one_colon.py`). A piece set inside a line takes no colon and no dot of its own, and the reviewer's instruction stands apart, as its answers were measured with it word for word.
 - **"Claim" never reaches the person.** The picker says "row", and a count needs no noun.
 - **Spend and time, one rule each.** `words.spent_said` words the spend, for the band too. `words.duration` and `line.ts`'s `duration` word time by the same templates (`words.TIME_UNITS`).
-- **The session's own channel.** What the session alone needs goes as context, or in the result of `propose`, which the band hides from the transcript; else one plain line serves both.
+- **The session's own channel.** What the session alone needs goes as context, or in the result of `propose`, which the band hides from the transcript; else one plain line serves both. There «closed by you» reads «closed by the person», or the session takes «you» for itself (`words.to_session`).
 - **A new key,** or a new meaning for a known one, says why no known pattern fits.
 
 #### Lengths and cuts
@@ -363,7 +363,7 @@ These keep [an approval cut short, and one that could not be written](docs/propo
 
 These keep [a new request over an earlier plan](docs/proposing.md#a-new-request-over-an-earlier-plan): what the person settled before stays settled, and a frame never holds more open than it can carry.
 
-- **A risk taken.** A piece of unknowns alone, with no command, is written closed by the person (`proposal._risks`, `words.RISK_TAKEN`), once they said yes to each. One no task needs is asked once, under the risks alone, and counts as no task (`view.rowsOf`, `piece.numbered`).
+- **A risk taken.** A piece of unknowns alone, with no command, is written closed by the person (`proposal._risks`, `words.RISK_TAKEN`), once they said yes to each. One no task needs is asked once, under the risks alone, and counts as no task (`view.rowsOf`, `piece.numbered`), as no risk counts as a step of a turn's line (`recoil.borne`).
 - **Closed stays closed** where a plan proposed again lays the row out in the same words (`proposal.tick`).
 - **Answered before.** A plan laid out again shows answered each question of a part, and each risk, said yes to before in that plan, but each part its reason names, alone or in a list (`proposal.settled`). The writer reads none of it.
 - **A full frame.** An approval whose frame would pass `claims.FRAME_BYTES` with other plans still in it is refused with how many are open (`words.frame_full`).

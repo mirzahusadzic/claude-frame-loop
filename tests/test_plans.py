@@ -555,7 +555,7 @@ class JoinedPlanTests(unittest.TestCase):
         start = scene.hook("SessionStart")["hookSpecificOutput"]["additionalContext"]
         status = scene.by_hand("status")[1]
         self.assertIn(words.at(""), start)
-        self.assertIn(words.claim("rest", A, "fulfilled", False, held["claims"][0]), start)
+        self.assertIn(words.to_session(words.claim("rest", A, "fulfilled", False, held["claims"][0])), start)
         self.assertIn(D, status)
         self.assertNotIn(".frame/retired/", start + status)
         self.assertTrue(all("plan" not in each for each in claims.load(scene.project).frames[""]["claims"]))

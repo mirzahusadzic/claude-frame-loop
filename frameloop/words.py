@@ -134,7 +134,8 @@ PROPOSE = (
     "same way then, and say there that no review read the work.\n"
     "When they ask for work that changes the project, call mcp__frame-loop__propose before your first edit, for a "
     "small change too, without asking whether to. A question needs no plan, nor does measuring, a try that leaves the "
-    "project's files as they were, or pushing, nor work that an approved plan covers.\n"
+    "project's files as they were, or pushing, nor work that an approved plan covers. A small change that a step "
+    "turns out to need is covered too: tell the person of it in your last message.\n"
     "Send the whole plan in one call, or a title alone for the guide to laying one out. A fault comes back with that "
     "guide.\n"
     "The picker is the person's plan for review. They read it, change it and approve it there, so a request to plan is "
@@ -467,8 +468,9 @@ ACT_SIGNS = (
 # The markers in the order they are used, what each takes in, and the folder a session finds new beside its work.
 CARRY = (
     "frame-loop · before the first edit of a step, `: frame-loop carries <handle>` · once it is finished, "
-    "`: frame-loop done <handle>` · in a shell call of markers alone, one or more, which needs no permission · edits "
-    "made with no step carried go to the step the next marker names · a carry lasts until its done or the next carry · "
+    "`: frame-loop done <handle>` · in a shell call of markers alone, one or more, a line each, which needs no "
+    "permission · edits made with no step carried go to the step the next marker names · a carry lasts until its done "
+    "or the next carry · "
     "`.frame/` holds the approved plan and stays in place · committing it is the person's choice"
 )
 SETTLE = (
@@ -615,7 +617,7 @@ FAULTS += (SHELL_ELSEWHERE,)
 FAULTS += (NO_REQUEST,)
 
 # As a prompt is sent: what turn ends told since the session's last prompt, each line after this one.
-LANDED = "frame-loop · last turn's end:"
+LANDED = "frame-loop · last turn's end, its report shown to the person:"
 
 # At any event, where a file the tool decides by changed by a hand the tool did not record: each is told at the
 # event that finds it, and to the session after the call where the event cannot tell it. A change to what is the
@@ -1730,6 +1732,11 @@ def carries_unknown(handle: str, project: str, known: list[str]) -> str:
     where the session's shell stands in another repository, the session reads where the marker was looked for."""
     said = KNOWN_HANDLES.format(handles=listed(known)) if known else NO_HANDLES
     return CARRIES_UNKNOWN.format(handle=inert(handle), project=inert(project), known=said)
+
+
+def to_session(text: str) -> str:
+    """The state «closed by you» as the session reads it, which would take «you» for itself; a row's own words stay."""
+    return re.sub(rf"(?m)(^- |\d |· ){REST}\b", r"\1" + REST.replace("you", "the person"), text)
 
 
 def landed(lines: list[str]) -> str:

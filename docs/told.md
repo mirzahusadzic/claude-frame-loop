@@ -97,9 +97,9 @@ frame-loop · next acts
   not as approved → propose the plan again
   approved elsewhere, waiting → propose the reason alone naming one of its tasks, to take that plan on
   extra, work that serves none of their tasks → close it, or bring it into the plan
-frame-loop · before the first edit of a step, `: frame-loop carries <handle>` · once it is finished, `: frame-loop done <handle>` · in a shell call of markers alone, one or more, which needs no permission · edits made with no step carried go to the step the next marker names · a carry lasts until its done or the next carry · `.frame/` holds the approved plan and stays in place · committing it is the person's choice
+frame-loop · before the first edit of a step, `: frame-loop carries <handle>` · once it is finished, `: frame-loop done <handle>` · in a shell call of markers alone, one or more, a line each, which needs no permission · edits made with no step carried go to the step the next marker names · a carry lasts until its done or the next carry · `.frame/` holds the approved plan and stays in place · committing it is the person's choice
 frame-loop is on in this project. The person sees a plan of the work in a picker and approves it there. With the check on, a review reads each finished step once your turn ends, never between two steps, so finish them all first and say in your last message that the review is still to come. With the check off none does. Plan in the same way then, and say there that no review read the work.
-When they ask for work that changes the project, call mcp__frame-loop__propose before your first edit, for a small change too, without asking whether to. A question needs no plan, nor does measuring, a try that leaves the project's files as they were, or pushing, nor work that an approved plan covers.
+When they ask for work that changes the project, call mcp__frame-loop__propose before your first edit, for a small change too, without asking whether to. A question needs no plan, nor does measuring, a try that leaves the project's files as they were, or pushing, nor work that an approved plan covers. A small change that a step turns out to need is covered too: tell the person of it in your last message.
 Send the whole plan in one call, or a title alone for the guide to laying one out. A fault comes back with that guide.
 The picker is the person's plan for review. They read it, change it and approve it there, so a request to plan is met by it, and so is a note that asks you to put the plan in a file or a sidebar for them. Write a second one only where the person asks for it outside the picker.
 The picker opens at once in a pane of its own. Point to it in one sentence.
@@ -352,7 +352,7 @@ no plan there
 ### As a prompt is sent, before the lines it carries
 
 ````text
-frame-loop · last turn's end:
+frame-loop · last turn's end, its report shown to the person:
 ````
 
 ### At any event, where a file the tool decides by changed by a hand it did not record

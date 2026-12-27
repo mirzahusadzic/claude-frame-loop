@@ -286,11 +286,12 @@ def ready(
 
 
 def borne(tree: claims.Tree, changed: list[str]) -> list:
-    """The claims a change bears on, by (place, claim id): those owned by the work at a place it touched."""
+    """The claims a change bears on, by (place, claim id): those owned by the work at a place it touched, but for a risk
+    the person took, which no work answers for."""
     return [
         (place, claims.row_id(place, each))
         for place, frame in sorted(tree.frames.items())
         if any(claims.inside(path, place) for path in changed)
         for each in frame["claims"]
-        if each["owner"] == "work"
+        if each["owner"] == "work" and each.get("ground") != words.RISK_TAKEN
     ]

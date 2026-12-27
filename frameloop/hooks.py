@@ -182,10 +182,11 @@ def respond(text: str) -> str:
 
 
 def _passed_on(out: dict) -> dict:
-    """An answer whose every text the host passes on whole, its last lines counted where it is longer."""
+    """An answer whose every text the host passes on whole, its last lines counted where it is longer, the session's
+    in its own words."""
     inner = out.get("hookSpecificOutput")
     if isinstance(inner, dict) and isinstance(inner.get("additionalContext"), str):
-        lines = _fitted(inner["additionalContext"].split("\n"), TOLD_CHARS)
+        lines = _fitted(words.to_session(inner["additionalContext"]).split("\n"), TOLD_CHARS)
         out = {**out, "hookSpecificOutput": {**inner, "additionalContext": "\n".join(lines)}}
     if isinstance(out.get("systemMessage"), str):
         out = {**out, "systemMessage": "\n".join(_fitted(out["systemMessage"].split("\n"), TOLD_CHARS))}

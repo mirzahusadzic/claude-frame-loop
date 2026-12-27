@@ -7,7 +7,7 @@ import re
 import unittest
 
 from scene import ROOT, Scene, texts
-from test_judged import judging
+from test_judged import RISKY, judging, tasked
 from test_propose_text import FIELDS, FRONT
 
 from frameloop import machine, watch, words
@@ -73,6 +73,10 @@ class FirstWordsTests(unittest.TestCase):
         self.assertLess(carry, words.CARRY.index("once it is finished"))
         self.assertLess(words.CARRY.index("once it is finished"), done)
         self.assertIn("`.frame/` holds the approved plan", words.CARRY)
+        self.assertIn("one or more, a line each", words.CARRY)  # two joined by a semicolon are refused
+
+    def test_a_small_change_a_step_needs_asks_for_no_plan_of_its_own(self):
+        self.assertIn("A small change that a step turns out to need is covered too", words.PROPOSE)
 
     def test_a_question_and_a_risk_say_what_becomes_of_them(self):
         self.assertIn("ask them as they approve", FRONT)
@@ -131,6 +135,25 @@ class ReportTests(unittest.TestCase):
     def test_the_line_counts_the_steps(self):
         self.assertEqual(words.counted({"fulfilled": 1}), "1 step, 1 passed")
         self.assertEqual(words.counted({"fulfilled": 1, "open": 1}), "2 steps, 1 passed, 1 open")
+
+    def test_a_risk_the_person_took_is_no_step_of_the_line_and_closed_by_them(self):
+        """A session read «2 steps, 1 passed, 1 closed by you» of a plan of one step, and took «you» for itself."""
+        scene, handle = tasked(self, risky=True)
+        started = "\n".join(texts(scene.hook("SessionStart", source="startup")))
+        self.assertIn(f"- closed by the person ({words.RISK_TAKEN}): {RISKY}", started)
+        self.assertNotIn(words.REST, started)
+        scene.hook("UserPromptSubmit", prompt="Go.")
+        scene.shell(f": frame-loop carries {handle}", call="r-0")
+        scene.write("list.py", "notes = sorted(notes)\n")
+        scene.shell(f": frame-loop done {handle}", call="r-1")
+        scene.hook("Stop", stop_hook_active=False)
+        told = "\n".join(texts(scene.hook("UserPromptSubmit", prompt="And now?")))
+        self.assertIn("1 step, 1 passed", told)
+        self.assertIn("its report shown to the person", told)  # so nobody asks whether to pass it on
+
+    def test_the_words_of_a_row_stay_as_the_person_approved_them(self):
+        said = "- passed: A step closed by you leaves the list."
+        self.assertEqual(words.to_session(said), said)
 
     def test_no_line_of_a_turn_or_a_marker_names_a_place(self):
         for said in (words.TURN, words.CARRIES_NOTED, words.AGAINST, words.AGAINST_PREDICTION):
