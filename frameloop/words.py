@@ -48,7 +48,7 @@ ROOT = "the root"
 CLAIM = "- {tension}: {words}"
 PROJECTS_HERE = "- {n} more not approved, in {file}"
 CLAIM_CLOSED = "- closed by you ({ground}): {words}"
-MISMATCH = "- {tension} · against its prediction ({predicts}): {words}"
+MISMATCH = "- {tension} · unlike the plan ({predicts}): {words}"
 HOLD_COMMAND = "- command, {whose}: {words} ({command})"
 HOLD_PATH = "- path rule, {whose}: {words} (untouched {paths})"
 UNTOUCHED = "untouched: {paths}"
@@ -65,7 +65,7 @@ DRIFT_ROW = "  {mark} · {words}"
 DRIFT_MARKS = {"went": "gone", "came": "new", "changed": "changed"}  # what another hand did to a row
 DRIFT_MORE = "  and {n} more"
 HOLD_GONE = "frame-loop: {file} · approved command or rule missing · still held «{words}» ({detail})"
-LAST_FAILED = "frame-loop: check «{words}» · {result} at its last run · open"
+LAST_FAILED = "frame-loop: {check} «{words}» · {result} at its last run · open"
 # What the tool says is made of words from closed lists: who did a thing (WHO) and what it found (FOUND), joined as
 # SAID, and what the record holds of it (a size, a file, a code, a name) in DATA's parentheses. A name built from them
 # is in COMPOSED and is no sentence of its own: the page tells the lists, and the bound counts them.
@@ -281,7 +281,7 @@ HIDDEN_CHANGED = "frame-loop: turn · {n} hidden file{s} changed · not read"
 SHUT = "frame-loop: {files} · unreadable · make it readable, or have Git ignore it"
 SHUT_WHY = "a file of it is unreadable"
 STILL = "frame-loop: no work changed"
-STILL_FAILED = "frame-loop: check «{words}» · {result} at its last run"
+STILL_FAILED = "frame-loop: {check} «{words}» · {result} at its last run"
 FAULTS += (BASE_GONE, CHECK_RESULT, LINGERS, TOUCHED, UNTICKED, HIDDEN_CHANGED, SHUT, STILL_FAILED)
 # Templates said only inside another, never a line of their own: the bare shape of a fault, and fragments of slots
 # and marks that any line would match, so no check that a line was made by words takes them as a line.
@@ -386,16 +386,17 @@ NO_REVIEW_KEPT = "no review kept"
 CLOSE_WAY = "frame-loop: «{words}» · {state}"
 # A check read in the work that did not pass, with the handle `amend` takes to check it by a command instead.
 AMEND_WAY = "frame-loop: «{words}» · to check it by a command, amend target {handle}"
-# What the session does next, by the state or cause it reads: one table, told once as a session starts, after it the
-# two markers, the propose road and the close as it stands. Never again at a stop.
+# What the session does next, by the state or cause it reads: one table. Where the band runs, each row is told with the
+# state it is for (`acts`); where none does, the table is told whole, once, with the markers and the close (`briefing`).
 NEXT_ACTS_HEAD = "frame-loop · next acts"
 NEXT_ACT = "  {state} → {act}"
 NOT_CARRIED = "no step carried"  # its row of the table is found by this state, never by its place
 NEXT_ACTS = (
     (
         "failed, «what the reviewer said»",
-        "mend the work by that sentence and declare the step done again; where it is wrong about the work, propose "
-        "the plan again, or the reason alone, to close it",
+        "mend the work by that sentence and declare the step done again; where the work is right and no line of its "
+        "change can show it, `amend` its check to a command; where the sentence is wrong about the work, propose the "
+        "reason alone, to close it",
     ),
     (
         "open again, files changed after done",
@@ -441,6 +442,26 @@ NEXT_ACTS = (
     ("not as approved", "propose the plan again"),
     ("approved elsewhere, waiting", "propose the reason alone naming one of its tasks, to take that plan on"),
     ("extra, work that serves none of their tasks", "close it, or bring it into the plan"),
+)
+# How each state of the table stands in what a session is told, in its order: none for work no step carried, whose own
+# line says what to do (UNDECLARED_HOW). Every plan begins with its steps not done, so its cause alone counts there.
+ACT_SIGNS = (
+    rf"»: {STATE_FAILED}\b",
+    rf"\b{STATE_OPEN_AGAIN}\b",
+    NO_REVIEW_KEPT,
+    rf"check «.*» · {STATE_FAILED}\b",
+    rf"· touched |path rule «.*» · {STATE_FAILED}\b",
+    None,
+    rf"{BLOCK_TO_RUN}|{BLOCK_DUE}",
+    rf"line {FOUND['withheld']}",
+    rf"{STATE_NOT_REVIEWED}.*{FOUND['none']}",
+    rf"(?:»: {STATE_NOT_REVIEWED}|- {STATE_NOT_REVIEWED}: [^·]*) · (?!line {FOUND['withheld']}|{FOUND['none']})",
+    r"^ *◦ .*«|^frame-loop · [^«\n]*«.*» · .*:\d",
+    r"KB of code, limit",
+    r"· left out",
+    r"· not as approved",
+    r" approved elsewhere",
+    r"\bExtra: ",
 )
 # The markers in the order they are used, what each takes in, and the folder a session finds new beside its work.
 CARRY = (
@@ -1352,15 +1373,22 @@ def head(on: bool) -> str:
     return HEAD.format(switch="on" if on else "off")
 
 
-def briefing() -> list[str]:
-    """What a session is told to do once a plan is approved: the next-act table, the markers and the close as it
-    stands. A session with no plan is told when to propose alone (`PROPOSE`)."""
-    return [
-        NEXT_ACTS_HEAD,
-        *(NEXT_ACT.format(state=state, act=act) for state, act in NEXT_ACTS),
-        CARRY,
-        SETTLE,
+def briefing(whole: bool = True) -> list[str]:
+    """What a session is told to do once a plan is approved: the markers and the close as it stands, after the `whole`
+    next-act table where nothing tells its rows later. A session with no plan is told when to propose alone
+    (`PROPOSE`)."""
+    table = [NEXT_ACTS_HEAD, *(NEXT_ACT.format(state=state, act=act) for state, act in NEXT_ACTS)] if whole else []
+    return [*table, CARRY, SETTLE]
+
+
+def acts(told: str) -> list[str]:
+    """What each state that stands in what a session is `told` asks of it, under the table's head: none where none of
+    them does."""
+    signed = zip(NEXT_ACTS, ACT_SIGNS)
+    found = [
+        NEXT_ACT.format(state=state, act=act) for (state, act), sign in signed if sign and re.search(sign, told, re.M)
     ]
+    return [NEXT_ACTS_HEAD, *found] if found else []
 
 
 def at(name: str) -> str:
@@ -1603,13 +1631,16 @@ def hold_gone(file: str, hold: dict) -> str:
     return HOLD_GONE.format(file=inert(file), words=hold["words"], detail=detail)
 
 
-def last_failed(result: str, name: str) -> str:
-    """A check that did not hold at its last run, as the status tells it."""
-    return LAST_FAILED.format(words=name, result=result_said(result))
+CHECK_KINDS = {"path": "path rule"}  # any other is a check, as a command or a contract that ran
 
 
-def still_failed(result: str, name: str) -> str:
-    return STILL_FAILED.format(words=name, result=result_said(result))
+def last_failed(result: str, name: str, kind: str = "") -> str:
+    """A check that did not hold at its last run, as the status tells it: a path rule named so, as it ran nothing."""
+    return LAST_FAILED.format(check=CHECK_KINDS.get(kind, "check"), words=name, result=result_said(result))
+
+
+def still_failed(result: str, name: str, kind: str = "") -> str:
+    return STILL_FAILED.format(check=CHECK_KINDS.get(kind, "check"), words=name, result=result_said(result))
 
 
 def held(checks: list[tuple]) -> list[str]:

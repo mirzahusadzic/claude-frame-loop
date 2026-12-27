@@ -225,7 +225,8 @@ class WordsTests(unittest.TestCase):
         # a row the review said no to is mended by its sentence first, and closed only where that is wrong
         way = dict(words.NEXT_ACTS)["failed, «what the reviewer said»"]
         self.assertTrue(way.startswith("mend the work by that sentence and declare the step done again"), way)
-        self.assertIn("; where it is wrong about the work, propose the plan again, or the reason alone", way)
+        self.assertIn("; where the sentence is wrong about the work, propose the reason alone, to close it", way)
+        self.assertIn("where the work is right and no line of its change can show it, `amend` its check", way)
 
     def test_the_session_is_told_what_closing_a_task_as_it_stands_takes(self):
         for told in (

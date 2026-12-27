@@ -32,7 +32,7 @@ LAY_ANSWER · test_ledger.FormTests
 NO_REQUEST · unassigned
 HANDLE · unassigned
 NEXT_ACT · test_hooks.StartTests
-  failed, «what the reviewer said» → mend the work by that sentence and declare the step done again; where it is wrong about the work, propose the plan again, or the reason alone, to close it · unassigned
+  failed, «what the reviewer said» → mend the work by that sentence and declare the step done again; where the work is right and no line of its change can show it, `amend` its check to a command; where the sentence is wrong about the work, propose the reason alone, to close it · unassigned
   open again, files changed after done → read the step as it stands: where it still holds, declare it done again; where it does not, mend it and declare it done; where something the person asked for since makes it untrue, undo nothing and leave it, as the picker asks the person · unassigned
   not done, or no review kept → declare the step done · test_old_miss.OldMissTests
   command failed, exit <code> → run the command yourself; then fix the work, or propose the plan again where the command is at fault · test_hooks.StartTests

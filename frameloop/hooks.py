@@ -493,10 +493,10 @@ def _trust(looked: Optional[watch.Looked], where: Path) -> watch.Trust:
     return looked.trust if looked is not None else watch.trust(where, take=False)
 
 
-def told(seen: Seen, whole: bool = False) -> str:
+def told(seen: Seen, whole: bool = False, band: bool = False) -> str:
     """The frame as it stands and its tension, after when to propose, and before what to do with a plan where there is
-    one. A session's start tells START_CHARS of it at most
-    and counts the lines past them; the claims nobody ticked are counted at each place, with the file that holds
+    one: what each state told asks, where the `band` runs, else all of it. A session's start tells START_CHARS of it at
+    most and counts the lines past them; the claims nobody ticked are counted at each place, with the file that holds
     them, so a frame that arrived in a repository never fills a session with its own text."""
     first = words.head(seen.on) if _planned(seen) else words.NO_FRAME.format(switch=words.ON if seen.on else words.OFF)
     lines = [first, *seen.noted, *seen.tree.faults.values()]
@@ -521,7 +521,16 @@ def told(seen: Seen, whole: bool = False) -> str:
             kept.append(line)
             size += len(line) + 1
         lines = kept
-    return "\n".join(lines if whole else [words.PROPOSE, *lines, *(words.briefing() if _planned(seen) else [])])
+    if whole:
+        return "\n".join(lines)
+    brief = words.briefing(not band) if _planned(seen) else []
+    return "\n".join([words.PROPOSE, *lines, *(words.acts("\n".join(lines)) if band else []), *brief])
+
+
+def _banded(event: dict) -> bool:
+    """Whether the band runs in the session, as it names the session's folder with each event it passes on: every end of
+    a turn then comes back by a prompt, which tells what its states ask."""
+    return isinstance(event.get(ROOT), str)
 
 
 def _planned(seen: Seen) -> bool:
@@ -547,7 +556,7 @@ def start(event: dict, project: Path) -> tuple:
     looked, lines = _look(where, project, event)
     seen = see(project, trust=_trust(looked, where))
     _to_brief(where, seen, _session(event), [])  # what it tells now is noted, so no prompt tells it again
-    out = _told_too(_context("SessionStart", told(seen)), "SessionStart", lines)
+    out = _told_too(_context("SessionStart", told(seen, band=_banded(event))), "SessionStart", lines)
     return out, AS_WAS, seen, _anchor(looked), _alert(_persons(lines))
 
 
@@ -617,13 +626,14 @@ def prompt(event: dict, project: Path) -> tuple:
     }
     again = _amended(seen)  # a piece an approved amend opened again: its done stands no more
     pairs = [(owned[cid], named[cid]) for cid in sorted(untold - again.keys()) if cid in named and cid in owned]
-    brief = words.briefing() if _to_brief(where, seen, session, rows) else []
+    brief = words.briefing(not _banded(event)) if _to_brief(where, seen, session, rows) else []
+    asked = words.acts("\n".join([*told_since, woken if by_check else ""])) if _banded(event) else []
     # the switch as the person set it since the session was last told, or its start still says how it stood before
     now_on = words.switched(seen.on) if switched else ""
-    if now_on or pairs or again or brief:  # each piece's handle, for the session alone: the person declares nothing
+    if now_on or pairs or again or brief or asked:  # for the session alone, as each piece's handle: the person has none
         context = out.get("hookSpecificOutput", {}).get("additionalContext")
         named_now = words.handles_now(pairs) if pairs else ""
-        text = "\n".join(filter(None, [now_on, context, named_now, *again.values(), *brief]))
+        text = "\n".join(filter(None, [now_on, context, *asked, named_now, *again.values(), *brief]))
         out = {**out, **_context("UserPromptSubmit", text)}
     return out, AS_WAS, seen, _anchor(closed or looked), _alert(_persons([*lines, *late]))
 
@@ -2585,15 +2595,16 @@ def _place_told(seen: Seen, place: str, handles: dict, attempts: dict) -> list[s
         lines.append(words.projects_here(unticked, claims.file_of(place)))
     lines += [words.hold(each, approval.hold_is_persons(seen.ticks, place, each)) for each in frame["holds"]]
     lines += _drift_told(seen, place)
-    lines += [words.last_failed(each["result"], each["name"]) for each in seen.lasts.values() if each["place"] == place]
+    here = [each for each in seen.lasts.values() if each["place"] == place]
+    lines += [words.last_failed(each["result"], each["name"], each["kind"]) for each in here]
     return lines
 
 
 def _status_why(seen: Seen, key: tuple, owed: set) -> Optional[str]:
     """Why a row the status tells as not read, not reviewed or skipped is, so no row stands without a state or a reason:
-    its step not done, a file of it nobody can read, its review owed to the next turn's end, later work that took its
-    lines over, no review kept for a step done, which waits for its next done, or why no review could answer for it. The
-    check off is said in the status's head; any other row needs no reason."""
+    its step not done or too large to review, a file of it nobody can read, its review owed to the next turn's end,
+    later work that took its lines over, no review kept for a step done, which waits for its next done, or why no review
+    could answer for it. The check off is said in the status's head; any other row needs no reason."""
     tension, now = seen.shown[key].tension, seen.pieces.get(key)
     claim = next(each for each in seen.tree.frames[key[0]]["claims"] if claims.row_id(key[0], each) == key[1])
     if tension in recoil.UNANSWERED:
@@ -2603,7 +2614,7 @@ def _status_why(seen: Seen, key: tuple, owed: set) -> Optional[str]:
     if _to_run(seen, key):
         return words.BLOCK_TO_RUN
     if tension != "unread":
-        return None
+        return now.answer["why"] if claim["words"] in too_large(seen) else None
     why = _why_unread(seen, key, {})
     if why == "undone":
         return words.NOT_READ_STATES["undone"]
@@ -2640,7 +2651,9 @@ def _open_faults(seen: Seen, ran: frozenset = frozenset()) -> list[str]:
     did not hold at its last run and was not run again, each frame file left out in its own line, so nothing it holds
     is read, and each place not as the person ticked it."""
     found = [
-        words.still_failed(each["result"], each["name"]) for key, each in sorted(seen.lasts.items()) if key not in ran
+        words.still_failed(each["result"], each["name"], each["kind"])
+        for key, each in sorted(seen.lasts.items())
+        if key not in ran
     ]
     found += [seen.tree.faults[place] for place in sorted(seen.tree.faults)]
     found += [words.approved_apart(claims.file_of(""), len(seen.apart))] if seen.apart else []

@@ -8,7 +8,7 @@ import unittest
 from reviewed import KEEPS, answers, ends, session_told, work
 from test_lens_told import FIRST, FOUND, NONE, NOTHING, SCOPE, SECOND, SENTENCE, YES, answer, ticked
 
-from frameloop import words
+from frameloop import hooks, words
 
 
 def of_lenses(said):
@@ -48,6 +48,18 @@ class LensSessionTests(unittest.TestCase):
         ends(scene, stop_hook_active=True)  # a turn held open already, whose block the agent is not sent
         found = f"frame-loop · {SECOND} · «{SENTENCE}» · keep.py:1"
         self.assertEqual(of_lenses(session_told(scene)), [found, f"frame-loop · {FIRST} · {NONE}"])
+
+    def test_a_finding_brings_what_to_do_with_it_and_a_lens_that_found_nothing_does_not(self):
+        way = [act for state, act in words.NEXT_ACTS if state.startswith("◦ a lens")][0]
+        for said, times in ((FOUND, 1), (NOTHING, 0)):
+            with self.subTest(said=said):
+                scene = ticked(self, SCOPE, FIRST)
+                answers(scene, answer(YES, **{FIRST: said}))
+                work(scene, KEEPS, "notes = []\n")
+                ends(scene)
+                out = scene.hook("UserPromptSubmit", prompt="Made up.", **{hooks.ROOT: str(scene.project)})
+                told = out["hookSpecificOutput"]["additionalContext"]
+                self.assertEqual(told.count(way), times, told)
 
 
 class ScopeAloneTests(unittest.TestCase):

@@ -20,14 +20,14 @@ the root
 - {tension}: {words}
 - {n} more not approved, in {file}
 - closed by you ({ground}): {words}
-- {tension} · against its prediction ({predicts}): {words}
+- {tension} · unlike the plan ({predicts}): {words}
 - command, {whose}: {words} ({command})
 - path rule, {whose}: {words} (untouched {paths})
 untouched: {paths}
 frame-loop: {file} · not as approved · open
 frame-loop: {file} · {plans} approved elsewhere · waiting · not checked here
 frame-loop: {file} · approved command or rule missing · still held «{words}» ({detail})
-frame-loop: check «{words}» · {result} at its last run · open
+frame-loop: {check} «{words}» · {result} at its last run · open
 unknown · record changed by another hand
   {mark} · {words}
   and {n} more
@@ -81,7 +81,7 @@ frame-loop: propose · no new message asks for this plan · the picker asks the 
 ````text
 frame-loop · next acts
   {state} → {act}
-  failed, «what the reviewer said» → mend the work by that sentence and declare the step done again; where it is wrong about the work, propose the plan again, or the reason alone, to close it
+  failed, «what the reviewer said» → mend the work by that sentence and declare the step done again; where the work is right and no line of its change can show it, `amend` its check to a command; where the sentence is wrong about the work, propose the reason alone, to close it
   open again, files changed after done → read the step as it stands: where it still holds, declare it done again; where it does not, mend it and declare it done; where something the person asked for since makes it untrue, undo nothing and leave it, as the picker asks the person
   not done, or no review kept → declare the step done
   command failed, exit <code> → run the command yourself; then fix the work, or propose the plan again where the command is at fault
@@ -171,7 +171,7 @@ frame-loop: checks · {n} not approved · not run
 files outside the plan ({paths})
 frame-loop: turn · {n} hidden file{s} changed · not read
 frame-loop: no work changed
-frame-loop: check «{words}» · {result} at its last run
+frame-loop: {check} «{words}» · {result} at its last run
 {n} step{s}, {counts}
 {n} {tension}
 {n} of them {state}
