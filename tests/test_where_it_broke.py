@@ -61,7 +61,14 @@ class BrokeTests(unittest.TestCase):
         whole, cut = notes(scene)
         self.assertEqual([step.split(" ")[1] for step in whole["where"]], ["respond", "answer", "start"])
         self.assertEqual(cut["where"], whole["where"][-2:])
-        with failing, mock.patch.object(watch, "kept", side_effect=OSError(SAID)):
+        kept = watch.kept
+
+        def but_the_note(where, names, *args, rows=(), **more):
+            if any(row.get("event") == "broke" for row in rows):
+                raise OSError(SAID)
+            return kept(where, names, *args, rows=rows, **more)
+
+        with failing, mock.patch.object(watch, "kept", side_effect=but_the_note):
             self.assertEqual(scene.hook("SessionStart")["systemMessage"], words.broke(ValueError()))
         self.assertEqual(len(notes(scene)), 2)
 
