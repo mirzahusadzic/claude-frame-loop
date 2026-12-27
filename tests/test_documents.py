@@ -1,5 +1,5 @@
 """Documents are kept out of the automatic checks: no review is given one. Work on
-documents alone finishes quietly by its commands, never told passed nor counted as verified; in a mixed change only
+documents alone finishes by its commands, never told passed nor counted as verified; in a mixed change only
 the code is reviewed; and the person's commands and path rules still hold over documents."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
@@ -64,9 +64,9 @@ class DocumentTests(unittest.TestCase):
         scene, handle = planned(self, "true")
         person = done_with(scene, handle, {"guide.md": "Notes are sorted by the day they were added.\n"})
         self.assertEqual(scene.calls(), [])
-        for said in (STEP, TASK):  # settled quietly: never passed, and nothing left open
+        for said in (STEP, TASK):  # settled: never passed, and nothing left open
             self.assertEqual(scene.standing("", said).tension, "documents")
-        self.assertNotIn(TASK, person)  # not in the turn's block
+        self.assertIn(words.DOCUMENTS, person)  # told so in the turn's block (`test_documents_counted`)
         self.assertNotIn(words.FULFILLED, person)
         context = json.dumps(scene.hook("UserPromptSubmit", prompt="Next."))
         for said in (TASK, STEP):  # nor in what the session is reminded of
@@ -118,8 +118,9 @@ class DocumentTests(unittest.TestCase):
         done_with(scene, handle, {"guide.md": "Vis\nHvar\n"})  # the command holds: settled, still unreviewed
         self.assertEqual(scene.calls(), [])
         self.assertEqual(scene.standing("", TASK).tension, "documents")
-        said = work_on(scene, {"frozen/old.md": "Changed.\n"})  # a document under a path rule
-        self.assertTrue([line for line in said if "✗ failed  The frozen pages are untouched." in line], said)
+        said = scene.person(lambda: scene.write("frozen/old.md", "Changed.\n"))  # a document under a path rule
+        self.assertRegex(said, r"✗ failed +The frozen pages are untouched\. · ")
+        self.assertIn(words.BLOCK_GOES_ON, said)
         self.assertEqual(scene.standing("", TASK).tension, "documents")  # its plan had finished, and stays so
 
     def test_a_commit_over_documents_stands_as_documents(self):

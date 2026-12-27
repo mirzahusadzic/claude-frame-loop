@@ -52,12 +52,12 @@ def standings(
     pieces: Optional[dict] = None,
     adrift: Optional[dict] = None,
 ) -> dict:
-    """Each claim's standing by (place, claim id). With the check off nothing is fulfilled. A row of a piece stands
-    with its piece (`pieces`), a row above the pieces by the pieces under it, and a row of no piece known is unread. A
-    plan whose claims or holds are not the set the person ticked there opens every claim of theirs it holds: those of
-    `adrift` by place (`proposal.adrift`), or, with none given, every plan of a place that drifts. So does each place
-    in `failing`, where a path rule did not hold at its last change, until it holds; but a finished plan stands as it
-    did when it finished (`finish`)."""
+    """Each claim's standing by (place, claim id). With the check off nothing is fulfilled, and a row above the pieces
+    is open but where its every piece is documents alone. A row of a piece stands with its piece (`pieces`), a row above
+    the pieces by the pieces under it, and a row of no piece known is unread. A plan whose claims or holds are not the
+    set the person ticked there opens every claim of theirs it holds: those of `adrift` by place (`proposal.adrift`),
+    or, with none given, every plan of a place that drifts. So does each place in `failing`, where a path rule did not
+    hold at its last change, until it holds; but a finished plan stands as it did when it finished (`finish`)."""
     shown: dict = {}
     if adrift is None:
         drifted = [place for place, frame in tree.frames.items() if claims.drift(frame, (sets or {}).get(place))]
@@ -78,7 +78,8 @@ def standings(
         if place not in reaches:
             reaches[place], closed[place] = ledger.reach(frame), tasks(frame)
         if claim["owner"] == "parts":
-            return Standing(above(place, frame, claim, pieces or {}, reaches[place]) if on else "open", False)
+            tension = above(place, frame, claim, pieces or {}, reaches[place])
+            return Standing(tension if on or tension == "documents" else "open", False)  # no switch reads a document
         row = piece_row(frame, claim)
         if row is not None and spent(frame, row, reaches[place], closed[place]):
             return Standing("rest", False)  # its every row above closed by the person: it opens no more

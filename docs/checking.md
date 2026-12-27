@@ -202,8 +202,8 @@ What goes to the reviewer for a piece, and what never does.
 - **Known by name alone.** A test or a document is told by its name, its ending or its folder, never by what it holds.
   One under another name is read as code.
 - **Work on documents alone.** A piece whose own work is documents alone is not reviewed: once its commands hold it
-  stands as «documents, not read», never as passed. A task whose every piece is so leaves your block, the band's counts
-  and the open tasks, and lets its plan finish as a passed task would.
+  stands as «documents, not reviewed», never as passed. A task whose every piece is so is told that way in your block,
+  and lets its plan finish as a passed task would.
 - **Files a program made.** A file your project marks `linguist-generated` in its `.gitattributes` never reaches the
   reviewer, as what makes it is read in its place. A review made late goes by the marks as the step left them.
 - **What else stays out.** A file git hides, a file named as one that holds keys, any stretch that holds a known secret,
@@ -236,7 +236,7 @@ What a row or a task can read, and when:
 | --- | --- |
 | passed | the reviewer said yes, or its commands held where they alone check it |
 | failed | the reviewer said no, no other piece shows it either, and its sentence follows the row; or a command failed |
-| documents, not read | its piece's own work is documents alone |
+| documents, not reviewed | its own work is documents alone, whether the check is on or off |
 | not reviewed | no review could be made, and the reason follows the row; the picker asks you about it (see [what it asks](#what-the-picker-asks-by-itself)) |
 | not read | the review is still to come: no time, cut short, or a file of the piece nobody can read (see [each case](#when-a-check-cannot-run-or-is-switched-off)) |
 | not done | a row whose piece is not done yet |
@@ -312,8 +312,8 @@ are never answered from a document.
   document plans, and nothing of what the software does.
 - **A call apart.** Where a piece changed a document, a lens that goes with your rows is asked in a call of its own, so
   no row is answered beside one. The picker counts that call.
-- **A piece of documents alone** is then read by the lenses you ticked, and still stands as «documents, not read», as no
-  row of it was. With the tick off it takes no call, and no look of a reviewer asked once per step.
+- **A piece of documents alone** is then read by the lenses you ticked, and still stands as «documents, not reviewed»,
+  as no row of it was. With the tick off it takes no call, and no look of a reviewer asked once per step.
 - **Too large together.** Where a piece's code and its documents come to more than a review is sent, no lens reads them,
   and each says «… KB with its documents, limit 256 KB». Your rows are answered on the code all the same.
 - **Not measured yet.** The questions of the lenses were tried on code alone, so how well they do on documents is not
@@ -434,15 +434,15 @@ Claude goes on with these.
 
 - **Its head** counts your tasks passed, with the time, the model calls and the tokens where anything was read. Where
   none passed and none failed, it counts what is open, as «1 task open again».
-- **Where you closed a task,** the head leads with those settled, passed and closed together, then gives each once,
-  as «8 of 8 tasks settled · 4 passed · 4 closed by you».
+- **Where you closed a task,** the head leads with those settled, passed, closed and of documents alone together, then
+  gives each once, as «8 of 8 tasks settled · 4 passed · 4 closed by you».
 - **A spend that bought nothing.** Where the check read and none of what it read passed, the head says
   «nothing it read passed» after the spend, so a costly check that settled nothing is plain to see.
 - **Only what this turn's end touched.** It lists the tasks whose pieces it checked, reviewed or found opened again,
   while the head counts them all. Where it sends work back to Claude, it lists each task still to settle.
 - **Then each task,** numbered as the picker numbered them, with its state: passed, failed, not reviewed, open, skipped
-  with the check or Scope off, or closed by you. A task fails only where the reviewer said no to a row under it or a
-  command failed.
+  with the check or Scope off, «documents, not reviewed», or closed by you. A task fails only where the reviewer said no
+  to a row under it or a command failed.
 - **Then the rows under it.** Each row of its work that did not hold stands under the task with its own state, and
   nothing stands under one you closed. The reviewer's sentence stands on a line of its own under its row.
 - **Then the lenses you ticked,** each under `◦`: a finding, with the file and its lines under it, or «nothing found in
@@ -464,6 +464,8 @@ Lines that stand there only where they bear on what you do next.
   told their names too.
 - **A reviewer asked once per step** says there why it was not asked, or that it saw an earlier version only. Its lens is
   never told as having read a version it did not see.
+- **A task of documents alone** is listed as «documents, not reviewed», and the head counts it apart from those passed,
+  as «1 of 2 tasks passed · 1 of documents alone».
 - **What else it found** stands under the tasks, without the tool's name, as «3 files’ changes weren’t linked to a
   task» for work changed while no piece was carried and a task stood open.
 - **Until no such line is left.** Those files come back in each later block, and are counted on the band while a task is
@@ -588,6 +590,7 @@ Typed alone, it tells where the plan stands.
 - **Each task still to settle** stands there with its state, and why it is so is in the block.
 - **A task you closed** is never counted as passed. Where you closed any, `/frame-loop` leads with those settled, as
   `8 of 8 tasks settled · 4 passed · 4 closed by you`.
+- **A task of documents alone** stands in your block alone: `/frame-loop` neither counts nor lists it.
 - **With no plan yet,** `/frame-loop` says «no plan», and «check off» where the check is off. Under it stands each word
   you can type after it, with what it does, and a word it does not know brings the same list.
 - **Tab completes the word,** as `s` to `settings` or `of` to `off`. While you type, each word that fits is listed above

@@ -117,7 +117,7 @@ The picker opens at once in a pane of its own.
 open
 passed
 closed by you
-documents, not read
+documents, not reviewed
 settled
 the project's, not ticked by the person
 ticked by the person

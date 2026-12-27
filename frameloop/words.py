@@ -213,9 +213,9 @@ HANDLE = "  handle: {handle}"
 OPEN = "open"
 FULFILLED = "passed"
 REST = "closed by you"
-# Work on documents alone, done and its commands held: no model reads a document, so it settles and is never passed.
-DOCUMENTS = "documents, not read"
-SETTLED = "settled"  # passed and closed by the person, together, where the person closed any
+# Work on documents alone, done and its commands held: no row is answered from a document, so it settles, never passed.
+DOCUMENTS = "documents, not reviewed"
+SETTLED = "settled"  # passed, closed by the person and of documents alone, together, where the person closed any
 PROJECTS = "the project's, not ticked by the person"
 PERSONS = "ticked by the person"
 
@@ -303,7 +303,7 @@ INSIDE = (FAULT, UNFORMED, RESULT_WHY)
 # owed until the next turn's end.
 COUNTED = "{n} step{s}, {counts}"
 COUNT = "{n} {tension}"
-COUNT_DOCUMENTS = "{n} of documents alone"  # done and never read, so neither passed nor open
+COUNT_DOCUMENTS = "{n} of documents alone"  # done and never reviewed, so neither passed nor open
 # Those the change bears on that were not read: how many, and their state, a name of NOT_READ_STATES.
 NOT_READ_OF = "{n} of them {state}"
 NOT_READ_STATES = {
@@ -2187,7 +2187,16 @@ def _many(n: int, said: str) -> str:
 
 
 # How a task of the person's stands at a turn's end: its mark and its state, one word for one thing.
-TASK_MARKS = {"rests": "✓", "failed": "✗", "open": "·", "unreviewed": "!", "skipped": "–", "off": "–", "rest": "–"}
+TASK_MARKS = {
+    "rests": "✓",
+    "failed": "✗",
+    "open": "·",
+    "unreviewed": "!",
+    "skipped": "–",
+    "off": "–",
+    "rest": "–",
+    "documents": "–",
+}
 TASK_STATES = {
     "rests": FULFILLED,
     "failed": STATE_FAILED,
@@ -2196,7 +2205,7 @@ TASK_STATES = {
     "skipped": STATE_SKIPPED,
     "off": STATE_SKIPPED,
     "rest": REST,
-    "documents": DOCUMENTS,  # for the status alone: the block leaves a task of documents alone out
+    "documents": DOCUMENTS,
 }
 
 
@@ -2224,10 +2233,9 @@ def pieces_block(
     else after each task failed the person's way on. With the check `off`, the head says so, whatever failed; where it
     spent and `unbought` no row of what it read passed, the head says that after the spend. What each of `shares`, a
     step's words with its calls and tokens, took stands under them, only where two or more add up to all that was spent,
-    and last who reviewed, a line for each of `by`. A task of documents alone, never read, is neither listed nor
-    counted. The words of all of it start in one column (`_laid`), what a reviewer or a lens said on a line of its own
-    under what it is about. Nothing is cut, and nothing padded after the words."""
-    tasks = [each for each in tasks if each[3] != "documents"]
+    and last who reviewed, a line for each of `by`. The words of all of it start in one column (`_laid`), what
+    a reviewer or a lens said on a line of its own under what it is about. Nothing is cut, and nothing padded after the
+    words."""
     head = [BLOCK_NAME, *([_tasks_head(tasks)] if tasks else [])]  # no task here, as every plan waits apart: no count
     head += [BLOCK_SKIPPED] if off or any(each[3] == "off" for each in tasks) else []  # as the band says it, once
     head += [duration(spent.seconds), spend(spent)] if read and spent.calls else []  # answers kept before cost none
@@ -2400,11 +2408,12 @@ def _unnamed(said: str) -> str:
 def _tasks_head(tasks: list) -> str:
     """The block's count of the person's tasks: those passed of all; where none passed and none failed,
     those open, open again where each of them is open since its files changed after it was done. Where they closed any,
-    it leads with those settled of all, passed and closed together, then gives those passed, those closed, and those
-    open where it would have said them, each once. Those not reviewed and those skipped come last, or alone where
-    nothing else is to be said of any."""
+    it leads with those settled of all, passed, closed and of documents alone together, then gives those passed, those
+    closed, and those open where it would have said them, each once. Those not reviewed, those skipped and those of
+    documents alone come last, or alone where nothing else is to be said of any."""
     passed, total = sum(1 for each in tasks if each[3] == "rests"), len(tasks)
     closed = sum(1 for each in tasks if each[3] == "rest")
+    papers = sum(1 for each in tasks if each[3] == "documents")
     opened = [each for each in tasks if each[3] == "open"]
     said_open = bool(opened) and not passed and not any(each[3] == "failed" for each in tasks)
     again = all(each[5] and all(got == "reopened" for got, _ in each[5]) for each in opened)
@@ -2412,13 +2421,16 @@ def _tasks_head(tasks: list) -> str:
     said = [TASK_STATES[each[3]] for each in tasks]  # skipped by the switch or with Scope off, in one count
     unseen = {TASK_STATES[state]: said.count(TASK_STATES[state]) for state in ("unreviewed", "skipped")}
     more = [f"{n} {state}" for state, n in unseen.items() if n]
+    more += [COUNT_DOCUMENTS.format(n=papers)] if papers else []
     if closed:
-        settled = f"{BLOCK_SOME.format(n=passed + closed, total=total)} {_many(total, TASK)} {SETTLED}"
+        settled = f"{BLOCK_SOME.format(n=passed + closed + papers, total=total)} {_many(total, TASK)} {SETTLED}"
         parts = [settled, *([f"{passed} {FULFILLED}"] if passed else []), BLOCK_CLOSED.format(n=closed)]
         parts += [open_head.format(count=len(opened), tasks=_many(len(opened), TASK))] if said_open else []
         return SEP.join([*parts, *more])
     if total and total in unseen.values():
         return f"{BLOCK_SOME.format(n=total, total=total)} {_many(total, TASK)} {max(unseen, key=unseen.get)}"
+    if papers and papers == total:
+        return COUNT_DOCUMENTS.format(n=f"{BLOCK_SOME.format(n=total, total=total)} {_many(total, TASK)}")
     if not said_open:
         counted = BLOCK_TASKS_HEAD if passed else BLOCK_NONE_PASSED
         return SEP.join([counted.format(passed=passed, total=total, tasks=_many(total, TASK)), *more])

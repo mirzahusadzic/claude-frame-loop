@@ -546,7 +546,7 @@ A row of a piece stands with its piece at the address the work holds now, and is
 - **How a row stands.** With its piece, never by itself (`recoil.piece_standing`, from `steps.pieces_now`).
 - **Passed.** Its piece is done, every command held there, and each of its rows was answered yes at the address now. A piece with no step passes on its commands where it has one, and with the check off no row of a piece passes.
 - **Not reviewed.** Done and held, where no review could be made, it stands `unreviewed`: never passed and holding no turn (`recoil.SETTLED`), its plan kept until the person answers. Work is never ready with one (`recoil.ready`).
-- **Documents.** A piece done, not moved, its commands held there and its own work documents alone stands `documents`, never read and never passed, one that owns no line, as a commit alone, by what its turns changed (`piece.documents`). Like closed, it keeps no plan from finishing (`recoil.CLOSED`, `hooks.finished`), and the block, the band's counts and the open tasks leave it out.
+- **Documents.** A piece done, not moved, its commands held there and its own work documents alone stands `documents`, never read and never passed, one that owns no line, as a commit alone, by what its turns changed (`piece.documents`). Like closed, it keeps no plan from finishing (`recoil.CLOSED`, `hooks.finished`), and the band's counts and the open tasks leave it out.
 - **Done, its check still to come.** A piece declared done has no answer until its turn's end reviewed it, and says so wherever its state is told, by the log's rows of that session (`steps.ToRun`, `words.BLOCK_TO_RUN`). Told as not done, a check that was cut or still ran read as work nobody did, and an agent did it again.
 - **Its tension** in `/frame-loop`'s line counts the person's own rows alone, as the picker numbers them (`hooks._tasks`).
 - **Numbered once.** `piece.numbered` indexes the root's task ids and piece positions once, so the status and band number rows without a scan for every task.
@@ -575,7 +575,7 @@ These keep [one row of a step closed, and work under closed tasks](docs/proposin
 - **Closed beside a command.** Where a command holds a piece whose every row the person closed, no change of its lines moves it: its commands are put off to the plan's end, as after a change to its tests alone. While they hold, it stands where its done left it (`piece.tested_only`).
 - **Closed beside other rows.** A closed row settles the tasks above it whatever its piece does next (`recoil.holding`). So where the other rows open the piece again, it is told under their tasks and never under one it serves by closed rows alone (`recoil.let_go`).
 - **Spent.** A row of a piece whose every task it serves the person closed stands closed however its work moves (`recoil.spent`). Its commands run no more, it is reviewed and told open again no more, and what its commands gave keeps no plan from finishing (`piece.closed`, `hooks.finished`).
-- **Settled, where any is closed.** `/frame-loop`'s count (`line.ts`'s `tensionText`) and the block's head (`words._tasks_head`) then lead with those settled, passed and closed together, and give each part once, so a closed task is never read as passed.
+- **Settled, where any is closed.** `/frame-loop`'s count (`line.ts`'s `tensionText`) and the block's head (`words._tasks_head`) then lead with those settled, passed and closed together, the block's with those of documents alone too. Each part is given once, so a closed task is never read as passed.
 
 #### A task above its pieces
 
@@ -585,7 +585,7 @@ These keep [a task above its pieces](docs/checking.md#n21): the person's own com
 - **An item passed** is a part answered yes at its piece's done, or a command held there, the piece not moved since and no command of it failing (`recoil.holding`). A part that needs opening never passes, a risk taken holds nothing, and a part of a piece of documents alone holds nothing.
 - **Whole, where no item reaches it.** A task a piece rests on through no item of its own waits for every row of that piece.
 - **Not reviewed.** Where only rows no review could answer for, or a step accepted without one, keep it from passing, it stands `unreviewed`, never open and never passed. Where only rows skipped with Scope off do, it stands `skipped` (`recoil.above`).
-- **Documents alone.** A task whose every piece is documents alone stands `documents`, its status reads `words.DOCUMENTS`, and it is never told passed.
+- **Documents alone.** A task whose every piece is documents alone stands `documents` whatever the switch says, as no switch has a document answer a row (`recoil.standings`), and is never told passed. The status and the block tell it as `words.DOCUMENTS`, and the block's head counts it apart (`words.COUNT_DOCUMENTS`): left out, a plan read as if it had no such task (`tests/test_documents_counted.py`).
 - **A task with a check of its own.** An ask a step carries is its task and that piece's part or command at once, one id in two places, which the frame counts once (`claims`). It passes by that check and the rest of what rests on it.
 
 #### The recoil of a plan

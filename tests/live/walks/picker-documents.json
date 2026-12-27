@@ -27,7 +27,13 @@
     ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "README.md", "text": "A list of notes. The key is 42.\n"}, {"done": "The list keeps the order notes came in"}, "Done.", "I see."]],
     ["type", "Go on."]
    ],
-   "see": ["design finding", "«The page gives the key away.»", "README.md"],
+   "see": [
+    "of documents alone",
+    "– documents, not reviewed 1 Notes are listed in the order they came.",
+    "design finding",
+    "«The page gives the key away.»",
+    "README.md"
+   ],
    "seconds": 40}
  ]
 }
