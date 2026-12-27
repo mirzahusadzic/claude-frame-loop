@@ -36,6 +36,14 @@ class DoneTests(unittest.TestCase):
         self.assertEqual({key: n for key, n in live(scene)["tension"].items() if n}, {"skipped": 1})
         self.assertEqual(open_tasks(scene), [f"– skipped 1 {ONE}"])
 
+    def test_the_line_of_the_turn_counts_the_step_as_skipped_too(self):
+        scene = planned(self, on=False)
+        work(scene, KEEPS, "notes = []\n")
+        ends(scene)
+        line = live(scene)["line"]
+        self.assertIn(words.counted({"open": 1, "skipped": 1}), line)
+        self.assertNotIn(words.not_read("off", 1), line)
+
     def test_a_task_not_worked_on_stays_open_beside_one_that_is_done(self):
         scene = planned(self, on=False)
         work(scene, KEEPS, "notes = []\n")

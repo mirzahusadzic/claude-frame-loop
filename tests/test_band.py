@@ -131,9 +131,9 @@ class CountTests(unittest.TestCase):
                 scene.fakes(claude={"reviews": [said]})
                 markers = (f"carries {handle}", f"done {handle}")
                 first = self.pieces("\n".join(work_on(scene, {"list.py": "notes = sorted(notes)\n"}, *markers)))
-                tension = {"yes": "fulfilled", "no": "open"}[said] if on else "open"
+                tension = {"yes": "fulfilled", "no": "open"}[said] if on else "skipped"
                 self.assertIn(words.counted({tension: 1}), first)
-                self.assertEqual(words.not_read("off", 1) in first, not on)
+                self.assertNotIn(words.not_read("off", 1), first)  # done with the check off: skipped, never open
 
     def test_the_live_file_counts_what_needs_the_persons_eye_for_the_band(self):
         holds = [{"words": "The build is clean.", "command": "exit 1", "piece": C}]
