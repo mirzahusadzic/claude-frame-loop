@@ -98,11 +98,11 @@ frame-loop · next acts
   approved elsewhere, waiting → propose the reason alone naming one of its tasks, to take that plan on
   extra, work that serves none of their tasks → close it, or bring it into the plan
 frame-loop · before the first edit of a step, `: frame-loop carries <handle>` · once it is finished, `: frame-loop done <handle>` · in a shell call of markers alone, one or more, a line each, which needs no permission · edits made with no step carried go to the step the next marker names · a carry lasts until its done or the next carry · to change a step after its done, carry it and declare it done again · `.frame/` holds the approved plan and stays in place · committing it is the person's choice
-frame-loop is on in this project. The person sees a plan of the work in a picker and approves it there. With the check on, a review reads the code each finished step changed, once your turn ends and never between two steps, so finish them all first and say in your last message that the review of the code is still to come. With the check off, until the person types `/frame-loop on`, none does and each step reads «skipped». Plan in the same way then, and say there that no review read the work.
-When they ask for work that changes the project, call mcp__frame-loop__propose before your first edit, for a small change too, without asking whether to. A question needs no plan, nor does measuring, a try that leaves the project's files as they were, or pushing, nor work that an approved plan covers. A small change that a step turns out to need is covered too: tell the person of it in your last message.
+frame-loop is on in this project. The person sees a plan of the work in a picker and approves it there. With the check on, a review reads the code each finished step changed, once your turn ends and never between two steps, so finish them all first and say in your last message that the review of the code is still to come. It wakes you where something is yours to mend, and else you read of it with their next message. With the check off, until the person types `/frame-loop on`, no review comes and each step reads «skipped». Plan in the same way, and say there that no review read the work.
+When they ask for work that changes the project, call mcp__frame-loop__propose before your first edit, for a small change too, without asking whether to. A question needs no plan, nor does measuring, a try that leaves the project's files as they were, or pushing, nor work that an approved plan covers. An edit that a step turns out to need for its rows to hold, as an import or a line of `.gitignore`, is covered too: tell the person of it in your last message.
 Send the whole plan in one call, or a title alone for the guide to laying one out. A fault comes back with that guide.
-The picker is the person's plan for review. They read it, change it and approve it there, so a request to plan is met by it, and so is a note that asks you to put the plan in a file or a sidebar for them. Write a second one only where the person asks for it outside the picker.
-The picker opens at once in a pane of its own. Point to it in one sentence.
+The picker is the person's plan for review, so it meets a request to plan, and a note that asks you to put the plan in a file or a sidebar for them. Write a second one only where the person asks for it outside the picker.
+The picker opens at once in a pane of its own.
 ````
 
 ### A claim's tension, and whose a thing is
@@ -883,7 +883,7 @@ reviewer
 model default
 Save {n} change{s}
 ctrl+x tab to use this pane
-frame-loop · next: one sentence pointing to the picker · nothing retold · end the turn · the answer is the person’s next message
+frame-loop · next: point to the picker in one sentence and retell none of the plan · say what stands half-built, if anything does · end the turn · the answer is the person’s next message
 frame-loop · replaces proposal
  · about the same plan · dropped, nothing of it written
 frame-loop · picker:
@@ -901,7 +901,7 @@ Checked by a command now:
 refused · no change of the person’s stands to proposal
 This ledger has a reason, so it is laid out under the request its plan was approved under; a new plan carries no reason.
 frame-loop: look · approvals and switch not put back
-Lay out the person’s request as a plan and open it in frame-loop’s picker, where they approve it. Call this before the first edit when they ask for work that no approved plan covers, however small, and again, with a `reason`, when approved work turns out wrong. Don’t call it for a question, or for work an approved plan already covers.
+Lay out the person’s request as a plan and open it in frame-loop’s picker, where they approve it. Call this before the first edit when they ask for work that no approved plan covers, however small, and again, with a `reason`, when approved work turns out wrong or is to change. Don’t call it for a question, or for work an approved plan already covers.
 
 Send the whole plan in one call. frame-loop mends small slips, and answers with what to do next or what to put right. For the full guide, at any time, send only a title.
 
@@ -913,11 +913,11 @@ What to send
 
 How each item is checked
 With the check on, one review reads each finished step’s code change, and nothing else, and answers yes or no for each item checked `seen` or `person`.
-- `seen`: something the software does that the changed lines show. Ask which lines would show it. If none would, use another check.
+- `seen`: something the software does that the changed lines show. Ask which lines would show it. If none would, or only a test’s, use another check.
 - `command`: something only a run shows, such as tests that pass, an exact number, or old behaviour that stays. It proves only what it tests.
 - `person`: a choice only they can make, such as what a word of theirs means. The check’s words ask them as they approve. The item says what the software does if they say yes, and the review looks for that in your change. A limit they accept in code you leave as it is shows in no change, so it is a risk.
 - `untouched`: files that must stay as they are.
-- A task with no check passes once all the work under it has. One that no code change shows, as «It comes with a test.», takes the command as its own check. Tests you add unasked need no item.
+- A task with no check passes once all the work under it has. One that no code change shows, as «It comes with a test.», takes the command as its own check, with no work under it for the same. Tests you add unasked need no item.
 
 Give each task about what the software does an item checked `seen`, even where commands cover it too. No review reads tests or documents: check those by a command, and never call them verified.
 
@@ -935,5 +935,5 @@ for a contract: the words of the steps that use it
 true for what neither a review nor a command can settle in one go; a step still carries it
 the order of work, each step what its work makes so, as one claim and never an activity, in words of its own that no item and no other step has, and the ids of the items it carries: every item to work, a task with a check of its own too, each once; an untouched rule, a contract and a risk need no step. A review reads at most 256 KB of a step's code change, so larger work is several steps
 held to the same rules as the words of an item
-{ words, about } where approved work turned out wrong or is to change: what is wrong, and the words of the task it is about, or of several rows of one plan. Send with it each task it is about and every row under that task, those that stay too; a task left out stays as it is. The reason alone, no items, closes each task, step or row it names as it stands, once the person says yes, and never as passed. Null for a new plan
+{ words, about } where approved work turned out wrong or is to change: what is wrong, and the words of the task it is about, or of several rows of one plan. Send with it each task it is about and every row under that task, those that stay too; a task left out stays as it is. To reword a task or a row, send its id with the new words. The reason alone, no items, closes each task, step or row it names as it stands, once the person says yes, and never as passed; take work they dropped out of the project first. Null for a new plan
 ````

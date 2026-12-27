@@ -310,8 +310,8 @@ class OnePlanTests(unittest.TestCase):
     beside the chat. Two of three new sessions then wrote the plan twice."""
 
     def test_the_picker_is_said_to_meet_a_note_that_asks_for_a_file(self):
-        self.assertIn("a request to plan is met by it", words.PROPOSE)
-        self.assertIn("so is a note that asks you to put the plan in a file or a sidebar", words.PROPOSE)
+        self.assertIn("it meets a request to plan", words.PROPOSE)
+        self.assertIn("and a note that asks you to put the plan in a file or a sidebar", words.PROPOSE)
 
     def test_a_second_plan_waits_for_the_person_to_ask_for_one(self):
         self.assertIn("only where the person asks for it outside the picker", words.PROPOSE)

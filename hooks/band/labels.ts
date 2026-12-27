@@ -198,8 +198,8 @@ export const LABELS = {
   takeKeys: 'ctrl+x tab to use this pane',
   // What the session is told of the picker, which it alone reads.
   pickerActs:
-    'frame-loop · next: one sentence pointing to the picker · nothing retold · end the turn · the answer is the ' +
-    'person’s next message',
+    'frame-loop · next: point to the picker in one sentence and retell none of the plan · say what stands half-built, ' +
+    'if anything does · end the turn · the answer is the person’s next message',
   replaced: 'frame-loop · replaces proposal',
   replacedTail: ' · about the same plan · dropped, nothing of it written',
   pickerNow: 'frame-loop · picker:',
@@ -236,8 +236,8 @@ export const LABELS = {
   tool:
     'Lay out the person’s request as a plan and open it in frame-loop’s picker, where they approve it. Call this ' +
     'before the first edit when they ask for work that no approved plan covers, however small, and again, with a ' +
-    '`reason`, when approved work turns out wrong. Don’t call it for a question, or for work an approved plan ' +
-    'already covers.\n\n' +
+    '`reason`, when approved work turns out wrong or is to change. Don’t call it for a question, or for work an ' +
+    'approved plan already covers.\n\n' +
     'Send the whole plan in one call. frame-loop mends small slips, and answers with what to do next or what to put ' +
     'right. For the full guide, at any time, send only a title.\n\n' +
     'What to send\n' +
@@ -250,7 +250,7 @@ export const LABELS = {
     'With the check on, one review reads each finished step’s code change, and nothing else, and answers yes or no ' +
     'for each item checked `seen` or `person`.\n' +
     '- `seen`: something the software does that the changed lines show. Ask which lines would show it. If none ' +
-    'would, use another check.\n' +
+    'would, or only a test’s, use another check.\n' +
     '- `command`: something only a run shows, such as tests that pass, an exact number, or old behaviour that stays. ' +
     'It proves only what it tests.\n' +
     '- `person`: a choice only they can make, such as what a word of theirs means. The check’s words ask them ' +
@@ -258,7 +258,8 @@ export const LABELS = {
     'change. A limit they accept in code you leave as it is shows in no change, so it is a risk.\n' +
     '- `untouched`: files that must stay as they are.\n' +
     '- A task with no check passes once all the work under it has. One that no code change shows, as «It comes with ' +
-    'a test.», takes the command as its own check. Tests you add unasked need no item.\n\n' +
+    'a test.», takes the command as its own check, with no work under it for the same. Tests you add unasked need no ' +
+    'item.\n\n' +
     'Give each task about what the software does an item checked `seen`, even where commands cover it too. No review ' +
     'reads tests or documents: check those by a command, and never call them verified.\n\n' +
     'Example\n' +
@@ -359,8 +360,9 @@ export const SCHEMA = {
       type: ['object', 'null'],
       description: '{ words, about } where approved work turned out wrong or is to change: what is wrong, and the ' +
         'words of the task it is about, or of several rows of one plan. Send with it each task it is about and every ' +
-        'row under that task, those that stay too; a task left out stays as it is. The reason alone, no items, closes ' +
-        'each task, step or row it names as it stands, once the person says yes, and never as passed. Null for a new plan',
+        'row under that task, those that stay too; a task left out stays as it is. To reword a task or a row, send its ' +
+        'id with the new words. The reason alone, no items, closes each task, step or row it names as it stands, once ' +
+        'the person says yes, and never as passed; take work they dropped out of the project first. Null for a new plan',
       properties: { words: text, about: { type: ['string', 'array'], items: text } },
       required: ['words', 'about'],
     },

@@ -179,9 +179,8 @@ class WordsTests(unittest.TestCase):
         labels = told.block(told.LABELS.read_text("utf-8"), "LABELS")
         opened = [told.joined(m.group(1)) for m in re.finditer(rf"\n  pickerActs:\s*({told.JOINED})", labels)]
         self.assertEqual(len(opened), 1)  # told after the picker opens and after a proposal waits alike
-        for said in (words.PROPOSE, *opened):  # one sentence that points at the picker, and the check is the tool's
-            with self.subTest(said=said[:30]):
-                self.assertIn("one sentence", said)
+        self.assertIn("one sentence", opened[0])  # that points at the picker, said as it opens and not before
+        self.assertNotIn("one sentence", words.PROPOSE)
         self.assertFalse(hasattr(words, "MARK_SECRET"))  # a secret is told as a review tells it, once
 
     def test_no_sentence_asks_ok_after_a_question_it_already_asks(self):
@@ -232,7 +231,7 @@ class WordsTests(unittest.TestCase):
         source = told.LABELS.read_text("utf-8")
         schema = told.block(source, "SCHEMA")
         self.assertIn("about: { type: ['string', 'array'], items: text }", schema)
-        self.assertIn("The reason alone, no items, closes ' +\n        'each task", source)
+        self.assertIn("The reason alone, no items, closes each task, step or row it names as it stands", source)
 
 
 # The words a person reads, made here: the frame's status, the turn's line, a check's line and its outcomes, the

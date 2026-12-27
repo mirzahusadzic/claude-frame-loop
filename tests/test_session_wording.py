@@ -57,8 +57,8 @@ class FirstWordsTests(unittest.TestCase):
             "a review reads the code each finished step changed, once your turn ends",  # and no page or command
             "never between two steps, so finish them all first",  # or a session ends its turn at each done
             "say in your last message that the review of the code is still to come",
-            "off, until the person types `/frame-loop on`, none does and each step reads «skipped»",
-            "Plan in the same way then, and say there that no review read the work",
+            "off, until the person types `/frame-loop on`, no review comes and each step reads «skipped»",
+            "Plan in the same way, and say there that no review read the work",
             "nor does measuring, a try that leaves the project's files as they were, or pushing",
         ):
             with self.subTest(said=said):
@@ -77,8 +77,20 @@ class FirstWordsTests(unittest.TestCase):
         self.assertIn("one or more, a line each", words.CARRY)  # two joined by a semicolon are refused
         self.assertIn("to change a step after its done, carry it and declare it done again", words.CARRY)
 
+    def test_what_a_review_found_is_said_to_come_by_itself(self):
+        self.assertIn("It wakes you where something is yours to mend", words.PROPOSE)
+
+    def test_what_a_picker_that_opened_asks_leaves_room_for_work_half_built(self):
+        told = (ROOT / "docs" / "told.md").read_text("utf-8")
+        self.assertIn("point to the picker in one sentence", told)
+        self.assertIn("say what stands half-built", told)
+
+    def test_a_reason_says_how_to_reword_and_when_work_dropped_is_taken_out(self):
+        self.assertIn("To reword a task or a row, send its id with the new words", FIELDS["reason"])
+        self.assertIn("take work they dropped out of the project first", FIELDS["reason"])
+
     def test_a_small_change_a_step_needs_asks_for_no_plan_of_its_own(self):
-        self.assertIn("A small change that a step turns out to need is covered too", words.PROPOSE)
+        self.assertIn("An edit that a step turns out to need for its rows to hold", words.PROPOSE)
 
     def test_a_question_and_a_risk_say_what_becomes_of_them(self):
         self.assertIn("ask them as they approve", FRONT)
