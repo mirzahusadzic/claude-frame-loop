@@ -73,6 +73,7 @@ type Given = {
   newer?: 'on' | 'off' // the person's newer answer, from another window, which one that waited finds
   agents?: () => unknown // what the host answers of the agents of the session, else one of each state
   left?: Record<string, unknown> // the answers that waited as the band's module was reloaded
+  picked?: unknown // the picker as it stood then
   hangs?: () => boolean // a look now runs until it is cut at its time, as on a computer too busy to start it
   locked?: number // this many looks with a word are refused, as a hook's write holds the watch's lock a moment
   router?: string // why the person’s router offers no model, nothing where it does
@@ -114,6 +115,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
     taken: given.check ?? 'on', // the switch as the last prompt's hook took it
     drawn: 0, // the newest report the band said it drew, as the mark on the machine keeps it
     answers: undefined as unknown, // the answers that wait, as the host keeps them
+    picker: undefined as unknown, // and the picker
     reviewer: { model: 'opus', effort: 'medium' } as { model: string; effort: string | null } | null, // who reviews now
     security: 'scope' as 'scope' | { model: string; effort: string | null } | null, // and who reviews that lens
   }
@@ -263,6 +265,15 @@ const world = async ($: any, on: any, given: Given = {}) => {
     on('state.set', { plugin: 'frame-loop', key: 'answers' }, (_: unknown, e: { value: unknown }) => {
       kept = e.value
       seen.answers = e.value
+      return { value: { isSet: true, version: 1 } }
+    })
+  }
+  if (given.picked) {
+    let held: unknown = { shape: 'picker-6', value: given.picked }
+    on('state.get', { plugin: 'frame-loop', key: 'picker' }, () => ({ value: { value: held, version: 1 } }))
+    on('state.set', { plugin: 'frame-loop', key: 'picker' }, (_: unknown, e: { value: unknown }) => {
+      held = e.value
+      seen.picker = e.value
       return { value: { isSet: true, version: 1 } }
     })
   }
@@ -2977,26 +2988,53 @@ test('an alert a prompt told leaves the band once the turn\'s end writes the liv
   expect((await peek($)).text).not.toContain(alert)
 })
 
-test('OK pressed while a call is out waits, drawn dim with why, and a press once it can approves', async ($, on) => {
-  let refusals = 1 // the hand refuses once, as a check's command or another session's call is out
-  const refused = { exitCode: 1, stdout: JSON.stringify({ written: [], approved: 0, said: 'frame-loop: approve · refused · a Bash call is out', busy: true }), stderr: '' }
-  const written = { exitCode: 0, stdout: JSON.stringify({ written: ['.frame/frame.json'], approved: 2, counted: '2 tasks', said: 'I approved 2 rows.', word: { 'approved.json': 'ticks', switch: null } }), stderr: '' }
-  const { seen, propose, clock } = await world($, on, { check: 'off', approve: () => (refusals-- > 0 ? refused : written) })
+const REFUSED = { exitCode: 1, stdout: JSON.stringify({ written: [], approved: 0, said: 'frame-loop: approve · refused · a Bash call is out', busy: true }), stderr: '' }
+const WRITTEN = { exitCode: 0, stdout: JSON.stringify({ written: ['.frame/frame.json'], approved: 2, counted: '2 tasks', said: 'I approved 2 rows.', word: { 'approved.json': 'ticks', switch: null } }), stderr: '' }
+
+test('OK pressed while a command runs is kept: the picker closes, a line says so, and it goes through by itself', async ($, on) => {
+  let refusals = 2 // the hand refuses twice, as a call of the session's own is out
+  const { seen, propose, clock } = await world($, on, { check: 'off', approve: () => (refusals-- > 0 ? REFUSED : WRITTEN) })
   await propose(QUIET)
-  const first = await pane($)
-  await first.ui.press({ key: 'key-o' })
-  await first.ui.unmount()
-  const waiting = await look($)
-  expect(waiting.lines.some(line => line.includes(LABELS.okWaits))).toBe(true)
-  expect(waiting.text).not.toContain('refused') // the hand's refusal is never drawn
-  expect(verbs(seen).filter(verb => verb === 'approve')).toHaveLength(1)
-  await clock.advance(2000) // no call of the session's own is out: OK is offered again, the answers kept
-  const again = await pane($)
-  expect(again.lines.some(line => line.includes(LABELS.ok))).toBe(true)
-  await again.ui.press({ key: 'key-o' })
-  await again.ui.unmount()
-  expect(verbs(seen).filter(verb => verb === 'approve')).toHaveLength(2)
+  await pressed($, 'key-o')
+  const approvals = () => verbs(seen).filter(verb => verb === 'approve').length
+  expect(approvals()).toBe(1)
+  expect(seen.up).toBe(false)
+  expect((await peek($)).lines).toEqual([`${LABELS.name} · ${LABELS.okGiven}`]) // and nothing of the hand's refusal
+  await clock.advance(2000)
+  expect(approvals()).toBe(2)
+  expect((await peek($)).lines).toEqual([`${LABELS.name} · ${LABELS.okGiven}`])
+  await clock.advance(2000) // the call has ended, and nobody pressed again
+  expect(approvals()).toBe(3)
   expect((await peek($)).text).toBe(`${LABELS.name} · ${LABELS.approved} ${many(2, LABELS.tasks)} in notes`)
+  await clock.advance(6000)
+  expect(approvals()).toBe(3)
+})
+
+test('a line typed while an OK is kept is a message, and a no in the picker opened again takes the OK back', async ($, on) => {
+  const { seen, propose, clock } = await world($, on, { check: 'off', approve: () => REFUSED })
+  await propose(QUIET)
+  await pressed($, 'key-o')
+  await $.prompt.submit(said('And how far is the test?'))
+  expect((await peek($)).lines).toEqual([`${LABELS.name} · ${LABELS.okGiven}`]) // never that a change went to Claude
+  await $.command.run(typed(''))
+  expect((await look($)).text).toContain(LABELS.okGiven)
+  await pressed($, 'group-work', 'key-n')
+  const asked = verbs(seen).filter(verb => verb === 'approve').length
+  await clock.advance(6000)
+  expect(verbs(seen).filter(verb => verb === 'approve')).toHaveLength(asked)
+})
+
+test('an OK kept as the band was reloaded is asked for again, in the project it was given in', async ($, on) => {
+  const at = { folder: FOLDER, root: ROOT, name: 'notes' }
+  const plan = { kind: 'piece', place: '', title: 'Notes', items: [], holds: [], found: [], reason: null }
+  const open = { id: '4', proposal: plan, shown: 'shown-4', check: 'off', settled: [], leaves: [], kept: [], answered: [], cursor: 'ok', group: 'decide',
+    changing: '', typed: '', changed: '', details: '', help: false, aside: true, writing: true, failed: '', given: true }
+  const one = { open, waiting: [], told: [], ever: true, closing: '' }
+  const { seen, clock } = await world($, on, { check: 'off', picked: { ...one, at }, approve: () => WRITTEN })
+  await clock.advance(3000)
+  const ran = seen.ran.filter((each: string[]) => each[1] === 'approve')
+  expect(ran.map((each: string[]) => each.slice(1, 3))).toEqual([['approve', '4']])
+  expect((seen.picker as any).value.open).toBe(null)
 })
 
 // What the hooks leave the person to settle: the ask in the machine folder, named by the session's live file.

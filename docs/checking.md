@@ -119,6 +119,8 @@ A command shows what only a run can show.
   find or execute, exit 127 or 126, is "not started", never failed work.
 - **Where and how it runs.** Each command runs from the top of the project, with your environment and permissions, and
   with no sandbox around it. It is stopped with its group once the time left in the turn runs out.
+- **It gives way to you.** Your OK, your next message or an answer you type stops the command that runs, and none starts
+  after it. Each one stopped runs at the next turn's end, and until then its step's check is still to come.
 - **What becomes of its output.** It is dropped, but for the last lines of a command that failed, which the agent is
   given.
 - **Safe to start over.** A command runs at each done of its piece, unless it held there already at the same content of
@@ -529,8 +531,8 @@ With the check off no model is called, and what you ticked to run still runs.
 The switch is written between calls, so what you type during one is kept until it ends.
 
 - **Typed while a call is out.** The switch is written only between calls, so while a tool call of any session in this
-  project or a check's command runs, yours waits, as «switch off · waits for a Bash call to end». It is carried out by
-  itself once that has ended, and your transcript says so.
+  project runs, yours waits, as «switch off · waits for a Bash call to end». It is carried out by itself once that has
+  ended, and your transcript says so.
 - **An off while this session's own check runs** stops that check at once. The switch is written then, or, where a call
   of another session is still out, once that has ended.
 - **How long it waits.** A call you refused or stopped is let go as its turn ends, so neither your OK in the picker nor
@@ -611,8 +613,8 @@ How long a turn's end may take, and where you read what it cost.
 What you can do meanwhile, and what the check brings as it ends.
 
 - **It leaves you the prompt.** The check of a turn's end runs behind the prompt, the band saying what runs and how far
-  it is. A message you send meanwhile waits only while your commands run, never for a review, and a new plan opens in
-  the picker at once.
+  it is. A message you send meanwhile stops your commands and goes in a moment later, never waiting for a review, and a
+  new plan opens in the picker at once.
 - **A session closed while a check runs.** The check is cut, and each review it had finished is kept. The next turn's
   end in the project makes the rest.
 - **Plugins reloaded while a check runs.** The check goes on, and its report is shown once the plugin is back.

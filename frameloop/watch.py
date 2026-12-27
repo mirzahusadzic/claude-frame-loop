@@ -612,6 +612,28 @@ def out(where: Path) -> list[str]:
     return [str(each.get("tool") or "") for each in held["calls"].values()]
 
 
+GIVE_SECONDS = 10.0  # how long the person's own hand waits for the commands that run to give way to it
+GIVE_POLL = 0.05
+
+
+def cleared(where: Path) -> list[str]:
+    """`out`, once each command that is the only thing out gave way to the person's own hand: each process that runs
+    one is asked to stop it and to start no other, and waited for, GIVE_SECONDS at most. Where a session's own call is
+    out too, that is waited for first, and no command is stopped for nothing."""
+    until, asked = time.monotonic() + GIVE_SECONDS, set()
+    while True:
+        held, how = _read(where)
+        if how == "ok":
+            _age(held)
+        calls = list(held["calls"].values()) if how == "ok" else []
+        if not calls or any(each.get("tool") != COMMAND for each in calls) or time.monotonic() >= until:
+            return [str(each.get("tool") or "") for each in calls]
+        for pid in {each["pid"] for each in calls if type(each.get("pid")) is int} - asked:
+            machine.mark(where, machine.GIVE_WAY, str(pid), pid)
+            asked.add(pid)
+        time.sleep(GIVE_POLL)
+
+
 def end(where: Path, session: str) -> None:
     """A session that ended has no call out any more."""
     with machine._locked(where):

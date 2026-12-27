@@ -52,8 +52,8 @@ export type Event =
   | { type: 'unwritten'; id: string; text: string }
   | { type: 'prompted' } // the person sent a prompt of their own with no picker open
   | { type: 'faded'; closing: string } // an approval's confirmation drawn its time: gone, where it is still the one drawn
-  | { type: 'busy'; on: boolean } // OK waits for a call out, or is offered again
-  | { type: 'waits'; id: string } // OK refused as a call was out: it waits, the answers kept, and no refusal drawn
+  | { type: 'waits'; id: string } // a call was out as OK was to be written: the OK is kept, and the picker closed
+  | { type: 'again' } // the OK kept is asked for once more, until it is written
   | { type: 'told' } // the session was told what the picker kept for it
   | { type: 'arrived'; at: Place } // the session is in this project now
 
@@ -122,7 +122,7 @@ const opened = (e: Shown, previous?: Open): Open => {
 // nothing they had not seen.
 const askedAnew = (e: Shown, was: Open): Open => {
   const next = opened(e, was), seen = new Set(rowsOf(was).map(told))
-  return rowsOf(next).every(r => seen.has(told(r))) ? { ...next, aside: was.aside, changed: was.changed } : next
+  return rowsOf(next).every(r => seen.has(told(r))) ? { ...next, aside: was.aside, changed: was.changed, ...(was.given ? { given: true } : {}) } : next
 }
 const told = (r: RowView): string => answerKey({ ...r, text: bare(r) })
 // Only the immediately previous amend can supply a yes. A command restored after an intervening change
@@ -211,16 +211,15 @@ export const step = (s: Picker, e: Event): Step => {
   if (e.type === 'proposed') {
     if (o?.id === e.id || (o && s.waiting.some(w => w.id === e.id))) return same_
     const about = aboutOf(e.proposal), asks = isAsk(about), over = !!o && isAsk(o.proposal)
-    if (o && over && !asks && !o.writing) { // a plan comes in front of the steps asked about, which wait with their answers
+    if (o && over && !asks && !o.writing && !o.given) { // a plan comes in front of the steps asked about, which wait with their answers
       const waiting = [{ id: o.id, ...aboutOf(o.proposal), was: { ...o, changed: '' } }, ...s.waiting]
-      return { state: { ...s, open: { ...opened(e), waits: !!s.busy }, waiting, ever: true, closing: '' }, effects: [{ kind: 'focus' }] }
+      return { state: { ...s, open: opened(e), waiting, ever: true, closing: '' }, effects: [{ kind: 'focus' }] }
     }
-    if (o && over && asks && !o.writing) return { state: { ...s, open: { ...askedAnew(e, o), waits: !!s.busy } }, effects: [{ kind: 'focus' }] }
+    if (o && over && asks && !o.writing) return { state: { ...s, open: askedAnew(e, o) }, effects: [{ kind: 'focus' }] }
     if (o && !asks && !o.writing && (o.changed ? !apart(about, aboutOf(o.proposal)) : takes(about, aboutOf(o.proposal)))) {
       // one about the same plan, or the session's answer to their change, takes the open one's place, which is dropped
       // unwritten; a row whose words and question stand unchanged keeps their yes
-      const next = { ...opened(e, o), waits: !!s.busy }
-      return { state: { ...s, open: next, ever: true, closing: '' }, effects: [{ kind: 'replaced', id: o.id, by: e.id }, { kind: 'focus' }] }
+      return { state: { ...s, open: opened(e, o), ever: true, closing: '' }, effects: [{ kind: 'replaced', id: o.id, by: e.id }, { kind: 'focus' }] }
     }
     const waited = s.waiting.filter(w => takes(about, w))
     const was = waited.find(w => w.was)?.was
@@ -233,10 +232,15 @@ export const step = (s: Picker, e: Event): Step => {
     const left = s.waiting.find(w => w.id === e.id)?.was // as they left it when a plan came in front
     const told = e.was ? [...s.told, replacedTold(e.was)] : s.told // built again before it was ever shown
     const waiting = s.waiting.filter(w => w.id !== e.id && w.id !== e.was)
-    return { state: { ...s, open: { ...(left ? askedAnew(e, left) : opened(e)), waits: !!s.busy }, waiting, told, ever: true, closing: '' }, effects: [] }
+    return { state: { ...s, open: left ? askedAnew(e, left) : opened(e), waiting, told, ever: true, closing: '' }, effects: [] }
   }
-  if (e.type === 'busy') return { state: { ...s, busy: e.on, open: o && { ...o, waits: e.on } }, effects: [] }
-  if (e.type === 'waits') return o?.id === e.id ? { state: { ...s, busy: true, open: { ...o, writing: false, failed: '', waits: true } }, effects: [] } : same_
+  // closed the first time, so a line they type next is a message, no change; open again, it stays as they have it
+  if (e.type === 'waits') return o?.id === e.id ? { state: { ...s, open: { ...o, writing: false, failed: '', given: true, aside: o.aside || !o.given } }, effects: [] } : same_
+  if (e.type === 'again') {
+    if (!o?.given || o.writing) return same_
+    if (!isOffered(o) || noesOf(o).length) return { state: { ...s, open: { ...o, given: false, aside: false } }, effects: [] } // it asks something new
+    return { state: { ...s, open: { ...o, writing: true } }, effects: [{ kind: 'approve', id: o.id, args: approveArgs(o) }] }
+  }
   if (e.type === 'told') return { state: { ...s, told: [] }, effects: [] }
   if (e.type === 'prompted') return { state: { ...s, closing: '' }, effects: [] }
   if (e.type === 'faded') return { state: s.closing === e.closing ? { ...s, closing: '' } : s, effects: [] }
@@ -286,7 +290,7 @@ export const step = (s: Picker, e: Event): Step => {
         return { state: done.state, effects: [...done.effects, { kind: 'submit', text: approvedText(o, e.said) }] }
       }
     case 'unwritten':
-      return e.id === o.id ? set({ writing: false, failed: e.text }) : same_
+      return e.id === o.id ? set({ writing: false, failed: e.text, ...(o.given ? { given: false, aside: false } : {}) }) : same_ // an OK kept opens it again
     case 'aside':
       return set({ aside: true, changing: '', typed: '' })
     case 'closed': // esc backs out one thing: the line, the key list, the details, then the pane itself
@@ -307,14 +311,14 @@ export const step = (s: Picker, e: Event): Step => {
       return o.changing ? set({ typed: e.text }) : same_
     case 'submit':
       if (!o.changing) return same_
-      if (e.text.trim()) return set({ changed: e.text, changing: '', typed: '', help: false })
+      if (e.text.trim()) return set({ changed: e.text, changing: '', typed: '', help: false, given: false })
       { // an empty line confirms a row under review as y does; elsewhere it closes, nothing sent
         const row = rowsOf(o).find(r => r.id === o.changing)
         if (row?.status === 'Review') return step(s, { type: 'yes' })
         return set(shut(o), [{ kind: 'focus' }])
       }
     case 'changed': // their change, to the row they chose or to the whole: closed while the session answers it
-      return o.aside || o.writing ? same_ : set({ changed: e.text, changing: '', typed: '', help: false })
+      return o.aside || o.writing ? same_ : set({ changed: e.text, changing: '', typed: '', help: false, given: false })
     case 'reopen':
       return o.changed ? set({ changed: '' }) : same_
     case 'checked':
@@ -378,18 +382,18 @@ export const step = (s: Picker, e: Event): Step => {
       const lens = groupOf(o) === 'lenses' ? row?.lens : undefined
       const lenses = (o.lenses ?? []).map(l => (l.name === lens ? { ...l, on: !l.on } : l))
       if (!lens) return same_
-      return lensesOn(lenses).length ? set({ lenses, lastLens: false }, ring) : set({ lastLens: true }, ring)
+      return lensesOn(lenses).length ? set({ lenses, lastLens: false, given: false }, ring) : set({ lastLens: true }, ring)
     }
-    case 'no': { // n: no to the row under the cursor, any but what was found; OK then sends the noes back
+    case 'no': { // n: no to the row under the cursor, any but what was found; OK then sends the noes back, and one kept is taken back
       if (!row || row.lens || groupOf(o) === 'found' || row.status === 'No') return same_
       const declined = [...declinedOf(o), row.id]
-      return isAnswer(row) ? onward({ declined }, row.id) : set({ declined }, ring) // a no there is an answer too
+      return isAnswer(row) ? onward({ declined, given: false }, row.id) : set({ declined, given: false }, ring) // a no there is an answer too
     }
     case 'approve':
       // from any group: Decide is shown, its OK saying the plan is being written, and any refusal under it; never
       // while their change line holds words, which they have not sent
       if (o.changing && o.typed.trim()) return same_
-      if (o.waits) return same_ // a call is out: OK waits, drawn dim with why, and acts once it comes back
+      if (o.given) return same_ // given already, and asked again until it is written
       if (noesOf(o).length) return { state: s, effects: [{ kind: 'decline', text: declineText(o), ...(o.filters?.length && declinedOf(o).includes('g0') ? { unfiltered: true as const } : {}) }] } // nothing built
       return isOffered(o) ? { state: { ...s, open: { ...o, writing: true, failed: '', group: 'decide', cursor: 'ok', details: '', changing: '', typed: '' } }, effects: [{ kind: 'approve', id: o.id, args: approveArgs(o) }] } : same_
   }

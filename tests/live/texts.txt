@@ -259,7 +259,7 @@ screen · off-by-another · RESTORED
 screen · moments · NOW_TURN
 screen · report-while-it-runs · NOW_REVIEW
 screen · two-sessions-check-waits · NOW_WAITING
-screen · report-commands-run · NOW_MESSAGE_WAITS
+none · race; tests/test_check_seen.py · NOW_MESSAGE_WAITS
 screen · check-still-to-come · NOW_COMMANDS
 screen · report-check-killed · NOW_STOPPED
 none · time; tests/test_now.py · NOW_PAST
@@ -531,7 +531,7 @@ claude · picker-changes · row
 claude · hand-at-a-terminal · frame-loop · next: propose it again with the change · build nothing until approved · a message not about it → answer it; it opens again unchanged · asked to drop it → withdraw it
 screen · hand-refused · writing…
 screen · approve-past-two-plans ·  · {n} left to answer
-screen · picker-ok-waits · OK waits while a command runs
+screen · picker-ok-waits · OK given · goes through once the running command ends
 screen · extra-closed · Extra: 
 screen · picker-every-row · Stays open: 
 screen · picker-every-row · Risk: 

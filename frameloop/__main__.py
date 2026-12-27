@@ -1217,6 +1217,8 @@ def _by_hand(verb: str, answer: str, write, given: Optional[float]) -> tuple[Opt
         except watch.Answered:
             return where, {}
         except watch.CallOut as out:
+            if out.args[0] == watch.COMMAND and not watch.cleared(where):  # a check's command gives way to them
+                continue
             said, tool = _during(verb, out.args[0]), None if out.args[0] == watch.COMMAND else out.args[0]
         except machine.Unopened:  # no wait would ever have it
             return where, {"said": words.hand_unopened(verb)}
@@ -1413,8 +1415,8 @@ def _refused(refused: Optional[str], verb: str) -> Optional[str]:
 
 def _out(project: Optional[Path], verb: str) -> Optional[str]:
     """Why the person's own hand will not write now: a call is out on this machine, of any session, and the person
-    writes only between calls."""
-    tools = watch.out(machine.folder(project)) if project is not None else []
+    writes only between calls. A check's command gives way to them."""
+    tools = watch.cleared(machine.folder(project)) if project is not None else []
     return _during(verb, tools[0]) if tools else None
 
 

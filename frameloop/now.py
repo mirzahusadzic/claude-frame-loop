@@ -28,6 +28,7 @@ NOW_SECONDS = 2  # a change of what runs, or of its counts, is written at most t
 BEAT_SECONDS = 10  # and the file is written at least this often while the run goes on, so the band knows it lives
 PAST_DEADLINE = 60  # a run's hook is ended by the host this long after its deadline: 600 s against 540
 CLEARED = 3  # tries at taking "now" out, each a wait for the watch's lock
+GIVEN_SECONDS = 600  # how long a wish that commands give way stands: a turn's end's whole time
 
 
 class Spent(NamedTuple):
@@ -50,6 +51,7 @@ class Run:
         self.wrote = float("-inf")  # time.monotonic() of the last write
         self.on, self.halted = machine.reading_on(where), False  # the switch as the run began; switched off since
         self.foreign = False  # whether that off was another hand's: the chain keeps the switch on all the same
+        self.gave_way = False  # whether an OK, an answer or a message of the person's waits for its commands
 
     def held(self) -> dict:
         return {
@@ -113,6 +115,22 @@ def halted() -> bool:
     if not run.halted and not machine.reading_on(run.where):
         run.halted, run.foreign = True, _others_off(run.where)
     return run.halted
+
+
+def gives_way() -> bool:
+    """Whether an OK, an answer or a message of the person's waits for this process's commands (`machine.GIVE_WAY`):
+    looked at again each time it is asked, and kept once seen, so no command starts after it. Outside a run, never."""
+    run = _RUN
+    if run is None:
+        return False
+    if not run.gave_way:
+        run.gave_way = machine.marked(run.where, machine.GIVE_WAY, str(os.getpid()), PAST_DEADLINE + GIVEN_SECONDS)
+    return run.gave_way
+
+
+def commands_stop() -> bool:
+    """Whether no command runs on: the person's switch is off, or something of theirs waits."""
+    return halted() or gives_way()
 
 
 def _others_off(where: Path) -> bool:
@@ -184,10 +202,10 @@ def refresh() -> None:
 
 
 @contextmanager
-def ticking(halt: Optional[Callable[[], None]] = None) -> Iterator[None]:
+def ticking(halt: Optional[Callable[[], None]] = None, due: Callable[[], bool] = halted) -> Iterator[None]:
     """While this process waits for a program inside a run: `refresh` every TICK_SECONDS, from a thread of its own that
     ends before the block does, so nothing else of the run moves while it writes; and `halt`, where given, called
-    once the person's switch is seen off, looked at every HALT_SECONDS."""
+    once `due`, the person's switch seen off where nothing else is given, looked at every HALT_SECONDS."""
     if _RUN is None:
         yield
         return
@@ -199,7 +217,7 @@ def ticking(halt: Optional[Callable[[], None]] = None) -> Iterator[None]:
         last, stopped = time.monotonic(), False
         while not stop.wait(HALT_SECONDS):
             try:
-                if halt is not None and not stopped and halted():
+                if halt is not None and not stopped and due():
                     stopped = True
                     halt()
                 if time.monotonic() - last >= TICK_SECONDS:

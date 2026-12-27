@@ -656,7 +656,7 @@ FAILED = "frame-loop: {thing} · failed ({what}) · nothing checked"
 NOW_TURN = "checking this turn's work"
 NOW_REVIEW = "reviewing {n} of {total}"  # the finished steps a turn's end asks about, one after another
 NOW_WAITING = "waiting · another turn's check runs"
-NOW_MESSAGE_WAITS = "your message goes in after the commands"  # a prompt of theirs waits for them, said beside
+NOW_MESSAGE_WAITS = "stopping for your message"  # a prompt of theirs came while they ran, said beside
 NOW_COMMANDS = "running {n} command{s}"  # the person's, at a turn's end
 # A run the live file still holds whose process no longer runs it, as `line` tells it, for the band to show in
 # place of its own words for a run that ended without a word: stopped before it finished, as when its hook was

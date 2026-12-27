@@ -54,7 +54,7 @@ export const LABELS = {
     'answer it; it opens again unchanged · asked to drop it → withdraw it',
   writing: 'writing…',
   okLeft: ' · {n} left to answer', // after OK, until none is
-  okWaits: 'OK waits while a command runs',
+  okGiven: 'OK given · goes through once the running command ends', // in the pane, and above the prompt with it closed
   // A proposal of pieces as the person reads it: what they asked for, each with its pieces under its details; the
   // questions and the extras under the row they belong to; and every check on one row.
   // Each row says what it is first, numbered so a question shows the task it belongs to.

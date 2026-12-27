@@ -885,6 +885,8 @@ def stop(event: dict, project: Path) -> tuple:
     review; run where no band is, by the hook the host waits for, there is no mark."""
     where, session = machine.folder(project), _session(event)
     behind = machine.marked(where, machine.BEHIND, session, STOP_SECONDS + 60)
+    for left in (str(os.getpid()), *machine.left_behind(where, machine.GIVE_WAY, "")):  # of a process that ended
+        machine.unmark(where, machine.GIVE_WAY, left)
     if behind:
         machine.mark(where, machine.BEHIND, session, os.getpid())
         machine.patient(machine.PATIENT_SECONDS)  # no one waits for it, so it waits for the lock, as an approval's
@@ -899,6 +901,7 @@ def stop(event: dict, project: Path) -> tuple:
     try:
         return _stop(event, project, release)
     finally:
+        machine.unmark(where, machine.GIVE_WAY, str(os.getpid()))
         if behind:
             machine.unmark(where, machine.BEHIND, session)
             machine.unmark(where, machine.STOP, session)  # asked of this check alone
@@ -935,16 +938,21 @@ def _rows_of(tree: claims.Tree, judge: dict) -> set:
 
 
 def _wait_behind(where: Path, session: str) -> None:
-    """A prompt sent while its session's check runs behind the prompt waits here, in its own hook, until it ends, so
-    nothing new starts beside it; marked as waiting meanwhile, so the band's line says that it waits."""
+    """A prompt sent while its session's check runs behind the prompt waits here, in its own hook, until the turn's work
+    is committed, so nothing new starts beside it. The commands that run, and those still to come, give way to it, so
+    that is a moment; marked as waiting meanwhile, so the band's line says that it waits."""
     if not machine.marked(where, machine.BEHIND, session, STOP_SECONDS + 60):
         for kind in (machine.BEHIND, machine.WAITING, machine.STOP):  # any its session's process left as it died
             machine.unmark(where, kind, session)
         return
     machine.mark(where, machine.WAITING, session, os.getpid())
     try:
-        until = time.monotonic() + STOP_SECONDS + 60
+        until, asked = time.monotonic() + STOP_SECONDS + 60, None
         while machine.marked(where, machine.BEHIND, session, STOP_SECONDS + 60) and time.monotonic() < until:
+            runs = machine.owner(where, machine.BEHIND, session)
+            if runs is not None and runs != asked:  # its commands stop for this message, and run at the next turn's end
+                machine.mark(where, machine.GIVE_WAY, str(runs), runs)
+                asked = runs
             time.sleep(BEHIND_POLL)
     finally:
         machine.unmark(where, machine.WAITING, session)
@@ -1093,8 +1101,12 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                 if cid in again
                 for hold in each["holds"]
             }
-            # a command mended since its piece's done runs where that piece's work still stands, with no done again
+            # a command mended since its piece's done runs where that piece's work still stands, with no done again; and
+            # so does one that gave way to the person at the last turn's end
             mended = piece.mended(project, where, seen.tree, held, now, set(addresses) | set(again), seen.sets)
+            resumed = piece.resumed(project, where, seen.tree, held, now, owners, finished, seen.sets)
+            rerun |= {claims.digest("checked", key, *at) for key, at in piece.gave_way(held)}
+            again = {**{cid: at for cid, at in resumed.items() if cid not in mended}, **again}
             return owners, strayed, addresses, again, rerun, mended, tested, told
 
         owners, strayed, addresses, again, rerun, mended, tested, changed = commands_at(held)
@@ -1114,7 +1126,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
             runs = hold.to_run(due) if until else 0  # where any will run, the band says how many while they do
             told = running.running(where, session, words.now_commands(runs), deadline, started)
             with told if runs else contextlib.nullcontext():
-                done_checks, results = hold.done(due, seen.ticks, project, until, ticked)
+                done_checks, results, gave_way = hold.done(due, seen.ticks, project, until, ticked)
             aside = [*aside, *words.failed_tails(hold.TAILS)]  # what a failed check printed, the agent's alone
             # what the commands wrote is theirs: the turn is kept as they left the work, each line they changed no
             # piece's, and told once here, never as work no piece carried at the next turn's end
@@ -1140,8 +1152,9 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
             )
             left = {**{cid: at for cid, (_, at) in tested.items()}, **left}  # kept with the turn, read as its done's
             ruled, rules_moved, rules_broke = _ruled(project, where, held, rows, event, seen, now, found)
+            waits = frozenset(key for key, _ in gave_way)
             judge, unjudged = piece.judged(
-                seen.tree, {**mended, **addresses}, done_checks, seen.sets
+                seen.tree, {**mended, **addresses}, done_checks, seen.sets, waits
             )  # judged once, where its checks held; a piece whose mended command now held, as at its done
             commit = _mark(
                 project,
@@ -1160,6 +1173,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                 adopted=None if owners is None else owners.adopted,
                 taken=None if kept_owners is None else piece.stored_cuts(project, kept_owners, seen.tree, seen.sets),
                 rules=hold.last_rules(held) if ruled is None else ruled,
+                later=gave_way,
             )
         held = work.chain(project, where)
         # a step no history says is done is read by no review, nor is one owed before: the next turn's end finds each
@@ -1650,7 +1664,11 @@ def see(project: Path, now: Optional[str] = None, trust: Optional[watch.Trust] =
     shown = recoil.standings(tree, ticks, on, sets, failing, pieced, proposal.adrift(where, tree, sets, ticks))
     shut = {*(work.unread(where) if now is not None else ()), *(path for each in pieced.values() for path in each.shut)}
     shut = tuple(sorted(shut))
-    to_run = steps.ToRun(where, tree, lambda: _recorded(where)) if on else frozenset()
+    to_run = (
+        steps.ToRun(where, tree, lambda: _recorded(where), lambda: piece.to_come(tree, work.chain(project, where)))
+        if on
+        else frozenset()
+    )
     return Seen(where, tree, ticks, on, shown, noted, sets, lasts, project, failing, now, pieced, apart, shut, to_run)
 
 
@@ -2254,6 +2272,7 @@ def _recoil(seen: Optional[Seen], block: dict, failed: frozenset = frozenset()) 
         state = _piece_state(seen, row["words"], {}, {})
         now = seen.pieces.get(("", claims.row_id("", row)))
         unchecked = state and state[0] == "unread" and now is not None and now.done and not now.checked
+        unchecked = unchecked and state[1] != words.BLOCK_TO_RUN  # a command that gave way to them runs next time
         held = recoil.holding("", frame, row, seen.pieces, reach)
         above = [ident for ident in sorted(held) if ident in tasks and tasks[ident]["state"] == "open"]
         kind = _held_back(seen, row, state, now) or (state and state[0])

@@ -1,19 +1,22 @@
 {
  "what": "An OK while a command of Claude's runs",
  "cases": [
-  {"case": "OK waits, and says why",
+  {"case": "it is kept, the picker closes, and a line says so",
    "do": [
     ["type", "/frame-loop on"],
-    ["session", [{"propose": "two-tasks"}, {"run": "sleep 12"}, "I waited."]],
+    ["session", [{"propose": "two-tasks"}, {"run": "sleep 14"}, "I waited."]],
     ["type", "Notes are listed in the order they came. Notes can be exported."],
     ["until", "OK, build it"],
     ["pause", 2],
     ["press", "o"]
    ],
-   "see": ["OK waits while a command runs"],
+   "see": ["OK given · goes through once the running command ends"],
    "brief": true},
-  {"case": "once it ended, o builds it",
-   "do": [["until", "I waited."], ["pause", 3], ["session", ["Begun."]], ["press", "o"]],
+  {"case": "and it goes through by itself once the command ended",
+   "do": [
+    ["until", "I waited."],
+    ["session", ["Begun."]]
+   ],
    "see": ["I approved the plan", "Begun."],
    "seconds": 30}
  ]

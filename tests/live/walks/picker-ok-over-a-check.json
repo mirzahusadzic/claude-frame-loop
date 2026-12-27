@@ -1,0 +1,23 @@
+{
+ "what": "An OK while a check's command runs",
+ "start": {"approved": "long-command"},
+ "cases": [
+  {"case": "the command runs while a plan waits in the picker",
+   "do": [
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, {"propose": "third"}, "Done."]],
+    ["type", "Go on. Notes can be searched."],
+    ["until", "Done."]
+   ],
+   "see": ["running 1 command", "OK, build it"],
+   "seconds": 40,
+   "brief": true},
+  {"case": "one press stops the command and approves the plan",
+   "do": [
+    ["pause", 2],
+    ["session", ["Begun."]],
+    ["press", "o"]
+   ],
+   "see": ["I approved the plan", "Begun."],
+   "seconds": 10}
+ ]
+}

@@ -4,7 +4,7 @@
   "approved": "long-command"
  },
  "cases": [
-  {"case": "Save waits for the check",
+  {"case": "Save stops the command, and is written",
    "do": [
     ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
     ["type", "Go on."],
@@ -13,10 +13,19 @@
     ["until", "Reviewer"],
     ["press", "Enter", "Down", "Enter", "Down", "Down", "Down", "Enter"]
    ],
-   "see": ["waits for a check to end"],
-   "seconds": 6},
-  {"case": "and is written once it ended",
    "see": ["frame-loop: reviewer · "],
-   "seconds": 40}
+   "seconds": 10},
+  {"case": "an off typed while the tool's own record is being written waits, and says so",
+   "do": [
+    ["hand", "for d in \"$HOME\"/.frame/loop/claude/shop-*; do (python3 -c 'import fcntl,sys,time; f=open(sys.argv[1],\"a\"); fcntl.flock(f,2); time.sleep(14)' \"$d/watch.lock\" >/dev/null 2>&1 &) ; done"],
+    ["pause", 1],
+    ["type", "/frame-loop off"]
+   ],
+   "see": ["frame-loop: switch off · waits for a check to end"],
+   "seconds": 14,
+   "brief": true},
+  {"case": "and it is written by itself",
+   "see": ["frame-loop: check off"],
+   "seconds": 30}
  ]
 }

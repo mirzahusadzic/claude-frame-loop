@@ -13,7 +13,7 @@ import launch
 from reviewed import KEEPS, ONE, planned
 from scene import ROOT, SEEN, declared, entry, lay, on_item
 
-from frameloop import machine
+from frameloop import machine, piece, work
 
 NEXT, STEP = "Notes can be printed.", "A print of the list."
 WAITS = "test -f go || { touch began; while ! test -f go; do sleep 0.05; done; }"  # a command that waits for a file
@@ -97,7 +97,7 @@ class WhileCheckedTests(unittest.TestCase):
         self.assertEqual(len(scene.calls()), 1)  # asked once
         self.assertIn(STEP, [row["words"] for row in scene.framed()["claims"]])
 
-    def test_a_plan_is_kept_while_a_command_runs_and_its_approval_waits_for_it(self):
+    def test_a_plan_is_kept_while_a_command_runs_and_its_approval_stops_that_command(self):
         scene = planned(self, command=WAITS)
         scene.declare("", KEEPS)
         scene.write("keep.py", "notes = []\n")
@@ -106,11 +106,11 @@ class WhileCheckedTests(unittest.TestCase):
         kept = scene.propose(another())
         self.assertEqual(kept["faults"], [], kept)
         code, said = scene.approving(kept["id"], "--ticked", "0,1")
-        self.assertEqual((code, said.get("busy")), (1, True), said)  # the picker's OK waits, and offers itself again
+        self.assertEqual((code, len(said.get("written") or [])), (0, 1), said)  # one press, and nothing let it go
+        self.assertNotIn("failed", self.ended(scene, hook)[0])
+        self.assertEqual(len(piece.gave_way(work.chain(scene.project, scene.where))), 1)  # for the next turn's end
         (scene.project / "go").touch()
-        self.assertIn(ONE, self.ended(scene, hook)[0])
-        code, said = scene.approving(kept["id"], "--ticked", "0,1")
-        self.assertEqual((code, len(said.get("written") or [])), (0, 1), said)
+        self.assertIn(f"passed  1  {ONE}", scene.hook("Stop", stop_hook_active=False)["systemMessage"])
 
 
 if __name__ == "__main__":

@@ -2,7 +2,6 @@
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
-import json
 import os
 import shlex
 import tempfile
@@ -48,16 +47,10 @@ class ForgedHandTests(unittest.TestCase):
         finally:
             os.environ.pop(machine.IN_HOOK, None)
 
-        waits = {"busy": True, "waits": "frame-loop: filters on · waits for a check to end"}  # and nothing waits here
-        self.assertEqual(
-            json.loads((out / "filters.json").read_text("utf-8")),
-            {"filters": "off", "said": words.in_hook("filters"), **waits},
-        )
-        waits["waits"] = "frame-loop: switch off · waits for a check to end"
-        self.assertEqual(
-            json.loads((out / "switch.json").read_text("utf-8")),
-            {"switch": "on", "said": words.in_hook("switch"), **waits},
-        )
+        # what it asked for as the person stops the command, and with it all that it started, before anything is written
+        self.assertEqual((out / "filters.json").read_text("utf-8"), "")
+        self.assertFalse((out / "switch.json").exists())
+        self.assertEqual(scene.standing("", P).tension, "unread")  # and a command stopped so passes nothing
         self.assertFalse(machine.filters_written(scene.where))
         self.assertTrue(machine.reading_on(scene.where))
         scene.hook("UserPromptSubmit", prompt="After the command.")

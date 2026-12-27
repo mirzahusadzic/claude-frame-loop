@@ -359,15 +359,17 @@ class ToRun:
     """The rows of each piece declared done whose turn's end has not judged it yet, by (place, claim id), worked out
     where one is first asked for: its turn still runs, or its turn's end still runs its commands or reviews it. None of
     a session that ended with its turn unfinished, unless that turn's end is still owed, and none this very process is
-    about to review, as its own turn's end tells what became of it."""
+    about to review, as its own turn's end tells what became of it. And each a command of which gave way to the person
+    (`piece.to_come`), as `gave_way` gives them."""
 
-    def __init__(self, where: Path, tree: claims.Tree, rows):
+    def __init__(self, where: Path, tree: claims.Tree, rows, gave_way=set):
         self.where, self.tree, self.rows, self.found = where, tree, rows, None  # `rows()`: the log's, read once
+        self.gave_way = gave_way
 
     def __contains__(self, key: tuple) -> bool:
         if self.found is None:
             at_work = watch.still_open(self.where) | set(machine.left_behind(self.where, machine.BEHIND, ""))
-            self.found = to_run(self.rows(), self.tree, at_work)
+            self.found = to_run(self.rows(), self.tree, at_work) | self.gave_way()
         return key in self.found
 
 

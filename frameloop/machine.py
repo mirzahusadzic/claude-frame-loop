@@ -903,6 +903,7 @@ BEHIND = "behind"  # a session's turn's end whose check runs behind the prompt, 
 DRAWN = "drawn"  # the newest report of a session's checks the band has drawn, by when it was told
 WAITING = "waiting"  # a session's prompt that waits in its hook for that check to end
 STOP = "stop"  # the person asked that check to stop, as their off does, before the switch is written
+GIVE_WAY = "give-way"  # an OK, an answer or a message of the person's waits: a process's commands stop for it
 BEHIND_GRACE = 20  # how long a check stands due before its run has begun, for its process to start
 
 
@@ -944,6 +945,12 @@ def marked(where: Path, kind: str, session: str, longest: float) -> bool:
         return False
     pid = held.get("pid")
     return host.alive(pid) if type(pid) is int and pid > 0 else time.time() - at < BEHIND_GRACE
+
+
+def owner(where: Path, kind: str, session: str) -> Optional[int]:
+    """The process a session's mark names; None where there is no mark, or none has taken it yet."""
+    pid = _mark_of(where, kind, session).get("pid")
+    return pid if type(pid) is int and pid > 0 else None
 
 
 def left_behind(where: Path, kind: str, session: str) -> list[str]:

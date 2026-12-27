@@ -87,9 +87,11 @@ class Clocked:
         return [seconds for said, seconds in self.runs if said == name]
 
     def done(self) -> tuple:
-        found = [("", {"words": name, "command": "true"}, f"key {name}", f"at {name}", False) for name in self.takes]
+        found = [
+            ("", {"words": name, "command": "true"}, f"key {name}", f"at {name}", (), False) for name in self.takes
+        ]
         with mock.patch.object(hold, "time", self), mock.patch.object(hold, "_run", self._run):
-            self.checks, results = hold.done(found, set(), Path("."), self.now + self.left)
+            self.checks, results, _ = hold.done(found, set(), Path("."), self.now + self.left)
         return {check[1]: check[2] for check in self.checks}, {at[3:]: result for at, result in results.items()}
 
 

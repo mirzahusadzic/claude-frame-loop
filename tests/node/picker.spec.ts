@@ -425,40 +425,64 @@ test('in Work the last yes stays on its row, as OK is drawn in Decide alone; o b
     ['decide', 'ok', true, 'approve'])
 })
 
-// While a tool call or a check's command is out the person's hand may not write: OK waits for it, drawn dim with why,
-// and no refusal is drawn, as Astra met it in the other harness.
+// While a tool call or a check's command is out the person's hand may not write. An OK given then is kept: the picker
+// closes, no refusal is drawn, and it is asked for again until it is written, with no second press.
 const answeredAll = run([{ type: 'yes' }, { type: 'yes' }, { type: 'yes' }], ready).state
 const APPROVE = [{ kind: 'approve', id: '4', args: ['4', '--ticked', EVERY, '--shown', 'shown-4'] }]
+const kept = run([{ type: 'approve' }, { type: 'waits', id: '4' }], answeredAll).state
 
-test('OK waits, dim, while a call runs, with the answers kept', () => {
-  const half = run([{ type: 'yes' }, { type: 'busy', on: true }], ready).state
-  assert.equal(half.open?.waits, true)
-  const all = run([{ type: 'yes' }, { type: 'yes' }], half).state // the person goes on answering while it waits
-  assert.deepEqual(all.open?.answered, answeredAll.open?.answered)
-  assert.deepEqual(run([{ type: 'approve' }], all).effects, []) // o waits
-  assert.deepEqual(run([{ type: 'press', stop: 'ok' }], all).effects, []) // and so does enter on OK
-  const sc = screen(all.open!, 78, 'notes', '', false, true)
-  const ok = sc.lines.find(line => line.kind === 'ok')!
-  assert.ok(ok.segs.some(seg => seg.text === LABELS.okWaits && seg.tone === 'dim'))
-  assert.ok(!sc.foot.keys.some(key => key.key === 'o')) // nothing builds it while it waits
-  const pressed = run([{ type: 'busy', on: false }, { type: 'approve' }], all).state // pressed as a call went out elsewhere
-  const refused = run([{ type: 'waits', id: '4' }], pressed).state // the hand answered busy
-  assert.deepEqual([refused.open?.waits, refused.open?.writing, refused.open?.failed], [true, false, ''])
-  assert.deepEqual(refused.open?.answered, answeredAll.open?.answered)
-  assert.ok(!plain(screen(refused.open!, 78, 'notes', '', false, true)).some(line => line.includes('refused')))
-  const opened = run([proposed(QUIET_FILE, 'off')], { ...EMPTY, busy: true } as Picker).state
-  assert.equal(opened.open?.waits, true) // one that opens while a call is out waits too
+test('an OK the hand refused as a command ran is kept, and the picker closes', () => {
+  assert.deepEqual([kept.open?.given, kept.open?.writing, kept.open?.failed, kept.open?.aside], [true, false, '', true])
+  assert.deepEqual(kept.open?.answered, answeredAll.open?.answered)
+  assert.deepEqual(run([{ type: 'changed', text: 'And one more thing.' }], kept).state, kept) // a line typed now is a message, no change
+  assert.deepEqual(run([{ type: 'waits', id: '3' }], answeredAll).state, answeredAll) // of another plan
 })
 
-test('OK acts again once the call ends', () => {
-  const waiting = run([{ type: 'busy', on: true }], answeredAll).state
-  const back = run([{ type: 'busy', on: false }], waiting).state
-  assert.equal(back.open?.waits, false)
-  assert.deepEqual(run([{ type: 'approve' }], back).effects, APPROVE) // no press kept from before: theirs now
-  assert.deepEqual(run([{ type: 'press', stop: 'ok' }], back).effects, APPROVE)
+test('it is asked for again until it is written, by no press', () => {
+  const again = run([{ type: 'again' }], kept)
+  assert.deepEqual(again.effects, APPROVE)
+  assert.deepEqual(run([{ type: 'again' }], again.state).effects, []) // one write at a time
+  const refused = run([{ type: 'waits', id: '4' }], again.state).state
+  assert.deepEqual(refused, kept)
+  assert.equal(run([{ type: 'written', id: '4', said: 'I approved it.', closing: '' }], again.state).state.open, null)
+  assert.deepEqual(run([{ type: 'again' }], answeredAll).effects, []) // with none given, nothing is approved
+  assert.deepEqual(run([{ type: 'again' }], EMPTY).effects, [])
+})
+
+test('opened again it says the OK is given, and a second press does nothing', () => {
+  const back = run([{ type: 'resume' }], kept).state
+  assert.deepEqual([back.open?.aside, back.open?.given], [false, true])
   const sc = screen(back.open!, 78, 'notes', '', false, true)
-  assert.ok(sc.lines.find(line => line.kind === 'ok')!.segs.some(seg => seg.text === LABELS.ok))
-  assert.ok(sc.foot.keys.some(key => key.key === 'o'))
+  assert.ok(sc.lines.find(line => line.kind === 'ok')!.segs.some(seg => seg.text === LABELS.okGiven && seg.tone === 'dim'))
+  assert.ok(!sc.foot.keys.some(key => key.key === 'o'))
+  for (const press of [{ type: 'approve' }, { type: 'press', stop: 'ok' }] as const) assert.deepEqual(run([press], back).effects, [])
+  const during = run([{ type: 'again' }], back).state // no flicker as it is asked for again
+  assert.ok(plain(screen(during.open!, 78, 'notes', '', false, true)).some(line => line.includes(LABELS.okGiven)))
+  assert.equal(run([{ type: 'waits', id: '4' }], during).state.open?.aside, false) // and it stays open
+})
+
+test('a no, words of theirs and a change take a kept OK back', () => {
+  const back = run([{ type: 'resume' }], kept).state
+  const row = back.open!.answered[0]!
+  const takes: Event[][] = [
+    [{ type: 'go', stop: row }, { type: 'no' }],
+    [{ type: 'press', stop: row }, { type: 'submit', text: 'Sort them by their time.' }],
+    [{ type: 'changed', text: 'Sort them by their time.' }],
+  ]
+  for (const events of takes) {
+    const next = run(events, back).state
+    assert.equal(next.open?.given, false)
+    assert.deepEqual(run([{ type: 'again' }], next).effects, [])
+  }
+  assert.equal(run([{ type: 'move', by: 1 }, { type: 'details' }, { type: 'help' }], back).state.open?.given, true) // a look does not
+})
+
+test('one that cannot be written, or that asks something new, opens the picker again', () => {
+  const failed = run([{ type: 'again' }, { type: 'unwritten', id: '4', text: 'frame-loop: approve · why' }], kept).state
+  assert.deepEqual([failed.open?.given, failed.open?.aside, failed.open?.failed], [false, false, 'frame-loop: approve · why'])
+  const asks = { ...kept, open: { ...kept.open!, answered: kept.open!.answered.slice(1) } }
+  const opened = run([{ type: 'again' }], asks)
+  assert.deepEqual([opened.effects, opened.state.open?.given, opened.state.open?.aside], [[], false, false])
 })
 
 test('an amend is one row in Decide: its command under it, OK once it is answered', () => {

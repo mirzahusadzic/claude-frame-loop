@@ -98,8 +98,9 @@ export type Open = {
   failed: string
   // the group drawn, Decide where none is kept
   group?: Group
-  // OK waits, drawn dim with why, while a tool call or a check's command is out and the person's hand may not write
-  waits?: boolean
+  // the person gave their OK while a tool call was out, so it could not be written yet: kept, and asked again until it is;
+  // not `waits`, which an older band kept with no OK given
+  given?: boolean
   // the rows the person said no to with n: OK then sends them back as their change, and builds nothing
   declined?: string[]
   // the person sent a line of their own while it was closed by esc: the session may withdraw it at their word
@@ -113,10 +114,10 @@ export type About = { kind: string; place: string; plan?: string; check?: string
 export type Waiting = { id: string; was?: Open } & About
 // `told`: each proposal closed with nothing written, as the sentence the session is told at its next prompt;
 // `ever`: whether this session's picker ever held a proposal, so each prompt then says how it stands; `closing`:
-// the one line that tells what the person approved last, drawn in the band until their next prompt; `busy`: a call
-// out, so OK waits; `at`: the project this picker is of, and `away`: the pickers of the projects the session has left,
+// the one line that tells what the person approved last, drawn in the band until their next prompt; `at`: the
+// project this picker is of, and `away`: the pickers of the projects the session has left,
 // each as it stood, by its machine folder.
-export type Picker = { open: Open | null; waiting: Waiting[]; told: string[]; ever: boolean; closing: string; busy?: boolean
+export type Picker = { open: Open | null; waiting: Waiting[]; told: string[]; ever: boolean; closing: string
   at?: Place; away?: Record<string, Picker> }
 // A project a session works in: its machine folder, '' outside a repository, the root it was asked from, and its name.
 export type Place = { folder: string; root: string; name: string }

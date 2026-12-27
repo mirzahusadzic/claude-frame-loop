@@ -458,7 +458,7 @@ const keysAt = (o: Open, paged: boolean): Key[] => {
   const help: Key[] = isAsk(o.proposal) ? [] : [{ key: LABELS.keys.help, means: LABELS.keys.helpMeans, hotkey: LABELS.keys.help }]
   const tail: Key[] = [...page, ...groups, ...help, ...close]
   if (o.writing) return close
-  const offered = isOffered(o) && !o.waits // while a call is out OK waits, so nothing builds it
+  const offered = isOffered(o) && !o.given // an OK kept needs no second press
   // with a row marked no, OK sends it back and builds nothing; and it saves the answers on steps asked about
   const does = isAsk(o.proposal) ? LABELS.keys.confirm : noesOf(o).length ? LABELS.keys.send : LABELS.keys.build
   const build: Key[] = offered ? [{ key: 'o', means: does, hotkey: 'o' }] : []
@@ -674,11 +674,11 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
     if (o.lastLens) lines.push({ kind: 'lens', segs: [{ text: `   ${LABELS.lastLens}` }] })
     if (okShown(o)) apart()
   }
-  if (okShown(o)) { // dim while it builds nothing: with rows still to answer, and how many, or while a call is out
+  if (okShown(o)) { // dim while it builds nothing: with rows still to answer, and how many, or where one given is kept
     const left = toReview(o).length
-    const okText = o.writing ? LABELS.writing : o.waits ? LABELS.okWaits : noesOf(o).length ? LABELS.okDecline
+    const okText = o.given ? LABELS.okGiven : o.writing ? LABELS.writing : noesOf(o).length ? LABELS.okDecline
       : `${isAsk(p) ? LABELS.okSave : LABELS.ok}${left ? LABELS.okLeft.replace('{n}', String(left)) : ''}`
-    const tone = o.writing ? undefined : isOffered(o) && !o.waits ? 'bold' : 'dim'
+    const tone = o.writing ? undefined : isOffered(o) && !o.given ? 'bold' : 'dim'
     wrap(okText, w - 4).forEach((piece, i) =>
       lines.push({ kind: 'ok', segs: [{ text: ' ' }, ...(i ? [{ text: '  ' }] : gutter('ok')), { text: piece, ...(tone ? { tone } : {}) }], ...on('ok') }))
   }

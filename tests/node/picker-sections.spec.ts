@@ -86,7 +86,7 @@ test('OK is dim and says how many are left, and bold once it builds or sends bac
   assert.deepEqual(ok(at(o, { type: 'yes' }, { type: 'yes' })), { text: 'OK, build it · 1 left to answer', tone: 'dim' })
   assert.deepEqual(ok(at(o, { type: 'yes' }, { type: 'yes' }, { type: 'yes' })), { text: LABELS.ok, tone: 'bold' })
   assert.deepEqual(ok(at(o, { type: 'no' })), { text: LABELS.okDecline, tone: 'bold' })
-  assert.equal(ok({ ...at(o, { type: 'yes' }, { type: 'yes' }, { type: 'yes' }), waits: true }).tone, 'dim')
+  assert.equal(ok({ ...at(o, { type: 'yes' }, { type: 'yes' }, { type: 'yes' }), given: true }).tone, 'dim')
 })
 
 test('a short pane loses the blank lines first, and only then windows the list', () => {

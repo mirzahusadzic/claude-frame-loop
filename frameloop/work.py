@@ -89,7 +89,8 @@ def _ran(line, through_shell: bool, cwd: Path, seconds: float) -> Ran:
     drain.start()
     timed_out = False
     try:
-        with now.ticking(lambda: _stop(child.pid)):  # the band told it lives; the person's off stops it
+        # the band told it lives; the person's off stops it, and so does an OK or a message of theirs that waits
+        with now.ticking(lambda: _stop(child.pid), now.commands_stop):
             code: Optional[int] = child.wait(timeout=seconds)
     except subprocess.TimeoutExpired:
         with contextlib.suppress(OSError):
@@ -1353,6 +1354,7 @@ class Snap(NamedTuple):
     windows: Optional[tuple] = None  # each stretch of the turn as (whose it was, the tree it left); None: not kept
     taken: tuple = ()  # by path, each stretch a piece's window took out, as a Cut
     rules: dict = {}  # by the key of each path rule of the person's, each file broken, with what it should stand as
+    later: tuple = ()  # each command that gave way to the person, as (its tick, the addresses it was to run at)
 
     @property
     def owners(self) -> Optional[tuple]:
@@ -1441,14 +1443,16 @@ def mark(
     taken: Optional[dict] = None,
     adopted: Optional[dict] = None,
     rules: Optional[dict] = None,
+    later: list = (),
 ) -> str:
     """A snapshot committed into the tool's own store, the chain's head its parent: what the work was at a prompt or a
     turn's end, for whose session, and for a turn's end where that session's turn began, what it declared, the pieces
     it declared done with the address of each and what their commands gave there, in a root of pieces the owner of
     each line the pieces changed, with what else those owners hold (`piece.Owners`), each piece whose address the
     commands' write moved, with the address they left it at (`piece.left_by_commands`), each that took in work of an
-    earlier turn, with the commit that work began at (`piece.turn_owners`), and each path rule of the person's with its
-    broken files (`hold.broken`). Gives the commit; the hooks write it as the head, as their own write."""
+    earlier turn, with the commit that work began at (`piece.turn_owners`), each path rule of the person's with its
+    broken files (`hold.broken`), and each command left for the next turn's end (`hold.GAVE_WAY`). Gives the commit;
+    the hooks write it as the head, as their own write."""
     parent, held = _head(where)
     parent = parent if held else None
     objects = {**store(project, where), **_STAMP}
@@ -1471,6 +1475,7 @@ def mark(
             **({"taken": taken} if taken else {}),
             **({"adopted": dict(sorted(adopted.items()))} if adopted else {}),
             **({"rules": rules} if rules else {}),
+            **({"later": [[key, *at] for key, at in later]} if later else {}),
             **({"lost": True} if lost else {}),
         },
         sort_keys=True,
@@ -1655,6 +1660,7 @@ def _only_trusted(snaps: list, own: bool) -> list:
             windows=None,
             taken=(),
             rules={},
+            later=(),
         ),
     ]
 
@@ -1678,6 +1684,15 @@ def _record(text: str) -> tuple:
         return None, None
     held = said.get("owners") if isinstance(said, dict) else None
     return said, None if held is None else Kept(json.dumps(held))
+
+
+def _later(said) -> tuple:
+    """The commands a turn's end left for the next, as its commit keeps them; one out of form is let go."""
+    return tuple(
+        (each[0], tuple(each[1:]))
+        for each in (said if isinstance(said, list) else ())
+        if isinstance(each, list) and len(each) > 1 and all(isinstance(part, str) for part in each)
+    )
 
 
 def _parsed(listed: str) -> tuple:
@@ -1712,6 +1727,7 @@ def _parsed(listed: str) -> tuple:
                 _windows(said.get("windows")),
                 _taken(said.get("taken")),
                 _path_rules(said.get("rules")),
+                _later(said.get("later")),
             )
         )
     cut = len(snaps) > CHAIN_COMMITS

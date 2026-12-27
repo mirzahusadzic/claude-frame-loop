@@ -318,10 +318,13 @@ One press builds the whole plan, and what it writes is what you were shown.
   left to review, and approving writes every row and every check at once. A piece approved with half its checks would
   pass on the half that remains.
 - **With rows marked No,** OK sends them back to the agent as your change, and builds nothing.
-- **While a command runs.** Your approval cannot be written while a tool call of any session in this project or a
-  check's command runs. OK then goes dim and builds nothing, with your answers kept, and comes back a moment later for
-  you to press again.
-- **A command you refused** holds OK no longer than until your next message.
+- **While a command runs.** Your approval is written between tool calls, so while one of any session in this project
+  runs, your OK is kept and the picker closes. The band says «OK given · goes through once the running command ends», and
+  it does so by itself.
+- **To take a kept OK back,** open the picker again with `/frame-loop` and change an answer. What you type at the prompt
+  meanwhile is a message like any other.
+- **A check's command** stops for your OK, and runs again at the next turn's end.
+- **A command you refused** holds your OK back no longer than until your next message.
 - **The agent is told.** It is told in your voice what you approved: the plan in one count, each task by its number in
   the picker, and each other question you said yes to. Where it is at work, it reads this at its next step.
 - **A plan changed under the press.** If a plan the approval would retire changes while it is written, nothing is

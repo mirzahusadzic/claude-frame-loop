@@ -110,13 +110,13 @@ def _persons(ticks: set[str], now: Callable[[str], bool], place: str, hold: dict
 
 def due(tree: claims.Tree, addresses: dict, kept: set, sets: Optional[dict] = None) -> list[tuple]:
     """The commands of each piece declared done in this turn, by `addresses`, and of each contract joining one, in
-    order, as (place, the hold, its key, the digest of where it is checked, whether it held there before): one that
-    held at the same content, as `kept` knows, holds and is not run again."""
+    order, as (place, the hold, its key, the digest of where it is checked, the addresses that is of, whether it held
+    there before): one that held at the same content, as `kept` knows, holds and is not run again."""
     found = []
 
     def once(place: str, thing: dict, *at: str) -> None:
         checked = piece.checked_at(place, thing, *at)
-        found.append((place, thing, claims.hold_tick(place, thing), checked, checked in kept))
+        found.append((place, thing, claims.hold_tick(place, thing), checked, at, checked in kept))
 
     built: dict = {}
     for (place, cid), each in sorted(piece.of(tree, sets).items()):
@@ -156,10 +156,11 @@ def done(
     project: Path,
     deadline: float,
     ticked: Optional[Callable[[str], bool]] = None,
-) -> tuple[list[tuple], dict]:
+) -> tuple[list[tuple], dict, list[tuple]]:
     """Each command due, run in order, inside a run that tells the band how many run: one that held there before holds
     unrun, and one cut short runs once more where the others left it the time (_again). Gives each as `checks` gives
-    it, and the result of each command that ran, by the digest of its tick and the address, for the chain."""
+    it, and the result of each command that ran, by the digest of its tick and the address, for the chain; and apart,
+    as (its tick, the addresses), each that gave way to an OK or a message of the person's, for the next turn's end."""
     current = ticked or (lambda digest: digest in ticks)
     checks, results, late = [], {}, []
     TAILS.clear()
@@ -173,7 +174,7 @@ def done(
         return kind, name, result, extras, key, place, code, seconds  # how it ended and the time it had, for its row
 
     after = to_run(found)
-    for at, (place, thing, key, checked, held) in enumerate(found):
+    for at, (place, thing, key, checked, _, held) in enumerate(found):
         if held:  # the same command at the same content: checked once
             checks.append(("command", thing["words"], "held", [], key, place))
             continue
@@ -186,7 +187,9 @@ def done(
     for at, ended in _again(late, run, deadline):
         checks[at] = ended
         results[found[at][3]] = ended[2]
-    return checks, results
+    gave_way = [(each[2], each[4]) for each, check in zip(found, checks) if check[2] == GAVE_WAY]
+    results = {key: result for key, result in results.items() if result != GAVE_WAY}
+    return [check for check in checks if check[2] != GAVE_WAY], results, gave_way
 
 
 def _given(deadline: float, after: int) -> float:
@@ -256,6 +259,7 @@ def _untouched(hold: dict, changed: list[str], persons: bool) -> list[tuple]:
 
 
 STOPPED = "stopped"  # a command the person's off stopped, or kept from starting: no result of its own
+GAVE_WAY = "gave-way"  # one stopped, or kept from starting, as an OK or a message of theirs waits: it runs next time
 TAILS: dict = {}  # by its words, each failed command's last lines this turn's end ran, for the session alone
 
 
@@ -270,9 +274,13 @@ def _run(kind: str, name: str, command: str, persons: Callable[[], bool], projec
         return (kind, name, "spent", [], None)
     if now.halted():  # the person's off stopped this check: no command starts after it
         return (kind, name, STOPPED, [], None)
+    if now.gives_way():
+        return (kind, name, GAVE_WAY, [], None)
     ran = work.run(command, project, left)
     if now.halted():  # and one it stopped is told stopped, never failed, its last result left as it was
         return (kind, name, STOPPED, [], None)
+    if now.gives_way():
+        return (kind, name, GAVE_WAY, [], None)
     # the shell's own 126 and 127: a command it could not execute or could not find, never the work failing
     unstarted = not ran.started or ran.code in NOT_STARTED
     result = "unstarted" if unstarted else "late" if ran.code is None else "held" if ran.code == 0 else "failed"

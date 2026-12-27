@@ -397,7 +397,7 @@ frame-loop: {things} · put back
 checking this turn's work
 reviewing {n} of {total}
 waiting · another turn's check runs
-your message goes in after the commands
+stopping for your message
 running {n} command{s}
 stopped before it finished
 ran past its time limit
@@ -775,7 +775,7 @@ row
 frame-loop · next: propose it again with the change · build nothing until approved · a message not about it → answer it; it opens again unchanged · asked to drop it → withdraw it
 writing…
  · {n} left to answer
-OK waits while a command runs
+OK given · goes through once the running command ends
 Extra: 
 Stays open: 
 Risk: 

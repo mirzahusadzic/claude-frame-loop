@@ -247,8 +247,17 @@ const landed = async ($: $, verb: string, ran: Ran, mine: Answer) => {
   $.ui.log(answered(home ? saidOf(ran, verb) : inProject(saidOf(ran, verb), mine.root)))
 }
 const inProject = (said: string, root: string) => `${said} · ${nameOf(root)}`
+// An OK that could not be written yet, asked for again in the project it was given in, until it is written, or taken
+// back by an answer changed since.
+const okLater = ($: $, of: Place) => void $.clock.sleep(WAIT_AGAIN_MS).then(() => dispatch($, { type: 'again' }, of)).catch(() => undefined)
 // What waited as the module was reloaded, taken up again.
 const takenUp = async ($: $) => {
+  const all = await read($, picker)
+  for (const one of [all, ...Object.values(all.away ?? {})]) {
+    if (!one.open?.given || !one.at) continue
+    await dispatch($, { type: 'waits', id: one.open.id }, one.at) // the write the reload cut is no longer under way
+    okLater($, one.at)
+  }
   for (const [key, held] of Object.entries(await read($, answers))) {
     const verb = verbOf(key)
     const ran = await handed($, verb, held.to, held)
@@ -551,7 +560,7 @@ const carry = async ($: $, fx: Effect, drawnAt: number, mine: Place): Promise<st
       await dispatch($, one ? { ...done, text: '' } : done, mine)
       return dispatch($, { type: 'reshown', ...now }, mine)
     }
-    if (done.type === 'waits') void $.clock.sleep(WAIT_AGAIN_MS).then(() => dispatch($, { type: 'busy', on: false }, mine)).catch(() => undefined)
+    if (done.type === 'waits') okLater($, mine)
     if (done.type === 'written' && held && isAsk(held.proposal)) { // their answers on the steps asked about: no plan finished
       answersKept++
       lastLive = ASK_AGAIN
@@ -743,8 +752,8 @@ let checking = false
 let end = () => {}
 let ended: Promise<void> = Promise.resolve()
 let drawnAt = 0
-// How long OK waits after a press the hand refused as a call was out, the session's own, a check's command or another
-// session's, before it is offered again: the band sees no call end, so the next press asks once more.
+// How long an answer the hand refused as a call was out, an OK among them, waits before it is asked again: the band sees
+// no call end.
 const WAIT_AGAIN_MS = 2000
 let keyAt = 0 // when a letter or a digit was last typed in the pane
 const BEHIND = 'frame_loop_behind' // as hooks.BEHIND: our own Stop hook answers at once, its check behind the prompt
@@ -1417,7 +1426,8 @@ export const register: Register = on => {
       const away = placed === 'away' ? ((await read($, drafted)) ? LABELS.emptyFirst : LABELS.opens) : ''
       const opens = o.aside ? LABELS.opens : placed === 'undrawn' ? LABELS.opens : placed === 'unheld' ? LABELS.answers : away
       const ask = isAsk(o.proposal) // their words on a step may leave nothing to ask, so nothing is said to come back
-      const line = o.changed ? [LABELS.name, LABELS.changeSent, ...(ask ? [] : [LABELS.opensAgain])].join(' · ') : opens ? `${LABELS.name} · ${ask ? LABELS.asks : LABELS.waiting} · ${opens}` : ''
+      const line = o.changed ? [LABELS.name, LABELS.changeSent, ...(ask ? [] : [LABELS.opensAgain])].join(' · ')
+        : opens && o.given ? `${LABELS.name} · ${LABELS.okGiven}` : opens ? `${LABELS.name} · ${ask ? LABELS.asks : LABELS.waiting} · ${opens}` : ''
       const warned = unapproved || (w ? shown(w) : '') || alert
       const rows = waitingRows(l, at, warned, line)
       if (!rows.length && !last) return next(e)

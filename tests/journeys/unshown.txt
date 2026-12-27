@@ -461,7 +461,7 @@ row · band.test.tsx › enter on a row opens one line under it with the keyboar
 frame-loop · next: propose it again with the change · build nothing until approved · a message not about it → answer it; it opens again unchanged · asked to drop it → withdraw it · band.test.tsx › a line they type at the host’s prompt is a change to the whole proposal, even with a row’s line open
 writing… · view.spec.ts › OK says the plan is being written while the writer runs, and a part that needs opening says it stays open
  · {n} left to answer · picker-sections.spec.ts › OK is dim and says how many are left, and bold once it builds or sends back a no
-OK waits while a command runs · band.test.tsx › OK pressed while a call is out waits, drawn dim with why, and a press once it can approves
+OK given · goes through once the running command ends · band.test.tsx › OK pressed while a command runs is kept: the picker closes, a line says so, and it goes through by itself
 Extra:  · view.spec.ts › a proposal of pieces shows each task numbered, its pieces as rows under it with their parts counted, then its questions
 Stays open:  · view.spec.ts › OK says the plan is being written while the writer runs, and a part that needs opening says it stays open
 Risk:  · the-groups

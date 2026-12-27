@@ -842,7 +842,7 @@ class FrameTests(unittest.TestCase):
         tree = claims.Tree(frames={"": {**claims.empty_pieces(""), "claims": rows, "holds": [pact], "found": []}})
         key = claims.hold_tick("", pact)
         self.assertEqual(
-            hold.done(hold.due(tree, {}, set()), set(), Path("."), 0.0), ([], {})
+            hold.done(hold.due(tree, {}, set()), set(), Path("."), 0.0), ([], {}, [])
         )  # none of its pieces done
         done = {claims.claim_id("", STEP1): "at"}
         kept = {claims.digest("checked", key, "at")}

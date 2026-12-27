@@ -1,8 +1,6 @@
 {
- "what": "A command that takes its time",
- "start": {
-  "approved": "slow-command"
- },
+ "what": "A message sent while a check's command runs",
+ "start": {"approved": "slow-command"},
  "cases": [
   {"case": "the line above the prompt counts what runs",
    "do": [
@@ -12,15 +10,21 @@
    "see": ["running 1 command"],
    "seconds": 40,
    "brief": true},
-  {"case": "a message sent meanwhile goes in after it",
-   "do": [["session", ["I am here."]], ["type", "Are you there?"]],
-   "see": ["your message goes in after the commands"],
+  {"case": "the message stops it and is answered, and the command runs again as that turn ends",
+   "do": [
+    ["session", ["I am here."]],
+    ["type", "Are you there?"]
+   ],
+   "see": ["I am here.", "running 1 command"],
+   "seconds": 20,
    "brief": true},
-  {"case": "then it is answered, and the review follows",
-   "see": ["I am here."],
-   "seconds": 60},
-  {"case": "and the step stands passed",
-   "do": [["pause", 2], ["type", "/frame-loop"]],
-   "see": ["1 of 2 tasks passed · 1 open"]}
+  {"case": "then the review follows, and the step stands passed",
+   "do": [
+    ["until", "1 of 2 tasks passed"],
+    ["pause", 2],
+    ["type", "/frame-loop"]
+   ],
+   "see": ["1 of 2 tasks passed · 1 open"],
+   "seconds": 60}
  ]
 }

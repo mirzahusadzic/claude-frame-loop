@@ -1657,17 +1657,21 @@ def kept(held: work.Chain) -> set:
     return {key for snap in held.snaps for key, result in snap.checked if result == "held"}
 
 
-def judged(tree: claims.Tree, addresses: dict, checks: list[tuple], sets: Optional[dict] = None) -> tuple[dict, dict]:
+def judged(
+    tree: claims.Tree, addresses: dict, checks: list[tuple], sets: Optional[dict] = None, later: frozenset = frozenset()
+) -> tuple[dict, dict]:
     """Of the pieces declared done in this turn, by `addresses`, those to judge now, each by (place, claim id) with
-    its address: every command of it held. And each other one, with the line that says it is not judged."""
+    its address: every command of it held. And each other one, with the line that says it is not judged, but for one
+    whose commands held as far as they ran while another is among `later`, by its tick: its check is still to come."""
     results = {check[4]: check[2] for check in checks}
     judge, lines, built = {}, {}, {}
     for (place, cid), each in sorted(of(tree, sets).items()):
         if cid not in addresses or closed(tree, place, each, built):  # closed: read no more
             continue
-        if all(results.get(claims.hold_tick(place, hold)) == "held" for hold in each["holds"]):
+        ticks = [claims.hold_tick(place, hold) for hold in each["holds"]]
+        if all(results.get(key) == "held" for key in ticks):
             judge[(place, cid)] = addresses[cid]
-        else:
+        elif any(results.get(key) != "held" for key in ticks if key not in later):
             lines[(place, cid)] = words.piece_unjudged(each["words"])
     return judge, lines
 
@@ -1685,6 +1689,46 @@ def mended(project: Path, where: Path, tree: claims.Tree, held: work.Chain, now:
         if address_now(project, where, held, now, place, each, footprint(project, where, held, cid)) == last[1]:
             found[cid] = last[1]
     return found
+
+
+def gave_way(held: work.Chain) -> tuple:
+    """Each command that gave way to the person at the last turn's end, as (its tick, the addresses to run it at)."""
+    return next((snap.later for snap in reversed(held.snaps) if snap.kind == "turn"), ())
+
+
+def resumed(
+    project: Path,
+    where: Path,
+    tree: claims.Tree,
+    held: work.Chain,
+    now: str,
+    owners: Optional[Owners],
+    finished,
+    sets: Optional[dict] = None,
+) -> dict:
+    """Each piece a command of which gave way at the last turn's end, by claim id with its last done's address, where
+    its work still stands there: that command runs at this one. A piece done again now, or that moved since, has its
+    commands run by its own done."""
+    waits, found = {address for _, at in gave_way(held) for address in at}, {}
+    for (place, cid), each in sorted(of(tree, sets).items()) if waits else ():
+        done = last_done(held, cid)
+        if done is None or done[1] not in waits or (place, cid) in finished:
+            continue
+        prints = footprint(project, where, held, cid)
+        if address_now(project, where, held, now, place, each, prints, owners) == done[1]:
+            found[cid] = done[1]
+    return found
+
+
+def to_come(tree: claims.Tree, held: work.Chain) -> set:
+    """The rows of each piece whose check is still to come, as a command of it gave way, by (place, row id)."""
+    waits = {address for _, at in gave_way(held) for address in at}
+    return {
+        (place, claims.row_id(place, row))
+        for (place, cid), each in (of(tree).items() if waits else ())
+        if (last_done(held, cid) or (0, None))[1] in waits
+        for row in each["rows"]
+    }
 
 
 def owed(project: Path, where: Path, tree: claims.Tree, held: work.Chain, keys: set) -> dict:

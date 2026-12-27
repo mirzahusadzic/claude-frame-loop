@@ -76,8 +76,8 @@ test('a no to Git filters is an answer, so OK still builds', () => {
   assert.ok(last(o).startsWith('o: build · enter: build'))
 })
 
-test('while a call is out OK does neither, and the line offers neither', () => {
-  const o = { ...at(marked(), { type: 'go', stop: 'ok' }), waits: true } as Open
+test('with an OK given that waits the line offers no second one', () => {
+  const o = { ...at(marked(), { type: 'go', stop: 'ok' }), given: true } as Open
   assert.ok(!last(o).includes(LABELS.keys.send) && !last(o).includes(LABELS.keys.build))
 })
 
