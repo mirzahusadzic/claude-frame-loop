@@ -109,7 +109,8 @@ class RelaidTests(unittest.TestCase):
         self.assertIsNotNone(said["id"], said)
         _, shown = launcher(scene, "show", said["id"])
         rows = shown["proposal"]["items"]
-        self.assertEqual([(each["words"], each.get("ask")) for each in rows], [(TASK, None), (PIECE, None)])
+        keep = words.RECOIL_DISMISS.format(words="The task needs no new words")  # all under it stands as it was
+        self.assertEqual([(each["words"], each.get("ask")) for each in rows], [(TASK, keep), (PIECE, None)])
         self.assertEqual((shown["proposal"]["found"], shown["leaves"]), ([], []))
         self.assertEqual((scene.project / FRAME).read_bytes(), before)  # nothing of either plan moved yet
 
