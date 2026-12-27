@@ -1137,7 +1137,7 @@ class FailureTests(unittest.TestCase):
                     lines = scene.hook("SessionStart")["hookSpecificOutput"]["additionalContext"].splitlines()
                 finally:
                     spoilt.chmod(0o600)
-                self.assertEqual(lines[1], said)
+                self.assertEqual(lines[len(FIRST) + 1], said)
 
     def test_the_launcher_runs_the_hook_apart_from_the_projects_own_python_files(self):
         scene = shop(Scene(self), on=False)
@@ -1145,7 +1145,8 @@ class FailureTests(unittest.TestCase):
         event = json.dumps({"hook_event_name": "SessionStart", "cwd": str(scene.project), "session_id": "s"})
         code, out = launched(event, cwd=scene.project)
         self.assertEqual(code, 0)
-        self.assertEqual(json.loads(out)["hookSpecificOutput"]["additionalContext"].splitlines()[0], words.head(False))
+        lines = json.loads(out)["hookSpecificOutput"]["additionalContext"].splitlines()
+        self.assertEqual(lines[: len(FIRST) + 1], [*FIRST, words.head(False)])
 
 
 class InertTests(unittest.TestCase):
