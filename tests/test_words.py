@@ -224,7 +224,7 @@ class WordsTests(unittest.TestCase):
         self.assertNotIn("taken over", words.briefing())  # it is settled, with nothing to make again or to close
         # a row the review said no to is mended by its sentence first, and closed only where that is wrong
         way = dict(words.NEXT_ACTS)["failed, «what the reviewer said»"]
-        self.assertTrue(way.startswith("mend the work by that sentence and declare the piece done again"), way)
+        self.assertTrue(way.startswith("mend the work by that sentence and declare the step done again"), way)
         self.assertIn("; where it is wrong about the work, propose the plan again, or the reason alone", way)
 
     def test_the_session_is_told_what_closing_a_task_as_it_stands_takes(self):

@@ -532,7 +532,7 @@ class DeclaredTests(unittest.TestCase):
             told.append(texts(scene.shell(f": frame-loop done {handle}", call="done"))[0])
 
         scene.turn(work_done)
-        self.assertEqual(told, [words.done_noted(P)])
+        self.assertEqual(told, [words.check_comes(words.done_noted(P), False)])
         last = work.chain(scene.project, scene.where).snaps[-1]
         self.assertEqual((last.kind, last.carries, last.done), ("turn", (row_id(scene, P),), (row_id(scene, P),)))
         scene.turn(lambda: (scene.write("list.py", "more\n"), scene.shell(f": frame-loop carries {handle}", call="c2")))

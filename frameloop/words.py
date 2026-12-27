@@ -129,15 +129,16 @@ MORE_LINES = "frame-loop: {n} line{s} more · hooks/hand.sh status"
 # met by the picker, or the person gets the same plan twice, one of them with a start of its own.
 PROPOSE = (
     "frame-loop is on in this project. The person sees a plan of the work in a picker and approves it there. With the "
-    "check on, each step of it is reviewed as you finish it.\n"
+    "check on, a review reads each finished step once your turn ends. With the check off none does, so say in your "
+    "last message that no review read the work.\n"
     "When they ask for work that changes the project, call mcp__frame-loop__propose before your first edit, for a "
-    "small change too, without asking whether to. A question needs no plan, nor does work that an approved plan "
-    "covers.\n"
+    "small change too, without asking whether to. A question needs no plan, nor does measuring, trying something out "
+    "or pushing, nor work that an approved plan covers.\n"
     "Send the whole plan in one call, or a title alone for the guide to laying one out. A fault comes back with that "
     "guide.\n"
     "The picker is the person's plan for review. They read it, change it and approve it there, so a request to plan is "
-    "met by it, and so is a note that asks you to put the plan in a file or a sidebar for them. Write a second one only "
-    "where the person asks for it outside the picker.\n"
+    "met by it, and so is a note that asks you to put the plan in a file or a sidebar for them. Write a second one "
+    "only where the person asks for it outside the picker.\n"
     "The picker opens at once in a pane of its own. Point to it in one sentence."
 )
 # The prompt that lays a request out, word for word, the person's request in place of its first line; and the
@@ -269,7 +270,7 @@ BASE_GONE = "frame-loop: turn · read against {base} · earlier work not found"
 BASE_HEAD = "the head commit"
 BASE_PROMPT = "the turn's first snapshot"
 BASE_EMPTY = "an empty tree, no commit yet"
-HELD = "{n} held"
+REVIEW_COMES = "its check comes once this turn ends"  # after a step declared done, for the session to say so
 CHECK_RESULT = "frame-loop: check «{words}» · {result}"
 LINGERS = "frame-loop: check «{words}» · ended · process left running"
 TOUCHED = "frame-loop: check «{words}» · touched {paths}"
@@ -369,13 +370,13 @@ BLOCK_OPEN_HEAD = "{count} {tasks} open"
 BLOCK_OPEN_AGAIN_HEAD = "{count} {tasks} open again"
 BLOCK_SOME = "{n} of {total}"
 TASK = "task{s}"  # counted, as FILE and PIECE are: the `{s}` is what more than one takes
-PIECE = "piece{s}"  # as the band counts the pieces that wait on the switch
+PIECE = "step{s}"  # as the band counts the pieces that wait on the switch
 BLOCK_TASK = "{n}  {words}"
 BLOCK_EXTRA_TASK = "{n}  Extra: {words}"
 BLOCK_SKIPPED = "check off"  # beside a task not read, as the check is off
 BLOCK_CLOSED = "{n} closed by you"  # in the head's count, the tasks the person closed: settled, not passed
 BLOCK_GOES_ON = "Claude goes on with these."  # under the block of a turn held open, in every state
-BLOCK_NO_PIECE = "no piece"  # beside a task no piece rests on
+BLOCK_NO_PIECE = "no step"  # beside a task no piece rests on
 BLOCK_DUE = "next turn's end"  # beside a row whose review is owed, and a task skipped as the check is switched on
 BLOCK_TO_RUN = "done, check still to come"  # beside a row whose piece is done, its turn's end not over yet
 # Beside a row of a piece done that waits for its next done: the person's off stopped its review, or an earlier
@@ -389,20 +390,20 @@ AMEND_WAY = "frame-loop: «{words}» · to check it by a command, amend target {
 # two markers, the propose road and the close as it stands. Never again at a stop.
 NEXT_ACTS_HEAD = "frame-loop · next acts"
 NEXT_ACT = "  {state} → {act}"
-NOT_CARRIED = "no piece carried"  # its row of the table is found by this state, never by its place
+NOT_CARRIED = "no step carried"  # its row of the table is found by this state, never by its place
 NEXT_ACTS = (
     (
         "failed, «what the reviewer said»",
-        "mend the work by that sentence and declare the piece done again; where it is wrong about the work, propose "
+        "mend the work by that sentence and declare the step done again; where it is wrong about the work, propose "
         "the plan again, or the reason alone, to close it",
     ),
     (
         "open again, files changed after done",
-        "read the piece as it stands: where it still holds, declare it done again; where it does not, mend it and "
+        "read the step as it stands: where it still holds, declare it done again; where it does not, mend it and "
         "declare it done; where something the person asked for since makes it untrue, undo nothing and leave it, as "
         "the picker asks the person",
     ),
-    (f"not done, or not read, {NO_REVIEW_KEPT}", "declare the piece done"),
+    (f"not done, or {NO_REVIEW_KEPT}", "declare the step done"),
     (
         "command failed, exit <code>",
         "run the command yourself; then fix the work, or propose the plan again where the command is at fault",
@@ -413,21 +414,21 @@ NEXT_ACTS = (
         "person why, as the person decides",
     ),
     (NOT_CARRIED, "name the step: its marker takes in what this session edited since the one before"),
-    (f"not read, {BLOCK_TO_RUN}, or {BLOCK_DUE}", "nothing: its check comes by itself, as a turn ends"),
+    (f"{BLOCK_TO_RUN}, or {BLOCK_DUE}", "nothing: its check comes by itself, as a turn ends"),
     (
         "not reviewed, line held back (<kind>)",
-        "take it out of the lines named, never writing it again, and declare the piece done again; where it is no "
+        "take it out of the lines named, never writing it again, and declare the step done again; where it is no "
         "secret, change nothing and say so",
     ),
     (
         f"not reviewed, {FOUND['none']}",
-        "make its change under its own carry and declare the piece done again; where it needs none, say so",
+        "make its change under its own carry and declare the step done again; where it needs none, say so",
     ),
     ("not reviewed, <why>", "nothing: the picker asks the person; after a change, its next done is reviewed again"),
     (
-        "◦ a lens, «what it found»",
-        "nothing failed: where it is right and its mend small and within what was asked, mend it under that piece's "
-        "carry and declare the piece done again; where it is not right, or its mend would take more than was asked, "
+        "◦ a lens the person ticked, as security, «what it found»",
+        "nothing failed: where it is right and its mend small and within what was asked, mend it under that step's "
+        "carry and declare the step done again; where it is not right, or its mend would take more than was asked, "
         "change nothing for it and tell the person why, as the person decides",
     ),
     (
@@ -436,22 +437,25 @@ NEXT_ACTS = (
         "once approved, set its edits aside and make each step's under its own carry; where it has no smaller step, as "
         "a lockfile, propose the reason alone, to accept it without a review",
     ),
-    ("frame file, left out", "mend the file by the rule named"),
+    ("plan file, left out", "mend the file by the rule named"),
     ("not as approved", "propose the plan again"),
     ("approved elsewhere, waiting", "propose the reason alone naming one of its tasks, to take that plan on"),
-    ("extra", "close it, or bring it into the plan"),
+    ("extra, work that serves none of their tasks", "close it, or bring it into the plan"),
 )
+# The markers in the order they are used, what each takes in, and the folder a session finds new beside its work.
 CARRY = (
-    "frame-loop · carry with `: frame-loop carries <handle>` as a piece's edits begin · "
-    "done with `: frame-loop done <handle>` · in a shell call of markers alone · either takes in what this session "
-    "edited since the marker before it · a carry lasts until its done or the next carry"
+    "frame-loop · before the first edit of a step, `: frame-loop carries <handle>` · once it is finished, "
+    "`: frame-loop done <handle>` · each in a shell call of markers alone, which needs no permission · edits made with "
+    "no step carried go to the step the next marker names · a carry lasts until its done or the next carry · "
+    "`.frame/` holds the approved plan and stays in place · committing it is the person's choice"
 )
 SETTLE = (
-    "frame-loop · reframe with a ledger with items, every row at once, a task left out stays · close as it stands "
-    "by proposing a title and a reason whose `about` names its words, with no items · each asked of the person · "
-    "their yes closes it, never as passed"
+    "frame-loop · to change an approved plan, propose it again with a reason and every row that changes, in one call · "
+    "a task left out stays as it is · to close a row as it stands, propose a title and a reason whose `about` names "
+    "its words, with no items · each asked of the person · their yes closes it, never as passed"
 )
 BLOCK_CHECKS = "checks {n} of {m}"  # commands, path rules and contracts, as the picker sets them out together
+HELD_CHECKS = f"{STATE_HOLDS} {BLOCK_CHECKS}"  # how many held of those that ran, in the block's own words
 STATE_NOT_DONE = "not done"
 BLOCK_PIECE_FAILED = "command failed"
 EXITED = "exit {code}"  # how a command that failed ended, its command in the plan and never in the block
@@ -466,8 +470,8 @@ FILE = "file{s}"
 UNDECLARED_HOW = "frame-loop ·" + NEXT_ACT.format(state=NOT_CARRIED, act=dict(NEXT_ACTS)[NOT_CARRIED])[1:]
 # A piece declared done whose files a later change touched, or whose checks did not all hold, in the block's words;
 # and the files two pieces or more changed.
-PIECE_LINE = "frame-loop: piece «{words}» · {state} · {why}"
-PIECES_OVERLAP = "frame-loop: pieces {pieces} · each changed {files}"
+PIECE_LINE = "frame-loop: step «{words}» · {state} · {why}"
+PIECES_OVERLAP = "frame-loop: steps {pieces} · each changed {files}"
 # Files held whole that a change passed from a piece that passed to another piece's window, and the passed pieces that
 # held them: each keeps what it left, so none opens, and none is read again.
 WHOLE_REPLACED = "frame-loop · {n} {files} replaced · {m} passed {pieces} not read again"
@@ -514,7 +518,7 @@ COMPOSED = frozenset(
         *("CHANGED_SINCE_SHOWN", "NOT_TAKEN", "UNSERVED", "IN_HOOK", "DURING_CALL", "HAND_LOCKED", "HAND_UNOPENED"),
         *("CARRIES_UNKNOWN", "CARRIES_AMBIGUOUS", "MARKER_FAILED", "MARKER_UNWATCHED", "MARKER_NOT_ALONE"),
         *("NOT_READ_OFF", "NOT_READ_OPENED", "NOT_READ_UNTICKED", "NOT_READ_UNDONE", "NOT_READ_WHY"),
-        *("NOT_CARRIED", "UNDECLARED_HOW"),
+        *("NOT_CARRIED", "UNDECLARED_HOW", "HELD_CHECKS"),
         "NO_TIME",
         "NO_WORK",
         "TAKEN_OVER",
@@ -680,7 +684,7 @@ EXPECTED = {
     "version": "the number 2",
     "place": '"" for the root, or a folder\'s path from it',
     "piece-place": "the place of its own file",
-    "piece-hold": "a command with the piece or contract it checks, or untouched with neither",
+    "piece-hold": "a command with the step or contract it checks, or untouched with neither",
     "check-contract": "a provider and dependents for a contract alone",
     "contract-steps": "the words of a step that provides, then of one or more that use it",
     "owner": '"work" or "parts"',
@@ -735,7 +739,7 @@ GOT_EMPTY = "an empty object"
 GOT_CUT = "{shown}…"
 # What the field must be, what it got, and what a reason sent alone does, as the propose tool says it.
 REASON_UNKNOWN = (
-    "`reason.about` · with items, the words of rows of one plan at {place}; with none, the words of tasks, pieces, "
+    "`reason.about` · with items, the words of rows of one plan at {place}; with none, the words of tasks, steps, "
     "extras or a step's rows, closed as they stand · got «{about}»"
 )
 REASON_TWO = "`reason.about` · one row by its own words · «{about}» fits {rows}"
@@ -1122,7 +1126,7 @@ TOLD = (
         (
             TURN,
             BASE_GONE,
-            HELD,
+            REVIEW_COMES,
             CHECK_RESULT,
             RESULT_WHY,
             LINGERS,
@@ -1610,8 +1614,9 @@ def still_failed(result: str, name: str) -> str:
 def held(checks: list[tuple]) -> list[str]:
     """How many of the checks that ran at a turn's end held, as a piece of its line; how each other one ended is a
     fault line of its own (check_faults)."""
-    n = sum(1 for check in checks if check[2] == "held")
-    return [HELD.format(n=n)] if n else []
+    ran = [check for check in checks if check[2] != "unticked"]
+    n = sum(1 for check in ran if check[2] == "held")
+    return [HELD_CHECKS.format(n=n, m=len(ran))] if n else []
 
 
 def check_faults(checks: list[tuple], rowed: bool = False) -> list[str]:
@@ -2440,6 +2445,11 @@ def exited(code: Optional[int]) -> Optional[str]:
 
 def done_noted(said: str) -> str:
     return DONE_NOTED.format(words=said)
+
+
+def check_comes(noted: str, on: bool) -> str:
+    """A done as it is answered, with what becomes of it: checked once the turn ends, or read by nobody."""
+    return SEP.join([noted, REVIEW_COMES if on else NOT_READ_STATES["off"]])
 
 
 def carries_ambiguous(name: str, said: list[str]) -> str:

@@ -422,8 +422,8 @@ class ReplacedTests(unittest.TestCase):
     none opens and none is read again: the turn's end tells the person and the session how many of each."""
 
     def test_a_file_held_whole_replaced_in_another_window_is_told_and_opens_no_passed_piece(self):
-        self.assertEqual(words.whole_replaced(1, 15), "frame-loop · 1 file replaced · 15 passed pieces not read again")
-        self.assertEqual(words.whole_replaced(2, 1), "frame-loop · 2 files replaced · 1 passed piece not read again")
+        self.assertEqual(words.whole_replaced(1, 15), "frame-loop · 1 file replaced · 15 passed steps not read again")
+        self.assertEqual(words.whole_replaced(2, 1), "frame-loop · 2 files replaced · 1 passed step not read again")
         scene, handle = windows(self)
         machine.set_switch(scene.where, True)
         scene.hook("UserPromptSubmit", prompt="On.")  # the person's switch, taken

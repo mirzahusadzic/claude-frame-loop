@@ -465,7 +465,7 @@ class NoCountTests(unittest.TestCase):
         done = scene.shell(f": frame-loop done {handle}", call="s-1")
         scene.hook("Stop", stop_hook_active=False)
         self.assertEqual(scene.by_hand("switch", "on")[1]["said"], "frame-loop: check on")
-        self.assertEqual(done["hookSpecificOutput"]["additionalContext"], words.done_noted(P))
+        self.assertEqual(done["hookSpecificOutput"]["additionalContext"], words.check_comes(words.done_noted(P), False))
 
 
 if __name__ == "__main__":

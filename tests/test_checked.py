@@ -104,7 +104,7 @@ class CheckedOnceTests(unittest.TestCase):
         self.assertEqual(runs(scene), 0)  # a turn of its work runs none of its commands
         said = work_on(scene, {"list.py": "notes = sorted(notes, key=added)\n"}, f"carries {handle}", f"done {handle}")
         self.assertEqual(runs(scene), 1)
-        self.assertIn(words.HELD.format(n=2), said[0].split(words.SEP))  # its command, and the path rule
+        self.assertIn(words.HELD_CHECKS.format(n=2, m=2), said[0].split(words.SEP))  # its command, and the path rule
         work_on(scene, {"other.py": "unrelated\n"}, f"carries {handle}")
         self.assertEqual(runs(scene), 1)
 
@@ -122,7 +122,7 @@ class CheckedOnceTests(unittest.TestCase):
         work_on(scene, {"list.py": "notes = reversed(notes)\n"})  # open again
         said = work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")  # as done
         self.assertEqual(runs(scene), 1)  # the same command at the same content: checked once
-        self.assertIn(words.HELD.format(n=2), said[0].split(words.SEP))  # held as kept, and the path rule
+        self.assertIn(words.HELD_CHECKS.format(n=2, m=2), said[0].split(words.SEP))  # held as kept, and the path rule
         work_on(scene, {"list.py": "notes = list(notes)\n"}, f"carries {handle}", f"done {handle}")
         self.assertEqual(runs(scene), 2)
 
@@ -255,7 +255,7 @@ class CheckedOnceTests(unittest.TestCase):
         scene, _, said = writing(self, command, {"list.py": "x\n"})
         self.assertTrue((scene.project / ".gitattributes").exists())
         self.assertNotIn(words.commands_wrote(1), said)  # nothing it wrote is taken, nor told
-        self.assertIn("1 held", said)  # the turn's end went on, its command held
+        self.assertIn("held checks 1 of 1", said)  # the turn's end went on, its command held
         last = chain(scene).snaps[-1]
         self.assertEqual(last.kind, "turn")  # and kept its turn, as the work stood before the command
         self.assertIsNone(work.trees(scene.project, scene.where, last.tree, [".gitattributes"])[".gitattributes"])
@@ -316,7 +316,7 @@ class CheckedOnceTests(unittest.TestCase):
         work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}")
         said = work_on(scene, {}, f"done {handle}")
         self.assertEqual(runs(scene), 1)
-        self.assertEqual(said[0], words.still([words.HELD.format(n=1)]))
+        self.assertEqual(said[0], words.still([words.HELD_CHECKS.format(n=1, m=1)]))
 
     def test_a_plans_contract_runs_at_a_done_of_a_piece_it_joins_and_at_no_other_turn(self):
         scene = Scene(self)

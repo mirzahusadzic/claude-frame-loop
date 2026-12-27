@@ -180,7 +180,7 @@ class ApprovalTests(unittest.TestCase):
         scene.approve("")
         line = scene.turn(lambda: (scene.write("limits/count.py", "changed again\n"), scene.done(C)))
         self.assertTrue(ran.exists())
-        self.assertIn(words.HELD.format(n=2), line.split(words.SEP))
+        self.assertIn(words.HELD_CHECKS.format(n=2, m=2), line.split(words.SEP))
 
     def test_a_hold_gone_from_a_ticked_frame_opens_its_place_and_holds_all_the_same(self):
         guard = {"words": "The payment code stays untouched.", "untouched": ["pay/**"]}

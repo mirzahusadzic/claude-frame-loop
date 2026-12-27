@@ -645,7 +645,7 @@ class TrustTests(unittest.TestCase):
         changed = scene.turn(lambda: (scene.write("limits/count.py", "changed\n"), scene.done(C)))
         pieces = told_pieces(changed)
         self.assertFalse(ran.exists())
-        self.assertIn(words.HELD.format(n=1), pieces)
+        self.assertIn(words.HELD_CHECKS.format(n=1, m=1), pieces)
         self.assertIn(words.UNTICKED.format(n=1), changed.splitlines())  # the second hold, a line of its own
 
 
@@ -872,7 +872,7 @@ class StopTests(unittest.TestCase):
         pieces = told_pieces(scene.turn(change))
         self.assertEqual(pieces[0], words.TURN.format(places="the root"))
         for piece in (
-            words.HELD.format(n=1),
+            words.HELD_CHECKS.format(n=1, m=4),
             words.CHECK_RESULT.format(words="The build is clean.", result=words.STATE_FAILED),
             words.CHECK_RESULT.format(words="The pages fit the counts.", result=words.STATE_FAILED),
             words.TOUCHED.format(words="The payment code stays untouched.", paths="pay/bill.py"),
@@ -919,11 +919,11 @@ class StopTests(unittest.TestCase):
                 pieces = told_pieces(told)
                 gone = words.BASE_GONE.format(base=words.BASE_HEAD if case == "with a head" else words.BASE_EMPTY)
                 self.assertIn(gone, told.splitlines())  # a line of its own, whole
-                self.assertIn(words.HELD.format(n=1), pieces)
+                self.assertIn(words.HELD_CHECKS.format(n=1, m=1), pieces)
                 told = scene.turn(lambda scene=scene: scene.write("web/page.py", "and more\n"))
                 pieces = told_pieces(told)
                 self.assertNotIn(gone, told.splitlines())
-                self.assertIn(words.HELD.format(n=1), pieces)
+                self.assertIn(words.HELD_CHECKS.format(n=1, m=1), pieces)
                 self.assertEqual(len([row for row in machine.logged(scene.where) if row.get("event") == "turn"]), 3)
 
     def test_a_frame_file_left_out_is_told_at_the_turns_end_and_the_persons_path_rules_there_still_hold(self):
@@ -958,7 +958,7 @@ class StopTests(unittest.TestCase):
         self.assertIn(words.still_failed("failed", hold_["words"]), said.splitlines())
         ok.write_text("built\n", "utf-8")
         pieces = scene.turn(lambda: (scene.write("limits/count.py", "changed again\n"), scene.done(C, D)))
-        self.assertIn(words.HELD.format(n=2), told_pieces(pieces))  # C's own, and the one D passes by
+        self.assertIn(words.HELD_CHECKS.format(n=2, m=2), told_pieces(pieces))  # C's own, and the one D passes by
         self.assertIn(words.READY, hooks.frame_told(scene.project).splitlines())
         self.assertEqual(scene.turn(lambda: None), "")
 
@@ -1031,7 +1031,7 @@ class HoldOutputTests(unittest.TestCase):
                 scene.turn(lambda: (scene.declare("", C), scene.write("web/page.py", "changed\n"), scene.done(C)))
             )
         self.assertLess(time.monotonic() - began, 4)
-        self.assertIn(words.HELD.format(n=2), pieces)
+        self.assertIn(words.HELD_CHECKS.format(n=2, m=2), pieces)
         self.assertNotIn(words.LINGERS.format(words="The server starts."), pieces)
         for pid in pids.read_text("utf-8").split():
             self.assertFalse(_alive(int(pid)))
@@ -1057,7 +1057,7 @@ class HoldOutputTests(unittest.TestCase):
             with mock.patch.object(work, "_stop", side_effect=OSError("made up")):
                 pieces = scene.turn(lambda: (scene.write("web/page.py", "changed\n"), scene.done(C)))
         lines = pieces.splitlines()
-        self.assertIn(words.HELD.format(n=1), told_pieces(pieces))
+        self.assertIn(words.HELD_CHECKS.format(n=1, m=1), told_pieces(pieces))
         self.assertIn(words.LINGERS.format(words="The server starts."), lines)  # a line of its own
         self.assertTrue(_alive(int(pids.read_text("utf-8").split()[0])))
 

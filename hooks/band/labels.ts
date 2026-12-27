@@ -135,7 +135,7 @@ export const LABELS = {
     'enter  open a line under the row; enter in the empty line confirms a row under review, words send your ' +
       'change, and on OK it builds it',
     'o  build it, once nothing is left to review',
-    'd  the details of the row: its pieces, their parts and their checks',
+    'd  the details of the row: its steps, their parts and their checks',
     'space  tick or untick what a review looks for, in the tab Lenses',
     'h  this list; h again closes it',
     'esc  close this list, or the picker for now, nothing approved; /frame-loop reopens the picker as you left it',
@@ -224,7 +224,7 @@ export const LABELS = {
     'Check one row of an approved plan by a command instead of the review: `target`, the handle frame-loop gave ' +
     'for that check, `reason`, why the command shows the same row, and `check`, { how: "command", command }. ' +
     'frame-loop rebuilds the plan around that one change and opens it in the picker; only the person approves it. ' +
-    'Once approved, the row’s piece opens again and needs its done again.',
+    'Once approved, the row’s step opens again and needs its done again.',
   // An amend in the picker: one row, the row checked by a command in place of the review, asked yes like a risk.
   amendRow: 'Checked by a command now: ',
   withdrawRefused: 'refused · no change of the person’s stands to proposal',
@@ -247,14 +247,14 @@ export const LABELS = {
     '- What you found that the plan depends on, as `found`.\n' +
     '- The steps, in `order`, each carrying the work it does.\n\n' +
     'How each item is checked\n' +
-    'When a step is done, one review reads that step’s code change, and nothing else, and answers yes or no for each ' +
-    'item checked `seen` or `person`.\n' +
+    'With the check on, one review reads each finished step’s code change, and nothing else, and answers yes or no ' +
+    'for each item checked `seen` or `person`.\n' +
     '- `seen`: something the software does that the changed lines show. Ask which lines would show it. If none ' +
     'would, use another check.\n' +
     '- `command`: something only a run shows, such as tests that pass, an exact number, or old behaviour that stays. ' +
     'It proves only what it tests.\n' +
-    '- `person`: a choice only they can make, such as what a word of theirs means. The check’s words ask them, and ' +
-    'the item says what the software does if they say yes.\n' +
+    '- `person`: a choice only they can make, such as what a word of theirs means. The check’s words ask them ' +
+    'as they approve. The item says what the software does if they say yes, and the review then reads that.\n' +
     '- `untouched`: files that must stay as they are.\n' +
     '- A task with no check passes once all the work under it has. One that no code change shows, as «It comes with ' +
     'a test.», takes the command as its own check.\n\n' +
@@ -284,8 +284,9 @@ export const SCHEMA = {
     title: text,
     items: {
       type: 'array',
-      description: 'one entry for each thing they asked for (a `task`, the kind where none is given), each piece of ' +
-        'work that makes a task so (`work`) and each thing you found (`found`)',
+      description: 'one entry for each thing they asked for (a `task`, the kind where none is given), for all the work ' +
+        'that makes a task so (`work`) and for each thing you found (`found`). Leave out its layer, role, ' +
+        'provenance and status, as its kind fills them in. A risk alone names its role and provenance',
       items: {
         type: 'object',
         properties: {
@@ -322,8 +323,8 @@ export const SCHEMA = {
           check: { type: ['object', 'null'], description: 'how it is checked; null for what you found, and for a task ' +
               'that passes with the work under it. An `untouched` one gives the `paths` that stay as they are, and a ' +
               '`contract` a command failing while the work of one step and the steps using it do not fit. What nothing ' +
-              'here can show, as how it runs on another system, has no check, the role `unknown` and the provenance ' +
-              '`unverified`, and the person takes it as a risk',
+              'here can show, as how it runs on another system, is `work` with no check, the role `unknown` and the ' +
+              'provenance `unverified`. The person takes it as a risk as they approve, and nothing is done for it',
             properties: {
               how: { enum: ['seen', 'command', 'person', 'untouched', 'contract'] },
               words: { type: 'string', description: 'for a person, one question to them as "you" that has yes for an ' +
@@ -358,7 +359,7 @@ export const SCHEMA = {
     reason: {
       type: ['object', 'null'],
       description: '{ words, about } where approved work turned out wrong: what is wrong, and the words of the task it ' +
-        'is about, or of several rows of one plan. The reason alone, no items, closes each task, extra or row it names ' +
+        'is about, or of several rows of one plan. The reason alone, no items, closes each task, step or row it names ' +
         'as it stands. Null for a new plan',
       properties: { words: text, about: { type: ['string', 'array'], items: text } },
       required: ['words', 'about'],

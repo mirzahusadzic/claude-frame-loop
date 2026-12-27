@@ -155,7 +155,7 @@ class VouchedChainTests(unittest.TestCase):
     def test_a_foreign_head_declares_no_done_and_passes_no_piece(self):
         scene = one_piece(self)
         scene.hook("UserPromptSubmit", prompt="Start.")
-        began = machine.logged(scene.where)[-1]["commit"]
+        began = next(row for row in reversed(machine.logged(scene.where)) if row.get("event") == "prompt")["commit"]
         tree = work.snapshot(scene.project, scene.where)
         tree_now = claims.load(scene.project)
         held = work.chain(scene.project, scene.where)

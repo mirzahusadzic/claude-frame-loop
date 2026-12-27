@@ -177,7 +177,7 @@ class ProposeTests(unittest.TestCase):
         said = scene.propose(lay([], [], title="Close", reason={"words": "Done as it stands.", "about": [NOWHERE]}))
         self.assertEqual(said["faults"], [words.reason_unknown(NOWHERE, "")])
         self.assertIn(
-            "with none, the words of tasks, pieces, extras or a step's rows, closed as they stand", said["faults"][0]
+            "with none, the words of tasks, steps, extras or a step's rows, closed as they stand", said["faults"][0]
         )
 
     def test_the_bands_tool_asks_for_the_ledger_and_its_lists_are_the_ledgers(self):

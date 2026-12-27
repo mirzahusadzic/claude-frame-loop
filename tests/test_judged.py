@@ -614,7 +614,7 @@ class OneTurnTests(unittest.TestCase):
         self.assertLessEqual({task, piece}, rows)  # every row the plan words anew, in one proposal
         self.assertIn(part, parts)
         self.assertFalse({other, P} & rows or S in parts)
-        self.assertIn("every row at once", words.SETTLE)  # and the session is told so, as it starts
+        self.assertIn("every row that changes, in one call", words.SETTLE)  # and the session is told so
 
     def test_a_reframe_may_give_its_reason_about_a_part_of_a_piece(self):
         other = "Every note keeps its tags."

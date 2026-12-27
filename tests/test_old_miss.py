@@ -30,11 +30,11 @@ class OldMissTests(unittest.TestCase):
         self.assertNotIn(NONE_KEPT, told_of(scene, OPEN))
 
     def test_the_next_acts_say_to_declare_it_done_again(self):
-        self.assertEqual(dict(words.NEXT_ACTS)[f"not done, or not read, {NONE_KEPT}"], "declare the piece done")
-        self.assertIn(f"  not done, or not read, {NONE_KEPT} → declare the piece done", words.briefing())
+        self.assertEqual(dict(words.NEXT_ACTS)[f"not done, or {NONE_KEPT}"], "declare the step done")
+        self.assertIn(f"  not done, or {NONE_KEPT} → declare the step done", words.briefing())
 
     def test_the_line_for_work_with_no_piece_is_found_by_its_state(self):
-        self.assertIn("no piece carried → name the step", words.UNDECLARED_HOW)
+        self.assertIn("no step carried → name the step", words.UNDECLARED_HOW)
 
     def test_its_next_done_brings_one_review_and_no_turns_end_before_it(self):
         scene = mid_turn(self)

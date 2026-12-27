@@ -33,7 +33,7 @@ class ShareTests(unittest.TestCase):
         late = [each for each in pieces if words.WHY_TIMED_OUT in each]
         self.assertEqual(len(late), 1)  # a line of its own, after the turn's line
         self.assertIn("The whole suite passes.", late[0])
-        self.assertIn(words.HELD.format(n=2), pieces)  # the two after it ran, and held
+        self.assertIn(words.HELD_CHECKS.format(n=2, m=3), pieces)  # the two after it ran, and held
 
     def test_many_checks_each_keep_an_even_share_rather_than_a_moment(self):
         # past STOP_SECONDS / RESERVE commands, the reserve for those to come once left the first a moment each, so a
@@ -48,7 +48,7 @@ class ShareTests(unittest.TestCase):
                 scene.turn(lambda: (scene.declare("", C), scene.write("web/page.py", "changed\n"), scene.done(C)))
             )
         self.assertEqual([each for each in pieces if words.WHY_TIMED_OUT in each], [])
-        self.assertIn(words.HELD.format(n=7), pieces)  # each ran in its share, and held
+        self.assertIn(words.HELD_CHECKS.format(n=7, m=7), pieces)  # each ran in its share, and held
 
     def test_a_check_keeps_at_least_an_even_share_of_the_time_left(self):
         self.assertEqual(hold.share(540.0, 22), 540.0 / 23)  # 23 to run: the reserve alone would leave a moment
@@ -121,7 +121,7 @@ class SecondRunTests(unittest.TestCase):
         scene, runs = self.shop("sleep 4.5")
         pieces = self.told(scene, 12, 0.7)
         self.assertEqual(runs.read_text().split(), ["ran", "ran"])  # cut short once, then run again
-        self.assertIn(words.HELD.format(n=13), pieces)  # every check held, the slow one too
+        self.assertIn(words.HELD_CHECKS.format(n=13, m=13), pieces)  # every check held, the slow one too
         self.assertEqual(machine.lasts(scene.where), {})  # and nothing of the first run is kept as failed
 
     def test_a_check_that_hangs_runs_twice_at_most_inside_the_turns_time(self):
@@ -130,7 +130,7 @@ class SecondRunTests(unittest.TestCase):
         pieces = self.told(scene, 8, 0.45)
         self.assertLess(time.monotonic() - began, 30)  # never the minute the check would take: both its runs were cut
         self.assertEqual(runs.read_text().split(), ["ran", "ran"])
-        self.assertIn(words.HELD.format(n=12), pieces)
+        self.assertIn(words.HELD_CHECKS.format(n=12, m=13), pieces)
         self.assertEqual([each["result"] for each in machine.lasts(scene.where).values()], ["late"])
         run = Clocked({SUITE: 900, **QUICK})  # at full size, on a clock of its own
         run.done()

@@ -1,7 +1,7 @@
 """Files changed while no piece was carried, as the person reads them: while a task of the plan stood open, the work
 was most likely that task's, so its changes were not linked to a task; with every task settled, it lies outside a
 task. Each file keeps the line it was first told by, so a task settled later never words it again, and the session's
-own lines keep the precise reason, no piece carried."""
+own lines keep the precise reason, no step carried."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
@@ -68,7 +68,7 @@ class WordingTests(unittest.TestCase):
         scene.hook("Stop", stop_hook_active=False)
         turn = [row for row in machine.logged(scene.where) if row.get("event") == "turn"][-1]
         self.assertIn(words.UNDECLARED_HOW, turn.get("aside") or [])
-        self.assertIn("no piece carried", words.UNDECLARED_HOW)
+        self.assertIn("no step carried", words.UNDECLARED_HOW)
 
 
 if __name__ == "__main__":

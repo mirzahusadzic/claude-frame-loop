@@ -56,7 +56,12 @@ def unmade(text):
     def made(piece):
         return any(pattern.fullmatch(piece) for pattern in PATTERNS)
 
-    return [line for line in text.split("\n") if not made(line) and not all(map(made, line.split(words.SEP)))]
+    def joined(pieces):
+        """Whether the pieces are templates set side by side, one that holds the separator itself among them."""
+        starts = (words.SEP.join(pieces[:n]) for n in range(1, len(pieces) + 1))
+        return not pieces or any(made(start) and joined(pieces[n:]) for n, start in enumerate(starts, 1))
+
+    return [line for line in text.split("\n") if not joined(line.split(words.SEP))]
 
 
 def told_pieces(text):

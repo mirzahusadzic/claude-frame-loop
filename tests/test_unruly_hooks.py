@@ -90,8 +90,8 @@ class BadTests(unittest.TestCase):
         scene.shell(f": frame-loop carries {handle}", call="carries")
         first = scene.shell(f": frame-loop done {handle}", call="done-first")
         second = scene.shell(f": frame-loop done {handle}", call="done-second")
-        self.assertEqual(texts(first)[0], words.done_noted("The list keeps its order."))
-        self.assertEqual(texts(second)[0], words.done_noted("The list keeps its order."))
+        self.assertEqual(texts(first)[0], words.check_comes(words.done_noted("The list keeps its order."), True))
+        self.assertEqual(texts(second)[0], words.check_comes(words.done_noted("The list keeps its order."), True))
         told = turn_end(scene)
         self.assertIn(words.BLOCK_STATES["rests"], told)
         self.assertEqual(ran.read_text("utf-8").splitlines(), ["run"])
@@ -109,7 +109,7 @@ class BadTests(unittest.TestCase):
         scene.shell(f": frame-loop carries {carried_handle}", call="carries-list")
         scene.write("list.py", "notes = []\n")
         done = scene.shell(f": frame-loop done {other_handle}", call="done-export")
-        self.assertEqual(texts(done)[0], words.done_noted(other))
+        self.assertEqual(texts(done)[0], words.check_comes(words.done_noted(other), True))
         told = turn_end(scene).splitlines()
         self.assertTrue(any(other in line and words.FULFILLED in line for line in told), told)  # the one done, passed
         self.assertFalse(any(carried in line for line in told[1:]), told)  # carried, not done: not touched, not listed

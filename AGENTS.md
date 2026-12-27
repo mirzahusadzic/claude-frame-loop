@@ -94,7 +94,7 @@ The plan is the document, and what the person sees and what the session is told 
 - **An error says what went wrong and what to do,** the fix last, in the one fault shape (`words.FAULT`). A fault with nothing the person can do goes to the session alone (`hooks.Aside`).
 - **Nothing only a developer understands.** Pieces and parts stand under `d`, and a line names a file of the tool's own only where the person has to act on it, as `watch.lock` (`words.hand_unopened`).
 - **A long task shows progress,** a spinner with a count that moves (`words.now_review`, `words.spent_said`), and a pane has its way out on screen, as `esc close`.
-- **One word for one thing.** The nouns the person meets are those `docs/words.md` tells, each by one name everywhere.
+- **One word for one thing.** The nouns the person meets are those `docs/words.md` tells, each by one name everywhere. A piece of the code is a step in every text, for the session too, but where `contract/` fixes the words (`tests/test_session_wording.py`).
 - **A row too long to read at a glance is refused** by the form (`ledger._readable`), and any other wording reaches the person as it came. The reviewer is asked the row's own words, so what the person approves is what is answered.
 - **Two views, never mixed.** A stop's reason is the person's block alone, and the band and its alerts are drawn from the person's lines.
 - **Keys that act.** The picker's last line holds the keys that act at the cursor, each as `y: yes` in one colour, never without its word (`band.tsx`'s `keyDrawn`), and with the pane holding the keys they fit one row of 81 columns. Without the keys it first says what a line typed at the prompt is, or what enter sends once words stand there, and how to reach the keys, and may take a second row, each piece whole (`view.footPieces`).
@@ -262,6 +262,7 @@ These keep [a plan before work](docs/proposing.md#whether-a-message-gets-a-plan)
 
 - **Before the plan as it stands.** Each session's start opens on `words.PROPOSE`, in sentences: what the tool is, and to propose before the first edit, for a small change too. As a row of the next-act table alone, it was read by a new session that then worked with no plan, until the person said so.
 - **One plan, in the picker.** The host asks in a note of its own, where a message speaks of a plan, that one be put in a file for the person's comments, with a start of its own. The first words say the picker meets that note, or a session writes a second plan beside it, for the person to read twice.
+- **When a review reads.** They say it reads a finished step once the turn ends, and with the check off that none does, which the last message is to say, or the person takes such work as reviewed. Measuring, trying and pushing need no plan, as no code change shows them.
 - **The rest when it is of use.** With no plan in the project they are all a session is told (`hooks.told`). What each state asks, the markers and the close come with the first plan it finds, once, as its own `briefed` row keeps since its last start (`hooks._to_brief`).
 - **The tool says the same** of small work (`LABELS.tool`), as a session may look at its tools and not at its start.
 
@@ -701,7 +702,7 @@ These keep [the markers](docs/working.md#n11) of `carries` and `done` to the ste
 - **Told again.** That prompt gives the handle of every step still to do (`hooks._to_do`), since a plan brought back
   keeps the words of steps told long before.
 - **Done.** The turn's end commits its session's `done` rows with its snapshot. A carry lasts into later turns until its done or the next carry (`piece.carried_on`, `hooks._carried_before`).
-- **A marker's answer** is the session's alone; the person sees after the call only what another hand changed.
+- **A marker's answer** is the session's alone; the person sees after the call only what another hand changed. A done's says its check is still to come, or that with the check off nobody reads it (`words.check_comes`), or the session tells the person the work was checked.
 
 #### Work while no piece is carried
 

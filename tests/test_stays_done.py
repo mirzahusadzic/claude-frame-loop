@@ -7,7 +7,7 @@ import functools
 import unittest
 from unittest import mock
 
-from reviewed import FINDS, KEEPS, states
+from reviewed import FINDS, KEEPS, answers, states
 from test_taken_lines import LESS, OLD, begun, turn
 
 from frameloop import claims, piece, words, work
@@ -83,8 +83,10 @@ class StaysDoneTests(unittest.TestCase):
         self.assertEqual(sorted(piece.stored_cuts(scene.project, owners, away)), ["old.py"])
 
     def test_a_step_whose_line_another_rewrote_is_told_who_has_it_now(self):
-        """A line it had replaced is no work of its own left once the line it wrote there is another's."""
+        """A line it had replaced is no work of its own left once the line it wrote there is another's. One that had
+        passed would keep its pass, so this one is told no first."""
         scene = begun(self)
+        answers(scene, "no")
         turn(scene, (KEEPS, lambda: scene.write("app.py", OLD.replace("return 1", "return 11"))))
         turn(scene, (FINDS, lambda: scene.write("app.py", OLD.replace("return 1", "return 12"))))
         self.assertEqual(states(scene)[KEEPS], "opened")

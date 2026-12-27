@@ -217,7 +217,8 @@ class MarkerTests(unittest.TestCase):
         out = scene.shell(f": frame-loop carries {handle}", call="carries")
         self.assertEqual(out["hookSpecificOutput"]["additionalContext"].splitlines(), [words.carries_noted("", C)])
         out = scene.shell(f": frame-loop done {handle}", call="done")
-        self.assertEqual(out["hookSpecificOutput"]["additionalContext"].splitlines(), [words.done_noted(C)])
+        noted = words.check_comes(words.done_noted(C), False)
+        self.assertEqual(out["hookSpecificOutput"]["additionalContext"].splitlines(), [noted])
         self.assertEqual(scene.shell("true", call="next"), {})  # nor at the call after it
 
     def test_a_marker_row_another_hand_appends_is_never_told(self):

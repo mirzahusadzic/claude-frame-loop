@@ -32,22 +32,22 @@ LAY_ANSWER · test_ledger.FormTests
 NO_REQUEST · unassigned
 HANDLE · unassigned
 NEXT_ACT · test_hooks.StartTests
-  failed, «what the reviewer said» → mend the work by that sentence and declare the piece done again; where it is wrong about the work, propose the plan again, or the reason alone, to close it · unassigned
-  open again, files changed after done → read the piece as it stands: where it still holds, declare it done again; where it does not, mend it and declare it done; where something the person asked for since makes it untrue, undo nothing and leave it, as the picker asks the person · unassigned
-  not done, or not read, no review kept → declare the piece done · test_old_miss.OldMissTests
+  failed, «what the reviewer said» → mend the work by that sentence and declare the step done again; where it is wrong about the work, propose the plan again, or the reason alone, to close it · unassigned
+  open again, files changed after done → read the step as it stands: where it still holds, declare it done again; where it does not, mend it and declare it done; where something the person asked for since makes it untrue, undo nothing and leave it, as the picker asks the person · unassigned
+  not done, or no review kept → declare the step done · test_old_miss.OldMissTests
   command failed, exit <code> → run the command yourself; then fix the work, or propose the plan again where the command is at fault · test_hooks.StartTests
   failed, touched: <files> → put those files back as they were; where the work needs the change, change nothing more of them and tell the person why, as the person decides · test_rule_restored.SentBackTests
-  no piece carried → name the step: its marker takes in what this session edited since the one before · test_hooks.StartTests
-  not read, done, check still to come, or next turn's end → nothing: its check comes by itself, as a turn ends · test_check_due.CheckDueTests
-  not reviewed, line held back (<kind>) → take it out of the lines named, never writing it again, and declare the piece done again; where it is no secret, change nothing and say so · unassigned
-  not reviewed, no lines changed → make its change under its own carry and declare the piece done again; where it needs none, say so · unassigned
+  no step carried → name the step: its marker takes in what this session edited since the one before · test_hooks.StartTests
+  done, check still to come, or next turn's end → nothing: its check comes by itself, as a turn ends · test_check_due.CheckDueTests
+  not reviewed, line held back (<kind>) → take it out of the lines named, never writing it again, and declare the step done again; where it is no secret, change nothing and say so · unassigned
+  not reviewed, no lines changed → make its change under its own carry and declare the step done again; where it needs none, say so · unassigned
   not reviewed, <why> → nothing: the picker asks the person; after a change, its next done is reviewed again · unassigned
-  ◦ a lens, «what it found» → nothing failed: where it is right and its mend small and within what was asked, mend it under that piece's carry and declare the piece done again; where it is not right, or its mend would take more than was asked, change nothing for it and tell the person why, as the person decides · unassigned
+  ◦ a lens the person ticked, as security, «what it found» → nothing failed: where it is right and its mend small and within what was asked, mend it under that step's carry and declare the step done again; where it is not right, or its mend would take more than was asked, change nothing for it and tell the person why, as the person decides · test_lens_told.LensGivenTests
   open, past the KB limit → propose the plan again, its reason about that step, with the task it serves and smaller steps in its place; once approved, set its edits aside and make each step's under its own carry; where it has no smaller step, as a lockfile, propose the reason alone, to accept it without a review · unassigned
-  frame file, left out → mend the file by the rule named · test_hooks.StartTests
+  plan file, left out → mend the file by the rule named · test_hooks.StartTests
   not as approved → propose the plan again · test_hooks.StartTests
   approved elsewhere, waiting → propose the reason alone naming one of its tasks, to take that plan on · test_hooks.StartTests
-  extra → close it, or bring it into the plan · test_hooks.StartTests
+  extra, work that serves none of their tasks → close it, or bring it into the plan · test_hooks.StartTests
 PROPOSE · test_first_words.FirstWordsTests
 REST · test_words.WordsTests
 DOCUMENTS · test_documents.DocumentTests
@@ -83,6 +83,7 @@ CHECK_WITH_NONE · test_faults.FrameFileTests
 LEDGER_ID_TWICE · test_faults.FrameFileTests
 LEDGER_REF_NONE · test_faults.FrameFileTests
 BASE_GONE · test_hooks.StopTests
+REVIEW_COMES · test_session_wording.DoneTests
 RESULT_WHY · test_hooks.StopTests
 LINGERS · test_hooks.HoldOutputTests
 TOUCHED · test_hooks.StopTests
@@ -101,6 +102,7 @@ BASE_EMPTY · test_hooks.StopTests
 not read, check off · test_words.WordsTests
 STATE_OPEN_AGAIN · test_rest.RestTests
 not approved · test_words.WordsTests
+not read, {why} · unassigned
 SHUT_WHY · test_passage.UnreadableTests
 ROW · test_judged.JudgedOnceTests
 ROWS · test_judged.JudgedOnceTests
@@ -242,7 +244,7 @@ words no other plan has, approved or waiting · test_passage.SlipTests
 the number 2 · unassigned
 "" for the root, or a folder's path from it · unassigned
 the place of its own file · unassigned
-a command with the piece or contract it checks, or untouched with neither · unassigned
+a command with the step or contract it checks, or untouched with neither · unassigned
 a provider and dependents for a contract alone · unassigned
 the words of a step that provides, then of one or more that use it · unassigned
 "work" or "parts" · unassigned
@@ -488,6 +490,7 @@ Taken out of the plan · picker-sections.spec.ts › a risk and a row that leave
 a digit  show the tab of that number, as the bar counts the tabs that hold anything · the-groups
 n  no: marks the row under the cursor no; OK then sends the rows marked no back as your change, and builds nothing · view.spec.ts › the keys tell n on a row, and y on a row marked no, within 81 columns, and the help tells n
 enter  open a line under the row; enter in the empty line confirms a row under review, words send your change, and on OK it builds it · the-groups
+d  the details of the row: its steps, their parts and their checks · unassigned
 esc  close this list, or the picker for now, nothing approved; /frame-loop reopens the picker as you left it · the-groups
 a plan waits · unassigned
 a question waits · asked-by-itself.spec.ts › left in another project, the line above the prompt says a question waits there, not a plan
@@ -532,17 +535,17 @@ closed · nothing written · band.test.tsx › files changed while a proposal wa
 not shown here · unassigned
 Withdraw the proposal open in frame-loop’s picker, at the person’s word: only while their change to it, sent from the picker or typed at the prompt, stands unanswered, or in the turn of a message they sent with the picker closed, and only where they asked to drop it altogether. Nothing of it is approved or written. Otherwise propose it again with their change. · keeps.spec.ts › a plan the person drops by typing it is dropped with the picker closed too, in that turn alone
 the id of the proposal to withdraw, as the picker holds it · unassigned
-Check one row of an approved plan by a command instead of the review: `target`, the handle frame-loop gave for that check, `reason`, why the command shows the same row, and `check`, { how: "command", command }. frame-loop rebuilds the plan around that one change and opens it in the picker; only the person approves it. Once approved, the row’s piece opens again and needs its done again. · unassigned
+Check one row of an approved plan by a command instead of the review: `target`, the handle frame-loop gave for that check, `reason`, why the command shows the same row, and `check`, { how: "command", command }. frame-loop rebuilds the plan around that one change and opens it in the picker; only the person approves it. Once approved, the row’s step opens again and needs its done again. · unassigned
 Checked by a command now:  · picker.spec.ts › an amend is one row in Decide: its command under it, OK once it is answered
 refused · no change of the person’s stands to proposal · band.test.tsx › the session withdraws a proposal only at their word: refused without a change of theirs, done after one
 This ledger has a reason, so it is laid out under the request its plan was approved under; a new plan carries no reason. · band.test.tsx › a ledger with a reason laid out under its approved request says so; a first call with no reason does not
 frame-loop: look · approvals and switch not put back · python.spec.ts › a look that could not run says so in one line, the tool named once and one colon in it, with why
-Lay out the person’s request as a plan and open it in frame-loop’s picker, where they approve it. Call this before the first edit when they ask for work that no approved plan covers, however small, and again, with a `reason`, when approved work turns out wrong. Don’t call it for a question, or for work an approved plan already covers. Send the whole plan in one call. frame-loop fills in the labels you leave out, mends small slips, and answers with what to do next or what to put right. For the full guide, at any time, send only a title. What to send - A task for each thing they asked for: what the software does once it is done, in plain words of your own. Leave none out, as the picker asks about one that no work serves. - The work that makes each task so, resting on it. One item says one thing. - What you found that the plan depends on, as `found`. - The steps, in `order`, each carrying the work it does. How each item is checked When a step is done, one review reads that step’s code change, and nothing else, and answers yes or no for each item checked `seen` or `person`. - `seen`: something the software does that the changed lines show. Ask which lines would show it. If none would, use another check. - `command`: something only a run shows, such as tests that pass, an exact number, or old behaviour that stays. It proves only what it tests. - `person`: a choice only they can make, such as what a word of theirs means. The check’s words ask them, and the item says what the software does if they say yes. - `untouched`: files that must stay as they are. - A task with no check passes once all the work under it has. One that no code change shows, as «It comes with a test.», takes the command as its own check. Give each task about what the software does an item checked `seen`, even where commands cover it too. No review reads tests or documents: check those by a command, and never call them verified. Example `{"title":"Count the notes","items":[{"id":"T1","words":"The list says how many notes there are."},{"id":"W1","kind":"work","words":"The count follows each note added or removed.","rests":[{"kind":"item","id":"T1"}],"check":{"how":"seen"}},{"id":"W2","kind":"work","words":"The tests of the count pass.","rests":[{"kind":"item","id":"T1"}],"check":{"how":"command","command":"python3 -m unittest tests.test_count"}}],"order":[{"words":"The list counts its notes","carries":["W1","W2"]}]}` · unassigned
-one entry for each thing they asked for (a `task`, the kind where none is given), each piece of work that makes a task so (`work`) and each thing you found (`found`) · test_propose_text.FieldTests
+Lay out the person’s request as a plan and open it in frame-loop’s picker, where they approve it. Call this before the first edit when they ask for work that no approved plan covers, however small, and again, with a `reason`, when approved work turns out wrong. Don’t call it for a question, or for work an approved plan already covers. Send the whole plan in one call. frame-loop fills in the labels you leave out, mends small slips, and answers with what to do next or what to put right. For the full guide, at any time, send only a title. What to send - A task for each thing they asked for: what the software does once it is done, in plain words of your own. Leave none out, as the picker asks about one that no work serves. - The work that makes each task so, resting on it. One item says one thing. - What you found that the plan depends on, as `found`. - The steps, in `order`, each carrying the work it does. How each item is checked With the check on, one review reads each finished step’s code change, and nothing else, and answers yes or no for each item checked `seen` or `person`. - `seen`: something the software does that the changed lines show. Ask which lines would show it. If none would, use another check. - `command`: something only a run shows, such as tests that pass, an exact number, or old behaviour that stays. It proves only what it tests. - `person`: a choice only they can make, such as what a word of theirs means. The check’s words ask them as they approve. The item says what the software does if they say yes, and the review then reads that. - `untouched`: files that must stay as they are. - A task with no check passes once all the work under it has. One that no code change shows, as «It comes with a test.», takes the command as its own check. Give each task about what the software does an item checked `seen`, even where commands cover it too. No review reads tests or documents: check those by a command, and never call them verified. Example `{"title":"Count the notes","items":[{"id":"T1","words":"The list says how many notes there are."},{"id":"W1","kind":"work","words":"The count follows each note added or removed.","rests":[{"kind":"item","id":"T1"}],"check":{"how":"seen"}},{"id":"W2","kind":"work","words":"The tests of the count pass.","rests":[{"kind":"item","id":"T1"}],"check":{"how":"command","command":"python3 -m unittest tests.test_count"}}],"order":[{"words":"The list counts its notes","carries":["W1","W2"]}]}` · unassigned
+one entry for each thing they asked for (a `task`, the kind where none is given), for all the work that makes a task so (`work`) and for each thing you found (`found`). Leave out its layer, role, provenance and status, as its kind fills them in. A risk alone names its role and provenance · unassigned
 its id, such as T1: a letter, then letters, digits, dots, dashes or underscores · unassigned
 what the person reads in the picker and the review is asked: one plain sentence of at most 80 characters about the software, never about "the person". It begins with what they get or see, never a path, a flag or an id, and has none of the words layer, role, provenance, ledger, item, piece, part, claim or account. Words standing whole in their request may run longer · test_propose_text.FieldTests
 what it rests on: { kind: "item", id } for another item, { kind: "lines", path, from, to } for lines of a file of the project, { kind: "external", words } for anything else; empty for nothing. Work rests on the task it serves, and a task on none of the work · test_propose_text.FieldTests
-how it is checked; null for what you found, and for a task that passes with the work under it. An `untouched` one gives the `paths` that stay as they are, and a `contract` a command failing while the work of one step and the steps using it do not fit. What nothing here can show, as how it runs on another system, has no check, the role `unknown` and the provenance `unverified`, and the person takes it as a risk · test_propose_text.FieldTests
+how it is checked; null for what you found, and for a task that passes with the work under it. An `untouched` one gives the `paths` that stay as they are, and a `contract` a command failing while the work of one step and the steps using it do not fit. What nothing here can show, as how it runs on another system, is `work` with no check, the role `unknown` and the provenance `unverified`. The person takes it as a risk as they approve, and nothing is done for it · unassigned
 for a person, one question to them as "you" that has yes for an answer, of at most 80 characters, ending on its one question mark; none needed for any other, which takes its item's own · test_propose_text.WordlessTests
 for a command or a contract: one line, run from the top of the project as the step is done. It fails where its item is not so, which for something new is until the work is done. It ends within 5 seconds, all of a plan together within 10, and none is run only to time it. Slow suites, builds and live sessions run apart, after approval · test_propose_text.FieldTests
 for a contract: the words of the step whose work the others use · test_propose_text.FieldTests
@@ -550,4 +553,4 @@ for a contract: the words of the steps that use it · unassigned
 true for what neither a review nor a command can settle in one go; a step still carries it · unassigned
 the order of work, each step what its work makes so, as one claim and never an activity, in words of its own that no item and no other step has, and the ids of the items it carries: every item to work but an untouched rule or a contract, each once. A review reads at most 256 KB of a step's code change, so larger work is several steps · test_propose_text.FieldTests
 held to the same rules as the words of an item · test_short_answers.ShortAnswerTests
-{ words, about } where approved work turned out wrong: what is wrong, and the words of the task it is about, or of several rows of one plan. The reason alone, no items, closes each task, extra or row it names as it stands. Null for a new plan · test_propose_text.FieldTests
+{ words, about } where approved work turned out wrong: what is wrong, and the words of the task it is about, or of several rows of one plan. The reason alone, no items, closes each task, step or row it names as it stands. Null for a new plan · unassigned

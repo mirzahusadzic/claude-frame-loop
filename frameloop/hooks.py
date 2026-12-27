@@ -537,7 +537,8 @@ def _to_brief(where: Path, seen: Seen, session: str, rows: list) -> bool:
         row.get("event") == BRIEFED and row.get("session") == session and watch.after(row, begun) for row in rows
     ):
         return False
-    watch.kept(where, (), rows=({"event": BRIEFED, "session": session},))
+    with contextlib.suppress(machine.Linked):  # a machine folder that is a link: told all the same, and noted nowhere
+        watch.kept(where, (), rows=({"event": BRIEFED, "session": session},))
     return True
 
 
@@ -694,6 +695,8 @@ def _marked(event: dict, project: Path, where: Path, session: str, found: list) 
         window = _window(project, where, session, verb, said)
         took = _took_in(project, where, session, window) if window else []
         said = words.took_in(said, took) if took else said
+        if window and verb == "done":  # so nothing it tells the person says the check has been
+            said = words.check_comes(said, watch.trust(where, take=False).switch)
         watch.kept(where, (), rows=({"event": "marker", "call": _call(event), "said": [said], **window},))
         marked.append(said)
     return marked
