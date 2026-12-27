@@ -138,6 +138,22 @@ def due(tree: claims.Tree, addresses: dict, kept: set, sets: Optional[dict] = No
     return found
 
 
+def put_off(found: list[tuple], now_at: set, urgent: set, was: dict, kept: set) -> tuple[list[tuple], dict]:
+    """Of the commands due, those this turn's end runs, and apart, by the key of its result, the tick of each put off to
+    the end of its plan. It runs those of a piece at an address of `now_at`, as one finished in this turn, and each
+    `urgent` by its tick, as one that did not hold when it last ran. So is one that never held at its piece's last done,
+    `was` giving that done's address by the one the piece has now."""
+    runs, later = [], {}
+    for each in found:
+        place, thing, key, checked, at, _ = each
+        before = "contract" in thing or piece.checked_at(place, thing, *(was.get(one, one) for one in at)) in kept
+        if now_at & set(at) or key in urgent or not before:
+            runs.append(each)
+        elif "contract" not in thing:
+            later[checked] = key
+    return runs, later
+
+
 def share(left: float, after: int) -> float:
     """The seconds a command may take of the `left` a turn's end has: all of it where none follows, else less a reserve
     for each command still to come, and never less than an even share of what is left, nor than a moment. Past
@@ -164,11 +180,11 @@ def done(
     current = ticked or (lambda digest: digest in ticks)
     checks, results, late = [], {}, []
     TAILS.clear()
-    if to_run(found):  # the person's commands may run for minutes: the band says so while they do
-        now.doing(words.now_commands(to_run(found)))
+    order = [at for at, each in enumerate(found) if not each[5]]  # those to run, for the band to say how far it is
 
     def run(at: int, seconds: float) -> tuple:
         place, thing, key, *_ = found[at]
+        now.doing(words.now_command(order.index(at) + 1, len(order)))  # they may run for minutes
         persons, own = _persons(ticks, current, place, thing), time.monotonic() + seconds
         kind, name, result, extras, code = _run("command", thing["words"], thing["command"], persons, project, own)
         return kind, name, result, extras, key, place, code, seconds  # how it ended and the time it had, for its row
@@ -206,7 +222,6 @@ def _again(late: list[tuple], run: Callable[[int, float], tuple], deadline: floa
     for n, (at, had) in enumerate(late):
         seconds = _given(deadline, len(late) - n - 1)
         if seconds >= had + RESERVE:
-            now.doing(words.now_commands(1))
             ended = run(at, seconds)
             if ended[2] == "late" or ended[6] is not None:  # it ran, to its time or to an end
                 yield at, ended

@@ -984,7 +984,7 @@ class StopTests(unittest.TestCase):
             began = time.time()
             scene.hook("Stop", stop_hook_active=False)
         held = json.loads(seen.read_text("utf-8"))["now"]
-        self.assertEqual(held["said"], words.now_commands(1))  # «running 1 command», with the check off
+        self.assertEqual(held["said"], words.now_command(1, 1))  # «running command 1 of 1», with the check off
         self.assertLess(held["began"] - began, 0.5)  # told from the hook's start, so the slow snapshot counts
         self.assertGreaterEqual(held["at"] - held["began"], 1.2)  # written again while it ran: never taken as gone
         self.assertNotIn("now", machine.live(scene.where, scene.session))  # taken out as the commands ended

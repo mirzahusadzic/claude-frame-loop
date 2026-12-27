@@ -69,9 +69,9 @@ class TurnTests(unittest.TestCase):
         with mock.patch.object(now, "NOW_SECONDS", 0):
             told = done(scene, handle)
         said = [each["said"] for each in seen if each]
-        self.assertEqual(said[0], words.now_commands(1))  # its command runs first, then its review is asked
-        self.assertEqual([words.now_commands(1), words.now_commands(2)], ["running 1 command", "running 2 commands"])
-        self.assertEqual(sorted(set(said)), sorted({words.now_commands(1), words.NOW_TURN, REVIEWING}))
+        self.assertEqual(said[0], words.now_command(1, 1))  # its command runs first, then its review is asked
+        self.assertEqual(words.now_command(3, 18), "running command 3 of 18")
+        self.assertEqual(sorted(set(said)), sorted({words.now_command(1, 1), words.NOW_TURN, REVIEWING}))
         self.assertEqual(said[-1], "reviewing 1 of 1")  # no row and no step named
         self.assertIsNone(seen[-1])
         self.assertNotIn("now", live(scene))

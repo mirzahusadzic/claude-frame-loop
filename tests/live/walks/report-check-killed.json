@@ -7,7 +7,7 @@
     ["reviews", ["yes"]],
     ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
     ["type", "Go on."],
-    ["until", "running 1 command"],
+    ["until", "running command 1 of 1"],
     ["hand", "for f in \"$HOME\"/.frame/loop/claude/shop-*/live/*.json; do python3 -c 'import json,os,sys; n=json.load(open(sys.argv[1])).get(\"now\"); n and os.kill(n[\"pid\"],9)' \"$f\"; done"]
    ],
    "see": ["stopped before it finished"],

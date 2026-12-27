@@ -7,7 +7,7 @@
     ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
     ["type", "Go on."]
    ],
-   "see": ["running 1 command"],
+   "see": ["running command 1 of 1"],
    "seconds": 40,
    "brief": true},
   {"case": "the message stops it and is answered, and the command runs again as that turn ends",
@@ -15,7 +15,7 @@
     ["session", ["I am here."]],
     ["type", "Are you there?"]
    ],
-   "see": ["I am here.", "running 1 command"],
+   "see": ["I am here.", "running command 1 of 1"],
    "seconds": 20,
    "brief": true},
   {"case": "then the review follows, and the step stands passed",

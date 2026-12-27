@@ -95,7 +95,7 @@ The plan is the document, and what the person sees and what the session is told 
 - **The state and its cause.** `/frame-loop` and the band show where things stand, and a task's row says its state and cause, never advice: one no piece rests on says `words.BLOCK_NO_PIECE`. With no plan `/frame-loop` says to ask for work (`line.ts`'s `noPlanText`); the status tells each task as the block does (`hooks._task_rows`).
 - **An error says what went wrong and what to do,** the fix last, in the one fault shape (`words.FAULT`). A fault with nothing the person can do goes to the session alone (`hooks.Aside`).
 - **Nothing only a developer understands.** Pieces and parts stand under `d`, and a line names a file of the tool's own only where the person has to act on it, as `watch.lock` (`words.hand_unopened`).
-- **A long task shows progress,** a spinner with a count that moves (`words.now_review`, `words.spent_said`), and a pane has its way out on screen, as `esc close`.
+- **A long task shows progress,** a spinner with a count that moves (`words.now_command`, `words.now_review`, `words.spent_said`), and a pane has its way out on screen, as `esc close`.
 - **One word for one thing.** The nouns the person meets are those `docs/words.md` tells, each by one name everywhere. A piece of the code is a step in every text, for the session too, but where `contract/` fixes the words (`tests/test_session_wording.py`).
 - **A row too long to read at a glance is refused** by the form (`ledger._readable`), and any other wording reaches the person as it came. The reviewer is asked the row's own words, so what the person approves is what is answered.
 - **Two views, never mixed.** A stop's reason is the person's block alone, and the band and its alerts are drawn from the person's lines.
@@ -393,6 +393,14 @@ These keep the command's road of [two roads](docs/proposing.md#two-roads) and [a
 - **Another hand.** A change to `holds.json` by another hand makes every result there unknown.
 - **With the check off** no row of a piece passes, but commands, path rules and contracts still run. A task whose every step is done counts as skipped, or a finished plan reads as one with work left, but stays open where the off was another hand's (`hooks._done_unread`, `tests/test_skipped_when_off.py`).
 
+#### When a command runs
+
+These keep [a turn's end short](docs/checking.md#commands) however much was built before it, and [when a command runs again](docs/proposing.md#two-roads).
+
+- **Its step's turn alone.** A turn's end runs the commands of the steps finished in it (`hold.due`), and puts off those of a step done before whose files this turn changed (`hold.put_off`). Run again each time, they made each turn's end longer than the one before.
+- **Once more as the plan ends.** As a turn declares the last step of a plan done, the commands of its earlier ones run again (`piece.ending`), but where the work and that done are as they were. One a person's close ends runs none.
+- **Till then as it was.** One put off counts as it held at its step's done, at the address of one taken as done again too (`piece.judged`), and is in no count of the turn's checks. One that did not hold, never ran there or gave way is never put off.
+
 #### Commands that give way
 
 These keep [the person first](docs/checking.md#commands): no command of a check holds up an OK, an answer or a message of theirs.
@@ -476,13 +484,13 @@ These keep [two sessions' steps apart](docs/working.md#which-piece-the-work-is-f
 
 These keep [open again](docs/working.md#n13) to a piece whose own work a hand or a step not done changed, have one that done steps changed reviewed by itself, and tell whose the lines are now.
 
-- **Taken as done again.** A piece done in an earlier turn whose address only the windows of steps done now or before moved since is taken as done at this turn's end (`piece.renewed`, `piece.moved_by`). So its commands run and its rows are reviewed, with no marker for it: else each later step in the same lines left one more step for the agent to declare again.
+- **Taken as done again.** A piece done in an earlier turn whose address only the windows of steps done now or before moved since is taken as done at this turn's end (`piece.renewed`, `piece.moved_by`). So its rows are reviewed, with no marker for it: else each later step in the same lines left one more step for the agent to declare again.
 - **When it is asked.** Only where the turn declared a step done or changed a file of the one moved, and never of a step still carried or closed. Where the one that changed it was changed itself, each must be done or taken so too, and one of a plan that left counts as done.
 - **Kept as an address alone.** The turn's end keeps that address under `addresses` with no `done` beside it, which `piece.last_done` reads as a done, so the chain's form stays and no footprint grows by it.
-- **A change beside it,** to other lines of a shared file in a sibling's window or in none, or to its tests or documents alone, leaves a piece where it was, its commands run again (`piece.unmoved`, `piece.tested_only`). A line put between two of its own, or any other change to them, moves its address.
+- **A change beside it,** to other lines of a shared file in a sibling's window or in none, or to its tests or documents alone, leaves a piece where it was, its commands put off (`piece.unmoved`, `piece.tested_only`). A line put between two of its own, or any other change to them, moves its address.
 - **Open again, and overlaps.** A turn's end tells each piece done before whose address its change moved, and each overlap, files two pieces hold whole with no owner known, as past a chain begun again (`piece.moved`). A file passed to another window or to none opens no former owner (`piece._passed`), and an overlap is the session's alone.
 - **Back in its place.** A line is known whatever its indentation, and one that also stands elsewhere in the file counts only where the stretch holds no other (`piece._still_out`). The place grows over what is put there and the blank lines around it (`piece._place`, `piece._wide`).
-- **Written over.** A piece that passed (`steps.passed_at`) stands so once steps that are done wrote over or took out each line of it with a letter or a digit, its commands run again and no review asked (`piece.written_over`). One of its own still there, or one it took out itself, has it reviewed again, and one that a hand or a step not done changed opens it.
+- **Written over.** A piece that passed (`steps.passed_at`) stands so once steps that are done wrote over or took out each line of it with a letter or a digit, its commands put off to the plan's end and no review asked (`piece.written_over`). One of its own still there, or one it took out itself, has it reviewed again, and one that a hand or a step not done changed opens it.
 - **Taken over.** Any other piece whose every line later pieces rewrote, took out or put back reads not reviewed at that turn's end where no other step shows its rows, by the words of those that did (`piece.taken_by`, `words.taken_over`).
 - **Put away and brought back.** Work the session itself put away and brought back on its way to the next step has not changed, as two stretches in a row of one step are one (`piece._stretches`).
 - **Put away by another hand** and landed again under the next step's carry, it is that step's, and the first opens; under its own carry it is its own again, its pass back with no call (`tests/test_put_away.py`). A step carried over work that left its place as it was is told so (`steps.idles`).
@@ -531,7 +539,7 @@ A row of a piece stands with its piece at the address the work holds now, and is
 These keep [one row of a step closed, and work under closed tasks](docs/proposing.md#closed-as-it-stands): what the person closed is left alone, whatever its code becomes.
 
 - **Closed whole.** A row whose every part the person closed, its piece with no command, stands closed by them however its lines change, as the first thing `recoil.piece_standing` reads. With no snapshot, as where Git filters wait for trust, the ticks alone give it (`steps.closed_alone`).
-- **Closed beside a command.** Where a command holds a piece whose every row the person closed, no change of its lines moves it: its commands run again, as after a change to its tests alone. While they hold, it stands where its done left it (`piece.tested_only`).
+- **Closed beside a command.** Where a command holds a piece whose every row the person closed, no change of its lines moves it: its commands are put off to the plan's end, as after a change to its tests alone. While they hold, it stands where its done left it (`piece.tested_only`).
 - **Closed beside other rows.** A closed row settles the tasks above it whatever its piece does next (`recoil.holding`). So where the other rows open the piece again, it is told under their tasks and never under one it serves by closed rows alone (`recoil.let_go`).
 - **Spent.** A row of a piece whose every task it serves the person closed stands closed however its work moves (`recoil.spent`). Its commands run no more, it is reviewed and told open again no more, and what its commands gave keeps no plan from finishing (`piece.closed`, `hooks.finished`).
 - **Settled, where any is closed.** `/frame-loop`'s count (`line.ts`'s `tensionText`) and the block's head (`words._tasks_head`) then lead with those settled, passed and closed together, and give each part once, so a closed task is never read as passed.
@@ -618,7 +626,7 @@ These keep [a piece too large to review](docs/proposing.md#a-piece-too-large-to-
 These keep the contracts of [the plan built by code](docs/proposing.md#n2): one command that checks the pieces whose work another's uses.
 
 - **What joins them.** A ledger item checked `contract` names the providing step and those that use it (`ledger.CONTRACT_KEYS`), built as a hold of the root naming the pieces it joins, in its plan.
-- **When it runs.** At the done of any piece it joins, once a turn, at the addresses of the pieces done (`hold.pacts`, `hold.done`). One that failed runs again with the commands of a piece it joins.
+- **When it runs.** At the done of any piece it joins, once a turn, at the addresses of the pieces done (`hold.pacts`, `hold.done`). One that failed runs again once a piece it joins has its files changed.
 - **Across it.** One that did not hold opens the pieces across it, under `across` in `holds.json` (`hold.across`, `recoil.Piece.across`), and every task they reach stays open.
 - **Gone with a step.** One that joins a step the plan laid out again no longer has leaves with it, and the picker asks so (`proposal._unjoined`). Kept, it would name no step, and no split of that step could be approved.
 - **Told** as its own failing row of the block, which holds the turn open in the same turn.

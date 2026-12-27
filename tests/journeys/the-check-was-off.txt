@@ -7,7 +7,7 @@ you see       frame-loop: check off · commands still run
 
 the session   declares both pieces done
 
-you see       {spinner} frame-loop · running 1 command · {time}
+you see       {spinner} frame-loop · running command 1 of 1 · {time}
 you see       frame-loop · 2 of 2 tasks skipped · check off
                 – skipped  1  Notes are listed in the order they came.
                 – skipped  2  Notes can be exported.

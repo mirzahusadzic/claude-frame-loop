@@ -46,7 +46,7 @@ class RunLineTests(unittest.TestCase):
 
         with mock.patch.object(hold, "done", done), mock.patch.object(review, "step", step):
             scene.hook("Stop", stop_hook_active=False)  # its check
-        self.assertEqual(seen, {"commands": words.now_commands(1), "review": words.NOW_TURN})
+        self.assertEqual(seen, {"commands": words.now_command(1, 1), "review": words.NOW_TURN})
         self.assertIsNone(live(scene).get("now"))  # taken out as it ended
 
     def test_a_turns_end_with_nothing_to_review_draws_no_check(self):
@@ -104,8 +104,8 @@ class WaitingTests(unittest.TestCase):
 
         with mock.patch.object(hold, "done", done):
             scene.hook("Stop", stop_hook_active=False)
-        self.assertEqual(seen["alone"], words.now_commands(1))
-        self.assertEqual(seen["waiting"], words.SEP.join([words.now_commands(1), words.NOW_MESSAGE_WAITS]))
+        self.assertEqual(seen["alone"], words.now_command(1, 1))
+        self.assertEqual(seen["waiting"], words.SEP.join([words.now_command(1, 1), words.NOW_MESSAGE_WAITS]))
 
 
 class SpentTests(unittest.TestCase):

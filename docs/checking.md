@@ -62,9 +62,8 @@ flowchart TD
    those only a local ignore rule hides.
 2. **The change is found.** It is the difference from the snapshot of the last turn's end, of any session, so work that
    landed between turns counts too. Before any turn's end, it is the difference from this session's prompt.
-3. **Commands run** for each piece declared done in this turn, and for one done before where its tests, its documents or
-   other lines of its files changed, by any hand. A contract runs as a piece it joins is done, and one that failed runs
-   with those commands too.
+3. **Commands run** for each piece declared done in this turn, and a contract as a piece it joins is done. Those of the
+   pieces done before run once more as the last piece of their plan is done.
 4. **Pieces are reviewed** where the check is on, once their commands held, each in one call for its rows and the lenses
    you ticked. A lens with a reviewer of its own gets a call apart, and one asked once per step comes last, where every
    row passed.
@@ -121,6 +120,8 @@ A command shows what only a run can show.
   with no sandbox around it. It is stopped with its group once the time left in the turn runs out.
 - **It gives way to you.** Your OK, your next message or an answer you type stops the command that runs, and none starts
   after it. Each one stopped runs at the next turn's end, and until then its step's check is still to come.
+- **Once more as the plan ends.** A later change may break what an earlier piece built. So as the last piece of a plan
+  is done, the commands of its earlier pieces run again, and one that fails is told to you then and not before.
 - **What becomes of its output.** It is dropped, but for the last lines of a command that failed, which the agent is
   given.
 - **Safe to start over.** A command runs at each done of its piece, unless it held there already at the same content of
@@ -132,8 +133,9 @@ A command shows what only a run can show.
 - **What may outlive it.** If it ended but left something it started still holding its output, frame-loop
   stops it with its group as best it can, and tells what is left running. Something that closes its output or leaves
   its group may keep running.
-- **Until it holds.** A command that did not hold keeps its piece and the tasks above it open until it holds. It is
-  told to you where it first fails, then stands on the band, and the agent is told it at every turn's end.
+- **Until it holds.** A command that did not hold keeps its piece and the tasks above it open until it holds, and runs
+  again at once where its files change. It is told to you where it first fails, then stands on the band, and the agent
+  is told it at every turn's end.
 - **A contract** joins a step whose work other steps use to those steps, with one command. It runs as any piece it
   joins is done, and where it fails, the pieces across it are open again until it holds.
 
@@ -557,7 +559,7 @@ One line above the prompt, for what needs you now.
   them.
 - **After you approve,** the band says what you approved, dim, for five seconds, and a warning takes its place. It
   counts every task of the plan as it now stands, as the agent is told.
-- **While a check runs.** It shows a spinner, what runs and how long it has run, as `running 2 commands` while your
+- **While a check runs.** It shows a spinner, what runs and how long it has run, as `running command 3 of 18` while your
   commands run. A review is shown from the moment it starts, as `reviewing 2 of 3`, with the model calls so far, so no
   gap follows the commands.
 - **While a plan waits in the picker,** a running check and what it spent are shown all the same, in a row over the one

@@ -1093,8 +1093,23 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                 if owners
                 else {}
             )
+            # as a plan's last step is done, the commands of its earlier ones run once more; not for a step declared
+            # done again over the very same work
+            fresh = told or any((piece.last_done(held, cid) or (0, None))[1] != at for cid, at in addresses.items())
+            others = {*(cid for _, cid in finished), *taken, *tested, *again}
+            ending = (
+                piece.ending(project, where, seen.tree, held, now, owners, finished, others, seen.sets)
+                if owners and fresh
+                else {}
+            )
+            now_at = {*addresses.values(), *ending.values(), *(taken[cid] for cid in ending if cid in taken)}
+            was = {at: piece.last_done(held, cid)[1] for cid, at in taken.items()}
             addresses = {**addresses, **taken}
-            again = {**again, **{cid: done for cid, (done, _) in tested.items()}}
+            again = {
+                **{cid: at for cid, at in ending.items() if cid not in taken},
+                **again,
+                **{cid: done for cid, (done, _) in tested.items()},
+            }
             rerun = {
                 piece.checked_at(place, hold, again[cid])
                 for (place, cid), each in piece.of(seen.tree, seen.sets).items()
@@ -1107,24 +1122,29 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
             resumed = piece.resumed(project, where, seen.tree, held, now, owners, finished, seen.sets)
             rerun |= {claims.digest("checked", key, *at) for key, at in piece.gave_way(held)}
             again = {**{cid: at for cid, at in resumed.items() if cid not in mended}, **again}
-            return owners, strayed, addresses, again, rerun, mended, tested, told
+            kept = piece.kept(held)
+            due = hold.due(seen.tree, {**mended, **again, **addresses}, kept - rerun, seen.sets)
+            # and those of a step finished before, whose files this turn changed, wait for that, but one that did not
+            # hold when it last ran or gave way to the person
+            urgent = {*machine.lasts(where), *(key for key, _ in piece.gave_way(held))}
+            due, put_off = hold.put_off(due, now_at | {*mended.values()}, urgent, was, kept)
+            ran_at = {at for each in due for at in each[4]}
+            again = {cid: at for cid, at in again.items() if at in ran_at}
+            return owners, strayed, addresses, again, due, put_off, mended, tested, told
 
-        owners, strayed, addresses, again, rerun, mended, tested, changed = commands_at(held)
+        owners, strayed, addresses, again, due, put_off, mended, tested, changed = commands_at(held)
 
         def ticked(digest: str) -> bool:  # each command's tick as approved.json holds it at that moment
             return digest in trust.ticks and digest in approval.approved(where)
 
-        # a done piece's commands run once, before its turn is committed, so what they gave is kept with the turn;
-        # so do those of a piece whose files this turn changed outside its own lines, since that may still break it
+        # a done piece's commands run once, before its turn is committed, so what they gave is kept with the turn
         with contextlib.ExitStack() as one:  # one turn's end at a time runs commands and commits its turn
             until = _commanding(one, where, deadline)
             if until:  # decide again from what the turn before us kept, not what stood before we waited
                 held = work.chain(project, where)
-                owners, strayed, addresses, again, rerun, mended, tested, changed = commands_at(held)
-            kept = piece.kept(held)  # what one that held the lock kept
-            due = hold.due(seen.tree, {**mended, **again, **addresses}, kept - rerun, seen.sets)
-            runs = hold.to_run(due) if until else 0  # where any will run, the band says how many while they do
-            told = running.running(where, session, words.now_commands(runs), deadline, started)
+                owners, strayed, addresses, again, due, put_off, mended, tested, changed = commands_at(held)
+            runs = hold.to_run(due) if until else 0  # where any will run, the band says how far it is while they do
+            told = running.running(where, session, words.now_command(1, runs), deadline, started)
             with told if runs else contextlib.nullcontext():
                 done_checks, results, gave_way = hold.done(due, seen.ticks, project, until, ticked)
             aside = [*aside, *words.failed_tails(hold.TAILS)]  # what a failed check printed, the agent's alone
@@ -1153,8 +1173,10 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
             left = {**{cid: at for cid, (_, at) in tested.items()}, **left}  # kept with the turn, read as its done's
             ruled, rules_moved, rules_broke = _ruled(project, where, held, rows, event, seen, now, found)
             waits = frozenset(key for key, _ in gave_way)
+            # one put off counts as it held at its piece's done, until its plan ends
+            results = {**dict.fromkeys(put_off.keys() - piece.kept(held), "held"), **results}
             judge, unjudged = piece.judged(
-                seen.tree, {**mended, **addresses}, done_checks, seen.sets, waits
+                seen.tree, {**mended, **addresses}, done_checks, seen.sets, waits, frozenset(put_off.values())
             )  # judged once, where its checks held; a piece whose mended command now held, as at its done
             commit = _mark(
                 project,

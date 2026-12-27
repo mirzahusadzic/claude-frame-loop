@@ -304,7 +304,7 @@ def kept(scene, said):
 
 class WindowTests(unittest.TestCase):
     """A piece's own lines are those its windows changed, from its `carries` to its next marker: a sibling's window
-    that changes other lines of a shared file leaves it where it was, its commands run again, and so does a change
+    that changes other lines of a shared file leaves it where it was, and so does a change
     outside every window; a change to its own lines, or a line put between two of them, opens it."""
 
     def test_a_fix_in_one_pieces_window_opens_no_sibling_whose_lines_it_left(self):
@@ -328,7 +328,7 @@ class WindowTests(unittest.TestCase):
         overlap = words.PIECES_OVERLAP.split("{")[0]
         self.assertFalse(any(line.startswith(overlap) for line in said), said)  # their own lines: no overlap to tell
         self.assertEqual(address(scene), first)
-        self.assertEqual(dict(chain(scene).snaps[-1].checked).get(kept(scene, P)), "held")  # its command ran again
+        self.assertIsNone(dict(chain(scene).snaps[-1].checked).get(kept(scene, P)))  # nor does its command run again
         said = windowed(scene, f"carries {handle[Q]}", ("shared.py", "a = 9\nb = 3\n"))
         self.assertIn(words.piece_reopened(P, ["shared.py"]), said)  # its own line, by a step not done: open again
 
@@ -338,8 +338,8 @@ class WindowTests(unittest.TestCase):
         said = windowed(scene, f"carries {handle[Q]}", ("shared.py", "a = 1\nc = 3\nd = 4\n"), f"done {handle[Q]}")
         self.assertNotIn(words.piece_reopened(P, ["shared.py"]), said)
         said = windowed(
-            scene, f"carries {handle[Q]}", ("shared.py", "a = 1\nb = 2\nc = 3\nd = 4\n"), f"done {handle[Q]}"
-        )
+            scene, f"carries {handle[Q]}", ("shared.py", "a = 1\nb = 2\nc = 3\nd = 4\n")
+        )  # by a step not done yet
         self.assertIn(words.piece_reopened(P, ["shared.py"]), said)
 
     def test_a_deletion_in_a_file_no_piece_owns_leaves_each_piece_done_where_it_was(self):
@@ -384,12 +384,12 @@ class WindowTests(unittest.TestCase):
         said = windowed(scene, ("shared.py", "# notes\na = 1\nb = 2\n"))  # no piece's window, and no piece's line
         self.assertFalse(any(words.BLOCK_REOPENED.split("{")[0] in line for line in said), said)
         self.assertEqual({said: address(scene, row_id(scene, said)) for said in (P, Q)}, first)
-        self.assertEqual([dict(chain(scene).snaps[-1].checked).get(kept(scene, said)) for said in (P, Q)], ["held"] * 2)
+        self.assertEqual([dict(chain(scene).snaps[-1].checked).get(kept(scene, said)) for said in (P, Q)], [None] * 2)
         said = windowed(scene, ("shared.py", "# notes\na = 1\nb = 5\n"))  # Q's own line, in no piece's window
         self.assertNotIn(words.piece_reopened(P, ["shared.py"]), said)
         self.assertIn(words.piece_reopened(Q, ["shared.py"]), said)
 
-    def test_a_sibling_left_where_it_was_is_open_where_its_command_fails_again(self):
+    def test_a_sibling_whose_plan_has_ended_is_not_tested_again(self):
         scene, handle = windows(self)
         windowed(
             scene,
@@ -402,7 +402,8 @@ class WindowTests(unittest.TestCase):
         )
         (scene.outside / "ok-P1").unlink()  # P's check no longer holds, though nothing of its own changed
         windowed(scene, f"carries {handle[Q]}", ("shared.py", "a = 1\nb = 3\n"), f"done {handle[Q]}")
-        self.assertEqual(dict(chain(scene).snaps[-1].checked).get(kept(scene, P)), "failed")
+        self.assertIsNone(dict(chain(scene).snaps[-1].checked).get(kept(scene, P)))
+        self.assertEqual(address(scene, row_id(scene, P)), pieces.last_done(chain(scene), row_id(scene, P))[1])
 
     def test_a_marker_refused_or_of_another_kind_bounds_no_window(self):
         scene, handle = windows(self)

@@ -190,9 +190,8 @@ Only the first road goes through the reviewer.
 - **The second road: a command.** A command you approved runs
   on your machine as you at the turn's end that declares its piece done. When it passes, it ran here and ended well,
   exiting with 0.
-- **When it runs again.** It does after a later change to the piece's files that leaves its own lines alone, or to its
-  tests or documents alone (see [working](working.md#n13)). A command that held at the same content of its files is not
-  run again, and one that did not hold keeps its piece open until it holds.
+- **When it runs again.** It does once more as the last piece of its plan is done, since later work may have broken it.
+  One that did not hold keeps its piece open, and runs again at the next change to the piece's files.
 - **What a command may do.** It runs from the top of the project, with your environment and permissions, and
   with no sandbox around it. It can do whatever you can.
 - **What may outlive it.** Where something it started still holds its output after it ends, frame-loop
@@ -426,8 +425,8 @@ What you close is settled by your word, and no check ever says that it passed.
   risk as you approve the plan.
 - **Closed stays closed.** A row you closed stays so when its code changes later, and no review reads it. Where the
   change opens its step's other rows again, those are asked again without it.
-- **Closed beside a command.** Where you closed every row of a step that a command holds too, the command runs again
-  after such a change, and the step stands while it holds.
+- **Closed beside a command.** Where you closed every row of a step that a command holds too, the step stands
+  while it holds. After such a change it runs again as the plan ends.
 - **Work under closed tasks.** Once you close every task a piece serves, the piece stays closed too, and no edit opens
   it. Neither its commands nor a review run, the agent is told no more of it, and what they last gave keeps no plan from
   finishing.

@@ -588,7 +588,7 @@ export const JOURNEYS: Record<string, any> = {
         "answer": {
          "exitCode": 0,
          "stderr": "",
-         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"running 1 command\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came. · done, check still to come\", \"  · open  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}"
+         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"running command 1 of 1\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came. · done, check still to come\", \"  · open  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}"
         },
         "args": [
          "journey"
@@ -598,7 +598,7 @@ export const JOURNEYS: Record<string, any> = {
        }
       ],
       "files": {
-       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"running 1 command\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came. · done, check still to come\",\"  · open  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
+       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"running command 1 of 1\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came. · done, check still to come\",\"  · open  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
       }
      }
     ],
@@ -612,7 +612,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": "{spinner} frame-loop · running 1 command · {time}"
+      "text": "{spinner} frame-loop · running command 1 of 1 · {time}"
      },
      {
       "kind": "you see",
@@ -1136,7 +1136,7 @@ export const JOURNEYS: Record<string, any> = {
         "answer": {
          "exitCode": 0,
          "stderr": "",
-         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 1, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"running 1 command\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 1, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came. · done, check still to come\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}"
+         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 1, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"running command 1 of 1\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 1, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came. · done, check still to come\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}"
         },
         "args": [
          "journey"
@@ -1146,7 +1146,7 @@ export const JOURNEYS: Record<string, any> = {
        }
       ],
       "files": {
-       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":1,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"running 1 command\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":1,\"pieces\":1},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came. · done, check still to come\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
+       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":1,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"running command 1 of 1\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":1,\"pieces\":1},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came. · done, check still to come\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
       }
      },
      {
@@ -1179,7 +1179,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": "{spinner} frame-loop · running 1 command · {time}"
+      "text": "{spinner} frame-loop · running command 1 of 1 · {time}"
      },
      {
       "kind": "you see",
@@ -1775,7 +1775,7 @@ export const JOURNEYS: Record<string, any> = {
         "answer": {
          "exitCode": 0,
          "stderr": "",
-         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"running 1 command\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came. · done, check still to come\", \"  · open  2  Notes can be exported. · done, check still to come\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}"
+         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"running command 1 of 1\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came. · done, check still to come\", \"  · open  2  Notes can be exported. · done, check still to come\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}"
         },
         "args": [
          "journey"
@@ -1785,7 +1785,7 @@ export const JOURNEYS: Record<string, any> = {
        }
       ],
       "files": {
-       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"running 1 command\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came. · done, check still to come\",\"  · open  2  Notes can be exported. · done, check still to come\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
+       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"running command 1 of 1\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came. · done, check still to come\",\"  · open  2  Notes can be exported. · done, check still to come\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
       }
      },
      {
@@ -1818,7 +1818,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": "{spinner} frame-loop · running 1 command · {time}"
+      "text": "{spinner} frame-loop · running command 1 of 1 · {time}"
      },
      {
       "kind": "you see",
@@ -2431,7 +2431,7 @@ export const JOURNEYS: Record<string, any> = {
         "answer": {
          "exitCode": 0,
          "stderr": "",
-         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 1, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"running 1 command\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 1, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came. · done, check still to come\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}"
+         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 1, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"running command 1 of 1\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 1, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came. · done, check still to come\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}"
         },
         "args": [
          "journey"
@@ -2441,7 +2441,7 @@ export const JOURNEYS: Record<string, any> = {
        }
       ],
       "files": {
-       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":1,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"running 1 command\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":1,\"pieces\":1},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came. · done, check still to come\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
+       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":1,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"running command 1 of 1\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":1,\"pieces\":1},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came. · done, check still to come\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
       }
      },
      {
@@ -2474,7 +2474,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": "{spinner} frame-loop · running 1 command · {time}"
+      "text": "{spinner} frame-loop · running command 1 of 1 · {time}"
      },
      {
       "kind": "you see",
@@ -2873,7 +2873,7 @@ export const JOURNEYS: Record<string, any> = {
         "answer": {
          "exitCode": 0,
          "stderr": "",
-         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 1, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"running 1 command\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"1 model call, 110 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 1, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  · open  1  Notes can be searched. · done, check still to come\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}"
+         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 1, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"running command 1 of 1\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"1 model call, 110 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 1, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  · open  1  Notes can be searched. · done, check still to come\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}"
         },
         "args": [
          "journey"
@@ -2883,7 +2883,7 @@ export const JOURNEYS: Record<string, any> = {
        }
       ],
       "files": {
-       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":1,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"running 1 command\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"1 model call, 110 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":1,\"pieces\":1},\"faults\":[],\"tasks\":[\"  · open  1  Notes can be searched. · done, check still to come\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
+       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":1,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"running command 1 of 1\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"1 model call, 110 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":1,\"pieces\":1},\"faults\":[],\"tasks\":[\"  · open  1  Notes can be searched. · done, check still to come\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
       }
      },
      {
@@ -2916,7 +2916,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": "{spinner} frame-loop · running 1 command · {time}"
+      "text": "{spinner} frame-loop · running command 1 of 1 · {time}"
      },
      {
       "kind": "you see",
@@ -3524,7 +3524,7 @@ export const JOURNEYS: Record<string, any> = {
         "answer": {
          "exitCode": 0,
          "stderr": "",
-         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"running 1 command\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came. · done, check still to come\", \"  · open  2  Notes can be exported. · done, check still to come\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}"
+         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"running command 1 of 1\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came. · done, check still to come\", \"  · open  2  Notes can be exported. · done, check still to come\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}"
         },
         "args": [
          "journey"
@@ -3534,7 +3534,7 @@ export const JOURNEYS: Record<string, any> = {
        }
       ],
       "files": {
-       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"running 1 command\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came. · done, check still to come\",\"  · open  2  Notes can be exported. · done, check still to come\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
+       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"running command 1 of 1\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came. · done, check still to come\",\"  · open  2  Notes can be exported. · done, check still to come\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
       }
      },
      {
@@ -3567,7 +3567,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": "{spinner} frame-loop · running 1 command · {time}"
+      "text": "{spinner} frame-loop · running command 1 of 1 · {time}"
      },
      {
       "kind": "you see",
@@ -4290,7 +4290,7 @@ export const JOURNEYS: Record<string, any> = {
         "answer": {
          "exitCode": 0,
          "stderr": "",
-         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"running 1 command\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came. · done, check still to come\", \"  · open  2  Notes can be exported. · done, check still to come\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}"
+         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"running command 1 of 1\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came. · done, check still to come\", \"  · open  2  Notes can be exported. · done, check still to come\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}"
         },
         "args": [
          "journey"
@@ -4300,7 +4300,7 @@ export const JOURNEYS: Record<string, any> = {
        }
       ],
       "files": {
-       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"running 1 command\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came. · done, check still to come\",\"  · open  2  Notes can be exported. · done, check still to come\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
+       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"running command 1 of 1\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came. · done, check still to come\",\"  · open  2  Notes can be exported. · done, check still to come\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
       }
      },
      {
@@ -4333,7 +4333,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": "{spinner} frame-loop · running 1 command · {time}"
+      "text": "{spinner} frame-loop · running command 1 of 1 · {time}"
      },
      {
       "kind": "you see",
@@ -5101,7 +5101,7 @@ export const JOURNEYS: Record<string, any> = {
         "answer": {
          "exitCode": 0,
          "stderr": "",
-         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"running 1 command\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}"
+         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"running command 1 of 1\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}"
         },
         "args": [
          "journey"
@@ -5111,7 +5111,7 @@ export const JOURNEYS: Record<string, any> = {
        }
       ],
       "files": {
-       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"running 1 command\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
+       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"running command 1 of 1\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
       }
      }
     ],
@@ -5125,7 +5125,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": "{spinner} frame-loop · running 1 command · {time}"
+      "text": "{spinner} frame-loop · running command 1 of 1 · {time}"
      },
      {
       "kind": "you see",

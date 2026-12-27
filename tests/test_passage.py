@@ -786,7 +786,8 @@ class UnreadableTests(unittest.TestCase):
         self.rewritten("conf.py", "TWO = 2\n")
         mark(scene, f"done {self.finds}")
         scene.ended()
-        self.assertEqual((scene.calls(), state(scene, FINDS)), ([], "unread"))
+        self.assertEqual((len(scene.calls()), state(scene, FINDS)), (1, "unread"))
+        self.assertNotIn("conf.py", sent(scene))  # the first step's review, whose file it is no more
         self.shut("conf.py", 0o644)
         prompted(scene)
         mark(scene, f"done {self.finds}")

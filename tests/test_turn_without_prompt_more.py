@@ -77,7 +77,8 @@ class BesideOthersTests(unittest.TestCase):
 
     def test_a_line_of_the_finished_step_it_changed_itself_opens_that_step(self):
         self.finished()
-        self.desk.made(THIRD, FINDS, "keep.py", KEPT.replace("return notes", "return []"))
+        self.desk.carry(THIRD, FINDS)  # and not done yet, or the first would be reviewed as it stands now
+        self.desk.write(THIRD, "keep.py", KEPT.replace("return notes", "return []"))
         self.desk.ends(THIRD)
         self.assertEqual(self.desk.stand()[0], "opened")
 

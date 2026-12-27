@@ -116,10 +116,10 @@ does not open work it did not touch, unless a check of that work then fails.
 - **A line that stands elsewhere too.** Code put back is known by its lines, and one that also stands elsewhere in the
   file, as a common `return`, says nothing by itself. So a piece may stay done where only such lines are back.
 - **A change beside it.** When a change touches other lines of its files, in another piece's work or in none, the piece
-  is not opened again. Its commands run again at that turn's end all the same, since a change beside a piece's lines
-  may still break it.
+  is not opened again. Its commands run once more as the plan ends, since a change beside a piece's lines may still
+  break it.
 - **Its tests or documents alone.** When a change touches only the tests or the documents of a piece that was done, the
-  piece is not opened again, as no row is ever answered from either. Its commands run again at that turn's end, since
+  piece is not opened again, as no row is ever answered from either. Its commands run once more as the plan ends, since
   they may read them.
 - **A file held whole,** such as a PDF built again after each edit, passes to the piece whose work changes it next. A
   piece that held it before stays done, unless its own work changes the file again.
@@ -131,7 +131,7 @@ does not open work it did not touch, unless a check of that work then fails.
 Later work can replace every line a piece had, and what then stands for the piece depends on whether it had passed.
 
 - **A piece that passed keeps its pass** once the pieces that replaced every line of it are done, with no review made
-  again. Its commands run again, and where one fails the piece fails.
+  again. Its commands run once more as the plan ends, and where one fails the piece fails.
 - **Only finished pieces count.** Where your own edit, or a piece not done yet, took one of those lines, the piece is
   open again. A line of brackets or signs alone is no line of its own here.
 - **A piece that had not passed** has its rows looked for in the plan's other pieces, at the end of that same turn. Where

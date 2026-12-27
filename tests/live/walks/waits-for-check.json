@@ -8,7 +8,7 @@
    "do": [
     ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
     ["type", "Go on."],
-    ["until", "running 1 command"],
+    ["until", "running command 1 of 1"],
     ["type", "/frame-loop settings"],
     ["until", "Reviewer"],
     ["press", "Enter", "Down", "Enter", "Down", "Down", "Down", "Enter"]

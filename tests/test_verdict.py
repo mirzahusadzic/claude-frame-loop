@@ -92,22 +92,22 @@ class WalkTests(unittest.TestCase):
     def test_a_task_passes_with_its_steps_and_no_call_of_its_own(self):
         self.assertEqual((self.after_first[ONE], self.after_first[TWO]), ("open", "fulfilled"))
         self.assertEqual(self.after_mended[ONE], "fulfilled")
-        self.assertEqual(len(self.first_calls), 2)
-        self.assertEqual(self.mended_calls, 3)
+        self.assertEqual(len(self.first_calls), 3)  # a review a step, and the no looked for in the other step
+        self.assertEqual(self.mended_calls, 4)
 
     def test_the_words_of_the_sentence_never_change_the_answer(self):
         self.assertNotIn("«No, the change does not do this.»", self.block)
         self.assertEqual(self.after_first[FINDS], "fulfilled")  # a yes with nothing said beside it
 
     def test_the_same_work_done_again_asks_nothing(self):
-        self.assertEqual(self.again, 2)
+        self.assertEqual(self.again, 3)
 
     def test_the_calls_and_the_tokens_are_told_with_each_steps_share(self):
-        self.assertIn(f"{words.SEP}2 model calls, 9.4k tokens", self.block.split("\n")[0])
-        shares = [(KEEPS, "7.1k"), (FINDS, "2.3k")]
+        self.assertIn(f"{words.SEP}3 model calls, 11.7k tokens", self.block.split("\n")[0])
+        shares = [(KEEPS, "2 model calls, 9.4k"), (FINDS, "1 model call, 2.3k")]
         said = [line.split("  ")[-1].strip() for line in self.block.split("\n")]
-        at = said.index(f"{KEEPS}{words.SEP}1 model call, 7.1k tokens")
-        self.assertEqual(said[at : at + 2], [f"{step}{words.SEP}1 model call, {used} tokens" for step, used in shares])
+        at = said.index(f"{KEEPS}{words.SEP}2 model calls, 9.4k tokens")
+        self.assertEqual(said[at : at + 2], [f"{step}{words.SEP}{used} tokens" for step, used in shares])
         self.assertIn(words.WHO["review"], self.block.split("\n")[at])  # what they are, once, before the first
         self.assertIn(f"{words.SEP}1 model call, 110 tokens", self.mended_block.split("\n")[0])
         self.assertNotIn(KEEPS, self.mended_block)  # one step alone is the whole: no share

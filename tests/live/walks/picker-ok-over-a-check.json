@@ -8,7 +8,7 @@
     ["type", "Go on. Notes can be searched."],
     ["until", "Done."]
    ],
-   "see": ["running 1 command", "OK, build it"],
+   "see": ["running command 1 of 1", "OK, build it"],
    "seconds": 40,
    "brief": true},
   {"case": "one press stops the command and approves the plan",

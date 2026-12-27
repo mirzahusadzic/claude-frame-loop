@@ -170,7 +170,7 @@ class DocumentTests(unittest.TestCase):
         self.assertEqual(scene.standing("", STEP).tension, "fulfilled")  # where its done left it
         self.assertEqual(scene.standing("", TASK).tension, "fulfilled")  # no task opens again
         self.assertEqual(len(scene.calls()), read)  # and nothing is asked again
-        self.assertEqual(runs(), 2)  # its commands run again
+        self.assertEqual(runs(), 1)  # nor does its command run again, as its plan has ended
 
     def test_names_like_readme_count_as_documents(self):
         for path, found in (

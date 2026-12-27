@@ -23,6 +23,7 @@ LONG = 60  # seconds each slow command sleeps: nothing here may wait for one
 SOON = 20  # and what the person sent goes through well within this
 TASK, STEP, ROW = "The notes stay in order.", "The notes are sorted", "The notes are sorted by their time."
 OTHER, STEP_2 = "The notes can be counted.", "The notes are counted"
+LAST = "The count is printed"
 
 
 class GiveWay(unittest.TestCase):
@@ -39,31 +40,32 @@ class GiveWay(unittest.TestCase):
         machine.set_switch(scene.where, True)
         scene.fakes()
 
-    def plan(self, task, step, row, command) -> str:
-        """A plan of one task and one step, kept as the session proposes it."""
+    def plan(self, task, step, row, command, last=None) -> str:
+        """A plan of one task and one step, and a `last` one with no command, kept as the session proposes it."""
         items = [
             declared("T1", task),
             entry("W1", row, rests=[on_item("T1")]),
             entry("C1", f"The tests of «{step}» pass.", by_command("Run them.", command), [on_item("T1")]),
         ]
-        return self.scene.propose(lay(items, [(step, ["W1", "C1"])]))["id"]
+        items += [entry("W2", f"{last} too.", rests=[on_item("T1")])] if last else []
+        return self.scene.propose(lay(items, [(step, ["W1", "C1"]), *([(last, ["W2"])] if last else [])]))["id"]
 
     def event(self, name, **more) -> str:
         base = {"hook_event_name": name, "cwd": str(self.scene.project), "session_id": self.scene.session}
         return json.dumps({**base, **more})
 
-    def turn(self, *markers, change="notes = sorted(notes)\n"):
+    def turn(self, *markers, change="notes = sorted(notes)\n", step=STEP):
         """A turn of the step's work, up to its end."""
         self.scene.hook("UserPromptSubmit", prompt="Go.")
-        handle = steps.handles(claims.load(self.scene.project))[("", self.row())]
+        handle = steps.handles(claims.load(self.scene.project))[("", self.row(step))]
         for n, verb in enumerate(markers):
             if n:
                 self.scene.write("list.py", change)
             self.scene.shell(f": frame-loop {verb} {handle}", call=f"m-{time.time_ns()}")
 
-    def row(self) -> str:
+    def row(self, step=STEP) -> str:
         frame = claims.load(self.scene.project).frames[""]
-        return claims.row_id("", next(each for each in frame["claims"] if each["words"] == STEP))
+        return claims.row_id("", next(each for each in frame["claims"] if each["words"] == step))
 
     def check(self) -> subprocess.Popen:
         """The turn's end as the host runs it: marked due by the hook it waits for, and checked in a process of its own
@@ -138,20 +140,19 @@ class TheirsGoesFirstTests(GiveWay):
         self.assertEqual(self.ran.read_text("utf-8"), "ran\n")  # once
 
     def test_a_command_that_held_before_stays_so_and_runs_again_all_the_same(self):
+        ident = self.plan(OTHER, STEP_2, "The notes are counted whole.", self.slow, LAST)
+        self.assertEqual(self.scene.approving(ident, "--ticked", "0,1,2")[0], 0)
         self.fast.write_text("yes\n", "utf-8")
-        self.scene.write("list.py", "import time\n\n\ndef first():\n    pass\n")
-        self.turn("carries", "done", change="import time\n\n\ndef first():\n    return sorted(notes)\n")
+        self.turn("carries", "done", step=STEP_2, change="count = len(notes)\n")
         self.scene.hook("Stop", stop_hook_active=False)
-        self.assertEqual(self.standing(), "fulfilled")
+        self.assertEqual(self.standing(STEP_2), "fulfilled")
         self.fast.unlink()
         self.began.unlink()
-        self.turn()  # a change to its file outside its own lines: its command runs again
-        text = (self.scene.project / "list.py").read_text("utf-8")
-        self.scene.write("list.py", f"{text}\n\ndef second():\n    return len(notes)\n")
-        child = self.check()
+        self.turn("carries", "done", step=LAST, change="count = len(notes)\nprint(count)\n")  # the plan ends
+        child = self.check()  # its command runs once more
         self.timed(lambda: self.scene.hook("UserPromptSubmit", prompt="One more thing."))
         self.ended(child)
-        self.assertEqual(self.standing(), "fulfilled")
+        self.assertEqual(self.standing(STEP_2), "fulfilled")
         self.fast.write_text("yes\n", "utf-8")
         self.scene.hook("Stop", stop_hook_active=False)
         self.assertEqual(self.ran.read_text("utf-8"), "ran\nran\n")

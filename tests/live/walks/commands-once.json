@@ -1,0 +1,38 @@
+{
+ "what": "The commands of a plan of two steps",
+ "start": {"approved": "two-commands"},
+ "cases": [
+  {"case": "the first step's turn runs its own command",
+   "do": [
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
+    ["type", "Go on."]
+   ],
+   "see": ["checks 1 of 1", "1 of 2 tasks passed"],
+   "seconds": 40},
+  {"case": "the last step's turn runs both, and the line says how far it is",
+   "do": [
+    ["session", [{"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export():\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "Done with both."]],
+    ["type", "And the export."],
+    ["until", "running command 1 of 2"]
+   ],
+   "see": ["running command 2 of 2"],
+   "seconds": 20,
+   "brief": true},
+  {"case": "and the plan stands passed",
+   "see": ["checks 2 of 2", "2 of 2 tasks passed"],
+   "not": ["running command"],
+   "seconds": 40},
+  {"case": "a later change to the same file runs neither",
+   "do": [
+    ["session", [{"write": "notes.py", "text": "# kept in a list\nnotes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export():\n    return list(notes)\n"}, "A line for the reader."]],
+    ["type", "/clear"],
+    ["until", "❯"],
+    ["type", "Say where the notes are kept."],
+    ["until", "A line for the reader."],
+    ["pause", 4]
+   ],
+   "not": ["running command", "checks 2 of 2"],
+   "see": ["A line for the reader."],
+   "seconds": 10}
+ ]
+}

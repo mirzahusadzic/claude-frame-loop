@@ -4,7 +4,7 @@
 
 the session   declares the first piece done
 
-you see       {spinner} frame-loop · running 1 command · {time}
+you see       {spinner} frame-loop · running command 1 of 1 · {time}
 you see       frame-loop · none of 2 tasks passed
                 ✗ failed    1  Notes are listed in the order they came.
                   ! not read   The list keeps the order notes came in.

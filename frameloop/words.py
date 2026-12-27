@@ -657,7 +657,7 @@ NOW_TURN = "checking this turn's work"
 NOW_REVIEW = "reviewing {n} of {total}"  # the finished steps a turn's end asks about, one after another
 NOW_WAITING = "waiting · another turn's check runs"
 NOW_MESSAGE_WAITS = "stopping for your message"  # a prompt of theirs came while they ran, said beside
-NOW_COMMANDS = "running {n} command{s}"  # the person's, at a turn's end
+NOW_COMMAND = "running command {n} of {total}"  # the person's, at a turn's end, one after another
 # A run the live file still holds whose process no longer runs it, as `line` tells it, for the band to show in
 # place of its own words for a run that ended without a word: stopped before it finished, as when its hook was
 # stopped at the person's interrupt, or past the limit its hook is ended at.
@@ -1273,7 +1273,7 @@ TOLD = (
     ),
     (
         "While a check runs, for the band",
-        (NOW_TURN, NOW_REVIEW, NOW_WAITING, NOW_MESSAGE_WAITS) + (NOW_COMMANDS, NOW_STOPPED, NOW_PAST),
+        (NOW_TURN, NOW_REVIEW, NOW_WAITING, NOW_MESSAGE_WAITS) + (NOW_COMMAND, NOW_STOPPED, NOW_PAST),
     ),
     (
         "As a check ends: what it spent, told once",
@@ -1821,8 +1821,8 @@ def broke(error: Exception, thing: str = "hook") -> str:
     return failed(inert(", ".join(str(each) for each in (said, file) if each)) or type(error).__name__, thing)
 
 
-def now_commands(n: int) -> str:
-    return _many(n, NOW_COMMANDS).format(n=n)
+def now_command(n: int, total: int) -> str:
+    return NOW_COMMAND.format(n=n, total=total)
 
 
 def tokens(n: int) -> str:

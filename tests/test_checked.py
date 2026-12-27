@@ -74,13 +74,15 @@ def passing(scene, yes=True):
         path.unlink()
 
 
-def writing(test, command, files, on=False):
-    """A plan whose piece P carries the seen row R and a command that writes over the work, approved, and the piece
-    done with `files` written as its own: the scene, the piece's handle, and what its done turn's end told."""
+def writing(test, command, files, *more, on=False):
+    """A plan whose piece P carries the seen row R and a command that writes over the work, and each step of `more`,
+    approved, and the piece done with `files` written as its own: the scene, the piece's handle, and what its done
+    turn's end told."""
     scene = Scene(test)
     items = [entry("R", R), entry("C", "The list tests pass.", check=by_command("Run it.", command))]
-    ident = scene.propose(lay(items, [(P, ["R", "C"])]))["id"]
-    test.assertEqual(scene.approving(ident, "--ticked", "0")[0], 0)
+    items += [entry("S", S)] if more else []
+    ident = scene.propose(lay(items, [(P, ["R", "C"]), *more]))["id"]
+    test.assertEqual(scene.approving(ident, "--ticked", ",".join(map(str, range(1 + len(more)))))[0], 0)
     if on:
         machine.set_switch(scene.where, True)
         scene.fakes()
@@ -201,15 +203,14 @@ class CheckedOnceTests(unittest.TestCase):
         self.assertTrue(moved(scene))
 
     def test_a_command_run_again_beside_a_change_never_opens_its_piece(self):
-        scene, _, _ = writing(self, "echo run $$ > out.dat", {"list.py": "x\n", "out.dat": "run 1\n"})
-        later = "\n".join(work_on(scene, {"list.py": "x\nbeside\n"}))  # beside its own line: its command runs again
-        self.assertIn(words.commands_wrote(1), later)  # and writes again
-        self.assertNotIn(words.STATE_OPEN_AGAIN, later)
-        self.assertFalse(moved(scene))
-        again = "\n".join(work_on(scene, {"list.py": "x\nbeside\nagain\n"}))  # and again, on what it left last time
-        self.assertIn(words.commands_wrote(1), again)
-        self.assertNotIn(words.STATE_OPEN_AGAIN, again)
-        self.assertFalse(moved(scene))
+        first = {"list.py": "x\n", "out.dat": "run 1\n"}
+        scene, _, _ = writing(self, "echo run $$ > out.dat", first, (Q, ["S"]))
+        last = handle_for(scene, Q)  # the plan's last step, done beside its lines: its command runs again
+        for text in ("x\nbeside\n", "x\nbeside\nagain\n"):  # and once more, on what it left last time
+            said = "\n".join(work_on(scene, {"list.py": text}, f"carries {last}", f"done {last}"))
+            self.assertIn(words.commands_wrote(1), said)  # and writes again
+            self.assertNotIn(words.STATE_OPEN_AGAIN, said)
+            self.assertFalse(moved(scene))
 
     def test_a_command_of_another_piece_that_rewrites_what_a_done_piece_wrote_never_opens_it(self):
         scene = Scene(self)

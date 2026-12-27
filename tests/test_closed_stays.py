@@ -84,16 +84,27 @@ class BesideTests(ClosedTests):
 class CommandTests(ClosedTests):
     """Every row of the step closed, and a command that is not."""
 
-    def test_its_command_runs_again_with_no_new_done_and_the_step_stays(self):
+    def last(self, scene):
+        """The plan's other step done, which ends the plan: the commands of this one run once more."""
+        scene.declare("", FINDS)
+        scene.write("find.py", "def find(word): ...\n")
+        scene.done(FINDS)
+        out, block = ends(scene)
+        return out.get("decision") == "block", flat(block)
+
+    def test_the_step_stays_and_its_command_runs_again_as_the_plan_ends(self):
         scene = self.refused(SORTED, LISTED, command="! grep -q broken keep.py")
         held, block = self.turn(scene, "notes = [1]\n")
         self.assertEqual((held, states(scene)[KEEPS]), (False, "fulfilled"), block)
-        self.assertFalse([line for line in block if "open again" in line], block)
-        self.assertTrue([line for line in block if "held" in line and "1 of 1" in line], block)
+        self.assertFalse([line for line in block if "open again" in line or "held" in line], block)
+        held, block = self.last(scene)
+        self.assertEqual((held, states(scene)[KEEPS]), (False, "fulfilled"), block)
+        self.assertTrue([line for line in block if "held" in line and "2 of 2" in line], block)
 
-    def test_a_command_that_fails_on_the_change_still_holds_it_open(self):
+    def test_a_command_that_fails_on_the_change_holds_the_step_open_as_the_plan_ends(self):
         scene = self.refused(SORTED, LISTED, command="! grep -q broken keep.py")
-        held, block = self.turn(scene, "broken = 1\n")
+        self.assertFalse(self.turn(scene, "broken = 1\n")[0])
+        held, block = self.last(scene)
         self.assertTrue(held, block)
         self.assertEqual(states(scene)[KEEPS], "open")
 

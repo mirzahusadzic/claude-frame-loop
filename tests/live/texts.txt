@@ -260,7 +260,7 @@ screen · moments · NOW_TURN
 screen · report-while-it-runs · NOW_REVIEW
 screen · two-sessions-check-waits · NOW_WAITING
 none · race; tests/test_check_seen.py · NOW_MESSAGE_WAITS
-screen · check-still-to-come · NOW_COMMANDS
+screen · check-still-to-come · NOW_COMMAND
 screen · report-check-killed · NOW_STOPPED
 none · time; tests/test_now.py · NOW_PAST
 claude · again-given · TOOK_READING

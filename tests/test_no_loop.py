@@ -252,8 +252,8 @@ class StartTests(unittest.TestCase):
 
 
 class TestsAloneTests(unittest.TestCase):
-    """A change to a done piece's tests alone: it stands where its done left it, its commands run
-    again, and no review is made."""
+    """A change to a done piece's tests alone: it stands where its done left it, its commands run again once it is
+    declared done again, and no review is made."""
 
     def setUp(self):
         self.scene, self.handle = tasked(self)
@@ -274,17 +274,31 @@ class TestsAloneTests(unittest.TestCase):
         self.assertEqual(standing(self.scene, P), "fulfilled")
         self.assertFalse(held(said_in(self.scene, None, prompt="And then?")))  # nor any turn after it
 
-    def test_its_commands_run_again_and_a_test_that_breaks_them_fails_it(self):
+    def _again(self, change) -> dict:
+        """A turn that carries the step, changes its tests by `change` and declares it done again."""
+        self.scene.hook("UserPromptSubmit", prompt="Tidy the test.")
+        self.scene.shell(f": frame-loop carries {self.handle}", call="t-2")
+        change()
+        self.scene.shell(f": frame-loop done {self.handle}", call="t-3")
+        return self.scene.hook("Stop", stop_hook_active=False)
+
+    def test_its_commands_run_as_it_is_done_again_and_a_test_that_breaks_them_fails_it(self):
         (self.scene.outside / "pass").unlink()  # the command fails from here on: only a run of it can tell
-        out = said_in(self.scene, self.handle, lambda: self.scene.write("tests/test_list.py", "assert [] == [1]\n"))
+        out = self._again(lambda: self.scene.write("tests/test_list.py", "assert [] == [1]\n"))
         self.assertIn(f"{RAN} · exit 1", out.get("reason", ""))  # run again at its done's address, and failed
         self.assertNotEqual(standing(self.scene, P), "fulfilled")
         self.assertEqual(self.scene.calls()[self.before :], [])
 
-    def test_a_new_test_file_under_its_carry_runs_its_commands_in_that_turn(self):
+    def test_a_new_test_file_of_a_step_done_again_runs_its_commands_in_that_turn(self):
         (self.scene.outside / "pass").unlink()
-        out = said_in(self.scene, self.handle, lambda: self.scene.write("tests/test_more.py", "assert True\n"))
+        out = self._again(lambda: self.scene.write("tests/test_more.py", "assert True\n"))
         self.assertIn(f"{RAN} · exit 1", out.get("reason", ""))  # its commands ran in this turn, not one later
+
+    def test_its_commands_do_not_run_where_it_is_not_done_again(self):
+        (self.scene.outside / "pass").unlink()
+        out = said_in(self.scene, self.handle, lambda: self.scene.write("tests/test_list.py", "assert [] == [1]\n"))
+        self.assertNotIn(RAN, out.get("reason", "") + out.get("systemMessage", ""))
+        self.assertEqual(standing(self.scene, P), "fulfilled")
 
     def test_a_change_to_its_code_with_its_tests_opens_it(self):
         def both():

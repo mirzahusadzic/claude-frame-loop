@@ -87,8 +87,9 @@ class AfterSplitTests(unittest.TestCase):
         scene = self.split()
         mark(scene, f"carries {handle_for(scene, NORTH)}")
         mark(scene, f"done {handle_for(scene, NORTH)}")
+        answers(scene, "no")
         self.assertIn("no lines changed", ends(scene)[1])
-        self.assertEqual(len(scene.calls()), 1)
+        self.assertEqual(len(scene.calls()), 2)  # its row was looked for in the plan's other steps alone
         # and a step of a plan that stands no more leaves none to be made again
         frame = scene.framed()
         old = claims.row_id("", {**scene.row("", NORTH), "words": KEEPS})

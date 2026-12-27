@@ -9,7 +9,7 @@
     ["reviews", ["no", "yes"]],
     ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n"}, {"done": "The list keeps the order notes came in"}, "The first step is done.", {"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "It is mended."]],
     ["type", "Go on."],
-    ["until", "running 1 command"],
+    ["until", "running command 1 of 1"],
     ["updated"],
     ["type", "/reload-plugins"]
    ],

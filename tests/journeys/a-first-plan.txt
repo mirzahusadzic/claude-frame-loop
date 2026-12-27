@@ -23,7 +23,7 @@ you see       I approved the plan: 1 task and 1 command.
 you see       frame-loop · approved 1 task in shop
 
 the session   changes the list and declares its piece done
-you see       {spinner} frame-loop · running 1 command · {time}
+you see       {spinner} frame-loop · running command 1 of 1 · {time}
 you see       frame-loop · 1 of 1 task passed · {time} · {spent}
                 ✓ passed  1  Notes are listed in the order they came.
                 ✓ held       checks 1 of 1

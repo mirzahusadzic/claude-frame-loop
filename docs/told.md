@@ -398,7 +398,7 @@ checking this turn's work
 reviewing {n} of {total}
 waiting · another turn's check runs
 stopping for your message
-running {n} command{s}
+running command {n} of {total}
 stopped before it finished
 ran past its time limit
 ````

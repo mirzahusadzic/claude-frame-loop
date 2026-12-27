@@ -1111,21 +1111,23 @@ class OneFileTests(unittest.TestCase):
             self.assertEqual(scene.standing("", task).tension, "fulfilled", task)
             self.assertEqual(scene.standing("", piece_words).tension, "fulfilled", piece_words)
         self.assertEqual(asked(scene), read)  # none asked again
-        self.assertEqual([checked_again(scene, said) for _, said, _ in ONE_FILE], ["held"] * len(ONE_FILE))
+        self.assertEqual([checked_again(scene, said) for _, said, _ in ONE_FILE], [None] * len(ONE_FILE))  # nor run
 
     def test_a_command_that_no_longer_holds_opens_its_piece_and_its_task_alone(self):
         scene, text = one_file(self)
         read = asked(scene)
         (scene.outside / "ok-1").unlink()  # the first piece's command no longer holds
-        windowed(scene, ("app.py", "# The notes, kept in a list.\n" + text))  # its files changed: run again
         (task, piece_words, _), *rest = ONE_FILE
+        last = steps.handles(claims.load(scene.project))[("", row_id(scene, rest[-1][1]))]
+        text = text.replace("len(notes)", "len(list(notes))")
+        windowed(scene, f"carries {last}", ("app.py", text), f"done {last}")  # the plan ends again: each runs again
         self.assertEqual(checked_again(scene, piece_words), "failed")
         self.assertNotEqual(scene.standing("", task).tension, "fulfilled")
         self.assertNotEqual(scene.standing("", piece_words).tension, "fulfilled")
         for task, piece_words, _ in rest:
             self.assertEqual(scene.standing("", task).tension, "fulfilled", task)
             self.assertEqual(scene.standing("", piece_words).tension, "fulfilled", piece_words)
-        self.assertEqual(asked(scene), read)
+        self.assertEqual(asked(scene), [*read, [rest[-1][2]]])  # the step done again alone
 
     def test_a_change_inside_one_pieces_own_lines_opens_it_and_its_task_alone(self):
         scene, text = one_file(self)
