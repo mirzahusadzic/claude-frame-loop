@@ -10,7 +10,7 @@ from scene import ROOT, Scene, texts
 from test_judged import judging
 from test_propose_text import FIELDS, FRONT
 
-from frameloop import machine, words
+from frameloop import machine, watch, words
 
 # Where "piece" still stands: the words no row of a plan holds, a value of the plan file, and the two faults of that
 # file whose words the shared cases fix for every client (`contract/`).
@@ -88,6 +88,31 @@ class DoneTests(unittest.TestCase):
     def test_a_carry_promises_no_check(self):
         scene, handle = judging(self)
         self.assertNotIn(words.REVIEW_COMES, texts(scene.shell(f": frame-loop carries {handle}", call="carries"))[0])
+
+
+class SwitchTests(unittest.TestCase):
+    """The start tells the switch as it stood, and the person may set it before their first message."""
+
+    def test_a_switch_set_since_the_start_is_told_with_the_next_message_and_once(self):
+        scene = Scene(self)
+        self.assertIn("check off", words.NO_FRAME.format(switch=words.OFF))
+        scene.hook("SessionStart", source="startup")
+        self.assertEqual(texts(scene.hook("UserPromptSubmit", prompt="Made up.")), [])
+        for setting, said in (("on", words.SWITCHED), ("off", words.SWITCHED_OFF)):
+            with self.subTest(setting=setting):
+                scene.pressed("switch", setting)
+                self.assertEqual(texts(scene.hook("UserPromptSubmit", prompt="Made up.")), [said])
+                self.assertEqual(texts(scene.hook("UserPromptSubmit", prompt="Made up again.")), [])
+
+    def test_only_the_persons_own_switch_since_that_session_was_told_counts(self):
+        scene = Scene(self)
+        scene.hook("SessionStart", source="startup")
+        scene.pressed("switch", "on")
+        scene.hook("SessionStart", source="startup", session_id="other")  # which tells it as it stands
+        self.assertEqual(texts(scene.hook("UserPromptSubmit", prompt="Made up.", session_id="other")), [])
+        self.assertTrue(watch.switched_untold(scene.where, scene.session))
+        (scene.where / watch.WATCH).write_text("{}", "utf-8")
+        self.assertFalse(watch.switched_untold(scene.where, scene.session))
 
 
 if __name__ == "__main__":

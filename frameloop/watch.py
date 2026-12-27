@@ -728,6 +728,19 @@ def switched_since(where: Path, at) -> bool:
     )
 
 
+def switched_untold(where: Path, session: str) -> bool:
+    """Whether the person's own hand set the switch, out of any call, after the last start or prompt of a session: what
+    that told it of the switch may no longer stand. False where the watch keeps neither. Read without writing."""
+    held, how = _read(where)
+    since = False
+    for n in reversed(_numbers(held)) if how == "ok" else ():
+        entry = held["chain"][str(n)]
+        if entry.get("event") in ("SessionStart", "UserPromptSubmit") and entry.get("session") == session:
+            return since
+        since = since or (entry["by"] == "hand" and entry.get("switch") in ("on", "off") and not entry.get("during"))
+    return False
+
+
 def _bytes_kept(name: str) -> bool:
     """Whether the watch keeps the bytes a hook's write of this record left: a review, the attempts, the addresses, the
     index, a reading of an older release, holds.json, the chain's head, a session file and the history for Crossings."""

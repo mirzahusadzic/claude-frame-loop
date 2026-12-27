@@ -557,6 +557,7 @@ def prompt(event: dict, project: Path) -> tuple:
     while its check ran hands that on: its turn's end counts as the next one's own."""
     where, session = machine.folder(project), _session(event)
     _wait_behind(where, session)  # nothing new starts while this session's check runs behind the prompt
+    switched = watch.switched_untold(where, session)
     looked, lines = _look(where, project, event)
     rows = _recorded(where)
     mine = [n for n, row in enumerate(rows) if row.get("event") == "prompt" and row.get("session") == session]
@@ -617,9 +618,12 @@ def prompt(event: dict, project: Path) -> tuple:
     again = _amended(seen)  # a piece an approved amend opened again: its done stands no more
     pairs = [(owned[cid], named[cid]) for cid in sorted(untold - again.keys()) if cid in named and cid in owned]
     brief = words.briefing() if _to_brief(where, seen, session, rows) else []
-    if pairs or again or brief:  # each piece's handle, for the session alone: the person declares nothing
+    # the switch as the person set it since the session was last told, or its start still says how it stood before
+    now_on = words.switched(seen.on) if switched else ""
+    if now_on or pairs or again or brief:  # each piece's handle, for the session alone: the person declares nothing
         context = out.get("hookSpecificOutput", {}).get("additionalContext")
-        text = "\n".join(filter(None, [context, words.handles_now(pairs) if pairs else "", *again.values(), *brief]))
+        named_now = words.handles_now(pairs) if pairs else ""
+        text = "\n".join(filter(None, [now_on, context, named_now, *again.values(), *brief]))
         out = {**out, **_context("UserPromptSubmit", text)}
     return out, AS_WAS, seen, _anchor(closed or looked), _alert(_persons([*lines, *late]))
 

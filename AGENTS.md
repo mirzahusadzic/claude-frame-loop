@@ -265,6 +265,7 @@ These keep [a plan before work](docs/proposing.md#whether-a-message-gets-a-plan)
 - **When a review reads.** They say it reads a finished step once the turn ends, and with the check off that none does, which the last message is to say, or the person takes such work as reviewed. Measuring, trying and pushing need no plan, as no code change shows them.
 - **The rest when it is of use.** With no plan in the project they are all a session is told (`hooks.told`). What each state asks, the markers and the close come with the first plan it finds, once, as its own `briefed` row keeps since its last start (`hooks._to_brief`).
 - **The tool says the same** of small work (`LABELS.tool`), as a session may look at its tools and not at its start.
+- **The switch, told again.** Where the person switched the check after the session's last start or message, their next message tells it (`watch.switched_untold`, `hooks.prompt`). Else the start's «check off» stood in the session beside the person's own on, and it told them that no review read the work.
 
 #### A ledger and the plan it builds
 
