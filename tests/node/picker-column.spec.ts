@@ -36,6 +36,23 @@ test('Work keeps its column too, and a row that asks nothing says nothing there'
   assert.ok(lines.some(l => l.endsWith('│')) && lines.some(l => l.endsWith(`│ ${LABELS.review}`)))
 })
 
+test('in Work the words of ten tasks and more stand in one column, and each piece’s in one under them', () => {
+  const said = (n: number) => `Notes keep their field number ${n} through every change that is made to them later on.`
+  const all = Array.from({ length: 11 }, (_, i) => i + 1)
+  const [task, , piece_] = PIECES_FILE.items
+  const file = { ...PIECES_FILE, holds: [], items: [
+    ...all.map(n => ({ ...task!, words: said(n), ledger: { ...task!.ledger, id: `T${n}` } })),
+    ...all.map(n => ({ ...piece_!, words: `Field ${n} is kept`, ledger: { step: n, rests: [{ kind: 'item', id: `T${n}` }], parts: [] } })),
+  ] }
+  const lines = plain(drawn(at(opened(file), { type: 'group', to: 'work' }), 72)).map(l => l.slice(1))
+  const starts = (of: RegExp) => new Set(lines.filter(l => of.test(l)).map(l => l.search(of)))
+  assert.deepEqual([starts(/Notes keep/), starts(/Field \d+ is kept/)].map(at => at.size), [1, 1])
+  const [first, piece] = [[...starts(/Notes keep/)][0]!, [...starts(/Field \d+ is kept/)][0]!]
+  assert.equal(piece - first, 2) // as far under its task's words as with nine tasks and fewer
+  const wrapped = lines.filter(l => /^ +(?:made|change|that|to|later)\b/.test(l)).map(l => l.search(/\S/))
+  assert.deepEqual([...new Set(wrapped)], [first]) // a row's later lines under its first word
+})
+
 test('the last line holds the keys that act and nothing else', () => {
   const foot = drawn(opened(PIECES_FILE)).foot
   assert.equal(foot.lead, '')

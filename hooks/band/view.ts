@@ -603,11 +603,16 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
   else if (shownGroup !== 'decide') lines.push(heading(LABELS.groups[shownGroup]))
   // Decide holds what the person answers, the risks they take and what leaves the plan, each under its heading
   const all = groupRows(o)
-  // in Decide the rows' names stand in one column, «1a», «1b» and «3» lined up, the cursor's mark left of them all
-  const named = (r: RowView) => /^\s*(\S+)\s{2}(.*)$/s.exec(r.text)
+  // in Decide the rows' names stand in one column, «1a», «1b» and «3» lined up, the cursor's mark left of them all; in
+  // Work a task's number does, so its words stand over the next one's, each piece as far under its own task's
+  const named = (r: RowView) => (shownGroup === 'work' ? /^(\d+)\s{2}(.*)$/s : /^\s*(\S+)\s{2}(.*)$/s).exec(r.text)
   const column = Math.max(0, ...all.map(r => cells(named(r)?.[1] ?? '')))
   const inColumn = (r: RowView): RowView => {
     const m = named(r)
+    if (shownGroup === 'work') {
+      const less = column - (m ? cells(m[1]!) : Math.min(1, column)) // a piece's own indent is for a number of one digit
+      return { ...r, text: m ? `${m[1]!}${padTo(m[1]!, column)}  ${m[2]}` : `${' '.repeat(less)}${r.text}`, hang: (r.hang ?? 2) + less }
+    }
     if (shownGroup !== 'decide' || !m) return r
     const text = `${m[1]!}${padTo(m[1]!, column)}  ${m[2]}`
     const label = text.indexOf(': ') < 0 ? -1 : cells(text.slice(0, text.indexOf(': ')))
