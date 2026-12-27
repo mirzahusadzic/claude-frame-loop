@@ -149,7 +149,7 @@ Four rules hold for every length, width and cut the tool makes. The screen's sta
 - **A list stops at five** in a line the person reads (`words.listed`, `words.SHOWN`), and so do the rows not as ticked. A line the session alone reads may keep the whole list.
 - **The request, cut by the person's choice.** Against rule 1, it keeps their newest messages and folds a long paste to one line (`frameloop.requestOf`, `folded`), a bound the person chose, and says what was left out.
 - **Found's files** take at most a third of the picker's width, a path cut from the left at a slash, several as the first and «+N» (`view.filesIn`); `d` shows them whole (2).
-- **Counted or cut too (2):** the rows left out under their question (`view.LEAVES`), the value a fault got (`words.GOT_CELLS`), an attempt's name (`words.AGAIN_CHARS`) and, for the session, the frame as it starts (`hooks.START_CHARS`). A last line with too little room leaves out whole the tabs' digits, then its page keys (`view.inFewRows`).
+- **Counted or cut too (2):** the rows left out under their question (`view.LEAVES`), the value a fault got (`words.GOT_CELLS`), an attempt's name (`words.AGAIN_CHARS`) and, for the session, each text of an event (`hooks.TOLD_CHARS`). A last line with too little room leaves out whole the tabs' digits, then its page keys (`view.inFewRows`).
 - **A new length, width or cut** names the rule that allows it, in a comment beside it and in this list.
 
 #### The person's word and their own hand
@@ -263,6 +263,10 @@ These keep [a plan before work](docs/proposing.md#whether-a-message-gets-a-plan)
 - **Before the plan as it stands.** Each session's start opens on `words.PROPOSE`, in sentences: what the tool is, and to propose before the first edit, for a small change too. As a row of the next-act table alone, it was read by a new session that then worked with no plan, until the person said so.
 - **One plan, in the picker.** The host asks in a note of its own, where a message speaks of a plan, that one be put in a file for the person's comments, with a start of its own. The first words say the picker meets that note, or a session writes a second plan beside it, for the person to read twice.
 - **When a review reads.** They say it reads a finished step once the turn ends, and with the check off that none does, which the last message is to say, or the person takes such work as reviewed. Measuring, trying and pushing need no plan, as no code change shows them.
+- **Within what the host passes on.** Of a text past `hooks.TOLD_CHARS` the host gives the model its
+  beginning alone and a file's path, so a start over a long plan would end after its first steps. So a start leaves out first
+  what nothing is left to do for, then the plan's last steps, and counts them with the command that tells all
+  (`hooks._fitted`).
 - **The rest when it is of use.** With no plan in the project they are all a session is told (`hooks.told`). The markers and the close come with the first plan it finds, once, as its own `briefed` row keeps since its last start (`hooks._to_brief`).
 - **What a state asks, with that state.** Where the band runs, each act of `words.NEXT_ACTS` stands under the lines that show its state, as a session starts and at each prompt, one that wakes it after a check too (`words.acts`). Told whole at an approval, sixteen acts were read by every new session, which then met one or two of them.
 - **Told whole with no band,** as nothing comes back to the session there but the stop itself (`hooks._banded`, `words.briefing`). A new act has its sign in `words.ACT_SIGNS`, in the table's order, or no session with the band is ever told it.

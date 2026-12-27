@@ -71,10 +71,14 @@ ALLOWED = re.compile(
     r"(?:\n:\x20frame-loop\x20(?:carries|done)\x20[\w.,:-]+(?:\x20[\w.,:-]+)*)*\n?"
 )
 BRIEFED = "briefed"  # the row that says a session was told what to do with a plan
-START_CHARS = 20_000  # what a session's start tells of the frame at most; the person's status tells it whole
+# What the host passes on of one text an event answers. Of a longer one the model gets the first 2,000 characters and a
+# file's path, so a long plan's start would end after its first steps, and what to do with them would never come.
+TOLD_CHARS = 10_000
+HAND = Path(__file__).resolve().parent.parent / "hooks" / "hand.sh"  # the plugin's launcher, wherever it lies
 HOST_PROJECT = "CLAUDE_PROJECT_DIR"  # the session's folder as the host gives every hook: no shell's cd moves it
 # The band's counts: open holds unread and unticked ones too.
 TENSION = ("open", "fulfilled", "rest", "unreviewed", "skipped")
+OVER = ("fulfilled", "rest", "documents")  # how a row stands that nothing is left to do for
 # What the band counts beside them: pieces waiting on the switch, rows opened, files outside the plan, commands and
 # rules that did not hold, frame files left out, and files not as approved; the last three stand until mended.
 AMENDED = re.compile(r"\.amend\d+$")  # the id an amend gives the command that takes a check's place
@@ -174,7 +178,18 @@ def respond(text: str) -> str:
         out = {"systemMessage": words.broke(error)}
         _band_anyway(event, out["systemMessage"])
         _note_broke(event, error)
-    return json.dumps(out) if out else ""
+    return json.dumps(_passed_on(out)) if out else ""
+
+
+def _passed_on(out: dict) -> dict:
+    """An answer whose every text the host passes on whole, its last lines counted where it is longer."""
+    inner = out.get("hookSpecificOutput")
+    if isinstance(inner, dict) and isinstance(inner.get("additionalContext"), str):
+        lines = _fitted(inner["additionalContext"].split("\n"), TOLD_CHARS)
+        out = {**out, "hookSpecificOutput": {**inner, "additionalContext": "\n".join(lines)}}
+    if isinstance(out.get("systemMessage"), str):
+        out = {**out, "systemMessage": "\n".join(_fitted(out["systemMessage"].split("\n"), TOLD_CHARS))}
+    return out
 
 
 def _filtered(event: dict) -> dict:
@@ -493,11 +508,35 @@ def _trust(looked: Optional[watch.Looked], where: Path) -> watch.Trust:
     return looked.trust if looked is not None else watch.trust(where, take=False)
 
 
-def told(seen: Seen, whole: bool = False, band: bool = False) -> str:
+class Spare(str):
+    """A line a session's start leaves out first where the plan is too long to tell: a row nothing is left to do for,
+    or a check, which the session is told of once it does not hold."""
+
+
+def _fitted(lines: list[str], room: int) -> list[str]:
+    """The lines in as many characters as the host counts them: all of them, else those that are not spare, up to the
+    room, and last how many more there are, with the command that tells them all."""
+    size = [len(line.encode("utf-16-le", "surrogatepass")) // 2 + 1 for line in lines]
+    if sum(size) <= room + 1:
+        return lines
+    more = words.more_lines(len(lines), str(HAND))
+    kept, left = [], room - len(more)
+    for line, n in zip(lines, size):
+        if isinstance(line, Spare):
+            continue
+        if n > left:
+            break
+        kept.append(line)
+        left -= n
+    return [*kept, words.more_lines(len(lines) - len(kept), str(HAND))]
+
+
+def told(seen: Seen, whole: bool = False, band: bool = False, beside: int = 0) -> str:
     """The frame as it stands and its tension, after when to propose, and before what to do with a plan where there is
-    one: what each state told asks, where the `band` runs, else all of it. A session's start tells START_CHARS of it at
-    most and counts the lines past them; the claims nobody ticked are counted at each place, with the file that holds
-    them, so a frame that arrived in a repository never fills a session with its own text."""
+    one: what each state told asks, where the `band` runs, else all of it. A session's start tells of it what the host
+    passes on, less the characters of what is told `beside` it, and counts the lines past them; the claims nobody ticked
+    are counted at each place, with the file that holds them, so a frame that arrived in a repository never fills a
+    session with its own text."""
     first = words.head(seen.on) if _planned(seen) else words.NO_FRAME.format(switch=words.ON if seen.on else words.OFF)
     lines = [first, *seen.noted, *seen.tree.faults.values()]
     handles = steps.handles(seen.tree)
@@ -512,19 +551,13 @@ def told(seen: Seen, whole: bool = False, band: bool = False) -> str:
     if recoil.ready(seen.tree, seen.ticks, seen.shown, seen.sets, seen.failing):
         holes = _holes(seen)
         lines.append(words.uncovered_here(holes) if holes else words.READY)
-    if not whole:
-        kept, size = [], 0
-        for line in lines:
-            if size + len(line) + 1 > START_CHARS:
-                kept.append(words.more_lines(len(lines) - len(kept)))
-                break
-            kept.append(line)
-            size += len(line) + 1
-        lines = kept
     if whole:
         return "\n".join(lines)
-    brief = words.briefing(not band) if _planned(seen) else []
-    return "\n".join([words.PROPOSE, *lines, *(words.acts("\n".join(lines)) if band else []), *brief])
+    after = words.acts("\n".join(lines)) if band else []
+    after += words.briefing(not band) if _planned(seen) else []
+    return "\n".join(
+        [words.PROPOSE, *_fitted(lines, TOLD_CHARS - len("\n".join([words.PROPOSE, *after])) - 1 - beside), *after]
+    )
 
 
 def _banded(event: dict) -> bool:
@@ -556,7 +589,9 @@ def start(event: dict, project: Path) -> tuple:
     looked, lines = _look(where, project, event)
     seen = see(project, trust=_trust(looked, where))
     _to_brief(where, seen, _session(event), [])  # what it tells now is noted, so no prompt tells it again
-    out = _told_too(_context("SessionStart", told(seen, band=_banded(event))), "SessionStart", lines)
+    beside = len("\n".join(lines)) + 1 if lines else 0
+    out = _context("SessionStart", told(seen, band=_banded(event), beside=beside))
+    out = _told_too(out, "SessionStart", lines)
     return out, AS_WAS, seen, _anchor(looked), _alert(_persons(lines))
 
 
@@ -625,15 +660,18 @@ def prompt(event: dict, project: Path) -> tuple:
         if each["state"] != "rest"  # nothing to do under one the person closed, as a risk they took
     }
     again = _amended(seen)  # a piece an approved amend opened again: its done stands no more
-    pairs = [(owned[cid], named[cid]) for cid in sorted(untold - again.keys()) if cid in named and cid in owned]
+    # in the plan's own order, so what a long one leaves out is its last steps
+    pairs = [(said, named[cid]) for cid, said in owned.items() if cid in untold - again.keys() and cid in named]
     brief = words.briefing(not _banded(event)) if _to_brief(where, seen, session, rows) else []
     asked = words.acts("\n".join([*told_since, woken if by_check else ""])) if _banded(event) else []
     # the switch as the person set it since the session was last told, or its start still says how it stood before
     now_on = words.switched(seen.on) if switched else ""
     if now_on or pairs or again or brief or asked:  # for the session alone, as each piece's handle: the person has none
         context = out.get("hookSpecificOutput", {}).get("additionalContext")
-        named_now = words.handles_now(pairs) if pairs else ""
-        text = "\n".join(filter(None, [now_on, context, *asked, named_now, *again.values(), *brief]))
+        before, after = [now_on, context, *asked], [*again.values(), *brief]
+        room = TOLD_CHARS - len("\n".join(filter(None, [*before, *after]))) - 1  # a long plan has more steps than fit
+        named_now = _fitted(words.handles_now(pairs).split("\n"), room) if pairs else []
+        text = "\n".join(filter(None, [*before, *named_now, *after]))
         out = {**out, **_context("UserPromptSubmit", text)}
     return out, AS_WAS, seen, _anchor(closed or looked), _alert(_persons([*lines, *late]))
 
@@ -2578,6 +2616,7 @@ def _place_told(seen: Seen, place: str, handles: dict, attempts: dict) -> list[s
         if standing.tension == "project":
             unticked += 1
             continue
+        line = str  # of a row something is left to do for
         if tasks.get(claim["words"], ("rests",))[0] not in ("rests", "rest"):
             against = claim["predicts"] if standing.mismatch else None
             lines.append(words.task_told(claim["words"], *tasks[claim["words"]], against))
@@ -2585,15 +2624,15 @@ def _place_told(seen: Seen, place: str, handles: dict, attempts: dict) -> list[s
             tension = "open" if claim["words"] in extras else standing.tension
             tension = "unread" if _to_run(seen, key) else tension  # done again since it was opened
             said = words.claim(tension, claim["words"], claim["predicts"], standing.mismatch, claim)
-            why = _status_why(seen, key, owed)
-            lines.append(words.SEP.join([said, why]) if why else said)
+            why, line = _status_why(seen, key, owed), Spare if tension in OVER else str
+            lines.append(line(words.SEP.join([said, why]) if why else said))
             parts = getattr(seen.pieces.get(key), "parts", ()) if standing.tension == "open" else ()
             lines += [words.read_line(row, got, "fulfilled", told_) for row, got, told_ in parts if got == "gap"]
-        lines += [words.handle(handles[key])] if key in handles else []
+        lines += [line(words.handle(handles[key]))] if key in handles else []
         lines += attempts.get(key, [])
     if unticked:
         lines.append(words.projects_here(unticked, claims.file_of(place)))
-    lines += [words.hold(each, approval.hold_is_persons(seen.ticks, place, each)) for each in frame["holds"]]
+    lines += [Spare(words.hold(each, approval.hold_is_persons(seen.ticks, place, each))) for each in frame["holds"]]
     lines += _drift_told(seen, place)
     here = [each for each in seen.lasts.values() if each["place"] == place]
     lines += [words.last_failed(each["result"], each["name"], each["kind"]) for each in here]

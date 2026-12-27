@@ -6,7 +6,7 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 import re
 import unittest
 
-from reviewed import FINDS, KEEPS, answers, ends, planned, work
+from reviewed import FINDS, KEEPS, ONE, answers, ends, planned, work
 from reviewed import told as answered
 from scene import Scene, declared, entry, lay, on_item
 
@@ -22,6 +22,76 @@ def approved(scene, said: str = "Notes keep their order.") -> None:
     ident = scene.propose(lay(items, [(f"{said} The list does it.", ["W1"])]))["id"]
     code, answer = scene.approving(ident, "--ticked", "0,1")
     assert code == 0, answer
+
+
+def long_plan(test, n: int):
+    """A plan of n steps, each with a command of its own and a row that is long to tell."""
+    steps = [
+        (f"The notes stand where move number {i} of the long list of moves puts them.", {ROW.format(i): "T1"})
+        for i in range(n)
+    ]
+    return planned(test, steps=steps, tasks=(ONE,))
+
+
+STEPS = 98  # more than a prompt can name, and fewer than a frame can hold
+ROW = "Move number {} leaves every note before it in the place it had."
+
+
+class LongPlanTests(unittest.TestCase):
+    """The host passes on 10,000 characters of a text, and of a longer one 2,000 alone, so a session over a long plan
+    read its first six steps and nothing of what to do with them."""
+
+    def start(self, scene) -> str:
+        return told(scene.hook("SessionStart", source="startup", **{hooks.ROOT: str(scene.project)}))
+
+    def test_a_start_over_a_long_plan_is_told_whole_by_the_host(self):
+        scene = long_plan(self, 70)
+        said = self.start(scene)
+        self.assertLessEqual(len(said), hooks.TOLD_CHARS)
+        self.assertGreater(len(said), hooks.TOLD_CHARS - 200)  # as much as fits
+        self.assertTrue(said.startswith(words.PROPOSE))
+        self.assertTrue(said.endswith("\n".join(words.briefing(False))))
+        self.assertRegex(said, rf"frame-loop: \d+ lines more · {hooks.HAND} status")
+        self.assertTrue(hooks.HAND.is_file())
+        self.assertIn("The tests of step 70 pass.", hooks.frame_told(scene.project))  # the status tells it all
+
+    def test_a_done_step_and_the_commands_give_way_to_what_is_still_to_do(self):
+        scene = long_plan(self, 60)
+        first = "The notes stand where move number 0 of the long list of moves puts them."
+        self.assertIn(first, self.start(scene))
+        work(scene, first, "notes = []\n")
+        ends(scene)
+        said = self.start(scene)
+        self.assertNotIn(first, said)
+        self.assertNotIn("command, ticked by the person", said)
+        self.assertIn("move number 50 of", said)
+
+    def test_the_handles_of_a_long_plan_leave_room_for_what_to_do_with_them(self):
+        scene = Scene(self)
+        scene.hook("SessionStart", source="startup")
+        items = [declared("T1", ONE), *(entry(f"W{i}", ROW.format(i), rests=[on_item("T1")]) for i in range(STEPS))]
+        order = [
+            (f"Each note stands in the place which move {i} of the whole long list gives to it.", [f"W{i}"])
+            for i in range(STEPS)
+        ]
+        ident = scene.propose(lay(items, order))["id"]
+        code, answer = scene.approving(ident, "--ticked", ",".join(map(str, range(STEPS + 1))))
+        self.assertEqual(code, 0, answer)
+        said = told(scene.hook("UserPromptSubmit", prompt="I approved the plan.", **{hooks.ROOT: str(scene.project)}))
+        self.assertLessEqual(len(said), hooks.TOLD_CHARS)
+        told_ = [int(n) for n in re.findall(r"which move (\d+) of", said)]
+        self.assertEqual(told_, list(range(len(told_))))  # in the plan's own order, the last ones left out
+        self.assertGreater(len(told_), 60)
+        self.assertTrue(said.endswith("\n".join(words.briefing(False))))
+        self.assertRegex(said, r"frame-loop: \d+ lines more · ")
+
+    def test_no_text_an_event_answers_is_longer_than_the_host_passes_on(self):
+        long = "\n".join(["one line of a report"] * 1000)
+        out = hooks._passed_on({"systemMessage": long, **hooks._context("PostToolUse", long)})
+        for said in (out["systemMessage"], out["hookSpecificOutput"]["additionalContext"]):
+            self.assertLessEqual(len(said), hooks.TOLD_CHARS)
+            self.assertRegex(said.splitlines()[-1], r"^frame-loop: \d+ lines more · ")
+        self.assertEqual(hooks._passed_on({"decision": "block"}), {"decision": "block"})
 
 
 class ToldWhenNeededTests(unittest.TestCase):

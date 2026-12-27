@@ -123,7 +123,7 @@ RESULT_UNKNOWN = "unknown · record changed by another hand"
 RESULT_WHY = "{state} · {why}"  # a result and why, inside a fault line
 READY = "ready, nothing left to do"
 UNCOVERED_HERE = "ready · files outside the plan ({paths})"
-MORE_LINES = "frame-loop: {n} line{s} more · hooks/hand.sh status"
+MORE_LINES = "frame-loop: {n} line{s} more · {hand} status"  # the plugin's own launcher, by its path
 # What a session reads first, before the plan as it stands: a model that never met the tool knows no more of it. The
 # host itself asks, where a message speaks of a plan, that one be put in a file for the person's comments: said to be
 # met by the picker, or the person gets the same plan twice, one of them with a start of its own.
@@ -1419,8 +1419,8 @@ def projects_here(n: int, file: str) -> str:
     return PROJECTS_HERE.format(n=n, file=inert(file))
 
 
-def more_lines(n: int) -> str:
-    return _many(n, MORE_LINES).format(n=n)
+def more_lines(n: int, hand: str) -> str:
+    return _many(n, MORE_LINES).format(n=n, hand=hand)
 
 
 def hold(hold: dict, persons: bool) -> str:

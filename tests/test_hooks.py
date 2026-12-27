@@ -104,16 +104,14 @@ class StartBoundTests(unittest.TestCase):
         told = scene.hook("SessionStart")["hookSpecificOutput"]["additionalContext"]
         lines = told.splitlines()
         told_after = len(words.briefing())
-        self.assertLessEqual(
-            len("\n".join(lines[len(FIRST) : -told_after - 1])), hooks.START_CHARS
-        )  # the frame, to the bound
+        self.assertLessEqual(len(told), hooks.TOLD_CHARS)  # with all beside it, as much as the host passes on
         self.assertEqual(lines[-told_after:], words.briefing())
         self.assertRegex(lines[-told_after - 1], unmade_pattern(words.MORE_LINES))
         self.assertEqual(hooks.frame_told(scene.project).count(long), 30)  # the person's status tells it whole
 
 
 def unmade_pattern(template):
-    return "^" + template.replace("{n}", r"\d+").replace("{s}", "s?") + "$"
+    return "^" + template.replace("{n}", r"\d+").replace("{s}", "s?").replace("{hand}", ".+") + "$"
 
 
 class StartedTests(unittest.TestCase):

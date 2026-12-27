@@ -33,7 +33,7 @@ unknown · record changed by another hand
   and {n} more
 ready, nothing left to do
 ready · files outside the plan ({paths})
-frame-loop: {n} line{s} more · hooks/hand.sh status
+frame-loop: {n} line{s} more · {hand} status
 {asked}
 
 Lay everything you propose or find on these.

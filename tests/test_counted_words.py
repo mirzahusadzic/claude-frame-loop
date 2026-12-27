@@ -23,10 +23,10 @@ class CountedWordsTests(unittest.TestCase):
         seen = mock.Mock(on=True, noted=(), sets={}, apart=(), shut=(), tree=mock.Mock(frames={}, faults={}))
         for n, said in ((1, "1 line more"), (2, "2 lines more")):
             with self.subTest(n=n):
-                seen.noted = ("first", *["x" * hooks.START_CHARS] * n)
+                seen.noted = ("first", *["x" * hooks.TOLD_CHARS] * n)
                 with mock.patch.object(hooks.recoil, "ready", return_value=False):
-                    self.assertIn(f"frame-loop: {said} · hooks/hand.sh status", hooks.told(seen).splitlines())
-                self.assertIn(said, words.more_lines(n))
+                    self.assertIn(f"frame-loop: {said} · {hooks.HAND} status", hooks.told(seen).splitlines())
+                self.assertIn(said, words.more_lines(n, str(hooks.HAND)))
 
 
 if __name__ == "__main__":
