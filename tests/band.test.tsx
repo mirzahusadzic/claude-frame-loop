@@ -2735,6 +2735,7 @@ test('the /frame-loop command says what it does where the host lists it', async 
   expect(command?.description).toBe(LABELS.command)
   expect(LABELS.command).toBe('Show where the work stands, switch the check on or off, or choose who reviews')
   expect(command?.argumentHint).toBe('[on|off|settings|again]')
+  expect(command?.immediate).toBe(true) // typed while Claude works it runs then, or it could take no waiting OK back
 })
 
 // A block a turn's end placed in the transcript, as the terminal is handed its row to draw: the tree, and each of its

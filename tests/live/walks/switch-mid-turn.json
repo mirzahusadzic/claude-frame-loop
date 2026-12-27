@@ -1,0 +1,30 @@
+{
+ "what": "The command of frame-loop typed while a command of Claude's runs",
+ "start": {"approved": "two-tasks"},
+ "cases": [
+  {"case": "off waits for that command alone, and is written as it ends",
+   "do": [
+    ["type", "/frame-loop on"],
+    ["session", [{"run": "sleep 8"}, "I waited."]],
+    ["type", "Wait a little."],
+    ["until", "sleep 8"],
+    ["pause", 1],
+    ["type", "/frame-loop off"],
+    ["until", "I waited."]
+   ],
+   "see": ["switch off · waits for a Bash call to end", "check off · commands still run"],
+   "seconds": 20},
+  {"case": "the settings open while the next command runs",
+   "do": [
+    ["session", [{"run": "sleep 12"}, "I waited again."]],
+    ["type", "Wait once more."],
+    ["until", "sleep 12"],
+    ["pause", 1],
+    ["type", "/frame-loop settings"]
+   ],
+   "see": ["1: Scope"],
+   "not": ["I waited again."],
+   "seconds": 6,
+   "brief": true}
+ ]
+}

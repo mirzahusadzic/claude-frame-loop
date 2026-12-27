@@ -537,6 +537,8 @@ The switch is written between calls, so what you type during one is kept until i
 - **Typed while a call is out.** The switch is written only between calls, so while a tool call of any session in this
   project runs, yours waits, as «switch off · waits for a Bash call to end». It is carried out by itself once that has
   ended, and your transcript says so.
+- **While the agent works,** `/frame-loop` runs at once, and the picker and the settings open. What it says in words,
+  Claude Code prints only as the turn moves on.
 - **An off while this session's own check runs** stops that check at once. The switch is written then, or, where a call
   of another session is still out, once that has ended.
 - **How long it waits.** A call you refused or stopped is let go as its turn ends, so neither your OK in the picker nor

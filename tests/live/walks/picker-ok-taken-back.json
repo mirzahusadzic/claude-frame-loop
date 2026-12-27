@@ -1,0 +1,25 @@
+{
+ "what": "An OK taken back while a command of Claude's runs",
+ "cases": [
+  {"case": "the OK is kept as a command runs",
+   "do": [
+    ["type", "/frame-loop on"],
+    ["session", [{"propose": "two-tasks"}, {"run": "sleep 20"}, "I waited."]],
+    ["type", "Notes are listed in the order they came. Notes can be exported."],
+    ["until", "OK, build it"],
+    ["pause", 2],
+    ["press", "o"]
+   ],
+   "see": ["OK given · goes through once the running command ends"],
+   "brief": true},
+  {"case": "opened again, a no to a row takes it back",
+   "do": [["type", "/frame-loop"], ["pause", 1], ["press", "2"], ["press", "n"]],
+   "see": ["OK, send back the rows marked no"],
+   "not": ["OK given", "I approved the plan"]},
+  {"case": "the command ended, and nothing is approved",
+   "do": [["until", "I waited."], ["pause", 5]],
+   "see": ["OK, send back the rows marked no"],
+   "not": ["OK given", "I approved the plan"],
+   "seconds": 40}
+ ]
+}

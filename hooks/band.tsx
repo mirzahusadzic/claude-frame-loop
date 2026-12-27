@@ -963,7 +963,8 @@ export const register: Register = on => {
     const withdrawSchema = { type: 'object', properties: { id: { type: 'string', description: LABELS.withdrawId } }, required: ['id'] } as const
     await $.tool.register({ name: 'withdraw', description: LABELS.withdrawTool, inputSchema: withdrawSchema, isDeferred: false }).catch(() => undefined)
     await $.tool.register({ name: 'amend', description: LABELS.amendTool, inputSchema: AMEND_SCHEMA, isDeferred: false }).catch(() => undefined)
-    await $.command.register({ name: 'frame-loop', description: LABELS.command, argumentHint: '[on|off|settings|again]' })
+    // at once in mid-turn too: held back to the turn's end, it came too late to take back an OK or to stop that check
+    await $.command.register({ name: 'frame-loop', description: LABELS.command, argumentHint: '[on|off|settings|again]', immediate: true })
     $.clock.every(1000, () => tick($))
     void takenUp($).catch(() => undefined)
     return next(e)
