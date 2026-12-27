@@ -256,6 +256,14 @@ A frame's words and the names the tool shows come from outside it, and are held 
 - **Git's own last line,** quoted, is the cause where git fails or a repository cannot be read (`work.GitFailed`, `work.root`, `words.git_failed`). It is said once while it stands (`hooks._git_failed`), and again at a turn's end with a step declared done or a marker lost to it.
 - **What shows nothing** is one list, `words.UNSHOWN` with stray variation selectors (`words.STRAY`), which `words.inert` escapes and the band's `view.shown` replaces; a selector after a letter outside ASCII shapes it and stays. A test holds both sides to one list.
 
+#### What a session reads first
+
+These keep [a plan before work](docs/proposing.md#whether-a-message-gets-a-plan) from hanging on whether the session has met the tool before.
+
+- **Before the plan as it stands.** Each session's start opens on `words.PROPOSE`, in sentences: what the tool is, and to propose before the first edit, for a small change too. As a row of the next-act table alone, it was read by a new session that then worked with no plan, until the person said so.
+- **To the picker alone.** It says too that a plan goes into no file and no reply, or a session writes a second plan beside it, for the person to read twice.
+- **The tool says the same** of small work (`LABELS.tool`), as a session may look at its tools and not at its start.
+
 #### A ledger and the plan it builds
 
 The session never writes a plan: `propose` builds it by code from the ledger the session answers the band's prompt with. The ledger stays inside the proposal it built, so the digests the picker shows bind both. These keep [your request taken apart](docs/proposing.md#n1) and [each row saying one thing](docs/proposing.md#n3).

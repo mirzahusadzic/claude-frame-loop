@@ -491,7 +491,7 @@ def _trust(looked: Optional[watch.Looked], where: Path) -> watch.Trust:
 
 
 def told(seen: Seen, whole: bool = False) -> str:
-    """The frame as it stands, its tension, and how to propose. A session's start tells START_CHARS of it at most
+    """The frame as it stands and its tension, after when to propose. A session's start tells START_CHARS of it at most
     and counts the lines past them; the claims nobody ticked are counted at each place, with the file that holds
     them, so a frame that arrived in a repository never fills a session with its own text."""
     planned = bool(seen.tree.frames or seen.tree.faults)
@@ -518,7 +518,7 @@ def told(seen: Seen, whole: bool = False) -> str:
             kept.append(line)
             size += len(line) + 1
         lines = kept
-    return "\n".join([*lines, *([] if whole else words.briefing())])
+    return "\n".join(lines if whole else [words.PROPOSE, *lines, *words.briefing()])
 
 
 def start(event: dict, project: Path) -> tuple:

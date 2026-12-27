@@ -235,8 +235,9 @@ export const LABELS = {
   cannotLook: 'frame-loop: look · approvals and switch not put back',
   tool:
     'Lay out the person’s request as a plan and open it in frame-loop’s picker, where they approve it. Call this ' +
-    'before the first edit when they ask for work that no approved plan covers, and again, with a `reason`, when ' +
-    'approved work turns out wrong. Don’t call it for a question, or for work an approved plan already covers.\n\n' +
+    'before the first edit when they ask for work that no approved plan covers, however small, and again, with a ' +
+    '`reason`, when approved work turns out wrong. Don’t call it for a question, or for work an approved plan ' +
+    'already covers.\n\n' +
     'Send the whole plan in one call. frame-loop fills in the labels you leave out, mends small slips, and answers ' +
     'with what to do next or what to put right. For the full guide, at any time, send only a title.\n\n' +
     'What to send\n' +

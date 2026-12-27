@@ -81,7 +81,6 @@ frame-loop: propose · no new message asks for this plan · the picker asks the 
 ````text
 frame-loop · next acts
   {state} → {act}
-  a request for work with no approved plan for it → propose before any edit
   failed, «what the reviewer said» → mend the work by that sentence and declare the piece done again; where it is wrong about the work, propose the plan again, or the reason alone, to close it
   open again, files changed after done → finish the piece; declare it done
   not done, or not read, no review kept → declare the piece done
@@ -99,7 +98,10 @@ frame-loop · next acts
   approved elsewhere, waiting → propose the reason alone naming one of its tasks, to take that plan on
   extra → close it, or bring it into the plan
 frame-loop · carry with `: frame-loop carries <handle>` as a piece's edits begin · done with `: frame-loop done <handle>` · in a shell call of markers alone · either takes in what this session edited since the marker before it · a carry lasts until its done or the next carry
-frame-loop · propose: mcp__frame-loop__propose · the ledger in one call, or a title alone for the prompt that lays it out · a fault comes back with that prompt · the picker opens at once in a pane of its own, with nothing more checked before approval · one sentence pointing to it · nothing retold
+frame-loop is on in this project. The person sees a plan of the work in a picker and approves it there. With the check on, each step of it is reviewed as you finish it.
+When they ask for work that changes the project, call mcp__frame-loop__propose before your first edit, for a small change too, without asking whether to. A question needs no plan, nor does work that an approved plan covers.
+Send the whole plan in one call, or a title alone for the guide to laying one out. A fault comes back with that guide.
+The plan goes to the picker alone. Unless they ask for it, write it into no file and into no reply. The picker opens at once in a pane of its own, with nothing more checked before approval. Point to it in one sentence.
 frame-loop · reframe with a ledger with items, every row at once, a task left out stays · close as it stands by proposing a title and a reason whose `about` names its words, with no items · each asked of the person · their yes closes it, never as passed
 ````
 
@@ -897,7 +899,7 @@ Checked by a command now:
 refused · no change of the person’s stands to proposal
 This ledger has a reason, so it is laid out under the request its plan was approved under; a new plan carries no reason.
 frame-loop: look · approvals and switch not put back
-Lay out the person’s request as a plan and open it in frame-loop’s picker, where they approve it. Call this before the first edit when they ask for work that no approved plan covers, and again, with a `reason`, when approved work turns out wrong. Don’t call it for a question, or for work an approved plan already covers.
+Lay out the person’s request as a plan and open it in frame-loop’s picker, where they approve it. Call this before the first edit when they ask for work that no approved plan covers, however small, and again, with a `reason`, when approved work turns out wrong. Don’t call it for a question, or for work an approved plan already covers.
 
 Send the whole plan in one call. frame-loop fills in the labels you leave out, mends small slips, and answers with what to do next or what to put right. For the full guide, at any time, send only a title.
 

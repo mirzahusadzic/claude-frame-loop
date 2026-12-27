@@ -49,12 +49,15 @@ def launched(event, cwd=None, seconds=None):
     return done.returncode, done.stdout
 
 
+FIRST = words.PROPOSE.splitlines()  # what a session reads before all else
+
+
 class StartTests(unittest.TestCase):
     def test_a_session_start_tells_the_frame_its_tension_and_how_to_propose(self):
         scene = shop(Scene(self), on=False)
         told = scene.hook("SessionStart", source="startup")["hookSpecificOutput"]["additionalContext"].splitlines()
-        self.assertEqual(told[0], words.head(False))
-        self.assertEqual(told[-len(words.briefing()) :], words.briefing())  # what to do next, the markers, propose
+        self.assertEqual(told[: len(FIRST) + 1], [*FIRST, words.head(False)])  # when to propose, before the plan
+        self.assertEqual(told[-len(words.briefing()) :], words.briefing())  # what to do next, the markers
         self.assertIn(words.at(""), told)
         self.assertIn(words.task_told(C, "off", words.BLOCK_SKIPPED), told)  # as the block tells it, check off
         self.assertIn(words.task_told(D, "off", words.BLOCK_SKIPPED), told)
@@ -64,14 +67,14 @@ class StartTests(unittest.TestCase):
         scene = shop(Scene(self), holds=passing(C))
         scene.turn(lambda: scene.done(C))
         told = scene.hook("SessionStart", source="startup")["hookSpecificOutput"]["additionalContext"].splitlines()
-        self.assertEqual(told[0], words.head(True))
+        self.assertEqual(told[len(FIRST)], words.head(True))
         self.assertIn(words.claim("fulfilled", C, "fulfilled", False, {}), told)
-        self.assertNotIn("no reader", told[0])
+        self.assertNotIn("no reader", told[len(FIRST)])
 
     def test_a_session_start_with_no_frame_or_outside_git_says_so(self):
         scene = Scene(self)
         told = scene.hook("SessionStart")["hookSpecificOutput"]["additionalContext"].splitlines()
-        self.assertEqual(told, [words.NO_FRAME.format(switch=words.OFF), *words.briefing()])  # no plan: no head
+        self.assertEqual(told, [*FIRST, words.NO_FRAME.format(switch=words.OFF), *words.briefing()])  # no plan: no head
         outside = {"hook_event_name": "SessionStart", "cwd": str(scene.outside)}
         said = json.loads(hooks.respond(json.dumps(outside)))["hookSpecificOutput"]["additionalContext"]
         self.assertEqual(said, words.NOT_GIT)
@@ -101,7 +104,9 @@ class StartBoundTests(unittest.TestCase):
         told = scene.hook("SessionStart")["hookSpecificOutput"]["additionalContext"]
         lines = told.splitlines()
         told_after = len(words.briefing())
-        self.assertLessEqual(len("\n".join(lines[: -told_after - 1])), hooks.START_CHARS)  # the frame, to the bound
+        self.assertLessEqual(
+            len("\n".join(lines[len(FIRST) : -told_after - 1])), hooks.START_CHARS
+        )  # the frame, to the bound
         self.assertEqual(lines[-told_after:], words.briefing())
         self.assertRegex(lines[-told_after - 1], unmade_pattern(words.MORE_LINES))
         self.assertEqual(hooks.frame_told(scene.project).count(long), 30)  # the person's status tells it whole

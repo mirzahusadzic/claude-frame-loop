@@ -27,9 +27,11 @@ asked for, what it only assumed, and what it cannot know yet.
 
 #### Whether a message gets a plan
 
-Whether a message asks for work is the agent's to judge, and the agent is asked for a plan before it works on one.
-Talk and questions get none, and nothing stops work done with no plan.
+Whether a message asks for work is the agent's to judge. Talk and questions get no plan, and nothing stops work done
+with no plan.
 
+- **What each session is told first.** As it starts, the agent reads what frame-loop is and when to propose. That is
+  before its first change, for a small one too, and without asking you whether to.
 - **With no plan yet,** frame-loop checks nothing. The work is not read, and neither the band nor a turn's end tells
   anything of it.
 - **With a plan approved,** work the agent declares for no piece is told as changes not linked to a task. Once every
