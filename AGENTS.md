@@ -388,7 +388,7 @@ These keep the command's road of [two roads](docs/proposing.md#two-roads) and [a
 - **The time told.** The seconds a command had stand in its check alone (`words.given`), for that turn's line and row. `holds.json` keeps none, so its shape stands, and a later turn says «timed out» with no time.
 - **A command mended.** A command never run where its piece's work still stands as last done runs at the next turn's end, the piece judged as at that done (`piece.mended`).
 - **Another hand.** A change to `holds.json` by another hand makes every result there unknown.
-- **With the check off** no row of a piece passes, but commands, path rules and contracts still run. A task whose every step is done counts as skipped, never open, or a finished plan reads as one with work left (`hooks._done_unread`, `tests/test_skipped_when_off.py`).
+- **With the check off** no row of a piece passes, but commands, path rules and contracts still run. A task whose every step is done counts as skipped, or a finished plan reads as one with work left, but stays open where the off was another hand's (`hooks._done_unread`, `tests/test_skipped_when_off.py`).
 
 #### Path rules
 

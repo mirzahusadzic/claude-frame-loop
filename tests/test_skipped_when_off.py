@@ -8,7 +8,7 @@ from unittest import mock
 
 from reviewed import FINDS, KEEPS, ONE, PLAN, TWO, ends, planned, work
 
-from frameloop import hooks, machine, words
+from frameloop import hooks, machine, review, words
 from frameloop import work as project_work
 
 
@@ -64,6 +64,26 @@ class DoneTests(unittest.TestCase):
         scene = planned(self, on=False)
         work(scene, KEEPS, "notes = []\n")
         self.assertNotIn("decision", ends(scene)[0])
+
+
+class ForgedTests(unittest.TestCase):
+    def test_an_off_by_another_hand_is_told_as_theirs_and_skips_nothing(self):
+        """The person switched nothing off, so no task reads skipped: the step says whose off stopped its review."""
+        scene = planned(self, steps=PLAN[:1], tasks=(ONE,))
+        work(scene, KEEPS, "notes = []\n")
+
+        def forged(*given, **named):
+            machine.write_whole(scene.where / machine.SWITCH, "off\n")  # no entry of the person's own hand
+            return kept(*given, **named)
+
+        kept = review.step
+        with mock.patch.object(review, "step", forged):
+            told = rows(ends(scene)[1])
+        self.assertEqual(told[0].split(" · ")[1], "1 task open")
+        self.assertNotIn("check off", told[0])
+        self.assertIn(f"· open 1 {ONE}", told)
+        self.assertIn(words.STOPPED_OTHER, " ".join(told))
+        self.assertEqual({key: n for key, n in live(scene)["tension"].items() if n}, {"open": 1})
 
 
 class NotDoneTests(unittest.TestCase):

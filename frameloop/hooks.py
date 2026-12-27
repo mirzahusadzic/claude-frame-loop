@@ -104,6 +104,7 @@ class Seen(NamedTuple):
     apart: tuple = ()  # the root's plans no approval here holds, which wait apart from the frame it reads
     shut: tuple = ()  # the files nobody can read, which stand as they were last read
     to_run: object = frozenset()  # the rows of each piece done whose check is still to run (`steps.ToRun`)
+    forged: bool = False  # whether another hand's off stopped this turn's end: the person's own switch is still on
 
 
 def main() -> None:
@@ -1248,7 +1249,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
             _keep_lasts(seen, checks, _done_words(seen, finished))
             # the tension again, with what held and what was read, and each write of the person's own hand made while
             # it ran, as an approval in the picker: taken for what is told now, as the next prompt takes it for runs
-            seen = see(project, kept_at, watch.trust(where))
+            seen = see(project, kept_at, watch.trust(where))._replace(forged=forged)
             # open again, and overlaps, by the turn as the history holds it
             reopened, overlaps = piece.moved(project, where, seen.tree, held, changed) if recorded else ([], [])
             block["others"] -= {said for said, paths in reopened if set(paths) - theirs}  # this turn's own to mend
@@ -1341,7 +1342,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
             if checks:
                 _keep_lasts(seen, checks, _done_words(seen, finished))
             ran = frozenset(check[4] for check in checks)
-            seen = see(project, kept_at, watch.trust(where)) if read or checks else seen
+            seen = see(project, kept_at, watch.trust(where))._replace(forged=forged) if read or checks else seen
             routine, faults = words.held(checks), [*words.check_faults(checks), *_open_faults(seen, ran)]
             standing, fresh = _open_faults(seen), _fresh(faults, told_before)
             written = [words.commands_wrote(len(wrote))] if wrote else []  # the commands' own, once
@@ -1873,8 +1874,9 @@ def _done_off(seen: Seen) -> set:
 
 def _done_unread(seen: Seen) -> set:
     """With the check off, the words of each open step declared done whose work stands as it was left, its commands
-    held: a review of it waits for the switch, and nothing is asked of the work."""
-    if seen.on:
+    held: a review of it waits for the switch, and nothing is asked of the work. None where another hand's off stopped
+    this turn's end, as the person switched nothing off: each step then says whose off it was."""
+    if seen.on or seen.forged:
         return set()
     found = set()
     for (place, _), each in piece.of(seen.tree).items():
@@ -1994,7 +1996,7 @@ def _pieces_block(
         read=read,
         held_open=held_open,
         listed=listed,
-        off=not seen.on,
+        off=not seen.on and not seen.forged,
         unbought=unbought,
         shares=shares,
         by=by,
