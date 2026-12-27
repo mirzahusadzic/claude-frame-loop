@@ -1343,7 +1343,10 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
             held_open = bool(sends_back(seen))
             if block["rows"] or _pieced(seen):  # in a plan, a turn's end that changed the work: one line a task
                 ran = {check[1] for check in checks}
-                touched = _touched(seen, {*addresses, *again, *judge}, block["rows"], reopened, block.get("parts"), ran)
+                theirs_ = _theirs_to_mend(block) if held_open else set()
+                touched = _touched(
+                    seen, {*addresses, *again, *judge}, block["rows"], reopened, block.get("parts"), ran, theirs_
+                )
                 rowed = _fresh(_turn_faults(seen, checks, gone, hidden, rowed=True), told_before)  # a standing one once
                 heading = _pieces_block(seen, took, [], [], [], None, False, set())[0]
                 if touched or holds or failure or held_open:  # it checked something: the tasks it touched
@@ -1363,6 +1366,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                         block.get("back", ()),
                         block["others"] | settle.left(seen),
                         held_back(seen),
+                        theirs_,
                     )
                     aside = [*aside, *ways]  # the session's way to close each task the person is told to ask about
                     waited = [*filter(None, [_failed_work(unapproved)]), *undeclared_]  # work while one waited, first
@@ -1411,7 +1415,10 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
             held_open = bool(sends_back(seen))
             if block["rows"] or _pieced(seen):  # in a plan: the tasks a piece done again touched, no work changed
                 words_ran = {check[1] for check in checks}
-                touched = _touched(seen, {*addresses, *again, *judge}, block["rows"], [], block.get("parts"), words_ran)
+                theirs_ = _theirs_to_mend(block) if held_open else set()
+                touched = _touched(
+                    seen, {*addresses, *again, *judge}, block["rows"], [], block.get("parts"), words_ran, theirs_
+                )
                 rowed = _fresh([*words.check_faults(checks, rowed=True), *_open_faults(seen, ran)], told_before)
                 heading = _pieces_block(seen, took, [], [], [], None, False, set())[0]
                 if touched or checks or failure or held_open:  # it checked something
@@ -1432,6 +1439,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                         block.get("back", ()),
                         block["others"] | settle.left(seen),
                         held_back(seen),
+                        theirs_,
                     )
                     aside = [*aside, *ways]
                     aways = _aways(unplanned or [], unlinked)  # still outside the plan, each in its first words
@@ -2005,6 +2013,7 @@ def _pieces_block(
     back: list = (),
     others: set = frozenset(),
     held_back: set = frozenset(),
+    theirs: set = frozenset(),
 ) -> tuple[str, list[str]]:
     """The person's block at a turn's end in a root of pieces, one line a task of theirs: its state, and under it each
     row the review said no to with its sentence, or a step open again, failed, not done or not reviewed; then what each
@@ -2012,7 +2021,7 @@ def _pieces_block(
     no check ran in the turn, what each review took by `shares`, and who reviewed by `by`. With `touched`, the tasks
     listed are those it names, and where the turn is held open each it sends back, none for a step in another session's
     hands alone or one the person left open (`others`), and each a step in `held_back` serves, which has no review for
-    what its worker can mend; the head counts all. Beside it, for
+    what its worker can mend; the head counts all. No row of a step in `theirs` stands under a task. Beside it, for
     the session alone, the way to close each task the block tells the person to ask Claude to fix or close, and what
     each lens came to and the files held back where the turn is not held open, whose block it then does not read."""
     if not holds and parts:  # read with no check run in the turn: the checks of the pieces read, as they held there
@@ -2021,7 +2030,7 @@ def _pieces_block(
             for said in parts
             for said_, ok in getattr(seen.pieces.get(_row_key(seen, said)), "held", ())
         ]
-    found = _task_rows(seen, rows, reopened, parts)
+    found = _task_rows(seen, rows, reopened, parts, theirs)
     sent = (  # where the turn is held open, each task the worker is sent back to settle
         {
             n
@@ -2087,11 +2096,20 @@ def _found(block: dict) -> set:
     return {step for step, _, said in block.get("lenses", ()) if "sentence" in said}
 
 
-def _touched(seen: Seen, keys, rows: list, reopened: list, parts: Optional[dict], ran: set) -> set:
+def _theirs_to_mend(block: dict) -> set:
+    """The words of each step in another session's hands that this turn's end looked at and that did not pass, as one
+    looked for in the changes of a step this turn finished. A turn held open for its own work is told of none, or this
+    session would mend what that one is at work on."""
+    return {said for said, outcome, _ in block["rows"] if said in block["others"] and outcome != "rests"}
+
+
+def _touched(
+    seen: Seen, keys, rows: list, reopened: list, parts: Optional[dict], ran: set, but: set = frozenset()
+) -> set:
     """The numbers of the person's tasks a turn's end touched, as the picker numbers them: a task whose own words it
     read, or one a piece it touched rests on. A piece is touched where it was declared done or its commands were due
     (`keys`), a part of it was read, this turn's change opened it again, or a command of it or a contract across it
-    ran (`ran`, by their words)."""
+    ran (`ran`, by their words); none in `but` is."""
     of = piece.of(seen.tree)
     pieces = {of[key]["words"] for key in keys if key in of} | set(parts or {}) | {said for said, _ in reopened}
     for frame in seen.tree.frames.values():
@@ -2100,8 +2118,9 @@ def _touched(seen: Seen, keys, rows: list, reopened: list, parts: Optional[dict]
                 pieces.add(thing["piece"])
             if thing["words"] in ran and isinstance(thing.get("contract"), dict):
                 pieces |= {thing["contract"]["provider"], *thing["contract"]["dependents"]}
+    pieces -= but
     tasks, keeps = _tasks(seen)
-    read = {said for said, _, _ in rows}
+    read = {said for said, _, _ in rows} - but
     numbers = {n for n, extra, said in tasks if said in read or (extra and said in pieces)}
     return numbers | {n for said, held in keeps.items() if said in pieces for n in held}
 

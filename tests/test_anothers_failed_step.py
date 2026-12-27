@@ -7,6 +7,7 @@ import unittest
 
 from desk import FIRST, SECOND, Desk
 from reviewed import FINDS, KEEPS, ONE, TWO, answers, ends, locked_out
+from test_other_steps import by_lines
 
 THIRD = "third"
 KEPT = "def kept(notes):\n    return notes\n"
@@ -84,9 +85,9 @@ class AnothersFailedStepTests(unittest.TestCase):
         with locked_out():
             self.sent_on(FIRST)  # no review could be made: owed to the next turn's end, whoever's
         self.made(SECOND, FINDS, "find.py", FOUND)
-        answers(self.scene, "no", "yes")
+        answers(self.scene, "no", "yes", "no")
         self.assertEqual(self.sent_on(SECOND), "")
-        self.assertEqual(len(self.scene.calls()), 2)
+        self.assertEqual(len(self.scene.calls()), 3)  # each step's own, and the failed one's in the other's change
 
     def test_a_turn_sent_back_for_its_own_step_is_not_told_to_settle_the_others(self):
         self.failed()
@@ -95,6 +96,14 @@ class AnothersFailedStepTests(unittest.TestCase):
         told = self.sent_on(SECOND)
         self.assertIn(TWO, told)
         self.assertNotIn(ONE, told)
+
+    def test_a_step_of_the_other_session_that_this_ones_change_shows_is_told_as_passed(self):
+        self.failed()
+        self.made(SECOND, FINDS, "find.py", FOUND)
+        answers(self.scene, "no", by_lines(("yes", [3]), ("yes", [3]), ("no", [3])))  # keep.py has the lines before
+        told = self.sent_on(SECOND)
+        self.assertIn(TWO, told)
+        self.assertRegex(told, rf"passed\s+1\s+{ONE}")
 
 
 if __name__ == "__main__":

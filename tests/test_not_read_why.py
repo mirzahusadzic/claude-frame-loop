@@ -109,19 +109,22 @@ class PapersTests(WhyTests):
 
 
 class TakenOverTests(WhyTests):
-    """A step whose every line another rewrote or took out later in the same turn."""
+    """A step whose every line another rewrote or took out later in the same turn, its rows shown by no other step."""
 
     ROW = f"! not reviewed {KEEPS} · work taken over by «{FINDS}»"
 
     def test_lines_another_step_rewrote_in_the_same_turn_are_told_as_its(self):
         scene = begun(self)
         first, second = (lambda text: lambda: scene.write("keep.py", text)), "a = 2\nb = 2\n"
+        answers(scene, "yes", "no")
         block = flat(turn(scene, (KEEPS, first("a = 1\nb = 1\n")), (FINDS, first(second))))
         self.assertIn(self.ROW, block)
-        self.assertEqual([call["task"] for call in map(lambda each: json.loads(each["stdin"]), scene.calls())], [FINDS])
+        calls = [json.loads(each["stdin"]) for each in scene.calls()]
+        self.assertEqual([call["task"] for call in calls], [FINDS, KEEPS])  # the last in the change of the other
 
     def test_a_file_another_step_took_away_in_the_same_turn_is_told_as_its(self):
         scene = begun(self)
+        answers(scene, "yes", "no")
         gone = lambda: ((scene.project / "keep.py").unlink(), scene.write("find.py", "found = 1\n"))  # noqa: E731
         self.assertIn(self.ROW, flat(turn(scene, (KEEPS, lambda: scene.write("keep.py", "a = 1\n")), (FINDS, gone))))
 
@@ -133,6 +136,7 @@ class TakenOverTests(WhyTests):
             return lambda: scene.write("keep.py", "".join(f"{line}\n" for line in lines))
 
         turn(scene, (KEEPS, writes("a = 1", "z = 1")))
+        answers(scene, "yes", "yes", "no")
         ours, theirs = writes("a = 1", "z = 1", "more = 1"), writes("a = 2", "z = 2", "more = 1")
         block = flat(turn(scene, (KEEPS, ours), (FINDS, theirs), (third, writes("a = 2", "z = 2", "less = 3"))))
         self.assertIn(f"! not reviewed {KEEPS} · work taken over by «{third}»", block)
