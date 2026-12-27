@@ -72,9 +72,10 @@ PIECE_KEYS = ("step", "rests")  # what a piece's own row keeps: its step's numbe
 PART_KEYS = ("id", "words", "layer", "role", "provenance", "status", "rests", "check")  # and each of its parts
 OPENS, RISK, EXTRA = "opening", "risk", "extra"  # what a row asks where the picker words the question itself
 MAKER = "ledger"  # the maker's name a piece's step keeps: code, from the ledger, never a model
-# A row's words are what the person reads in the picker, so the form refuses one too long to read there. How it is
-# worded else is theirs to judge in the picker. Words that stand whole in their request are their own, and are spared.
-ROW_CHARS = 80
+# A row's words are what the person reads in the picker, so the fields ask for about 80 characters, and the form refuses
+# one past this many. How it is worded else is theirs to judge in the picker. Words that stand whole in their request
+# are their own, and are spared.
+ROW_CHARS = 100
 ID = re.compile(r"[A-Za-z][A-Za-z0-9_.-]{0,31}")
 LINES_BYTES = 1 << 24  # a file a reference names is read up to this to count its lines, and none past it
 

@@ -295,7 +295,7 @@ export const SCHEMA = {
           id: { type: 'string', description: 'its id, such as T1: a letter, then letters, digits, dots, dashes or underscores' },
           // the rules a row's words meet, told in the schema itself so a first send can meet them (`ledger._readable`)
           words: { type: 'string', description: 'what the person reads in the picker and the review is asked: one ' +
-            'plain sentence of at most 80 characters about the software, never about "the person". It begins with ' +
+            'plain sentence about the software, of at most 100 characters and best about 80, never about "the person". It begins with ' +
             'what they get or see, never a path, a flag or an id, and has none of frame-loop\'s own words for a ' +
             'plan, as ledger, item, claim or provenance. Words copied whole from their request may be longer' },
           kind: { enum: ['task', 'work', 'found', 'risk'] },
@@ -325,7 +325,7 @@ export const SCHEMA = {
             properties: {
               how: { enum: ['seen', 'command', 'person', 'untouched', 'contract'] },
               words: { type: 'string', description: 'for a person, one question to them as "you" that has yes for an ' +
-                'answer, of at most 80 characters, ending on its one question mark; none needed for any other, which ' +
+                'answer, of at most 100 characters, ending on its one question mark; none needed for any other, which ' +
                 'takes its item\'s own' },
               command: { type: 'string', description: 'for a command or a contract: one line, run as the person from the top ' +
                 'of the project as the turn that finished its step ends. It fails where its item is not so, which for ' +

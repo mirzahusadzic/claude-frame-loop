@@ -478,7 +478,7 @@ lines with path, from and to; item with id; or external with words
 a file's path from the root
 two line numbers from 1, in order
 the id of another item
-at most 80 characters
+at most 100 characters
 a question with yes for an answer, ending on «?»
 an item reference to a declared commitment
 a declared commitment rests on no proposed work
@@ -926,10 +926,10 @@ Example
 `{"title":"Count the notes","items":[{"id":"T1","words":"The list says how many notes there are."},{"id":"W1","kind":"work","words":"The count follows each note added or removed.","rests":[{"kind":"item","id":"T1"}],"check":{"how":"seen"}},{"id":"W2","kind":"work","words":"The tests of the count pass.","rests":[{"kind":"item","id":"T1"}],"check":{"how":"command","command":"python3 -m unittest tests.test_count"}}],"order":[{"words":"The list counts its notes","carries":["W1","W2"]}]}`
 one entry for each thing they asked for (a `task`, the kind where none is given), for all the work that makes a task so (`work`), for each thing you found (`found`) and for each doubt or limit they would take as it is (`risk`)
 its id, such as T1: a letter, then letters, digits, dots, dashes or underscores
-what the person reads in the picker and the review is asked: one plain sentence of at most 80 characters about the software, never about "the person". It begins with what they get or see, never a path, a flag or an id, and has none of frame-loop's own words for a plan, as ledger, item, claim or provenance. Words copied whole from their request may be longer
+what the person reads in the picker and the review is asked: one plain sentence about the software, of at most 100 characters and best about 80, never about "the person". It begins with what they get or see, never a path, a flag or an id, and has none of frame-loop's own words for a plan, as ledger, item, claim or provenance. Words copied whole from their request may be longer
 what it rests on: { kind: "item", id } for another item, { kind: "lines", path, from, to } for lines of a file of the project, { kind: "external", words } for anything else; empty for nothing. Work rests on the task it serves, and a task on none of the work
 how it is checked; null for what you found, and for a task that passes with the work under it. An `untouched` one gives the `paths` that stay as they are, and a `contract` a command failing while the work of one step and the steps using it do not fit. What nothing here can show, as how it runs on another system or a limit they accept, is a `risk` with no check. The person takes it as they approve, and nothing is done for it
-for a person, one question to them as "you" that has yes for an answer, of at most 80 characters, ending on its one question mark; none needed for any other, which takes its item's own
+for a person, one question to them as "you" that has yes for an answer, of at most 100 characters, ending on its one question mark; none needed for any other, which takes its item's own
 for a command or a contract: one line, run as the person from the top of the project as the turn that finished its step ends. It fails where its item is not so, which for something new is until the work is done. It ends within 30 seconds, and all of a plan together within 60, time for the real tests of the work. What takes longer you run yourself before the step is done, and tell the person its result. Leave `.frame/`, where frame-loop writes the plan, out of a check of every file, as a formatter's
 for a contract: the words of the step whose work the others use
 for a contract: the words of the steps that use it

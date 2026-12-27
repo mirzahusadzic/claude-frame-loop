@@ -105,7 +105,7 @@ the lines as the table says, and an agent that goes around that tool can send fe
 
 #### How to read a row
 
-A row's words are to be short and plain, since you read them. One longer than 80 characters goes back to the agent,
+A row's words are to be short and plain, since you read them. One longer than 100 characters goes back to the agent,
 unless the words are yours, and so does a question with no question mark at its end. Every other row reaches you in the
 words the agent gave it.
 

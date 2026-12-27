@@ -71,7 +71,7 @@ class KeptTests(unittest.TestCase):
 
     def test_a_row_over_the_limit_still_goes_back_with_the_limit_named(self):
         full, long = "x" * ledger.ROW_CHARS, "x" * (ledger.ROW_CHARS + 1)
-        self.assertEqual(ledger.ROW_CHARS, 80)
+        self.assertEqual(ledger.ROW_CHARS, 100)
         self.assertEqual(self.faults(row(full)), [])
         self.assertEqual(self.faults(row(long)), [("ledger.items[1].words", "row-long")])
         self.assertEqual(self.faults(step(long)), [("ledger.order[0].words", "row-long")])
@@ -80,7 +80,10 @@ class KeptTests(unittest.TestCase):
         self.assertIn(words.EXPECTED["row-long"], said["faults"][0])
 
     def test_words_that_stand_whole_in_the_request_may_run_longer(self):
-        long = "Keep my notes in the order they came, the oldest first, with the time each one of them was added"
+        long = (
+            "Keep my notes in the order they came, the oldest first, "
+            "with the day and the time each one of them was added"
+        )
         self.assertGreater(len(long), ledger.ROW_CHARS)
         rows = row(long)
         self.assertEqual(self.faults(dict(rows, asked=long + ".", laid=ledger.laid_of(long + "."))), [])

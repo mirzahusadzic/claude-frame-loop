@@ -39,7 +39,10 @@ class ShortAnswerTests(unittest.TestCase):
 
     def test_a_fault_comes_back_with_the_rules(self):
         scene = Scene(self)
-        long = "The list keeps every note in the order it came, the oldest first, with the time it was added to it."
+        long = (
+            "The list keeps every note in the order it came, the oldest first, "
+            "with the day and the time it was added to it."
+        )
         draft = dict(lay([entry("A1", long, by_command("Run it.", "true"))], [(PA, ["A1"])]), laid=None)
         said = scene.propose(draft)
         self.assertIsNone(said["id"])

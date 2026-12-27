@@ -568,7 +568,9 @@ class ReadableTests(unittest.TestCase):
     a question that asks nothing. How they are worded else is for the person to judge (tests/test_row_words.py)."""
 
     def test_words_too_long_for_the_picker_come_back_in_an_item_and_in_a_step(self):
-        long = "The list shows every note in the order it came, the oldest first, with the time it was added."
+        long = (
+            "The list shows every note in the order it came, the oldest first, with the day and the time it was added."
+        )
         self.assertEqual(unreadable([entry("R", long)], [(STEP1, ["R"])]), [("ledger.items[0].words", "row-long")])
         self.assertEqual(unreadable([entry("R", IM1)], [(long, ["R"])]), [("ledger.order[0].words", "row-long")])
 
@@ -585,8 +587,14 @@ class ReadableTests(unittest.TestCase):
                 self.assertEqual(got, [("ledger.items[0].check.words", expect) for expect in faults])
 
     def test_the_persons_own_words_are_spared_the_limit_only_where_they_stand_whole(self):
-        asked = "Keep each item of my notes in the order it came, the oldest first, with the time it was added."
-        theirs = "Each item of my notes stays in the order it came, the oldest first, with its time."
+        asked = (
+            "Keep each item of my notes in the order it came, the oldest first, "
+            "with the day and the time at which it was added."
+        )
+        theirs = (
+            "Each item of my notes stays in the order it came, the oldest first, "
+            "with the day and the time at which it came."
+        )
         whole = asked.rstrip(".")
         self.assertGreater(len(theirs), ledger.ROW_CHARS)
         self.assertEqual(unreadable([declared("UP1", whole + "."), entry("R", IM1)], [(STEP1, ["R"])], asked), [])
@@ -595,7 +603,9 @@ class ReadableTests(unittest.TestCase):
         )
 
     def test_the_fault_says_what_was_expected_and_what_it_got(self):
-        said = "The list shows every note in the order it came, the oldest first, with the time it was added."
+        said = (
+            "The list shows every note in the order it came, the oldest first, with the day and the time it was added."
+        )
         held = lay([entry("R", said)], [(STEP1, ["R"])])
         found = ledger.form_faults({key: held[key] for key in ledger.KEYS})
         self.assertEqual([words.unformed(each) for each in found], [fault("ledger.items[0].words", "row-long", said)])

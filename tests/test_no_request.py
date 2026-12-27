@@ -129,7 +129,10 @@ class NoRequestTests(unittest.TestCase):
                 self.assertEqual((said["faults"], kept), ([], ""), said)
 
     def test_a_row_is_spared_the_limit_only_by_a_request_that_stands(self):
-        long = "Keep every note of mine in the order it came, the oldest first, with the time each one was added"
+        long = (
+            "Keep every note of mine in the order it came, the oldest first, "
+            "with the day and the time each one was added"
+        )
         self.assertGreater(len(long), ledger.ROW_CHARS)
         scene = Scene(self)
         said, _ = self.send(scene, plan(long, long))  # no message of theirs holds it

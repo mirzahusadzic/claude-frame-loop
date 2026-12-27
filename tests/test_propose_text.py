@@ -138,7 +138,7 @@ class ExampleTests(unittest.TestCase):
 
 class FieldTests(unittest.TestCase):
     def test_each_rule_that_sends_a_plan_back_is_told_in_its_field(self):
-        long = "The count follows " + "each note, " * 7 + "added or removed."
+        long = "The count follows " + "each note, " * 9 + "added or removed."
         cap = f"at most {ledger.ROW_CHARS} characters"
 
         def asked(question):
@@ -221,7 +221,7 @@ class GuideTests(unittest.TestCase):
     def test_a_title_alone_after_a_fault_brings_the_guide_too(self):
         scene = Scene(self)
         held = example()
-        held["items"][1]["words"] = "The count " + "x" * 80
+        held["items"][1]["words"] = "The count " + "x" * ledger.ROW_CHARS
         fault = scene.propose(held)
         self.assertIn(words.LAY_ANSWER, fault["rules"])
         again = scene.propose({"title": "Notes", "asked": REQUEST, "laid": fault["laid"]})
