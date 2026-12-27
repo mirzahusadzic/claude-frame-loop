@@ -325,6 +325,44 @@ def owed_to(rows: list, session: str) -> set:
     return found
 
 
+class ToRun:
+    """The rows of each piece declared done whose turn's end has not judged it yet, by (place, claim id), worked out
+    where one is first asked for: its turn still runs, or its turn's end still runs its commands or reviews it. None of
+    a session that ended with its turn unfinished, unless that turn's end is still owed, and none this very process is
+    about to review, as its own turn's end tells what became of it."""
+
+    def __init__(self, where: Path, tree: claims.Tree, rows):
+        self.where, self.tree, self.rows, self.found = where, tree, rows, None  # `rows()`: the log's, read once
+
+    def __contains__(self, key: tuple) -> bool:
+        if self.found is None:
+            at_work = watch.still_open(self.where) | set(machine.left_behind(self.where, machine.BEHIND, ""))
+            self.found = to_run(self.rows(), self.tree, at_work)
+        return key in self.found
+
+
+def to_run(rows: list, tree: claims.Tree, at_work: set) -> set:
+    """What `ToRun` holds, by the log's `rows` and the sessions `at_work`."""
+    done, pieces = {}, piece.of(tree)
+    for session in {row.get("session") for row in rows if row.get("event") == "done"} & at_work:
+        for row in rows[machine.turn_start(rows, session) + 1 :]:  # the last marker that names a piece decides
+            if row.get("session") == session and row.get("event") in ("carries", "done"):
+                done[(row.get("place"), row.get("claim"))] = row["event"] == "done"
+    found = {
+        (key[0], claims.row_id(key[0], each))
+        for key, named in done.items()
+        if named and key in pieces
+        for each in pieces[key]["rows"]
+    }
+    for n, row in enumerate(rows):  # a turn's end that reviews them now
+        if row.get("event") != "ended" or not row.get("owed") or row.get("pid") in (None, os.getpid()):
+            continue
+        over = any(each.get("event") == "turn" and each.get("session") == row.get("session") for each in rows[n + 1 :])
+        if not over and type(row["pid"]) is int and row["pid"] > 0 and host.alive(row["pid"]):
+            found |= _keys(row["owed"])
+    return found
+
+
 def cut(rows: list) -> list[tuple]:
     """Each turn's end about to read whose process died before its own row was written, as (its session, the rows
     it was about to read): none a later turn's end of that session ended, or a later one named as taken."""

@@ -217,6 +217,7 @@ What a row or a task can read, and when:
 | not reviewed | no review could be made, and the reason follows the row; it holds nothing |
 | not read | the review is still to come: no time, cut short, the check off, or a file of the piece nobody can read (see [each case](#when-a-check-cannot-run-or-is-switched-off)) |
 | not done | a row whose piece is not done yet |
+| not read, «done, check still to come» | a step declared done, its turn or its check still going on |
 | open | a task whose work is not done yet, or a row whose change is too large to review |
 | open again | a later change touched its piece's own lines after its done, or a contract that joins it failed |
 | skipped, the check off | a task whose work waits while the check is off; the rows under it read "not read" |

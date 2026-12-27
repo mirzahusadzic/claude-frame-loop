@@ -98,6 +98,7 @@ class Seen(NamedTuple):
     pieces: dict = {}  # by (place, claim id), how each row of a piece stands now (recoil.Piece)
     apart: tuple = ()  # the root's plans no approval here holds, which wait apart from the frame it reads
     shut: tuple = ()  # the files nobody can read, which stand as they were last read
+    to_run: object = frozenset()  # the rows of each piece done whose check is still to run (`steps.ToRun`)
 
 
 def main() -> None:
@@ -281,6 +282,7 @@ def answer(event: dict) -> dict:
             more[0] if more else AS_WAS,
             checked,
             more[1] if more[1:] else AS_WAS,
+            more[2] if more[2:] else AS_WAS,
         )
     except machine.Linked:  # a machine folder that is a link: no line is written through it, and the event answers
         pass
@@ -629,6 +631,7 @@ def after(event: dict, project: Path) -> tuple:
     where, session = machine.folder(project), _session(event)
     found = _markers(_command(event))
     marked = _marked(event, project, where, session, found)
+    tasks = _tasks_marked(project, where, session, _call(event)) if found else AS_WAS
     strayed = [] if found else _strayed(event, project, where, session)
     strayed += _shell_elsewhere(event, project)
     looked, lines = _look(where, project, event)
@@ -639,7 +642,19 @@ def after(event: dict, project: Path) -> tuple:
         **({"systemMessage": "\n".join(shown)} if shown else {}),
         **(_context(event["hook_event_name"], told) if told else {}),
     }
-    return out, AS_WAS, None, _anchor(looked), _alert(shown) if shown else AS_WAS
+    return out, AS_WAS, None, _anchor(looked), _alert(shown) if shown else AS_WAS, AS_WAS, AS_WAS, tasks
+
+
+def _tasks_marked(project: Path, where: Path, session: str, call: str):
+    """The open tasks as the band lists them once a call's markers declared a step done, or took up again one whose
+    check was to come, by the work its last marker found; AS_WAS for any other marker, or where git cannot say."""
+    named = [row for row in _recorded(where) if row.get("event") == "marker" and row.get("call") == call]
+    named = [row for row in named if isinstance(row.get("tree"), str)]
+    held = json.dumps(machine.live(where, session).get("tasks"), ensure_ascii=False)
+    if named and (words.BLOCK_TO_RUN in held or any(row["verb"] == "done" for row in named)):
+        with contextlib.suppress(work.Filters, work.GitFailed):
+            return _open_tasks(see(project, named[-1]["tree"]))
+    return AS_WAS
 
 
 def _marked(event: dict, project: Path, where: Path, session: str, found: list) -> list[str]:
@@ -1531,7 +1546,8 @@ def see(project: Path, now: Optional[str] = None, trust: Optional[watch.Trust] =
     shown = recoil.standings(tree, ticks, on, sets, failing, pieced, proposal.adrift(where, tree, sets, ticks))
     shut = {*(work.unread(where) if now is not None else ()), *(path for each in pieced.values() for path in each.shut)}
     shut = tuple(sorted(shut))
-    return Seen(where, tree, ticks, on, shown, noted, sets, lasts, project, failing, now, pieced, apart, shut)
+    to_run = steps.ToRun(where, tree, lambda: _recorded(where)) if on else frozenset()
+    return Seen(where, tree, ticks, on, shown, noted, sets, lasts, project, failing, now, pieced, apart, shut, to_run)
 
 
 def _all_apart(seen: Seen) -> bool:
@@ -1790,6 +1806,8 @@ def _piece_state(seen: Seen, said: str, judged: dict, reopened: dict) -> Optiona
         return "reopened", None
     if now is not None and now.failing:
         return "failed", None
+    if said not in judged and _to_run(seen, key):
+        return "unread", words.BLOCK_TO_RUN
     if now is not None and now.moved:
         return "reopened", None
     if said not in judged and (now is None or not now.done):
@@ -2508,7 +2526,8 @@ def _place_told(seen: Seen, place: str, handles: dict, attempts: dict) -> list[s
             against = claim["predicts"] if standing.mismatch else None
             lines.append(words.task_told(claim["words"], *tasks[claim["words"]], against))
         else:
-            said = words.claim(standing.tension, claim["words"], claim["predicts"], standing.mismatch, claim)
+            tension = "unread" if _to_run(seen, key) else standing.tension  # done again since it was opened
+            said = words.claim(tension, claim["words"], claim["predicts"], standing.mismatch, claim)
             why = _status_why(seen, key, owed)
             lines.append(words.SEP.join([said, why]) if why else said)
             parts = getattr(seen.pieces.get(key), "parts", ()) if standing.tension == "open" else ()
@@ -2534,6 +2553,8 @@ def _status_why(seen: Seen, key: tuple, owed: set) -> Optional[str]:
         if recoil.accepted(claim):
             return words.ACCEPTED_WHY
         return now.answer["why"] if now is not None and now.answer is not None else None
+    if _to_run(seen, key):
+        return words.BLOCK_TO_RUN
     if tension != "unread":
         return None
     why = _why_unread(seen, key, {})
@@ -2546,6 +2567,12 @@ def _status_why(seen: Seen, key: tuple, owed: set) -> Optional[str]:
     if why is None and now is not None and claim["step"] is not None:
         return words.NO_REVIEW_KEPT
     return why if why not in (None, "off", words.NO_WORK) else None
+
+
+def _to_run(seen: Seen, key: tuple) -> bool:
+    """Whether a row with no answer yet is one of a piece declared done whose check is still to run: never told as not
+    done, nor as open again since the done before."""
+    return seen.shown[key].tension in ("unread", "opened") and key in seen.to_run
 
 
 def _drift_told(seen: Seen, place: str) -> list[str]:
@@ -2603,8 +2630,8 @@ def _why_unread(seen: Seen, key: tuple, unread: dict) -> Optional[str]:
         return None
     if not seen.on:
         return "off"
-    if key in seen.pieces and not seen.pieces[key].done:
-        return "undone"  # a row of a piece waits for its piece to be done
+    if key in seen.pieces and not seen.pieces[key].done:  # a row of a piece waits for its piece to be done
+        return words.BLOCK_TO_RUN if _to_run(seen, key) else "undone"
     place, cid = key
     claim = next(each for each in seen.tree.frames[place]["claims"] if claims.row_id(place, each) == cid)
     why = unread[key][1] if key in unread else None
@@ -2807,12 +2834,14 @@ def _band(
     unapproved=AS_WAS,
     checked: bool = False,
     asks=AS_WAS,
+    tasks=AS_WAS,
 ) -> None:
     """The band's line: what the event said, the tension with what needs the person's eye, counted anew where the
     event saw the frame and otherwise as the last line had them, and the alert the band shows in their place, a
     failure or another hand's change: None for none, AS_WAS for the one the last line had. Work done while a proposal
     waited stays, AS_WAS, while the band's newest look names one of its proposals as still in the picker, and what the
-    last turn's end left to ask the person, `asks`, stays until the next."""
+    last turn's end left to ask the person, `asks`, stays until the next. `tasks`, the open ones where a marker moved
+    them, stand in place of the last line's."""
     where = machine.folder(project)
     held = machine.live(where, session)
     if unapproved is AS_WAS:
@@ -2834,7 +2863,8 @@ def _band(
         faults = [each for each in was if isinstance(each, str)] if isinstance(was, list) else []
         stands = [str(each) for each in (alert, line) if each in FILTERED][:1]  # for /frame-loop, with no alert too
         faults = [*(each for each in faults if each not in FILTERED), *stands] if stands else faults
-        tasks = held.get("tasks") if isinstance(held.get("tasks"), list) else []
+        was = held.get("tasks") if isinstance(held.get("tasks"), list) else []
+        tasks = was if tasks is AS_WAS else tasks
     else:
         parts, faults = _parts(seen), _open_faults(seen)  # each standing fault, for /frame-loop while it stands
         tasks = _open_tasks(seen)
@@ -2905,9 +2935,13 @@ def _open_tasks(seen: Seen) -> list:
     """The person's tasks that neither passed nor were closed by them, nor settled as documents alone, as the picker
     numbers them, each as the block tells it, for /frame-loop to list: [number, words, state, why or null, whether an
     extra]."""
+
+    def waits(under: list) -> bool:  # nothing keeps it open but a check still to run
+        return bool(under) and all(text.endswith(f"{words.SEP}{words.BLOCK_TO_RUN}") for _, text in under)
+
     return [
-        [n, said, state, detail, extra_]
-        for n, extra_, said, state, detail, _ in _task_rows(seen)
+        [n, said, state, detail or (words.BLOCK_TO_RUN if state == "open" and waits(under) else None), extra_]
+        for n, extra_, said, state, detail, under in _task_rows(seen)
         if state not in ("rests", "rest", "documents")
     ]
 

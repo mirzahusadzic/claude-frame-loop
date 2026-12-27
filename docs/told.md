@@ -87,7 +87,7 @@ frame-loop · next acts
   command failed, exit <code> → run the command yourself; then fix the work, or propose the plan again where the command is at fault
   failed, touched: <files> → put those files back as they were; where the work needs the change, change nothing more of them and tell the person why, as the person decides
   no piece carried → name the step: its marker takes in what this session edited since the one before
-  not read, next turn's end → nothing: it is reviewed at the next turn's end
+  not read, done, check still to come, or next turn's end → nothing: its check comes by itself, as a turn ends
   not reviewed, line held back (<kind>) → take it out of the lines named, never writing it again, and declare the piece done again; where it is no secret, change nothing and say so
   not reviewed, no lines changed → make its change under its own carry and declare the piece done again; where it needs none, say so
   not reviewed, <why> → nothing: the picker asks the person; after a change, its next done is reviewed again
@@ -268,6 +268,7 @@ check off
 Claude goes on with these.
 no piece
 next turn's end
+done, check still to come
 no review kept
 checks {n} of {m}
 not done

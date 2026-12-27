@@ -373,6 +373,7 @@ BLOCK_CLOSED = "{n} closed by you"  # in the head's count, the tasks the person 
 BLOCK_GOES_ON = "Claude goes on with these."  # under the block of a turn held open, in every state
 BLOCK_NO_PIECE = "no piece"  # beside a task no piece rests on
 BLOCK_DUE = "next turn's end"  # beside a row whose review is owed, and a task skipped as the check is switched on
+BLOCK_TO_RUN = "done, check still to come"  # beside a row whose piece is done, its turn's end not over yet
 # Beside a row of a piece done that waits for its next done: the person's off stopped its review, or an earlier
 # release's check failed it, whose misses are read no more.
 NO_REVIEW_KEPT = "no review kept"
@@ -403,7 +404,7 @@ NEXT_ACTS = (
         "person why, as the person decides",
     ),
     (NOT_CARRIED, "name the step: its marker takes in what this session edited since the one before"),
-    ("not read, next turn's end", "nothing: it is reviewed at the next turn's end"),
+    (f"not read, {BLOCK_TO_RUN}, or {BLOCK_DUE}", "nothing: its check comes by itself, as a turn ends"),
     (
         "not reviewed, line held back (<kind>)",
         "take it out of the lines named, never writing it again, and declare the piece done again; where it is no "
@@ -1182,6 +1183,7 @@ TOLD = (
             BLOCK_GOES_ON,
             BLOCK_NO_PIECE,
             BLOCK_DUE,
+            BLOCK_TO_RUN,
             NO_REVIEW_KEPT,
         )
         + (
@@ -1478,7 +1480,7 @@ def failed_check(why: str) -> bool:
     the next turn's end, and not for want of a tick, the switch, a piece's done or any work, nor stopped, nor for
     lines later work took over or a file nobody can read, told in a line of its own, nor due at the next turn's end
     by a turn that goes on."""
-    return why not in NOT_READ and why not in (NO_WORK, STOPPED, SHUT_WHY, BLOCK_DUE) and not taken(why)
+    return why not in NOT_READ and why not in (NO_WORK, STOPPED, SHUT_WHY, BLOCK_DUE, BLOCK_TO_RUN) and not taken(why)
 
 
 def routed(why: str, what: str = "") -> str:

@@ -38,7 +38,7 @@ NEXT_ACT · test_hooks.StartTests
   command failed, exit <code> → run the command yourself; then fix the work, or propose the plan again where the command is at fault · test_hooks.StartTests
   failed, touched: <files> → put those files back as they were; where the work needs the change, change nothing more of them and tell the person why, as the person decides · test_rule_restored.SentBackTests
   no piece carried → name the step: its marker takes in what this session edited since the one before · test_hooks.StartTests
-  not read, next turn's end → nothing: it is reviewed at the next turn's end · unassigned
+  not read, done, check still to come, or next turn's end → nothing: its check comes by itself, as a turn ends · test_check_due.CheckDueTests
   not reviewed, line held back (<kind>) → take it out of the lines named, never writing it again, and declare the piece done again; where it is no secret, change nothing and say so · unassigned
   not reviewed, no lines changed → make its change under its own carry and declare the piece done again; where it needs none, say so · unassigned
   not reviewed, <why> → nothing: the picker asks the person; after a change, its next done is reviewed again · unassigned
@@ -134,6 +134,7 @@ REVIEW_TOO_LARGE · test_unreviewed.LargeTests
 PAPERS_TOO_LARGE · test_not_read_why.PapersTests
 BLOCK_NO_PIECE · test_judged.OneTurnTests
 BLOCK_DUE · test_records.StateTests
+BLOCK_TO_RUN · test_check_due.CheckDueTests
 NO_REVIEW_KEPT · test_old_miss.OldMissTests
 SAID · unassigned
 DATA · unassigned

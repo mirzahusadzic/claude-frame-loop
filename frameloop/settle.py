@@ -24,7 +24,7 @@ def steps(seen: hooks.Seen) -> dict:
         if row["owner"] != "work" or row["narrows"] is not None or row["state"] != "open":
             continue
         state = hooks._piece_state(seen, row["words"], {}, {}) if seen.shown[key].tension != "project" else None
-        if state is not None and state[0] != "undone":
+        if state is not None and state[0] != "undone" and state[1] != words.BLOCK_TO_RUN:
             found[row["words"]] = (row, _how(seen, row, key, state))
     return found
 
