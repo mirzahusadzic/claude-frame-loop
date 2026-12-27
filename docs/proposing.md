@@ -338,7 +338,7 @@ One press builds the whole plan, and what it writes is what you were shown.
 - **With rows marked No,** OK sends them back to the agent as your change, and builds nothing.
 - **While a command runs.** Your approval is written between tool calls, so while one of any session in this project
   runs, your OK is kept and the picker closes. The band says «OK given · goes through once the running command ends», and
-  it does so by itself.
+  it does so by itself, before the agent's next command starts.
 - **To take a kept OK back,** open the picker again with `/frame-loop` and change an answer. What you type at the prompt
   meanwhile is a message like any other.
 - **A check's command** stops for your OK, and runs again at the next turn's end.

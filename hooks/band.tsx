@@ -249,8 +249,28 @@ const landed = async ($: $, verb: string, ran: Ran, mine: Answer) => {
 }
 const inProject = (said: string, root: string) => `${said} · ${nameOf(root)}`
 // An OK that could not be written yet, asked for again in the project it was given in, until it is written, or taken
-// back by an answer changed since.
-const okLater = ($: $, of: Place) => void $.clock.sleep(WAIT_AGAIN_MS).then(() => dispatch($, { type: 'again' }, of)).catch(() => undefined)
+// back by an answer changed since. One attempt after another, so a call that ends while one is under way asks for
+// itself once that one was refused. Each ends by its own write alone, and holds the next OK_HOLDS_MS at most.
+const okTried: Record<string, Promise<unknown>> = {}
+const okAgain = ($: $, of: Place): Promise<unknown> => {
+  const asked = (okTried[of.folder] ?? Promise.resolve()).then(() => new Promise<void>(done => {
+    void dispatch($, { type: 'again' }, of, done).catch(() => undefined).then(() => done())
+  }))
+  return (okTried[of.folder] = Promise.race([asked, $.clock.sleep(OK_HOLDS_MS)]))
+}
+// Asked by the clock, one a project, set anew by each refusal.
+const okClock: Record<string, number> = {}
+const okLater = ($: $, of: Place) => {
+  const mine = (okClock[of.folder] = (okClock[of.folder] ?? 0) + 1)
+  void $.clock.sleep(WAIT_AGAIN_MS).then(() => (okClock[of.folder] === mine ? okAgain($, of) : undefined)).catch(() => undefined)
+}
+// And as a call of Claude's ends, before the next one can start: by the clock alone, calls that follow one another
+// could hold an OK back for their whole turn. The end of the call waits for the write and for nothing after it, since
+// the message an approval sends enters the turn only once that call has ended.
+const okNow = async ($: $) => {
+  const all = await read($, picker)
+  for (const { open: o, at } of [all, ...Object.values(all.away ?? {})]) if (o?.given && at) await okAgain($, at)
+}
 // What waited as the module was reloaded, taken up again.
 const takenUp = async ($: $) => {
   const all = await read($, picker)
@@ -472,7 +492,7 @@ const blockDrawn = ($: $, e: Parameters<$['ui']['resolve']>[0], lines: string[])
 // where what was begun there ends now, as the session may have left it meanwhile; else the one in hand.
 // How many pages the pane as it was last drawn breaks the list of keys into.
 const helpPages = (o: Open | null) => (o?.help && room.rows ? paneScreen(o, room.width, room.rows, project, '', false, true).pages ?? 1 : 1)
-const dispatch = async ($: $, event: Event, of?: Place): Promise<string[]> => {
+const dispatch = async ($: $, event: Event, of?: Place, wrote?: () => void): Promise<string[]> => {
   const at = draws
   if (pressesOk(event, (await read($, picker)).open) && (await $.clock.now()) - overAt < SEEN_MS) return []
   let effects: Effect[] = []
@@ -485,7 +505,7 @@ const dispatch = async ($: $, event: Event, of?: Place): Promise<string[]> => {
     return next.state
   })
   const notes: string[] = []
-  for (const fx of effects) notes.push(...(await carry($, fx, at, mine ?? placeNow())))
+  for (const fx of effects) notes.push(...(await carry($, fx, at, mine ?? placeNow(), wrote)))
   await paneNow($).catch(() => undefined)
   return notes
 }
@@ -521,7 +541,7 @@ const placed = async ($: $, verb: string, got: Extract<Proposed, { kind: 'stored
   if (held(now).includes(got.id)) return { result: [got.said, ...notes, `${LABELS.pickerNow} ${pickerLine(now)}`, LABELS.pickerActs].filter(Boolean).join('\n') }
   return { deny: [got.said, ...notes, faultLine('picker', LABELS.unplaced)].filter(Boolean).join('\n') }
 }
-const carry = async ($: $, fx: Effect, drawnAt: number, mine: Place): Promise<string[]> => {
+const carry = async ($: $, fx: Effect, drawnAt: number, mine: Place, wrote?: () => void): Promise<string[]> => {
   if (fx.kind === 'replaced') return [replacedTold(fx.id)]
   if (fx.kind === 'focus' && paneFor) void ringTo($, fx.key, drawnAt).catch(() => undefined)
   if (fx.kind === 'regain') afterDraw($, () => regain($))
@@ -547,6 +567,7 @@ const carry = async ($: $, fx: Effect, drawnAt: number, mine: Place): Promise<st
       await keep($, wrote, mine.folder)
       return wrote
     })
+    if (ran.exitCode === 0) wrote?.() // one refused ends with its dispatch, so the next finds it settled
     const again = againOf(ran), anew = again ? await show($, again, mine) : null // its plan moved: shown as built on it now
     const gone = goneOf(ran) // or nothing of what it names is left
     if (anew || gone) {
@@ -754,6 +775,7 @@ let drawnAt = 0
 // How long an answer the hand refused as a call was out, an OK among them, waits before it is asked again: the band sees
 // no call end.
 const WAIT_AGAIN_MS = 2000
+const OK_HOLDS_MS = 5000 // how long the end of a call may wait for an OK that is being written
 let keyAt = 0 // when a letter or a digit was last typed in the pane
 const BEHIND = 'frame_loop_behind' // as hooks.BEHIND: our own Stop hook answers at once, its check behind the prompt
 const ENDED = 'frame_loop_ended' // as hooks.ENDED
@@ -1147,8 +1169,16 @@ export const register: Register = on => {
     if (await where($)) await looked($)
     return next(await rooted($, e))
   }).catch(($, e, next) => next(e))
-  on('classic.PostToolUse', async ($, e, next) => next(await rooted($, e))).catch(($, e, next) => next(e))
-  on('classic.PostToolUseFailure', async ($, e, next) => next(await rooted($, e))).catch(($, e, next) => next(e))
+  on('classic.PostToolUse', async ($, e, next) => {
+    const said = await next(await rooted($, e)) // our own hook takes the call out first
+    await okNow($).catch(() => undefined)
+    return said
+  }).catch(($, e, next) => next(e))
+  on('classic.PostToolUseFailure', async ($, e, next) => {
+    const said = await next(await rooted($, e))
+    await okNow($).catch(() => undefined)
+    return said
+  }).catch(($, e, next) => next(e))
   on('classic.SessionEnd', async ($, e, next) => next(await rooted($, e))).catch(($, e, next) => next(e))
   on('classic.Stop', async ($, stop, next) => {
     // when it ended goes with it, as its check may end once the next turn runs, whose calls it then leaves alone

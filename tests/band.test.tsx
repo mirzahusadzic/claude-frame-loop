@@ -66,6 +66,7 @@ type Given = {
   fresh?: Record<string, unknown> // `line` with no live file yet: the line as the frame stands, as the start hook runs
   behind?: () => Promise<string> // the check of a turn's end, which the host runs in the background: its report, when
   promptWaits?: () => Promise<void> // the prompt's own hook, held while a check's commands run
+  enters?: (text: string) => Promise<void> | undefined // a message sent enters the turn only then
   bare?: boolean // no conversation to place a row in, as a host with none
   takes?: boolean // `show` answers the switch as the last prompt's hook took it, as the watch does, not as last written
   calls?: () => string // what keeps the switch from being written now, a call that runs, or nothing
@@ -314,12 +315,13 @@ const world = async ($: any, on: any, given: Given = {}) => {
     return e.origin === undefined ? { value: answer } : answer
   })
   on('ui.scroll', (_: unknown, e: any) => (e.origin === undefined ? { value: {} } : {})) // the host's window, which the band moves itself
-  on('prompt.submit', (_: unknown, e: { text: string; context?: readonly string[]; origin?: unknown }) => {
+  on('prompt.submit', async (_: unknown, e: { text: string; context?: readonly string[]; origin?: unknown }) => {
     if (given.drop) return { drop: 'not now' } // a hook beneath the band's: the line never enters
     seen.taken = seen.check // the prompt's hook takes the switch
     seen.submitted.push(e.text)
     seen.origins.push(e.origin)
     seen.contexts.push(e.context)
+    await given.enters?.(e.text)
     return { text: e.text, ...(e.context ? { context: e.context } : {}) }
   })
   on('turn.complete', (_: unknown, e: { answer: string }) => ({ text: e.answer }))
@@ -3054,6 +3056,191 @@ test('OK pressed while a command runs is kept: the picker closes, a line says so
   expect((await peek($)).text).toBe(`${LABELS.name} · ${LABELS.approved} ${many(2, LABELS.tasks)} in notes`)
   await clock.advance(6000)
   expect(approvals()).toBe(3)
+})
+
+const CALLED = { session_id: 's1', tool_name: 'Bash', tool_use_id: 'c1', tool_input: { command: 'make' } }
+const ENDS = { // a call of Claude's that ended, and one that failed
+  PostToolUse: { ...CALLED, hook_event_name: 'PostToolUse', tool_response: {} },
+  PostToolUseFailure: { ...CALLED, hook_event_name: 'PostToolUseFailure', error: 'No.' },
+}
+const heardEnding = (on: any) => { // the hooks beneath the band's own, which take the call out as it ends
+  for (const how of Object.keys(ENDS)) on(`classic.${how}`, () => ({}))
+}
+const callEnds = ($: any, how: keyof typeof ENDS = 'PostToolUse'): Promise<unknown> => $.classic[how](ENDS[how])
+const asksFor = (seen: any): number => verbs(seen).filter(verb => verb === 'approve').length
+
+for (const how of ['PostToolUse', 'PostToolUseFailure'] as const) {
+  test(`an OK kept goes through as the running call ends, before Claude's next one can start: ${how}`, async ($, on) => {
+    heardEnding(on)
+    let running = true
+    const { seen, propose } = await world($, on, { check: 'off', approve: () => (running ? REFUSED : WRITTEN) })
+    await propose(QUIET)
+    await pressed($, 'key-o')
+    running = false
+    await callEnds($, how) // with no moment passed on the clock, and nobody pressing again
+    expect(asksFor(seen)).toBe(2)
+    await pause(30)
+    expect((await peek($)).text).toBe(`${LABELS.name} · ${LABELS.approved} ${many(2, LABELS.tasks)} in notes`)
+    await callEnds($, how)
+    expect(asksFor(seen)).toBe(2) // written once
+  })
+}
+
+test('with no OK kept, a call that ends asks for none', async ($, on) => {
+  heardEnding(on)
+  const { seen, propose } = await world($, on, { check: 'off', approve: () => WRITTEN })
+  await callEnds($)
+  await propose(QUIET)
+  await callEnds($)
+  expect(asksFor(seen)).toBe(0)
+})
+
+test('a call that ends waits for the write of an OK alone, never for the message sent after it', async ($, on) => {
+  heardEnding(on)
+  let running = true
+  // it enters the turn only once the call has ended, so waited for there it never would
+  const { seen, propose } = await world($, on, { check: 'off', approve: () => (running ? REFUSED : WRITTEN),
+    enters: text => (text.includes('I approved') ? new Promise<void>(() => undefined) : undefined) })
+  await propose(QUIET)
+  await pressed($, 'key-o')
+  running = false
+  expect(await Promise.race([callEnds($).then(() => 'ended'), pause(2000).then(() => 'stuck')])).toBe('ended')
+  await pause(30)
+  expect(seen.submitted.at(-1)).toContain('I approved 2 rows.')
+})
+
+test('calls that end at the same moment write a kept OK once, and none waits longer than the write', async ($, on) => {
+  heardEnding(on)
+  let running = true
+  const { seen, propose } = await world($, on, { check: 'off', approve: async () => {
+    await pause(50)
+    return running ? REFUSED : WRITTEN
+  } })
+  await propose(QUIET)
+  await pressed($, 'key-o')
+  await pause(80)
+  running = false
+  const all = Promise.all([callEnds($), callEnds($, 'PostToolUseFailure'), callEnds($)])
+  expect(await Promise.race([all.then(() => 'ended'), pause(2000).then(() => 'stuck')])).toBe('ended')
+  expect(asksFor(seen)).toBe(2)
+  await pause(30)
+  expect((await peek($)).text).toContain(LABELS.approved)
+})
+
+// Two calls out at once: the first ends, and its attempt is refused as the second still runs, which ends meanwhile.
+const attempts = () => {
+  const gates: ((ran: Ran) => void)[] = []
+  const settled = async (n: number) => {
+    while (gates.length < n) await pause(5)
+  }
+  return { gates, settled, approve: () => new Promise<Ran>(done => { gates.push(done) }) }
+}
+
+test('a call that ends while another attempt is under way asks for itself, and is let go by its own write alone', async ($, on) => {
+  heardEnding(on)
+  const { gates, settled, approve } = attempts()
+  const { propose } = await world($, on, { check: 'off', approve })
+  await propose(QUIET)
+  const press = pressed($, 'key-o')
+  await settled(1)
+  gates[0]!(REFUSED)
+  await press
+  const ended: string[] = []
+  const first = callEnds($).then(() => ended.push('first'))
+  await settled(2)
+  const second = callEnds($).then(() => ended.push('second'))
+  await pause(30)
+  expect(ended).toEqual([])
+  gates[1]!(REFUSED) // as the second call still ran when it was asked
+  await settled(3) // which now asks for itself, before Claude's next call can start
+  await first
+  expect(ended).toEqual(['first']) // the first one's end let the second go no sooner
+  gates[2]!(WRITTEN)
+  await second
+  await pause(30)
+  expect(gates).toHaveLength(3)
+  expect((await peek($)).text).toContain(LABELS.approved)
+})
+
+test('an OK taken back while an attempt is under way is asked for no more, and holds no call', async ($, on) => {
+  heardEnding(on)
+  const { gates, settled, approve } = attempts()
+  const { propose, clock } = await world($, on, { check: 'off', approve })
+  await propose(QUIET)
+  const press = pressed($, 'key-o')
+  await settled(1)
+  gates[0]!(REFUSED)
+  await press
+  const first = callEnds($)
+  await settled(2)
+  gates[1]!(REFUSED)
+  await first
+  await $.command.run(typed(''))
+  await pressed($, 'group-work', 'key-n') // a no takes the OK back
+  await callEnds($)
+  await clock.advance(6000)
+  expect(gates).toHaveLength(2)
+})
+
+test('an attempt that breaks or comes late lets go of its own call, and of no other', async ($, on) => {
+  heardEnding(on)
+  const { gates, settled, approve } = attempts()
+  let broken = false
+  const { propose, clock } = await world($, on, { check: 'off', approve: () => {
+    if (broken) throw new Error('no answer')
+    return approve()
+  } })
+  await propose(QUIET)
+  const press = pressed($, 'key-o')
+  await settled(1)
+  gates[0]!(REFUSED)
+  await press
+  const first = callEnds($)
+  await settled(2)
+  await clock.advance(5000) // the first gives no answer in its time, and its call goes on
+  await first
+  await callEnds($) // the next one finds it under way still, and is not held for it
+  gates[1]!(REFUSED)
+  await pause(30)
+  const third = callEnds($)
+  await settled(3)
+  let over = false
+  void third.then(() => (over = true))
+  await pause(30)
+  expect(over).toBe(false) // the late answer was the first one's, and let nothing of this one go
+  gates[2]!(REFUSED)
+  await third
+  broken = true
+  expect(await Promise.race([callEnds($).then(() => 'ended'), pause(2000).then(() => 'stuck')])).toBe('ended')
+})
+
+test('a write that gives no answer holds the end of a call five seconds at most', async ($, on) => {
+  heardEnding(on)
+  let running = true
+  const { propose, clock } = await world($, on, { check: 'off', approve: () => (running ? REFUSED : new Promise<never>(() => undefined)) })
+  await propose(QUIET)
+  await pressed($, 'key-o')
+  running = false
+  let over = false
+  const end = callEnds($).then(() => (over = true))
+  await pause(30)
+  expect(over).toBe(false)
+  await clock.advance(5000)
+  await end
+})
+
+test('calls that end while an OK waits leave it one clock, asked every two seconds', async ($, on) => {
+  heardEnding(on)
+  const { seen, propose, clock } = await world($, on, { check: 'off', approve: () => REFUSED })
+  await propose(QUIET)
+  await pressed($, 'key-o')
+  for (let n = 0; n < 3; n++) await callEnds($)
+  expect(asksFor(seen)).toBe(4)
+  await clock.advance(2000)
+  expect(asksFor(seen)).toBe(5)
+  await clock.advance(2000)
+  expect(asksFor(seen)).toBe(6)
+  expect((await peek($)).lines).toEqual([`${LABELS.name} · ${LABELS.okGiven}`])
 })
 
 test('a line typed while an OK is kept is a message, and a no in the picker opened again takes the OK back', async ($, on) => {

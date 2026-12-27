@@ -1,0 +1,22 @@
+{
+ "what": "An OK while Claude runs one command after another",
+ "cases": [
+  {"case": "it is kept as the first one runs",
+   "do": [
+    ["type", "/frame-loop on"],
+    ["session", [{"propose": "two-tasks"}, {"run": "sleep 5"}, {"run": "sleep 5"}, {"run": "sleep 5"}, {"run": "sleep 5"}, "I ran them all."]],
+    ["type", "Notes are listed in the order they came. Notes can be exported."],
+    ["until", "OK, build it"],
+    ["pause", 2],
+    ["press", "o"]
+   ],
+   "see": ["OK given · goes through once the running command ends"],
+   "brief": true},
+  {"case": "it goes through as that one ends, with commands still to run",
+   "do": [],
+   "see": ["I approved the plan"],
+   "not": ["I ran them all."],
+   "seconds": 8,
+   "brief": true}
+ ]
+}
