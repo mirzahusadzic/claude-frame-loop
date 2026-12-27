@@ -2388,11 +2388,20 @@ def unseparated(said: str) -> str:
 
 
 def open_task(n: int, said: str, state: str = "open", detail: Optional[str] = None, extra: bool = False) -> str:
-    """A task of the person's not passed nor closed, as the bare /frame-loop lists it: the block's own row, state
-    first, then why and the way on, as the block says them."""
-    line = task_row(n, inert(said), extra)
-    slots = {"mark": TASK_MARKS[state], "state": TASK_STATES[state], "gap": "  ", "words": line}
-    return _row(slots, _task_whys(state, detail))
+    """One task of the person's not passed nor closed, as the bare /frame-loop lists it where it stands alone."""
+    return open_tasks([(n, said, state, detail, extra)])[0]
+
+
+def open_tasks(rows: list) -> list[str]:
+    """The person's tasks not passed nor closed, as the bare /frame-loop lists them: the block's own rows in the
+    block's own columns, state first, then why and the way on. Each of `rows` is what `open_task` takes."""
+    found = []
+    for n, said, *rest in rows:
+        state, detail, extra = rest or ("open", None, False)  # as older code wrote it: open
+        number = BLOCK_TASK.format(n=n, words="")
+        line = task_row(n, inert(said), extra)[len(number) :]
+        found.append((TASK_MARKS[state], TASK_STATES[state], number, line, _task_whys(state, detail)))
+    return _laid("", found).split("\n")[1:]
 
 
 def task_told(said: str, state: str, detail: Optional[str], against: Optional[str] = None) -> str:

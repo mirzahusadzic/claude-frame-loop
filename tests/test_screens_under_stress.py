@@ -67,7 +67,7 @@ def numbered(rows):
 
 def sourced(rows):
     """Each task row as `/frame-loop` lists it, from the same source the line answers with."""
-    return [words.open_task(n, said, state, detail, extra) for n, extra, said, state, detail, _ in rows]
+    return words.open_tasks([(n, said, state, detail, extra) for n, extra, said, state, detail, _ in rows])
 
 
 def prefixes(block, cores):

@@ -1220,11 +1220,8 @@ def line(session: str) -> int:
     )
     listed = held.get("tasks") if isinstance(held.get("tasks"), list) else []
     on_now = machine.reading_on(where)
-    tasks = [  # each open task as the block lists it, in the tool's own words: its mark, state, number, why, way on
-        words.open_task(*_switched(each, on_now)) if len(each) == 5 else words.open_task(*each[:2])  # older: open
-        for each in listed
-        if isinstance(each, list) and _task_in_form(each)
-    ]
+    listed = [each for each in listed if isinstance(each, list) and _task_in_form(each)]
+    tasks = words.open_tasks([_switched(each, on_now) if len(each) == 5 else each for each in listed])  # as the block's
     return _answer(
         {
             "line": held["line"],

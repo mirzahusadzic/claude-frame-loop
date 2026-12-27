@@ -55,6 +55,15 @@ class ReportColumnsTests(unittest.TestCase):
             ],
         )
 
+    def test_the_open_tasks_of_the_bare_command_stand_in_the_same_columns(self):
+        self.assertEqual(
+            words.open_tasks(
+                [(2, "A task.", "failed", None, False), (9, "Another."), (10, "A third.", "open", "no piece", True)]
+            ),
+            ["  ✗ failed   2  A task.", "  · open     9  Another.", "  · open    10  Extra: A third. · no piece"],
+        )
+        self.assertEqual(words.open_tasks([]), [])
+
     def test_what_each_step_took_and_who_reviewed_stand_in_the_columns_too(self):
         self.assertEqual(
             lines([task(1)], shares=SHARES, by=[f"{ASTRA} · in the place of another"]),
