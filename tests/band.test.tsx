@@ -948,7 +948,7 @@ test('the propose call is one quiet line in the transcript, and its result none'
   await world($, on)
   for (const surface of ['terminal', 'desktop'] as const) {
     const row = await $.ui.mount({ plugin: 'frame-loop', component: 'ToolUse', requestId: 'call-1', surface,
-      props: { tool_use_id: 'call-1', tool: TOOL, input: { ...PLAN, order: [] }, isRunning: false, isErrored: false, isInterrupted: false } })
+      props: { tool_use_id: 'call-1', tool: TOOL, input: { ...PLAN, order: [] }, isRunning: false, isErrored: false, isInterrupted: false, output: 'Stored as p1.' } })
     expect((await row.findAll({ type: 'Text' })).map(t => t.text)).toEqual([`${LABELS.name} · ${LABELS.inPicker} · ${LABELS.proposed} notes`])
     await row.unmount()
     const first = await $.ui.mount({ plugin: 'frame-loop', component: 'ToolUse', requestId: 'call-0', surface,
@@ -956,6 +956,7 @@ test('the propose call is one quiet line in the transcript, and its result none'
     expect((await first.findAll({ type: 'Text' })).map(t => t.text)).toEqual([`${LABELS.name} · ${LABELS.layingOut} notes`]) // it keeps nothing
     await first.unmount()
     for (const [state, said] of [[{ isRunning: true, isErrored: false }, LABELS.proposing],
+      [{ isRunning: false, isErrored: false }, LABELS.proposing], // its hooks still run, and nothing of it is kept yet
       [{ isRunning: false, isErrored: true }, `${LABELS.sentBack} · ${LABELS.proposed}`]] as const) { // a refusal keeps nothing
       const call = await $.ui.mount({ plugin: 'frame-loop', component: 'ToolUse', requestId: 'call-3', surface,
         props: { tool_use_id: 'call-3', tool: TOOL, input: { ...PLAN, order: [] }, isInterrupted: false, ...state } })
@@ -973,7 +974,7 @@ test('the propose call is one quiet line in the transcript, and its result none'
   }
 })
 
-const quiet = async ($: any, tool: string, input: object, more: object = {}) => {
+const quiet = async ($: any, tool: string, input: object, more: object = { output: 'Stored as p1.' }) => {
   const row = await $.ui.mount({ plugin: 'frame-loop', component: 'ToolUse', requestId: 'call-q', surface: 'terminal',
     props: { tool_use_id: 'call-q', tool, input, isRunning: false, isErrored: false, isInterrupted: false, ...more } })
   const said = (await row.findAll({ type: 'Text' })).map((t: any) => t.text)
@@ -987,6 +988,7 @@ test('a close, and a plan sent with no order, stand in the picker and are never 
   expect(await quiet($, TOOL, { title: 'notes', reason: { words: 'It is done.', about: 'A task.' } })).toEqual(said)
   expect(await quiet($, TOOL, { title: 'notes', items: [], order: null })).toEqual(said)
   expect(await quiet($, TOOL, { title: 'notes', items: null })).toEqual([`${LABELS.name} · ${LABELS.layingOut} notes`])
+  expect(await quiet($, TOOL, { title: 'notes', items: [] }, { isInterrupted: true })).toEqual(['engine']) // the host's own row says so
 })
 
 test('the amend call is one quiet line that names its command, and its result none', async ($, on) => {

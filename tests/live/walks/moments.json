@@ -1,0 +1,39 @@
+{
+ "what": "What stands for a moment only, held long enough to be read",
+ "cases": [
+  {"case": "a plan on its way says so",
+   "do": [
+    ["type", "/frame-loop on"],
+    ["until", "check on"],
+    ["hold"],
+    ["session", [{"propose": "two-tasks"}, "The plan is in the picker."]],
+    ["type", "Keep the notes in the order they came, and let me export them."],
+    ["pause", 3],
+    ["hand", "for d in \"$HOME\"/.frame/loop/claude/shop-*; do (python3 -c 'import fcntl,sys,time; f=open(sys.argv[1],\"a\"); fcntl.flock(f,2); time.sleep(3)' \"$d/watch.lock\" >/dev/null 2>&1 &) ; done"],
+    ["go"]
+   ],
+   "see": ["frame-loop · proposing"],
+   "seconds": 10,
+   "brief": true},
+  {"case": "then where it is",
+   "see": ["frame-loop · in the picker · proposed", "OK, build it · 2 left to answer"],
+   "not": ["frame-loop · proposing"]},
+  {"case": "a check says so before the first step it reviews",
+   "do": [
+    ["press", "y"],
+    ["press", "y"],
+    ["reviews", ["yes"]],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
+    ["pause", 1],
+    ["hand", "for d in \"$HOME\"/.frame/loop/claude/shop-*; do (python3 -c 'import fcntl,sys,time; f=open(sys.argv[1],\"a\"); fcntl.flock(f,2); time.sleep(14)' \"$d/reading.lock\" >/dev/null 2>&1 &) ; done"],
+    ["press", "o"]
+   ],
+   "see": ["checking this turn's work"],
+   "seconds": 20,
+   "brief": true},
+  {"case": "and what it found, once it ends",
+   "see": ["1 of 2 tasks passed"],
+   "not": ["checking this turn"],
+   "seconds": 40}
+ ]
+}

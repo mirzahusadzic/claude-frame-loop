@@ -1224,15 +1224,16 @@ export const register: Register = on => {
 
   // The propose call is one quiet line in the transcript, and its result none: the picker is the one place. Where it
   // says it is, before the title, so a cut at the end takes only the session's words: laid out, as a title alone keeps
-  // nothing; proposing while it runs; sent back where nothing was kept; else in the picker. An amend's names its command.
+  // nothing; proposing until it is answered; sent back where nothing was kept; else in the picker. An amend's names its command.
   on('ui.render', { component: 'ToolUse' }, async ($, e, next) => {
     const amends = AMEND.test(e.props.tool)
-    if ((e.props.tool !== TOOL && !amends) || e.props.isExpanded) return next(e)
+    if ((e.props.tool !== TOOL && !amends) || e.props.isExpanded || e.props.isInterrupted) return next(e)
     const { Text } = $.ui.resolve(e)
+    const ended = !e.props.isRunning && (e.props.isErrored || e.props.output !== undefined) // it stands there before its hooks answered
     const input = (e.props.input ?? {}) as { title?: unknown; check?: { command?: unknown } | null }
     const command = `${LABELS.detailCommand}${String(input.check?.command ?? '')}`
     const what = !amends && Object.entries(input).every(([key, given]) => key === 'title' || given == null) ? LABELS.layingOut
-      : e.props.isRunning ? LABELS.proposing
+      : !ended ? LABELS.proposing
         : `${e.props.isErrored ? LABELS.sentBack : LABELS.inPicker} · ${LABELS.proposed}`
     return <Text dimColor wrap="truncate-end">{`${LABELS.name} · ${what} ${shown(amends ? command : String(input.title ?? ''))}`}</Text>
   })
