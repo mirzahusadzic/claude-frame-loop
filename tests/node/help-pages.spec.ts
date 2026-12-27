@@ -30,6 +30,21 @@ test('h turns the pages of the list, then closes it, and each page fits with its
   }
 })
 
+test('in a pane of a few rows no page is taller than it, and the way out stands on each', () => {
+  for (const [rows, width] of [[5, 98], [6, 98], [6, 60], [7, 60]] as const) {
+    const sc = (at: number) => drawn({ ...run([{ type: 'help' }], first).state.open!, helpAt: at }, rows, width)
+    const pages = sc(0).pages!
+    const seen: string[] = []
+    for (let page = 0; page < pages; page++) {
+      const takes = heightOf({ ...sc(page), lines: sc(page).lines.slice(0, sc(page).head) })
+      assert.ok(takes <= rows, `${rows} rows, ${width} wide: page ${page + 1} takes ${takes}`)
+      assert.equal(plain(sc(page)).at(-1), ` h: ${page < pages - 1 ? LABELS.more : LABELS.keys.close} · esc: ${LABELS.keys.close}`)
+      seen.push(...sc(page).help)
+    }
+    assert.equal(said(seen), said(LABELS.help)) // none of it lost where a key's lines are parted
+  }
+})
+
 test('where the whole list fits, h closes it at once', () => {
   const s = run([{ type: 'help' }], first).state
   const sc = drawn(s.open!, 60)

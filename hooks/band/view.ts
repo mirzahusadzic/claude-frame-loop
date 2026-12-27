@@ -691,13 +691,15 @@ export const helpLines = (sc: Screen): string[] => sc.help.flatMap(line => wrap(
 // h turns to that one.
 export const helpNext = (sc: Screen): string => (sc.helpMore ? LABELS.more : LABELS.keys.close)
 const helpClose = (sc: Screen) => ` ${keyText(LABELS.keys.help, helpNext(sc))} · ${keyText(LABELS.keys.esc, LABELS.keys.close)}`
-// The help list in a pane too short for it all: the page shown, each key's lines kept together, and how many there are.
+// The help list in a pane too short for it all: the page shown, and how many there are. A key's lines are kept together
+// but where they alone are more than a page holds, so the line that turns the page is always in view.
 const helpPaged = (sc: Screen, rows: number, at: number): Screen => {
-  const room = rows - headRows(sc) - 1
+  const room = Math.max(1, rows - headRows(sc) - 1)
   const pages: string[][] = [[]]
+  const taken = (each: string) => helpLines({ ...sc, help: [each] }).length
   let used = 0
-  for (const each of sc.help) {
-    const takes = helpLines({ ...sc, help: [each] }).length
+  for (const each of sc.help.flatMap(line => (taken(line) > room ? wrap(line, sc.width - 1) : [line]))) {
+    const takes = taken(each)
     if (used && used + takes > room) (pages.push([]), used = 0)
     pages.at(-1)!.push(each)
     used += takes
@@ -770,8 +772,9 @@ export const heightOf = (sc: Screen) => sc.lines.length - sc.head + headRows(sc)
 export const paneScreen = (o: Open, width: number, rows: number, project: string, alert = '', drafted = false, focused = false, onNext = false): Screen => {
   const sc = screen(o, width, project, alert, drafted, focused, false, onNext)
   if (heightOf(sc) <= rows) return sc
-  if (sc.help.length && headRows(sc) + footRows(sc) > rows) return helpPaged(sc, rows, o.helpAt ?? 0)
-  return heightOf(tight(sc)) <= rows ? tight(sc) : tight(screen(o, width, project, alert, drafted, focused, true, onNext))
+  const near = tight(sc)
+  if (sc.help.length && headRows(near) + footRows(near) > rows) return helpPaged(near, rows, o.helpAt ?? 0)
+  return heightOf(near) <= rows ? near : tight(screen(o, width, project, alert, drafted, focused, true, onNext))
 }
 
 // What the pane draws of a screen taller than its body: the header always, then as many lines of the rest as fit,
