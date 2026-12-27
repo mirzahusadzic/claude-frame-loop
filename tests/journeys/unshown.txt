@@ -92,7 +92,7 @@ UNCOVERED · test_hooks.StopTests
 HIDDEN_CHANGED · test_work.SnapshotTests
 STILL · test_band.BandTests
 STILL_FAILED · test_faults.StandingTests
-COUNT_DOCUMENTS · tests.test_counted_words
+COUNT_DOCUMENTS · test_counted_words.CountedWordsTests
 CHECK_FAILED · test_judged.JudgedOnceTests
 STOPPED_ALERT · test_now.SwitchedOffTests
 MORE · test_faults.ListTests

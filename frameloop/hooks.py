@@ -1601,7 +1601,7 @@ def see(project: Path, now: Optional[str] = None, trust: Optional[watch.Trust] =
         # before is still held to the work, to tell what a change opened
         now = now or work.snapshot(project, where)
     elif snapped and now is None and piece.of(tree):
-        with contextlib.suppress(work.Filters, work.GitFailed, work.GitMissing):
+        with contextlib.suppress(work.Filters, work.GitFailed, work.GitMissing, machine.Linked):
             now = work.snapshot(project, where)
     ticked = {
         key for place, _, thing, key in hold.applying(tree, sets) if approval.hold_is_persons(ticks, place, thing)
