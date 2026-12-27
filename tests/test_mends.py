@@ -516,6 +516,13 @@ class LostTests(MendTests):
         out = self.mended(left, (Q, "alone", {}))
         self.assertEqual(out["order"], [{"words": P, "carries": ["S1", "C1"]}, {"words": Q, "carries": ["S2"]}])
 
+    def test_a_risk_in_no_step_is_taken_in_with_nothing_told_as_nobody_works_on_it(self):
+        def left(held):
+            held["items"].append(entry("U1", Q, None, role="unknown", provenance="unverified", status="unknown"))
+
+        out = self.mended(left)
+        self.assertEqual(out["order"], [{"words": P, "carries": ["S1", "C1"]}, {"words": Q, "carries": ["U1"]}])
+
     def test_a_row_in_no_step_whose_words_are_a_tasks_goes_into_the_last_step(self):
         def left(held):
             held["items"].append(entry("S2", T, rests=[on_item("T1")]))

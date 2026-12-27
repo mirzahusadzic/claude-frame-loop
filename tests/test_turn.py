@@ -73,7 +73,7 @@ class HandleTests(unittest.TestCase):
             self.assertIn(words.HANDLE_LINE.format(handle=handle_of(scene, said), words=said), told.splitlines())
         self.assertNotIn(words.HANDLES_PIECES, "\n".join(texts(scene.hook("UserPromptSubmit", prompt="Again."))))
         out = scene.shell(": frame-loop carries in the order they were added", call="by-words")
-        self.assertEqual(texts(out)[0], words.carries_noted("", P))
+        self.assertEqual(texts(out)[0], words.carries_noted(P))
         out = scene.shell(": frame-loop carries are", call="both")  # in the words of both: it names neither
         self.assertEqual(texts(out)[0], words.carries_ambiguous("are", sorted([P, E])))
         self.assertEqual(scene.ended().splitlines(), [words.carries_idle(P)])  # no change
@@ -85,16 +85,16 @@ class HandleTests(unittest.TestCase):
         self.assertEqual(sorted(handles), sorted(("", claims.claim_id("", said)) for said in (C, D)))
         for said in (C, D):
             not_done = words.SEP.join(
-                [words.claim("unread", said, "fulfilled", False, {}), words.NOT_READ_STATES["undone"]]
+                [words.claim("open", said, "fulfilled", False, {}), words.NOT_READ_STATES["undone"]]
             )
-            at = told.index(not_done)  # each piece not read yet, and why
+            at = told.index(not_done)  # each piece, extra as it serves no task, open while its work is to do
             self.assertEqual(told[at + 1], words.handle(handle_of(scene, said)))
         self.assertTrue(all(len(h) >= 6 for h in handles.values()))
 
     def test_a_declaration_is_noted_and_told_after_its_call_and_an_unknown_handle_is_said(self):
         scene = shop(Scene(self))
         out = scene.declare("", C)
-        self.assertEqual(out["hookSpecificOutput"]["additionalContext"], words.carries_noted("", C))
+        self.assertEqual(out["hookSpecificOutput"]["additionalContext"], words.carries_noted(C))
         rows = [row for row in machine.logged(scene.where) if row.get("event") == "carries"]
         self.assertEqual([(row["place"], row["claim"]) for row in rows], [("", claims.claim_id("", C))])
         out = scene.shell(": frame-loop carries 0123456789", call="unknown")
@@ -215,7 +215,7 @@ class MarkerTests(unittest.TestCase):
         self.assertEqual(scene.shell("true", call="first"), {})  # the watch has looked once
         handle = handle_of(scene, C)
         out = scene.shell(f": frame-loop carries {handle}", call="carries")
-        self.assertEqual(out["hookSpecificOutput"]["additionalContext"].splitlines(), [words.carries_noted("", C)])
+        self.assertEqual(out["hookSpecificOutput"]["additionalContext"].splitlines(), [words.carries_noted(C)])
         out = scene.shell(f": frame-loop done {handle}", call="done")
         noted = words.check_comes(words.done_noted(C), False)
         self.assertEqual(out["hookSpecificOutput"]["additionalContext"].splitlines(), [noted])

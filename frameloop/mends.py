@@ -714,8 +714,10 @@ def _one_step(draft: dict, items: list, work: dict, told: list) -> dict:
 
 def _taken_in(steps: list, items: list, work: dict, beside: dict, told: list) -> None:
     """Each row to work that no step carries put in a step of its own, the last, in its words; where a task or a step
-    has those, in the last step there is."""
+    has those, in the last step there is. Of a risk nothing is told, as nobody works on it and it stands closed once
+    the person approves."""
     carried = {ident for step in steps for ident in step["carries"]}
+    risks = {item["id"] for item in items if item["role"] == "unknown" and not item["opening"]}
     for ident, said in work.items():
         if ident in carried:
             continue
@@ -723,7 +725,8 @@ def _taken_in(steps: list, items: list, work: dict, beside: dict, told: list) ->
         carried |= set(carries)
         if _own(said, carries, items, steps):
             steps.append({"words": said, "carries": carries})
-            told.append(words.mended(said, "alone"))
+            if ident not in risks:
+                told.append(words.mended(said, "alone"))
         else:
             told.append(words.mended(said, "last", step=str(steps[-1]["words"])))
             steps[-1]["carries"] += carries

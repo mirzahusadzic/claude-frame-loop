@@ -218,7 +218,7 @@ class SnapshotTests(unittest.TestCase):
                 hide(scene)
                 self.assertEqual(scene.standing("", C).tension, "opened" if its_own else "fulfilled")  # its own file
                 line = scene.ended()
-                self.assertTrue(line.startswith(words.TURN.format(places=words.ROOT)), line)  # seen all the same
+                self.assertTrue(line.startswith(words.TURN), line)  # seen all the same
 
     def test_a_place_is_changed_only_at_a_step_that_changed_its_work(self):
         scene = shop(Scene(self), on=False)

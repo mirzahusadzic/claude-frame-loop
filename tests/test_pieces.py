@@ -502,7 +502,7 @@ class DeclaredTests(unittest.TestCase):
         for name in (handle, "added twice", "listed"):  # its handle, a part's words, the piece's own words
             with self.subTest(name=name):
                 out = scene.shell(f": frame-loop carries {name}", call=f"carries-{name}")
-                self.assertEqual(texts(out)[0], words.carries_noted("", P))
+                self.assertEqual(texts(out)[0], words.carries_noted(P))
         rows = [row for row in machine.logged(scene.where) if row.get("event") == "carries"]
         self.assertEqual({row["claim"] for row in rows}, {row_id(scene, P)})
 

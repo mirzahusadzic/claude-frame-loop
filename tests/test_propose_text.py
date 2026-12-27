@@ -78,7 +78,7 @@ class PlaceTests(unittest.TestCase):
                     "It proves only what it tests",
                     "old behaviour that stays",
                     "such as what a word of theirs means",
-                    "The item says what the software does if they say yes, and the review then reads that",
+                    "The item says what the software does if they say yes",
                     "files that must stay as they are",
                     "takes the command as its own check",
                     "an item checked `seen`, even where commands cover it too",

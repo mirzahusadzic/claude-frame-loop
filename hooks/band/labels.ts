@@ -254,10 +254,11 @@ export const LABELS = {
     '- `command`: something only a run shows, such as tests that pass, an exact number, or old behaviour that stays. ' +
     'It proves only what it tests.\n' +
     '- `person`: a choice only they can make, such as what a word of theirs means. The check’s words ask them ' +
-    'as they approve. The item says what the software does if they say yes, and the review then reads that.\n' +
+    'as they approve. The item says what the software does if they say yes, and the review looks for that in your ' +
+    'change. A limit they accept in code you leave as it is shows in no change, so it is a risk.\n' +
     '- `untouched`: files that must stay as they are.\n' +
     '- A task with no check passes once all the work under it has. One that no code change shows, as «It comes with ' +
-    'a test.», takes the command as its own check.\n\n' +
+    'a test.», takes the command as its own check. Tests you add unasked need no item.\n\n' +
     'Give each task about what the software does an item checked `seen`, even where commands cover it too. No review ' +
     'reads tests or documents: check those by a command, and never call them verified.\n\n' +
     'Example\n' +
@@ -286,7 +287,7 @@ export const SCHEMA = {
       type: 'array',
       description: 'one entry for each thing they asked for (a `task`, the kind where none is given), for all the work ' +
         'that makes a task so (`work`) and for each thing you found (`found`). Leave out its layer, role, ' +
-        'provenance and status, as its kind fills them in. A risk alone names its role and provenance',
+        'provenance and status, as its kind fills them in, but the role and provenance of a risk',
       items: {
         type: 'object',
         properties: {
@@ -294,9 +295,8 @@ export const SCHEMA = {
           // the rules a row's words meet, told in the schema itself so a first send can meet them (`ledger._readable`)
           words: { type: 'string', description: 'what the person reads in the picker and the review is asked: one ' +
             'plain sentence of at most 80 characters about the software, never about "the person". It begins with ' +
-            'what they get or see, never a path, a flag or an id, and has none of the words layer, role, ' +
-            'provenance, ledger, item, piece, part, claim or account. Words standing whole in their request may ' +
-            'run longer' },
+            'what they get or see, never a path, a flag or an id, and has none of frame-loop\'s own words for a ' +
+            'plan, as ledger, item, claim or provenance. Words copied whole from their request may be longer' },
           kind: { enum: ['task', 'work', 'found'] },
           layer: { enum: ['user_posture', 'product_posture', 'sponsor_posture', 'architecture', 'implementation', 'evidence', 'uncertainty', 'consequence'] },
           role: { enum: ['commitment', 'interpretation', 'implementation', 'evidence', 'unknown', 'consequence'] },
@@ -323,8 +323,9 @@ export const SCHEMA = {
           check: { type: ['object', 'null'], description: 'how it is checked; null for what you found, and for a task ' +
               'that passes with the work under it. An `untouched` one gives the `paths` that stay as they are, and a ' +
               '`contract` a command failing while the work of one step and the steps using it do not fit. What nothing ' +
-              'here can show, as how it runs on another system, is `work` with no check, the role `unknown` and the ' +
-              'provenance `unverified`. The person takes it as a risk as they approve, and nothing is done for it',
+              'here can show, as how it runs on another system or a limit they accept, is a risk: `work` with no ' +
+              'check, the role `unknown` and the provenance `unverified`. The person takes it as they approve, and ' +
+              'nothing is done for it',
             properties: {
               how: { enum: ['seen', 'command', 'person', 'untouched', 'contract'] },
               words: { type: 'string', description: 'for a person, one question to them as "you" that has yes for an ' +
@@ -332,9 +333,10 @@ export const SCHEMA = {
                 'takes its item\'s own' },
               command: { type: 'string', description: 'for a command or a contract: one line, run from the top of the ' +
                 'project as the turn that finished its step ends. It fails where its item is not so, which for ' +
-                'something new is until the work is done. The real tests of the work fit: it ends within 30 seconds, ' +
-                'all of a plan together within 60, and none is run only to time it. A slower suite or a build you ' +
-                'run yourself before the step is done, and tell the person its result' },
+                'something new is until the work is done. It ends within 30 seconds, and all of a plan together ' +
+                'within 60, time for the real tests of the work. What takes longer you run yourself before the ' +
+                'step is done, and tell the person its result. Leave `.frame/`, where frame-loop writes the plan, out of a ' +
+                'check of every file, as a formatter\'s' },
               paths: { type: 'array', items: text },
               provider: { type: 'string', description: 'for a contract: the words of the step whose work the others use' },
               dependents: { type: 'array', items: text, description: 'for a contract: the words of the steps that use it' },
@@ -350,7 +352,8 @@ export const SCHEMA = {
       type: 'array',
       description: 'the order of work, each step what its work makes so, as one claim and never an activity, ' +
         'in words of its own that no item and no other step has, and the ids of the items it carries: every item ' +
-        'to work but an untouched rule or a contract, each once. A review reads at most 256 KB of a step\'s code change, so larger work is several steps',
+        'to work, a task with a check of its own too, each once; an untouched rule, a contract and a risk need ' +
+        'no step. A review reads at most 256 KB of a step\'s code change, so larger work is several steps',
       items: {
         type: 'object',
         properties: { words: { type: 'string', description: 'held to the same rules as the words of an item' }, carries: { type: 'array', items: text } },

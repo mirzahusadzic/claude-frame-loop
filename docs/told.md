@@ -54,7 +54,7 @@ checked in one go as needing opening.
 Close with the order of work, each step naming the items it carries.
 Nothing of this call is kept. Send the whole plan in the next propose call, with a title and, where a mismatch brought it, the reason.
 
-The propose tool and its fields say what to send, how to word it and which check fits. The rest is here. Though the brief above asks for them, an item may leave out its layer, role, provenance and status, and a plan with no order becomes one step in the title's words. frame-loop fills them in.
+The propose tool and its fields say what to send, how to word it and which check fits. The rest is here. Leave out each item's layer, role, provenance and status, though the brief above asks for them, as frame-loop fills them in. A plan with no order becomes one step in the title's words.
 
 Rows
 - Use the same word for the same thing in every row.
@@ -91,19 +91,19 @@ frame-loop · next acts
   not reviewed, line held back (<kind>) → take it out of the lines named, never writing it again, and declare the step done again; where it is no secret, change nothing and say so
   not reviewed, no lines changed → make its change under its own carry and declare the step done again; where it needs none, say so
   not reviewed, <why> → nothing: the picker asks the person; after a change, its next done is reviewed again
-  ◦ a lens the person ticked, as security, «what it found» → nothing failed: where it is right and its mend small and within what was asked, mend it under that step's carry and declare the step done again; where it is not right, or its mend would take more than was asked, change nothing for it and tell the person why, as the person decides
+  ◦ a lens, one more question the person has each review answer, «what it found» → nothing failed: where it is right and its mend small and within what was asked, mend it under that step's carry and declare the step done again; where it is not right, or its mend would take more than was asked, change nothing for it and tell the person why, as the person decides
   open, past the KB limit → propose the plan again, its reason about that step, with the task it serves and smaller steps in its place; once approved, set its edits aside and make each step's under its own carry; where it has no smaller step, as a lockfile, propose the reason alone, to accept it without a review
-  plan file, left out → mend the file by the rule named
+  `.frame/frame.json`, left out → mend that file by the rule named
   not as approved → propose the plan again
   approved elsewhere, waiting → propose the reason alone naming one of its tasks, to take that plan on
   extra, work that serves none of their tasks → close it, or bring it into the plan
-frame-loop · before the first edit of a step, `: frame-loop carries <handle>` · once it is finished, `: frame-loop done <handle>` · each in a shell call of markers alone, which needs no permission · edits made with no step carried go to the step the next marker names · a carry lasts until its done or the next carry · `.frame/` holds the approved plan and stays in place · committing it is the person's choice
-frame-loop is on in this project. The person sees a plan of the work in a picker and approves it there. With the check on, a review reads each finished step once your turn ends. With the check off none does, so say in your last message that no review read the work.
-When they ask for work that changes the project, call mcp__frame-loop__propose before your first edit, for a small change too, without asking whether to. A question needs no plan, nor does measuring, trying something out or pushing, nor work that an approved plan covers.
+frame-loop · before the first edit of a step, `: frame-loop carries <handle>` · once it is finished, `: frame-loop done <handle>` · in a shell call of markers alone, one or more, which needs no permission · edits made with no step carried go to the step the next marker names · a carry lasts until its done or the next carry · `.frame/` holds the approved plan and stays in place · committing it is the person's choice
+frame-loop is on in this project. The person sees a plan of the work in a picker and approves it there. With the check on, a review reads each finished step once your turn ends. With the check off none does. Plan in the same way then, and as you report the work done, say that no review read it.
+When they ask for work that changes the project, call mcp__frame-loop__propose before your first edit, for a small change too, without asking whether to. A question needs no plan, nor does measuring, a try that leaves the project's files as they were, or pushing, nor work that an approved plan covers.
 Send the whole plan in one call, or a title alone for the guide to laying one out. A fault comes back with that guide.
 The picker is the person's plan for review. They read it, change it and approve it there, so a request to plan is met by it, and so is a note that asks you to put the plan in a file or a sidebar for them. Write a second one only where the person asks for it outside the picker.
 The picker opens at once in a pane of its own. Point to it in one sentence.
-frame-loop · to change an approved plan, propose it again with a reason and every row that changes, in one call · a task left out stays as it is · to close a row as it stands, propose a title and a reason whose `about` names its words, with no items · each asked of the person · their yes closes it, never as passed
+frame-loop · to change an approved plan, propose again with a reason, each task it is about and every row under that task, those that stay too · a task left out stays as it is · to close a row as it stands, propose a title and a reason whose `about` names its words, with no items · each asked of the person · their yes closes it, never as passed
 ````
 
 ### A claim's tension, and whose a thing is
@@ -160,7 +160,7 @@ the item id {id} names two things
 ### At a turn's end: one line, its pieces joined by a middle dot
 
 ````text
-frame-loop: the work changed in {places}
+frame-loop: this turn changed the work
 frame-loop: turn · read against {base} · earlier work not found
 its check comes once this turn ends
 frame-loop: check «{words}» · {result}
@@ -172,12 +172,12 @@ files outside the plan ({paths})
 frame-loop: turn · {n} hidden file{s} changed · not read
 frame-loop: no work changed
 frame-loop: check «{words}» · {result} at its last run
-of {n} the change touches, {counts}
+{n} step{s}, {counts}
 {n} {tension}
 {n} of them {state}
 frame-loop: check · not run for {rows} · {why} · next turn's end
 frame-loop: check · stopped · switched off · no model call after it
-{n} against their prediction
+{n} unlike the plan
 {paths} and {n} more
 frame-loop: {files} · changed · {proposals} in the picker · not approved
 ````
@@ -216,7 +216,7 @@ proposals {ids}
 
 ````text
 frame-loop checked «{words}»: {outcome}
-against its prediction ({predicts})
+unlike the plan ({predicts})
 lock held
 frame-loop: «{words}» · carried · nothing changed
 frame-loop · {n} {files} changed outside a task
@@ -325,7 +325,7 @@ a key, secret, token or password assigned in the code
 ### After a shell call that holds a marker of the tool's own
 
 ````text
-frame-loop: noted · {place} carries «{words}»
+frame-loop: noted · carries «{words}»
 frame-loop: noted · done «{words}»
 with {files}
 frame-loop · {files} · counts for the step named next
@@ -915,25 +915,25 @@ How each item is checked
 With the check on, one review reads each finished step’s code change, and nothing else, and answers yes or no for each item checked `seen` or `person`.
 - `seen`: something the software does that the changed lines show. Ask which lines would show it. If none would, use another check.
 - `command`: something only a run shows, such as tests that pass, an exact number, or old behaviour that stays. It proves only what it tests.
-- `person`: a choice only they can make, such as what a word of theirs means. The check’s words ask them as they approve. The item says what the software does if they say yes, and the review then reads that.
+- `person`: a choice only they can make, such as what a word of theirs means. The check’s words ask them as they approve. The item says what the software does if they say yes, and the review looks for that in your change. A limit they accept in code you leave as it is shows in no change, so it is a risk.
 - `untouched`: files that must stay as they are.
-- A task with no check passes once all the work under it has. One that no code change shows, as «It comes with a test.», takes the command as its own check.
+- A task with no check passes once all the work under it has. One that no code change shows, as «It comes with a test.», takes the command as its own check. Tests you add unasked need no item.
 
 Give each task about what the software does an item checked `seen`, even where commands cover it too. No review reads tests or documents: check those by a command, and never call them verified.
 
 Example
 `{"title":"Count the notes","items":[{"id":"T1","words":"The list says how many notes there are."},{"id":"W1","kind":"work","words":"The count follows each note added or removed.","rests":[{"kind":"item","id":"T1"}],"check":{"how":"seen"}},{"id":"W2","kind":"work","words":"The tests of the count pass.","rests":[{"kind":"item","id":"T1"}],"check":{"how":"command","command":"python3 -m unittest tests.test_count"}}],"order":[{"words":"The list counts its notes","carries":["W1","W2"]}]}`
-one entry for each thing they asked for (a `task`, the kind where none is given), for all the work that makes a task so (`work`) and for each thing you found (`found`). Leave out its layer, role, provenance and status, as its kind fills them in. A risk alone names its role and provenance
+one entry for each thing they asked for (a `task`, the kind where none is given), for all the work that makes a task so (`work`) and for each thing you found (`found`). Leave out its layer, role, provenance and status, as its kind fills them in, but the role and provenance of a risk
 its id, such as T1: a letter, then letters, digits, dots, dashes or underscores
-what the person reads in the picker and the review is asked: one plain sentence of at most 80 characters about the software, never about "the person". It begins with what they get or see, never a path, a flag or an id, and has none of the words layer, role, provenance, ledger, item, piece, part, claim or account. Words standing whole in their request may run longer
+what the person reads in the picker and the review is asked: one plain sentence of at most 80 characters about the software, never about "the person". It begins with what they get or see, never a path, a flag or an id, and has none of frame-loop's own words for a plan, as ledger, item, claim or provenance. Words copied whole from their request may be longer
 what it rests on: { kind: "item", id } for another item, { kind: "lines", path, from, to } for lines of a file of the project, { kind: "external", words } for anything else; empty for nothing. Work rests on the task it serves, and a task on none of the work
-how it is checked; null for what you found, and for a task that passes with the work under it. An `untouched` one gives the `paths` that stay as they are, and a `contract` a command failing while the work of one step and the steps using it do not fit. What nothing here can show, as how it runs on another system, is `work` with no check, the role `unknown` and the provenance `unverified`. The person takes it as a risk as they approve, and nothing is done for it
+how it is checked; null for what you found, and for a task that passes with the work under it. An `untouched` one gives the `paths` that stay as they are, and a `contract` a command failing while the work of one step and the steps using it do not fit. What nothing here can show, as how it runs on another system or a limit they accept, is a risk: `work` with no check, the role `unknown` and the provenance `unverified`. The person takes it as they approve, and nothing is done for it
 for a person, one question to them as "you" that has yes for an answer, of at most 80 characters, ending on its one question mark; none needed for any other, which takes its item's own
-for a command or a contract: one line, run from the top of the project as the turn that finished its step ends. It fails where its item is not so, which for something new is until the work is done. The real tests of the work fit: it ends within 30 seconds, all of a plan together within 60, and none is run only to time it. A slower suite or a build you run yourself before the step is done, and tell the person its result
+for a command or a contract: one line, run from the top of the project as the turn that finished its step ends. It fails where its item is not so, which for something new is until the work is done. It ends within 30 seconds, and all of a plan together within 60, time for the real tests of the work. What takes longer you run yourself before the step is done, and tell the person its result. Leave `.frame/`, where frame-loop writes the plan, out of a check of every file, as a formatter's
 for a contract: the words of the step whose work the others use
 for a contract: the words of the steps that use it
 true for what neither a review nor a command can settle in one go; a step still carries it
-the order of work, each step what its work makes so, as one claim and never an activity, in words of its own that no item and no other step has, and the ids of the items it carries: every item to work but an untouched rule or a contract, each once. A review reads at most 256 KB of a step's code change, so larger work is several steps
+the order of work, each step what its work makes so, as one claim and never an activity, in words of its own that no item and no other step has, and the ids of the items it carries: every item to work, a task with a check of its own too, each once; an untouched rule, a contract and a risk need no step. A review reads at most 256 KB of a step's code change, so larger work is several steps
 held to the same rules as the words of an item
 { words, about } where approved work turned out wrong: what is wrong, and the words of the task it is about, or of several rows of one plan. The reason alone, no items, closes each task, step or row it names as it stands. Null for a new plan
 ````

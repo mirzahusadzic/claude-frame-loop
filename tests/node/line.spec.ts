@@ -11,14 +11,14 @@ import { EMPTY, step } from '../../hooks/band/picker'
 const UNITS = { seconds: '{n} s', minutes: '{n} m', both: '{m} m {n} s' }
 const live = (line: unknown, tension: unknown, more: Record<string, unknown> = {}) => JSON.stringify({ line, tension, at: 1, units: UNITS, ...more })
 // The line a real turn left on the old band, which counted twice, named files and showed naughts.
-const TURN = "frame-loop: the work changed in the root, cli, store · 1 held · in no claim's place: tests/__init__.py, tests/test_cli.py, tests/test_contract_notes_v1.py and 1 more · of 4 the change bears on: 1 fulfilled, 3 open"
+const TURN = "frame-loop: this turn changed the work · 1 held · in no claim's place: tests/__init__.py, tests/test_cli.py, tests/test_contract_notes_v1.py and 1 more · of 4 the change bears on: 1 fulfilled, 3 open"
 const TYPICAL = live(TURN, { open: 5, fulfilled: 1, rest: 0 }, { flags: { outside: 3 } })
 const NOW = { said: 'checking 2 of 5', began: 1000, at: 1040, until: 1600, spent: '8.2k tokens' }
 
 test('at rest, the tree counted once with its total, naughts and files left out, and what needs the eye counted', () => {
   assert.equal(restText(lineOf(TYPICAL)), `${LABELS.name} · 1 ${LABELS.of} 6 ${LABELS.counts.fulfilled} · ${many(3, LABELS.flags.outside)}`)
   assert.equal(restText(lineOf(TYPICAL)), 'frame-loop · 1 of 6 passed · 3 files outside the plan')
-  const never = restText(lineOf(live('frame-loop: the work changed in the root · 1 held', { open: 5 }, { flags: { off: 5 } })))
+  const never = restText(lineOf(live('frame-loop: this turn changed the work · 1 held', { open: 5 }, { flags: { off: 5 } })))
   assert.equal(never, 'frame-loop · 5 open · check off') // no count of naught leads it, the switch said once
 })
 
@@ -98,7 +98,7 @@ test('the numbers the band draws add up to its total', () => {
 test('no two numbers ever stand next to each other in the band’s line', () => {
   const lines = [
     live(TURN, { open: 5, fulfilled: 0, rest: 0 }, { flags: { off: 5 } }),
-    live('frame-loop: the work changed in the root · 1 held · open, not read · 5', { open: 5 }, { flags: { off: 5, outside: 12 } }),
+    live('frame-loop: this turn changed the work · 1 held · open, not read · 5', { open: 5 }, { flags: { off: 5, outside: 12 } }),
     live('', { open: 1, fulfilled: 22, rest: 3 }, { flags: { opened: 2, failing: 1 } }),
   ]
   for (const text of lines) assert.doesNotMatch(restText(lineOf(text)), /\d[\s,]+\d/)
@@ -265,8 +265,8 @@ test('a session id names a file only when it is plain', () => {
 })
 
 test('a line is never drawn with the word ready, whatever a file says', () => {
-  const l = lineOf(JSON.stringify({ line: 'frame-loop: the work changed in web · 3 held · ready: nothing under the frame is open', tension: { open: 0 } }))
-  assert.equal(l.line, 'frame-loop: the work changed in web · 3 held')
+  const l = lineOf(JSON.stringify({ line: 'frame-loop: this turn changed the work · 3 held · ready: nothing under the frame is open', tension: { open: 0 } }))
+  assert.equal(l.line, 'frame-loop: this turn changed the work · 3 held')
 })
 
 test('each flag the band counts says its count with its own noun, one or more', () => {

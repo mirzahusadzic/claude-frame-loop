@@ -62,7 +62,7 @@ class BandTests(unittest.TestCase):
         self.assertGreater(len(told), 1)  # the turn's line, and a line for each row after it
         own = [piece for piece in told[0].split(words.SEP) if piece != words.READY]  # never the word ready
         self.assertEqual(line(scene)["line"], words.SEP.join(own))
-        self.assertTrue(told[0].startswith(words.TURN.format(places="the root")))
+        self.assertTrue(told[0].startswith(words.TURN))
 
     def test_a_call_that_changes_what_the_tool_decides_by_raises_what_the_watch_told_as_the_alert(self):
         scene = shop(Scene(self), on=False)
@@ -117,7 +117,10 @@ class CountTests(unittest.TestCase):
         first = told.split("\n")[0].split(words.SEP)
         self.assertEqual([piece for piece in first if BAND_FORM.match(piece)], [])  # never the band's form
         counted = re.compile(
-            re.escape(words.COUNTED).replace(re.escape("{n}"), r"(\d+)").replace(re.escape("{counts}"), "(.+)")
+            re.escape(words.COUNTED)
+            .replace(re.escape("{n}"), r"(\d+)")
+            .replace(re.escape("{s}"), "s?")
+            .replace(re.escape("{counts}"), "(.+)")
         )
         (count,) = [counted.fullmatch(piece) for piece in first if counted.fullmatch(piece)]
         self.assertEqual(sum(int(each.split(" ", 1)[0]) for each in count.group(2).split(", ")), int(count.group(1)))

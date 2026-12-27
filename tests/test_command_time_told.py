@@ -16,7 +16,7 @@ EACH, ALL = (int(n) for n in re.findall(r"within (\d+)", FIELDS["command"]))
 class CommandTimeTests(unittest.TestCase):
     def test_a_real_test_suite_fits(self):
         self.assertEqual((EACH, ALL), (30, 60))
-        self.assertIn("The real tests of the work fit", FIELDS["command"])
+        self.assertIn("time for the real tests of the work", FIELDS["command"])
 
     def test_a_turns_end_gives_each_command_that_time_and_time_is_left_to_review(self):
         self.assertLess(ALL + review.CALL_SECONDS, hooks.STOP_SECONDS)

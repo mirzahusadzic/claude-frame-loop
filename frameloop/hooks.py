@@ -1273,7 +1273,6 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
             changed and isinstance(unapproved, dict) and unapproved.get("new")
         ):  # no frame yet, and work done all the same
             said = words.turn(
-                places=[""],
                 checks=[],
                 uncovered=[],
                 counts={},
@@ -1617,9 +1616,7 @@ def _window(project: Path, where: Path, session: str, verb: str, said: str) -> d
         return {}
     named = rows[-1]
     noted = (
-        words.carries_noted(str(named.get("place")), str(named.get("words")))
-        if verb == "carries"
-        else words.done_noted(str(named.get("words")))
+        words.carries_noted(str(named.get("words"))) if verb == "carries" else words.done_noted(str(named.get("words")))
     )
     if said != noted:  # refused, or naming a row other than the last one noted
         return {}
@@ -2730,7 +2727,6 @@ def _turn_told(
         not uncovered and recoil.ready(seen.tree, seen.ticks, seen.shown, seen.sets, seen.failing) and not _holes(seen)
     )
     return words.turn(
-        places=sorted({claims.deepest(seen.tree, path) or "" for path in changed}),
         checks=checks,
         uncovered=uncovered,
         counts=counts,

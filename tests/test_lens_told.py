@@ -159,10 +159,10 @@ class LensGivenTests(unittest.TestCase):
 
     def test_the_session_is_told_as_it_starts_that_a_finding_fails_nothing(self):
         acts = "\n".join(f"{state} → {act}" for state, act in words.NEXT_ACTS)
-        self.assertIn("◦ a lens the person ticked, as security, «what it found»", acts)
+        self.assertIn("◦ a lens, one more question the person has each review answer, «what it found»", acts)
 
     def test_a_true_finding_whose_mend_asks_for_more_is_left_to_the_person(self):
-        way = dict(words.NEXT_ACTS)["◦ a lens the person ticked, as security, «what it found»"]
+        way = dict(words.NEXT_ACTS)["◦ a lens, one more question the person has each review answer, «what it found»"]
         mend, leave = way.split("; where ", 1)
         self.assertIn("within what was asked", mend)  # a finding never widens the work by itself
         self.assertIn("declare the step done again", mend)

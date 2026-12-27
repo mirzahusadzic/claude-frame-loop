@@ -8,7 +8,7 @@
     ["type", "Notes in order, and exported."]
    ],
    "see": ["1 file · changed", "in the picker · not approved"],
-   "not": ["the work changed in the root"],
+   "not": ["this turn changed the work"],
    "seconds": 40},
   {"case": "approved after it, the line above the prompt lets it go",
    "do": [["press", "1"], ["press", "y", "y"], ["pause", 1], ["session", ["Begun."]], ["press", "o"]],

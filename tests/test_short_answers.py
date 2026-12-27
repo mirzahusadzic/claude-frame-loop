@@ -174,9 +174,8 @@ class ShortAnswerTests(unittest.TestCase):
         self.assertIn("one plain sentence", said)
         self.assertIn("never a path, a flag or an id", said)
         self.assertIn('never about "the person"', said)
-        for word in ("layer", "role", "provenance", "ledger", "item", "piece", "part", "claim", "account"):
-            self.assertIn(word, said)
-        self.assertIn("standing whole in their request", said)  # the words spared
+        self.assertIn("none of frame-loop's own words for a plan, as ledger, item, claim or provenance", said)
+        self.assertIn("copied whole from their request", said)  # the words spared
         self.assertEqual(described("words", after="order: {"), "held to the same rules as the words of an item")
         question = described("words", after="how: {")  # a check's words, a question to the person among them
         self.assertIn(f"at most {ledger.ROW_CHARS} characters, ending on its one question mark", question)

@@ -411,7 +411,7 @@ class WindowTests(unittest.TestCase):
         self.assertEqual(hooks._window(project, where, session, "carries", "noted"), {})  # none noted yet
         scene.shell(f": frame-loop carries {handle[P]}", call="window-carries")
         self.assertEqual(hooks._window(project, where, session, "carries", "refused"), {})
-        noted = words.carries_noted("", P)
+        noted = words.carries_noted(P)
         with mock.patch.object(work, "snapshot", side_effect=work.GitFailed):
             self.assertEqual(hooks._window(project, where, session, "carries", noted), {})
         self.assertEqual(hooks._window(project, where, session, "carries", noted)["claim"], row_id(scene, P))

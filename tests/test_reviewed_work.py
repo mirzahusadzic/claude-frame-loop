@@ -48,7 +48,7 @@ class PlaceTests(unittest.TestCase):
             scene.shell(f": frame-loop done {handle}", call="done")
 
         lines = scene.turn(bumped).splitlines()
-        self.assertTrue(lines[0].startswith(words.TURN.format(places="the root")), lines)
+        self.assertTrue(lines[0].startswith(words.TURN), lines)
         held = work.chain(scene.project, scene.where)
         # the library added after the plan's approval, while no piece was carried, is no piece's; its bump is
         self.assertEqual(piece.footprint(scene.project, scene.where, held, row_id(scene, P)), ["vendor"])

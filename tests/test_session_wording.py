@@ -42,7 +42,12 @@ class ActTests(unittest.TestCase):
         self.assertTrue(acts[f"{words.BLOCK_TO_RUN}, or {words.BLOCK_DUE}"].startswith("nothing: "))
 
     def test_a_lens_and_an_extra_say_what_they_are(self):
-        self.assertTrue(any(state.startswith("◦ a lens the person ticked, as security") for state in self.states))
+        self.assertTrue(
+            any(
+                state.startswith("◦ a lens, one more question the person has each review answer")
+                for state in self.states
+            )
+        )
         self.assertIn("extra, work that serves none of their tasks", self.states)
 
 
@@ -50,8 +55,8 @@ class FirstWordsTests(unittest.TestCase):
     def test_a_session_knows_when_the_review_reads_and_what_no_review_means(self):
         for said in (
             "a review reads each finished step once your turn ends",
-            "say in your last message that no review read the work",
-            "nor does measuring, trying something out or pushing",
+            "Plan in the same way then, and as you report the work done, say that no review read it",
+            "nor does measuring, a try that leaves the project's files as they were, or pushing",
         ):
             with self.subTest(said=said):
                 self.assertIn(said, words.PROPOSE)
@@ -113,6 +118,41 @@ class SwitchTests(unittest.TestCase):
         self.assertTrue(watch.switched_untold(scene.where, scene.session))
         (scene.where / watch.WATCH).write_text("{}", "utf-8")
         self.assertFalse(watch.switched_untold(scene.where, scene.session))
+
+
+class ReportTests(unittest.TestCase):
+    """What a session is told of its own turn, in words that need nothing explained."""
+
+    def test_the_line_counts_the_steps(self):
+        self.assertEqual(words.counted({"fulfilled": 1}), "1 step, 1 passed")
+        self.assertEqual(words.counted({"fulfilled": 1, "open": 1}), "2 steps, 1 passed, 1 open")
+
+    def test_no_line_of_a_turn_or_a_marker_names_a_place(self):
+        for said in (words.TURN, words.CARRIES_NOTED, words.AGAINST, words.AGAINST_PREDICTION):
+            self.assertNotRegex(said, r"root|\{place|prediction")
+
+
+class PlanTests(unittest.TestCase):
+    """What sessions asked after building with a plan: each answer stands where the question comes up."""
+
+    def test_the_tool_says_what_its_checks_leave_out(self):
+        self.assertIn("A limit they accept in code you leave as it is shows in no change, so it is a risk", FRONT)
+        self.assertIn("or a limit they accept, is a risk", FIELDS["check"])
+        self.assertIn("Tests you add unasked need no item", FRONT)
+        self.assertIn(
+            "Leave `.frame/`, where frame-loop writes the plan, out of a check of every file", FIELDS["command"]
+        )
+        self.assertNotIn("only to time it", FIELDS["command"])
+        self.assertIn("an untouched rule, a contract and a risk need no step", FIELDS["order"])
+
+    def test_a_plan_brought_back_says_what_becomes_of_a_row_left_out(self):
+        self.assertIn("every row under that task, those that stay too", words.SETTLE)
+
+    def test_the_guide_never_asks_for_labels_and_says_to_leave_them_out(self):
+        self.assertIn("Leave out each item's layer, role, provenance and status, though the brief", words.LAY_ANSWER)
+
+    def test_the_plan_file_is_named(self):
+        self.assertIn("`.frame/frame.json`, left out", dict(words.NEXT_ACTS))
 
 
 if __name__ == "__main__":

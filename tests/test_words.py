@@ -192,7 +192,7 @@ class WordsTests(unittest.TestCase):
     def test_a_line_words_does_not_make_is_found_out(self):
         self.assertEqual(unmade(words.failed("OSError")), [])
         self.assertEqual(unmade("frame-loop: all is well."), ["frame-loop: all is well."])
-        line = words.SEP.join([words.TURN.format(places="web"), "and a piece of no template"])
+        line = words.SEP.join([words.TURN, "and a piece of no template"])
         self.assertEqual(unmade(line), [line])
 
     def test_rows_are_approved_in_a_project_or_place_a_folder_one_works_in(self):

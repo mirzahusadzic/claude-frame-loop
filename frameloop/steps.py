@@ -881,7 +881,7 @@ def declare(project: Path, where: Path, session: str, name: str) -> str:
     ((place, cid),) = found
     said = owned[(place, cid)]
     watch.kept(where, (), rows=({"event": "carries", "session": session, "place": place, "claim": cid, "words": said},))
-    return words.carries_noted(place, said)
+    return words.carries_noted(said)
 
 
 def done(project: Path, where: Path, session: str, name: str) -> str:
