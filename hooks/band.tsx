@@ -535,7 +535,6 @@ const carry = async ($: $, fx: Effect, drawnAt: number, mine: Place): Promise<st
     if (fx.unfiltered) await handed($, 'filters', 'off', undefined, mine)
     await sendDeclined($, fx.text, mine)
   }
-  if (fx.kind === 'settled') await drawBlock($, fx.text)
   if (fx.kind === 'approve') {
     const held = pickerOf(await read($, picker), mine).open // the plan they pressed OK on, in its own project
     const ran = await inTurn(async () => {

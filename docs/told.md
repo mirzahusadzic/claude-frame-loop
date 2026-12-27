@@ -544,6 +544,13 @@ not in this plan, leaves once it is approved
 no work serves it, asked of the person whether to leave it for later
 ````
 
+### Names: what became of a step the picker asked about
+
+````text
+closed
+left open
+````
+
 ### The writer, the switch and filter trust: the person's own hand, which the band calls
 
 ````text
@@ -557,7 +564,7 @@ The check found: {words}. Keep this row as it stands, closed by you?
 Keep this row as it stands, closed by you?
 Accept this step as it stands, without a review?
 accepted without a review
-left open by you
+I answered in the picker:
 accepted without a review, {words}
 dismissed at approval, {words}
 frame-loop: check on

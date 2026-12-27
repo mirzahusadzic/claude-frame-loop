@@ -1,6 +1,6 @@
 // The picker opened by itself, to ask about each step nobody but the person can settle: a question a step with what
-// keeps it from passing above it, a yes or a no each, and one OK that saves them. It is no plan: nothing is built or sent,
-// a plan comes in front of it, and the session is told of it only what the person answered.
+// keeps it from passing above it, a yes or a no each, and one OK that saves them. It is no plan: nothing is built, a plan
+// comes in front of it, and the session is told of it only what the person answered (told-at-once.spec.ts).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { approveArgs, lineOfRan, proposalOf } from '../../hooks/band/frameloop'
@@ -67,18 +67,13 @@ test('its details hold the task it serves, its parts and its commands', () => {
   assert.ok(lines(o).includes('     Notes stay in order.'))
 })
 
-test('OK takes the yeses as ticked, waits for an answer to each, and sends nothing to the session', () => {
+test('OK takes the yeses as ticked, and waits for an answer to each', () => {
   const open = run([proposed(BOTH)]).state
   assert.deepEqual(at(open, YES, { type: 'approve' }).effects.filter(fx => fx.kind !== 'focus'), []) // one left to answer
   const all = at(open, YES, NAY, { type: 'approve' })
   assert.deepEqual(all.effects.filter(fx => fx.kind !== 'focus'), [{ kind: 'approve', id: '4', args: ['4', '--ticked', '0', '--shown', 'shown-4'] }])
   const none = at(open, NAY, NAY).state.open!
   assert.deepEqual(approveArgs(none), ['4', '--ticked', '', '--shown', 'shown-4']) // a no is an answer, never a change
-  const said = 'frame-loop: «Notes keep their order as they come.» · accepted without a review'
-  const done = at(all.state, { type: 'written', id: '4', said, closing: '' })
-  assert.deepEqual(done.effects, [{ kind: 'settled', text: said }])
-  assert.equal(done.state.open, null)
-  assert.deepEqual(pickerTold(done.state), [said]) // told with the person's next message
 })
 
 test('while it is open the session is told of no plan, and can withdraw none', () => {

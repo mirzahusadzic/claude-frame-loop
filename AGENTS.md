@@ -605,7 +605,7 @@ These keep [what the picker asks by itself](docs/checking.md#what-the-picker-ask
 - **An ask is a proposal** of `kind` `settle`, one for all such steps, built from the frame by `proposal.settling`, and a session can send none.
 - **Kept until answered.** The turn's row and the live file name it as `asks`. It stays asked while a step of it stands so, and the next session takes on what an ended one left (`settle._before`).
 - **Its two questions.** One no review answered for asks `words.ACCEPT_ASK`, any other `words.CLOSE_ASK`, each under what keeps it from passing (`settle._told`).
-- **A yes** closes that step alone, as accepted without a review or closed by them, and moves nothing else of the plan (`proposal._settled_frame`). It is never told as passed, and begins no turn.
+- **A yes** closes that step alone, as accepted without a review or closed by them, and moves nothing else of the plan (`proposal._settled_frame`). It is never told as passed.
 - **A no** keeps the digest of how the step stood in `left-open` (`settle.mark`), so it is neither asked about nor sent back until its work or the reason changed. Only the person's own hand writes it (`machine.set_left_open`).
 - **One that changed since it was shown** is left as it is, and the answer says so (`settle.still`).
 
@@ -1024,6 +1024,8 @@ These keep [the question's place in the picker](docs/checking.md#what-the-picker
 - **An ask stands behind every plan.** The band opens the one `line` names under `asks` with nothing typed (`band.tsx`'s `askedOf`). A plan proposed meanwhile comes in front, and the ask keeps its answers until it is back (`Waiting.was`).
 - **An ask is no plan.** A line typed at the prompt while it is open is a message like any other, and the session can neither change nor withdraw it (`frameloop.isAsk`, `picker.withdrawable`). Words typed under a step go to the session with that step, and it stays closed until the check after them has ended (`checked`).
 - **Opened by itself,** its OK is no OK within `SEEN_MS`, as for a plan drawn in another's place. Closed by esc, it opens again by itself only for a step the person has not seen (`picker.askedAnew`).
+- **Its answers are sent at once,** as an approval is, a no too (`words.steps_answered`, `sentNow`). Left for the person's next message, a session at rest went on knowing nothing of a step they had closed.
+- **Who answered** stands in the first words of that message alone, and each step reads «closed» or «left open». As «closed by you» the session would take it for its own act.
 
 #### The picker's keys and its OK
 

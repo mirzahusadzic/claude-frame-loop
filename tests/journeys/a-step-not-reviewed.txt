@@ -1,7 +1,7 @@
 # A review that failed twice: the step is told as not reviewed with why, never as passed, and the turn is not held.
-# The picker opens by itself to ask about it, and a yes closes the step with no turn begun.
+# The picker opens by itself to ask about it, and a yes is sent to the session at once.
 # The plan of two tasks is approved before the first frame.
-# shows: BLOCK_ROW, BLOCK_WHY, SPENT_CALLS
+# shows: BLOCK_ROW, BLOCK_WHY, SPENT_CALLS, ANSWERED
 
 the session   declares both pieces done, with the check on
 
@@ -28,5 +28,6 @@ you see        frame-loop · shop
 you press     y
 
 you press     o
-you see       «Notes leave as files.» · accepted without a review
+you see       I answered in the picker:
+                1  Notes leave as files. · accepted without a review
 at rest

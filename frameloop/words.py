@@ -853,7 +853,11 @@ CLOSE_ASK = "Keep this row as it stands, closed by you?"
 # from a row closed, so it is told not reviewed and never closed or passed.
 ACCEPT_ASK = "Accept this step as it stands, without a review?"
 ACCEPTED_WHY = "accepted without a review"
-LEFT_OPEN = "left open by you"  # a step the person said no about: neither asked about nor sent back until it changed
+# The person's answers about the steps the picker asked about by itself, as the band sends them in the person's voice,
+# and what each came to: closed, or left open, so neither asked about nor sent back until it changed. By whom stands in
+# the first words alone, or the session takes «closed by you» for its own act.
+ANSWERED = "I answered in the picker:"
+ANSWERS = {"closed": "closed", "open": "left open"}
 ACCEPTED = "accepted without a review, {words}"
 RECOIL_DISMISSED = "dismissed at approval, {words}"  # the ground of a task so closed: no dot, as a frame holds it
 # The writer's refusals, in the one shape of a fault: nothing is written but what the person was shown and ticked, and
@@ -1310,6 +1314,7 @@ TOLD = (
         (PROPOSAL_ITSELF, KEYS_EXACTLY, KEYS_MAYBE, GOT_KEYS, GOT_EMPTY, GOT_CUT, *EXPECTED.values()),
     ),
     ("Names: what a mend made of a row", (NO_NAME_STEP, *MENDS.values())),
+    ("Names: what became of a step the picker asked about", tuple(ANSWERS.values())),
     (
         "The writer, the switch and filter trust: the person's own hand, which the band calls",
         (PLAN_APPROVED, APPROVE_REFUSED, THIRD_PLAN, HAND_REFUSED)
@@ -1320,7 +1325,7 @@ TOLD = (
             CLOSE_ASK,
             ACCEPT_ASK,
             ACCEPTED_WHY,
-            LEFT_OPEN,
+            ANSWERED,
             ACCEPTED,
             RECOIL_DISMISSED,
             SWITCHED,
@@ -2049,6 +2054,13 @@ def plan_approved(rows: list, commands: int, retired: int = 0) -> str:
     as (number, whether an extra, words, and for a close whether a row of a step), as the picker numbered it."""
     lines = [f"  {task_row(n, said, extra)}" for n, extra, said, *_ in rows]
     return "\n".join([PLAN_APPROVED.format(counted=approved_count(rows, commands, retired)), *lines])
+
+
+def steps_answered(rows: list) -> str:
+    """What the band submits in the person's voice once their answers on the steps asked about are saved: each step by
+    its number in the picker, its words, and what became of it."""
+    lines = [f"  {task_row(n, inert(said))}{SEP}{state}" for n, (said, state) in enumerate(rows, 1)]
+    return "\n".join([ANSWERED, *lines])
 
 
 def approved_count(rows: list, commands: int = 0, retired: int = 0) -> str:

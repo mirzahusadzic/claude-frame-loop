@@ -3107,8 +3107,8 @@ const pressed = async ($: any, ...keys: string[]) => {
   }
 }
 
-test('what Claude cannot clear opens the picker by itself, and OK saves each answer, told in a row and to no one else', async ($, on) => {
-  const told = 'frame-loop · Notes keep their order. · closed by you'
+test('what Claude cannot clear opens the picker by itself, and OK saves each answer and sends it to Claude at once', async ($, on) => {
+  const told = 'I answered in the picker:\n  1  Notes keep their order. · closed\n  2  A note is found. · left open'
   const saved = { exitCode: 0, stdout: JSON.stringify({ written: ['.frame/frame.json'], approved: 1, counted: '', said: told, word: { 'approved.json': null, switch: null } }), stderr: '' }
   const { seen, clock } = await asked($, on, { approve: () => saved })
   expect(seen.opened).toHaveLength(1) // with no word of theirs and no call of the session's
@@ -3123,13 +3123,13 @@ test('what Claude cannot clear opens the picker by itself, and OK saves each ans
   const wrote = seen.ran.filter(a => a[1] === 'approve')
   expect(wrote).toHaveLength(1)
   expect(wrote[0]?.slice(2, 5)).toEqual(['4', '--ticked', '0']) // the yes alone
-  expect((await placed($, seen.rows[0] ?? '')).lines).toEqual([told])
-  expect(seen.submitted).toHaveLength(sent) // no turn of Claude's begins from it
+  expect(seen.submitted.slice(sent)).toEqual([told]) // as a message of theirs, and once
+  expect(seen.rows).toHaveLength(0) // which stands in the talk by itself
   seen.files[LIVE_AT] = naming(null)
   await clock.advance(1000)
   expect(seen.up).toBe(false)
   expect((await peek($)).text).toBe('') // no line that a plan was approved
-  expect((await $.prompt.submit(said('and print them'))).context).toEqual([told]) // and Claude hears it with their next message
+  expect((await $.prompt.submit(said('and print them'))).context).toBeUndefined() // nothing of it is told again
   await $.tool.call({ tool: TOOL, ...QUIET } as any)
   expect(JSON.parse(seen.files[`${DATA}/drafts/s1.json`] ?? '').asked).toBe(`${SAID}\nand print them`) // their request goes on
 })

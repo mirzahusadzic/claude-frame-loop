@@ -378,6 +378,8 @@ claude · propose-over-plan · added as approved, a row of this plan rests on it
 claude · propose-over-plan · not in this plan, stays as approved
 claude · report-split · not in this plan, leaves once it is approved
 claude · picker-every-row · no work serves it, asked of the person whether to leave it for later
+screen · asks-closed · closed
+screen · asks-no · left open
 screen · again-given · PLAN_APPROVED
 screen · approve-past-two-plans · APPROVE_REFUSED
 screen · two-sessions-three-plans · THIRD_PLAN
@@ -388,7 +390,7 @@ screen · propose-over-plan · RECOIL_DISMISS
 screen · asks-failed · CLOSE_ASK
 screen · asks-behind-plan · ACCEPT_ASK
 screen · asks-secret · ACCEPTED_WHY
-screen · asks-no · LEFT_OPEN
+screen · asks-no · ANSWERED
 none · kept; tests/test_settled_by_you.py · ACCEPTED
 claude · close-queued · RECOIL_DISMISSED
 screen · agent-works · SWITCHED

@@ -31,10 +31,10 @@
    ],
    "seconds": 40},
   {"case": "a no to one and a yes to the other",
-   "do": [["press", "n", "y"], ["pause", 1.2], ["press", "o"]],
+   "do": [["session", ["One stays open."]], ["press", "n", "y"], ["pause", 1.2], ["press", "o"]],
    "see": [
-    "«The list keeps the order notes came in» · left open by you",
-    "«Notes leave as files» · accepted without a review"
+    "I answered in the picker: 1 The list keeps the order notes came in · left open 2 Notes leave as files · accepted without a review",
+    "One stays open."
    ],
    "not": ["left to answer"]},
   {"case": "a step of documents alone leaves the count, its command run again",

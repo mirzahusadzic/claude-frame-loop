@@ -28,11 +28,11 @@
    "do": [["press", "y"], ["press", "n"]],
    "see": ["o: confirm"],
    "not": ["left to answer"]},
-  {"case": "OK tells both",
-   "do": [["pause", 1.2], ["press", "o"]],
+  {"case": "OK sends both to Claude in one message, with nothing typed",
+   "do": [["session", ["One is accepted, one stays open."]], ["pause", 1.2], ["press", "o"]],
    "see": [
-    "«The list keeps the order notes came in» · accepted without a review",
-    "«Notes leave as files» · left open by you"
+    "I answered in the picker: 1 The list keeps the order notes came in · accepted without a review 2 Notes leave as files · left open",
+    "One is accepted, one stays open."
    ],
    "not": ["Steps that did not pass"]}
  ]

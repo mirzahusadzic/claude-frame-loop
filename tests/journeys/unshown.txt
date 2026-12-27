@@ -322,13 +322,14 @@ added as approved, a row of this plan rests on it · unassigned
 not in this plan, stays as approved · unassigned
 not in this plan, leaves once it is approved · unassigned
 no work serves it, asked of the person whether to leave it for later · unassigned
+closed · test_settled_by_you.AnsweredTests
+left open · test_settled_by_you.AnsweredTests
 APPROVE_REFUSED · test_faults.RefusalTests
 THIRD_PLAN · unassigned
 HAND_REFUSED · test_faults.RefusalTests
 READ_ASK · unassigned
 RISK_TAKEN · test_judged.OneTurnTests
 RECOIL_DISMISS · test_judged.OneTurnTests
-LEFT_OPEN · test_settled_by_you.AnsweredTests
 ACCEPTED · test_unreviewed.LargeTests
 RECOIL_DISMISSED · test_judged.OneTurnTests
 FILTERS_TRUSTED · unassigned
@@ -498,7 +499,6 @@ a question waits · asked-by-itself.spec.ts › left in another project, the lin
 ctrl+x tab answers it · band.test.tsx › a pane drawn but never given the keyboard: the band says ctrl+x tab answers it, until the pane holds the keys
 the prompt holds words: empty it, then /frame-loop answers it · band.test.tsx › a pane that held the keyboard and lost it: the band says /frame-loop answers it, the prompt emptied first where it holds words
 proposed · band.test.tsx › the band keeps the word its own writes answer, and its look puts it back before the turn’s end hook reads it
-in the picker · band.test.tsx › files changed while a proposal waits: the failure stands under the pane’s header and in the band, until it is closed
 laying out · band.test.tsx › the propose call is one quiet line in the transcript, and its result none
 proposing · band.test.tsx › the propose call is one quiet line in the transcript, and its result none
 not kept · unassigned

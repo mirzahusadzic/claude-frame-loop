@@ -399,6 +399,8 @@ asks one question a step, with what keeps the step from passing under it.
   Your yes closes it, and it counts as closed by you.
 - **A no leaves the step open.** It is not asked about again, nor sent back to the agent, until its work changes or it
   fails for another reason.
+- **Your answers go to the agent at once,** in one message in your voice, as an OK does. It begins with «I answered in
+  the picker» and names each step with what you said of it.
 - **Words under a step** go to the agent as your message, and the question stays closed until the check after them.
 - **A secret** is told by its file, its line and its kind, never by its text. One the step took out, or that stands in
   the lines around its change, is asked about at once, as the agent cannot take it out.

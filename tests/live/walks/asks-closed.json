@@ -1,0 +1,41 @@
+{
+ "what": "A step that failed is closed in the picker, and Claude at rest hears of it at once",
+ "start": {
+  "approved": "two-tasks",
+  "size": [165, 190]
+ },
+ "cases": [
+  {"case": "asked about once Claude had its two repairs",
+   "do": [
+    ["reviews", ["no"]],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n    count = 1\n"}, {"done": "The list keeps the order notes came in"}, "Try 1 is done.", {"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n    count = 2\n"}, {"done": "The list keeps the order notes came in"}, "Try 2 is done.", {"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n    count = 3\n"}, {"done": "The list keeps the order notes came in"}, "Try 3 is done."]],
+    ["type", "Go on."]
+   ],
+   "see": [
+    "Try 3 is done.",
+    "Steps that did not pass",
+    "failed · A new note goes after the last one.",
+    "↳ Keep this row as it stands, closed by you?"
+   ],
+   "times": {"Claude goes on with these.": 2},
+   "seconds": 60},
+  {"case": "closed, it is sent to Claude, which answers with nothing typed",
+   "do": [
+    ["press", "y"],
+    ["session", ["The step is closed, so I leave it."]],
+    ["pause", 1.2],
+    ["press", "o"]
+   ],
+   "see": ["I answered in the picker: 1 The list keeps the order notes came in · closed", "The step is closed, so I leave it."],
+   "not": ["Steps that did not pass"],
+   "told": ["I answered in the picker:"]},
+  {"case": "the next message says nothing of it again",
+   "do": [["session", ["The export is next."]], ["type", "What is next?"]],
+   "see": ["The export is next."],
+   "not": ["I answered in the picker:"]},
+  {"case": "/frame-loop leaves the other task to do, and nothing failed",
+   "do": [["type", "/frame-loop"]],
+   "see": ["1 open", "· open 2 Notes can be exported."],
+   "not": ["failed"]}
+ ]
+}

@@ -81,6 +81,7 @@ class WordsTests(unittest.TestCase):
             *words.PLAIN_KINDS.values(),
             *words.EXPECTED.values(),
             *words.MENDS.values(),
+            *words.ANSWERS.values(),
             *dict.fromkeys(words.OWN_THINGS.values()),
             *words.WHO.values(),
             *words.FOUND.values(),

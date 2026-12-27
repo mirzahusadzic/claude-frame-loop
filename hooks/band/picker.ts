@@ -8,7 +8,8 @@
 // sentence, bring the pane's ring to the cursor or its open line, or tell the session one proposal took another's
 // place. Enter on a row opens one line under it with the keyboard in it.
 // It also opens by itself to ask about steps nobody but the person can settle: such an ask is no plan, so the session is
-// told nothing of it but the answers, a plan always comes in front of it, and it goes once there is nothing to ask.
+// told nothing of it but the answers, at once as an approval is, a plan always comes in front of it, and it goes once
+// there is nothing to ask.
 // Each project has a picker of its own, as its proposals are numbered on their own: the one of the project the session is
 // in is in hand, and those of the projects it left are put away as they stood, to be taken up as it comes back.
 import type { About, Group, Lens, Open, Picker, Place, Proposal } from '../../types'
@@ -66,7 +67,6 @@ export type Effect =
   | { kind: 'focus'; key?: string } // the pane's ring onto the cursor's stop, or onto the element keyed `key`
   | { kind: 'regain' } // the pane opened again over its close, so it takes the keys back
   | { kind: 'replaced'; id: string; by: string }
-  | { kind: 'settled'; text: string } // what their answers on the steps asked about came to, for the transcript
 
 export const EMPTY: Picker = { open: null, waiting: [], told: [], ever: false, closing: '' }
 // The key of the line under the stop they chose.
@@ -281,13 +281,10 @@ export const step = (s: Picker, e: Event): Step => {
     }
     case 'written':
       if (e.id !== o.id) return same_
-      if (isAsk(o.proposal)) { // nothing is built, so nothing is sent: the session is told with the person's next message
-        const done = after({ ...s, told: [...s.told, e.said] }, [], false)
-        return { state: done.state, effects: [...done.effects, { kind: 'settled', text: e.said }] }
-      }
       { // the next that waits opens first, so the sentence submitted carries the picker as it then stands
         const done = after({ ...s, closing: e.closing }, [], false)
-        return { state: done.state, effects: [...done.effects, { kind: 'submit', text: approvedText(o, e.said) }] }
+        const text = isAsk(o.proposal) ? inOneColumn(e.said) : approvedText(o, e.said) // their answers go at once too
+        return { state: done.state, effects: [...done.effects, { kind: 'submit', text }] }
       }
     case 'unwritten':
       return e.id === o.id ? set({ writing: false, failed: e.text, ...(o.given ? { given: false, aside: false } : {}) }) : same_ // an OK kept opens it again

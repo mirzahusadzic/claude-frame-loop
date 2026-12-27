@@ -38,7 +38,7 @@ def asks_now(scene) -> list:
 
 
 def answered(scene, *yes) -> str:
-    """The person's OK over what is asked, yes to the steps numbered: what they are told of it."""
+    """The person's OK over what is asked, yes to the steps numbered: what is sent of it in their voice."""
     ident = scene.by_hand("line", scene.session)[1]["asks"]
     code, said = scene.approving(ident, "--ticked", ",".join(map(str, yes)))
     assert code == 0, said
@@ -186,7 +186,7 @@ class AskedTests(unittest.TestCase):
 class AnsweredTests(unittest.TestCase):
     def test_a_yes_settles_the_step_and_it_is_never_told_as_passed(self):
         scene, *_ = silent(self)
-        self.assertEqual(answered(scene, 0), f"frame-loop: «{KEEPS}» · {words.ACCEPTED_WHY}")
+        self.assertEqual(answered(scene, 0), f"I answered in the picker:\n  1  {KEEPS} · accepted without a review")
         self.assertEqual(states(scene)[KEEPS], "unreviewed")
         row = next(each for each in claims.load(scene.project).frames[""]["claims"] if each["words"] == KEEPS)
         self.assertEqual((row["state"], row["whose"]), ("rest", "person"))
@@ -204,7 +204,7 @@ class AnsweredTests(unittest.TestCase):
         for n in (1, 2, 3):
             work(scene, KEEPS, f"notes = []  # {n}\n")
             ends(scene, stop_hook_active=n > 1)
-        self.assertEqual(answered(scene, 0), f"frame-loop: «{KEEPS}» · {words.REST}")
+        self.assertEqual(answered(scene, 0), f"I answered in the picker:\n  1  {KEEPS} · closed")
         self.assertEqual(states(scene)[KEEPS], "rest")
 
     def test_a_yes_is_no_change_of_the_plan(self):
@@ -215,7 +215,7 @@ class AnsweredTests(unittest.TestCase):
 
     def test_a_no_leaves_it_open_and_it_is_asked_about_only_once_it_changed(self):
         scene, *_ = silent(self)
-        self.assertEqual(answered(scene), f"frame-loop: «{KEEPS}» · {words.LEFT_OPEN}")
+        self.assertEqual(answered(scene), f"I answered in the picker:\n  1  {KEEPS} · left open")
         self.assertEqual(states(scene)[KEEPS], "unreviewed")
         self.assertEqual(asks(scene), [])
         scene.turn(lambda: None)
@@ -241,14 +241,14 @@ class AnsweredTests(unittest.TestCase):
         ends(scene)
         self.assertEqual(
             answered(scene, 1),
-            f"frame-loop: «{KEEPS}» · {words.LEFT_OPEN}\nframe-loop: «{FINDS}» · {words.ACCEPTED_WHY}",
+            f"I answered in the picker:\n  1  {KEEPS} · left open\n  2  {FINDS} · accepted without a review",
         )
         self.assertEqual(asks(scene), [])
 
     def test_a_step_that_changed_after_it_was_shown_is_left_as_it_is(self):
         scene, *_ = silent(self)
         scene.write("keep.py", "notes = list()\n")
-        self.assertIn(f"«{KEEPS}» · {words.APPROVE_WHY['closing']}", answered(scene, 0))
+        self.assertEqual(answered(scene, 0), f"I answered in the picker:\n  1  {KEEPS} · changed after shown")
         row = next(each for each in claims.load(scene.project).frames[""]["claims"] if each["words"] == KEEPS)
         self.assertEqual(row["state"], "open")
 

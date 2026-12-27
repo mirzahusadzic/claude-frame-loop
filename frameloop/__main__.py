@@ -812,11 +812,11 @@ def _settled(project: Path, where: Path, asked: tuple, ticked: list[int], seen: 
             state = words.APPROVE_WHY["closing"]
         elif n in ticked:
             yes.append(n)
-            state = words.ACCEPTED_WHY if item[proposal.ASK] == words.ACCEPT_ASK else words.REST
+            state = words.ACCEPTED_WHY if item[proposal.ASK] == words.ACCEPT_ASK else words.ANSWERS["closed"]
         else:
             marks.setdefault(ask["plan"], {})[ask["step"]] = settle.mark(ask)
-            state = words.LEFT_OPEN
-        told.append(words.close_way(item["words"], state))
+            state = words.ANSWERS["open"]
+        told.append((item["words"], state))
     if marks:
         machine.set_left_open(where, marks, claims.plans(now.tree.frames[""]))
     done = proposal.tick(project, where, held["id"], yes, seen, strict=True) if yes else None
@@ -824,7 +824,7 @@ def _settled(project: Path, where: Path, asked: tuple, ticked: list[int], seen: 
         {
             "written": [str(path) for path in done.written] if done else [],
             "approved": len(yes),
-            "said": "\n".join(told),
+            "said": words.steps_answered(told),
             "word": machine.copies(where),
         },
         0,
