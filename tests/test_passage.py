@@ -944,10 +944,13 @@ class PlanFileTests(unittest.TestCase):
         self.scene.ended()
         return held
 
-    def second(self) -> str:
-        """Another plan approved over the frame as it stands; the handle of its step."""
-        held = self.scene.propose(lay([entry("R", ORDER)], [(SHOWN, ["R"])]), current=True)
-        self.assertEqual(self.scene.approving(held["id"], "--ticked", "0")[0], 0)
+    def second(self, unfinished: bool = False) -> str:
+        """Another plan approved over the frame as it stands, with a step more that nobody does where it is to stay
+        `unfinished`; the handle of its step."""
+        more = [entry("M", DATED)] if unfinished else []
+        steps_ = [(SHOWN, ["R"]), *([("Each note says when it was made.", ["M"])] if unfinished else [])]
+        held = self.scene.propose(lay([entry("R", ORDER), *more], steps_), current=True)
+        self.assertEqual(self.scene.approving(held["id"], "--ticked", ",".join("01"[: len(steps_)]))[0], 0)
         prompted(self.scene)
         return handle_for(self.scene, SHOWN)
 
@@ -1040,7 +1043,7 @@ class PlanFileTests(unittest.TestCase):
     def test_a_row_the_person_closed_is_known_by_its_plan_too(self):
         scene = self.scene
         self.whole(self.keeps, "keep.py")
-        self.whole(self.second(), "shown.py")
+        self.whole(self.second(unfinished=True), "shown.py")  # a finished one would leave as the row is closed
         why = {"words": "It is not needed · any more.", "about": [FINDS]}
         closing = scene.propose(lay([], [], title="Close it", reason=why), current=True)
         self.assertEqual(scene.approving(closing["id"], "--ticked", "0")[0], 0)
