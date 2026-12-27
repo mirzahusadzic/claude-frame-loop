@@ -329,8 +329,8 @@ class WindowTests(unittest.TestCase):
         self.assertFalse(any(line.startswith(overlap) for line in said), said)  # their own lines: no overlap to tell
         self.assertEqual(address(scene), first)
         self.assertEqual(dict(chain(scene).snaps[-1].checked).get(kept(scene, P)), "held")  # its command ran again
-        said = windowed(scene, f"carries {handle[Q]}", ("shared.py", "a = 9\nb = 3\n"), f"done {handle[Q]}")
-        self.assertIn(words.piece_reopened(P, ["shared.py"]), said)  # its own line: open again
+        said = windowed(scene, f"carries {handle[Q]}", ("shared.py", "a = 9\nb = 3\n"))
+        self.assertIn(words.piece_reopened(P, ["shared.py"]), said)  # its own line, by a step not done: open again
 
     def test_a_line_put_between_two_of_its_own_opens_it_and_one_beside_them_does_not(self):
         scene, handle = windows(self)

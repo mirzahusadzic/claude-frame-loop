@@ -295,6 +295,28 @@ def pieces_now(
     return found
 
 
+def passed_at(where: Path, tree: claims.Tree, held: work.Chain, ticks: frozenset):
+    """Whether a piece had passed at the address a done of it kept, as a function of (its place, the piece, that
+    address): every command held there, and each row a review answers for, less those the person closed, was answered
+    yes there, whatever the switch says now; never one with a step and no row of it a review could answer for. What an
+    older release kept is read once, where one is first asked of."""
+    read: dict = {}
+
+    def passed(place: str, each: dict, address: str) -> bool:
+        if not read:
+            plans = {plan for frame in tree.frames.values() for plan in claims.plans(frame)}
+            read.update(kept=machine.readings(where, plans), meanings=ledger.settled(tree.frames[""]))
+        if any(piece.checked_at(place, hold, address) not in piece.kept(held) for hold in each["holds"]):
+            return False
+        if any(claim["step"] is not None and not part_claims(claim) for claim in each["rows"]):
+            return False
+        asked = [(claim, _parts(ticks, place, claim, read["meanings"])) for claim in each["rows"]]
+        said = [answered(where, read["kept"], place, claim, parts, address) for claim, parts in asked]
+        return all(one.outcome == "rests" for rows in said for one in rows.values())
+
+    return passed
+
+
 def _none_passes(said: dict) -> dict:
     """What stands for each row of a step while nobody can read a file of its own: a no as it was, and no pass."""
     return {row: each if each.outcome in MISSED else Said("unread", words.SHUT_WHY) for row, each in said.items()}

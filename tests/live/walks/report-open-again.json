@@ -1,5 +1,5 @@
 {
- "what": "A step passed, changed again, and taken over by the next",
+ "what": "A step passed, changed again, passed again, and written over by a finished one",
  "start": {
   "approved": "two-tasks"
  },
@@ -38,28 +38,19 @@
    ],
    "see": ["Now it is done.", "1 of 2 tasks passed"],
    "seconds": 40},
-  {"case": "a later step rewrites every line of it",
+  {"case": "a finished step rewrites every line of it, and it stands as it passed",
    "do": [
-    ["session", [{"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.extend([text])\n\n\ndef export():\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "The export is there.", "I see."]],
+    ["session", [{"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.extend([text])\n\n\ndef export():\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "The export is there."]],
     ["type", "And the export."]
    ],
    "see": [
-    "1 of 2 tasks passed",
-    "· open 1 Notes are listed in the order they came. ~ open again The list keeps the order notes came in",
+    "The export is there.",
+    "2 of 2 tasks passed",
+    "✓ passed 1 Notes are listed in the order they came.",
     "✓ passed 2 Notes can be exported.",
-    "I see."
+    "✓ held checks 1 of 1"
    ],
-   "seconds": 40},
-  {"case": "declared done once more, the first reads taken over",
-   "do": [
-    ["session", [{"done": "The list keeps the order notes came in"}, "The first is done still."]],
-    ["type", "And the first?"]
-   ],
-   "see": [
-    "The first is done still.",
-    "not reviewed 1 Notes are listed in the order they came.",
-    "work taken over by «Notes leave as files»"
-   ],
+   "not": ["open again"],
    "seconds": 40}
  ]
 }

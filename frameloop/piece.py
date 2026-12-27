@@ -91,6 +91,7 @@ class Owners(dict):
     adopted: dict = {}  # the piece that took in an earlier turn's edits, with the commit they began at
     beside: frozenset = frozenset()  # the paths only other sessions at work changed meanwhile, which they tell
     stood: dict = {}  # by path changed for no piece, the tree that holds it as it stood before its first such change
+    walked: tuple = ()  # the tree and the owners its windows were followed from, where this turn's end worked them out
 
     def took(self, cid: str, path: str) -> list:
         """The digest of each stretch the piece's windows took out of a path and put nothing in the place of."""
@@ -356,12 +357,14 @@ def _translated(project: Path, where: Path, snap, place: str, piece: dict, paths
     return _THEN[cache]
 
 
-def own_paths(project: Path, where: Path, held: work.Chain, cid: str, tree: str) -> Optional[frozenset]:
+def own_paths(
+    project: Path, where: Path, held: work.Chain, cid: str, tree: str, owners: Optional[Owners] = None
+) -> Optional[frozenset]:
     """The paths a review of the piece takes as its own, as the owners at `tree` have them: each path where it owns a
     line or took lines out, and each path of its footprint whose lines no owner follows; none where it has neither, as
     its turns changed no line while it was carried. None only where no turn's end kept owners, so all of its turns'
     work is its own, as a chain of a release before owners has it."""
-    owners = owners_at(project, where, tree)
+    owners = owners_at(project, where, tree) if owners is None else owners
     if owners is None:
         return None
     owned = {path for path, tags in owners.items() if _lines_of(tags, cid)}
@@ -435,17 +438,76 @@ def _owned_at(project: Path, where: Path, held: work.Chain, cid: str):
         if snap.kind != "turn" or snap.owners is None:
             continue
         yield snap.tree, _read(snap)
-        if not any(whose == cid for whose, _ in snap.windows or ()):
-            continue
-        began = walked_from(held, n)
-        beside_it = _ended_since(held, began, n, snap.session) is not None  # another session's turn ended inside it
-        tree, owners = _kept_owners(held, began + beside_it if snap.adopted or beside_it else n)
-        found = []
-        for whose, after in snap.windows:
-            owners = _follow(project, where, owners, tree, after, whose)
-            tree = after
-            found.append((tree, owners))
-        yield from reversed(found)
+        if any(whose == cid for whose, _ in snap.windows or ()):
+            yield from reversed([after for _, _, after in _walk(project, where, snap.windows, *_walked(held, n))])
+
+
+def _walked(held: work.Chain, n: int) -> tuple[Optional[str], Owners]:
+    """The work and its owners the windows of the turn ending at snapshot `n` were followed from."""
+    snap, began = held.snaps[n], walked_from(held, n)
+    beside_it = _ended_since(held, began, n, snap.session) is not None  # another session's turn ended inside it
+    return _kept_owners(held, began + beside_it if snap.adopted or beside_it else n)
+
+
+def _walk(project: Path, where: Path, windows, tree: Optional[str], owners: Owners):
+    """Each window of a turn, from the work and the owners it began with, as (whose, the two before it, the two it
+    left)."""
+    for whose, after in windows:
+        left = _follow(project, where, owners, tree, after, whose)
+        yield whose, (tree, owners), (after, left)
+        tree, owners = after, left
+
+
+def written_over(project: Path, where: Path, held: work.Chain, cid: str, now: str, owners: Owners) -> Optional[set]:
+    """The pieces whose windows wrote over or took out every line with a letter or a digit that a piece held at its last
+    done, as this turn's `owners` have the work: by claim id. None where it still holds work of its own or took lines
+    out itself, where a change no piece made took one of them, or where a turn since kept no windows. So a piece later
+    ones alone touched is told from one a hand undid."""
+    done, own = last_done(held, cid), own_paths(project, where, held, cid, now, owners)
+    if done is None or own is None or any(_holds(project, where, now, owners, cid, path) for path in own):
+        return None
+    ends = [n for n in range(done[0] + 1, len(held.snaps)) if held.snaps[n].kind == "turn"]
+    walks = [(held.snaps[n].tree, held.snaps[n].windows or (), *_walked(held, n)) for n in ends]
+    paths, takers = footprint(project, where, held, cid), set()
+    for end, *walk in [*walks, (now, owners.windows, *owners.walked)]:
+        at = walk[1]
+        for whose, (tree, before), (at, _) in _walk(project, where, *walk):
+            if whose != cid and any(_loses(project, where, cid, path, before, tree, at) for path in paths):
+                takers.add(whose)
+        if at != end:  # a turn an earlier release kept, whose windows nobody knows
+            return None
+    return takers if takers and not any(whose is None or _nobody(whose) for whose in takers) else None
+
+
+def _holds(project: Path, where: Path, tree: str, owners: Owners, cid: str, path: str) -> bool:
+    """Whether a path that is a piece's own holds work of it: more than lines of signs alone, as a bracket that every
+    way to write the code keeps."""
+    tags = owners.get(path)
+    if owners.took(cid, path) or not _lines_of(tags, cid):
+        return True
+    text = work.lines(project, where, tree, path)
+    return any(tag == cid and _worded(line) for line, tag in zip(text, tags))
+
+
+def _worded(line: str) -> bool:
+    return any(each.isalnum() for each in line)
+
+
+def _loses(project: Path, where: Path, cid: str, path: str, owners: Owners, before: str, after: str) -> bool:
+    """Whether a change of a path takes work of the piece from it: a line of its own with a letter or a digit, or a
+    file it holds whole."""
+    tags = owners.get(path)
+    if isinstance(tags, work.Whole):
+        return tags.by == cid and path in work.changed(project, where, before, after)
+    if not _lines_of(tags, cid):
+        return False
+    old, new = work.lines(project, where, before, path), work.lines(project, where, after, path)
+    return any(
+        tag == cid and _worded(line)
+        for kind, i1, i2, _, _ in _steps(old, new)
+        if kind != "equal"
+        for line, tag in zip(old[i1:i2], tags[i1:i2])
+    )
 
 
 def _put_in(old: list, olds: list, new, news, cid: str) -> set:
@@ -733,23 +795,43 @@ def tested_only(
     changed=(),
     sets: Optional[dict] = None,
     ticks: frozenset = frozenset(),
+    passed=lambda place, each, address: False,
 ) -> dict:
-    """Each piece done in an earlier turn whose address moved since that done through tests or documents alone, or
-    whose every row the person closed, by `ticks`, by claim id: its done's address and its address now, the turn's
-    `changed` paths in its footprint where the turn `carried` it. A path counts as moved where what the address holds
-    of it did, so a sibling's lines in a file they share do not. No review is sent a test or a document, nor asked
-    about a closed row, so the piece stands where its done left it and asks no review again; its commands run again, as
-    a test is what they run."""
-    found = {}
-    for (place, cid), each in sorted(of(tree, sets).items()):
+    """Each piece done in an earlier turn whose address moved since that done through tests or documents alone, whose
+    every row the person closed, by `ticks`, or that had `passed` there and whose every line steps done since wrote
+    over (`written_over`), by claim id: its done's address and its address now, the turn's `changed` paths in its
+    footprint where the turn `carried` it. A path counts as moved where what the address holds of it did, so a
+    sibling's lines in a file they share do not. No review is sent a test or a document, nor asked about a closed row,
+    nor of a piece that holds no line, so the piece stands where its done left it and asks no review again; its
+    commands run again, as a test is what they run."""
+    found, pieced = {}, of(tree, sets)
+
+    def ends(cid: str) -> bool:  # a step that wrote over another's lines is done, now or before, or left as done
+        place, each = next(((key[0], each) for key, each in pieced.items() if key[1] == cid), (None, None))
+        last = last_done(held, cid)
+        if each is None or (place, cid) in finished or last is None:
+            return (place, cid) in finished or last is not None
+        return last[1] == address_now(
+            project, where, held, now, place, each, footprint(project, where, held, cid), owners
+        )
+
+    for (place, cid), each in sorted(pieced.items()):
         done = last_done(held, cid)
         if done is None or done[1] is None or (place, cid) in finished:
             continue
         prints = footprint(project, where, held, cid, list(changed) if cid in carried else [])
-        if not set(changed) & set(prints):  # what this turn's change touched alone: an earlier turn kept its own
+        touched = bool(set(changed) & set(prints))  # what this turn's change touched: an earlier turn kept its own
+        if not touched and not finished:
             continue
         at = address_now(project, where, held, now, place, each, prints, owners)
         if at == done[1]:
+            continue
+        if cid not in carried and passed(place, each, done[1]):
+            takers = written_over(project, where, held, cid, now, owners)
+            if takers and all(map(ends, takers)):
+                found[cid] = (done[1], at)
+                continue
+        if not touched:
             continue
         was = _parts(project, where, held.snaps[done[0]].tree, cid, prints, owners_of(project, where, held, done[0]))
         stands = _parts(project, where, now, cid, prints, owners)
@@ -1170,6 +1252,7 @@ def turn_owners(
     tree, owners = _kept_owners(held, upto if ended is None else since + 1)
     if tree is None:
         return Owners(), frozenset()
+    began_with = tree, owners
     base = _approved_base(rows[:until], boundary) if start is None else rows[start]["tree"]
     if start is not None and since is not None:
         base = held.snaps[since].tree  # a turn's end is kept as its commands left the work, which its row is not
@@ -1211,7 +1294,7 @@ def turn_owners(
             tree = left
     if ended is not None:
         owners = _settled(project, where, owners, held.snaps[ended], now, gone)
-    owners.adopted, owners.stood = adopted, stood
+    owners.adopted, owners.stood, owners.walked = adopted, stood, began_with
     owners.beside = frozenset((parted.alone.keys() | earlier) - strayed - parted.left)
     told = parted.left | {path for path in strayed if not _theirs(owners.get(path))}
     return owners, frozenset(path for path in told if outside(owners, path))

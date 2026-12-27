@@ -967,8 +967,8 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
             again = (
                 piece.unmoved(project, where, seen.tree, held, told, now, owners, finished, seen.sets) if owners else {}
             )
-            # a piece moved by its tests alone, or whose every row the person closed, stands where its done left it: its
-            # commands run there again
+            # a piece moved by its tests alone, whose every row the person closed, or that passed and holds no line now
+            # that finished steps wrote over them all, stands where its done left it: its commands run there again
             tested = (
                 piece.tested_only(
                     project,
@@ -982,6 +982,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                     told,
                     seen.sets,
                     frozenset(seen.ticks),
+                    steps.passed_at(where, seen.tree, held, frozenset(seen.ticks)),
                 )
                 if owners
                 else {}

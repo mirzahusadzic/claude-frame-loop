@@ -392,7 +392,12 @@ NEXT_ACTS = (
         "mend the work by that sentence and declare the piece done again; where it is wrong about the work, propose "
         "the plan again, or the reason alone, to close it",
     ),
-    ("open again, files changed after done", "finish the piece; declare it done"),
+    (
+        "open again, files changed after done",
+        "read the piece as it stands: where it still holds, declare it done again; where it does not, mend it and "
+        "declare it done; where something the person asked for since makes it untrue, undo nothing and leave it, as "
+        "the picker asks the person",
+    ),
     (f"not done, or not read, {NO_REVIEW_KEPT}", "declare the piece done"),
     (
         "command failed, exit <code>",

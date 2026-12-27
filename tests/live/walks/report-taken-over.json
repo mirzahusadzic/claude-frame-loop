@@ -1,0 +1,24 @@
+{
+ "what": "A step whose every line the next one rewrote before it was reviewed",
+ "start": {
+  "approved": "two-tasks"
+ },
+ "cases": [
+  {"case": "both done in one turn, the first reads taken over",
+   "do": [
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, {"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.extend([text])\n\n\ndef export():\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "Both are there."]],
+    ["type", "Go on."]
+   ],
+   "see": [
+    "Both are there.",
+    "not reviewed 1 Notes are listed in the order they came.",
+    "work taken over by «Notes leave as files»",
+    "✓ passed 2 Notes can be exported."
+   ],
+   "seconds": 40},
+  {"case": "nothing is asked about it",
+   "do": [["type", "/frame-loop"]],
+   "see": ["Notes are listed in the order they came."],
+   "not": ["accept it without a review"]}
+ ]
+}

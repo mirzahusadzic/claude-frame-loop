@@ -92,10 +92,10 @@ class RestTests(unittest.TestCase):
     def test_a_piece_open_again_is_a_row_of_the_persons_block(self):
         scene, handle = judging(self)
         other = second(scene)
-        work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
+        work_on(scene, {"list.py": "notes = sorted(notes)\nlast = 1\n"}, f"carries {handle}", f"done {handle}")
         scene.hook("UserPromptSubmit", prompt="Made up.")
         scene.shell(f": frame-loop carries {other}", call="q-0")
-        scene.write("list.py", "notes = sorted(notes, key=added)\n")
+        scene.write("list.py", "notes = sorted(notes, key=added)\nlast = 1\n")  # one of its lines, not each
         scene.shell(f": frame-loop done {other}", call="q-1")
         person = shown(scene.hook("Stop", stop_hook_active=False)).splitlines()
         row = next(line for line in person if P in line)
