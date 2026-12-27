@@ -252,6 +252,34 @@ class AnsweredTests(unittest.TestCase):
         row = next(each for each in claims.load(scene.project).frames[""]["claims"] if each["words"] == KEEPS)
         self.assertEqual(row["state"], "open")
 
+    def test_an_ok_over_another_question_than_the_one_shown_answers_nothing(self):
+        scene, *_ = silent(self)
+        ident = scene.by_hand("line", scene.session)[1]["asks"]
+        code, said = scene.by_hand("approve", ident, "--ticked", "0", "--shown", "another:question")
+        self.assertEqual((code, said["approved"]), (1, 0))
+        self.assertIn(words.changed_since_shown(ident), said["said"])
+        self.assertEqual([said for said, *_ in asks(scene)], [KEEPS])
+
+    def test_a_step_changed_as_the_yes_is_written_is_closed_by_nobody(self):
+        scene, *_ = silent(self)
+        ident = scene.by_hand("line", scene.session)[1]["asks"]
+        shown = scene.by_hand("show", ident)[1]["shown"]
+        frame = scene.framed()
+        next(each for each in frame["claims"] if each["words"] == KEEPS)["predicts"] = "open"
+        (scene.project / ".frame" / "frame.json").write_text(claims.canonical(frame), "utf-8")
+        with self.assertRaisesRegex(proposal.Refused, words.CLOSE_STALE):
+            proposal.tick(scene.project, scene.where, ident, [0], shown, strict=True)
+        self.assertEqual(scene.framed(), frame)
+
+    def test_a_no_given_in_two_windows_is_written_once(self):
+        scene, *_ = silent(self)
+        ident = scene.by_hand("line", scene.session)[1]["asks"]
+        kept = scene.where / machine.LEFT_OPEN
+        first = scene.approving(ident, "--ticked", "")[1]["said"]
+        written = kept.stat()
+        self.assertEqual(scene.approving(ident, "--ticked", "")[1]["said"], first)
+        self.assertEqual((kept.stat().st_ino, kept.stat().st_mtime_ns), (written.st_ino, written.st_mtime_ns))
+
     def test_no_other_hand_leaves_a_step_open(self):
         scene, *_ = silent(self)
         seen = hooks.see(scene.project)

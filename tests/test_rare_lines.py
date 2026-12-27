@@ -3,6 +3,7 @@ out of its form. Each is reached here by itself, and gives what its caller can g
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
+import errno
 import json
 import unittest
 from types import SimpleNamespace
@@ -11,7 +12,7 @@ from unittest import mock
 from scene import Scene, declared, entry, lay, on_item
 
 from frameloop import __main__ as command
-from frameloop import claims, hooks, ledger, machine, mends, piece, proposal, review, watch, words, work
+from frameloop import claims, hooks, host, ledger, machine, mends, piece, proposal, review, watch, words, work
 
 MINE, OTHERS = "mine", "others"
 
@@ -61,6 +62,18 @@ class FileTests(unittest.TestCase):
         scene.write(".frame/frame.json", "[" * (claims.FRAME_BYTES - 8))
         tree = claims.load(scene.project)
         self.assertEqual(tree.faults, {"": words.fault(words.NOT_JSON, claims.file_of(""))})
+
+    def test_a_disk_that_is_full_names_no_file_and_leaves_the_one_there_as_it_was(self):
+        scene = Scene(self)
+        kept = scene.where / "kept.json"
+        machine.write_whole(kept, "before\n")
+        full = OSError(errno.ENOSPC, "No space left on device")  # as a write says it, with no file named
+        name = "write_text" if host.WINDOWS else "write_new"
+        with mock.patch.object(host, name, side_effect=full), self.assertRaises(OSError) as raised:
+            machine.write_whole(kept, "after\n")
+        self.assertIs(raised.exception, full)
+        self.assertIsNone(full.filename)
+        self.assertEqual(kept.read_text("utf-8"), "before\n")
 
     def test_a_project_with_no_frame_has_no_plan_to_ask_beside(self):
         self.assertEqual(proposal.open_beside(Scene(self).project, {"kind": "piece", "place": "", "items": []}), [])

@@ -10,7 +10,7 @@ from unittest import mock
 
 from scene import Scene, shop
 
-from frameloop import machine, watch, words, work
+from frameloop import hooks, machine, watch, words, work
 
 FILTER = "execution-test"  # the clean filter this test configures in its own disposable repository
 TRACE = "limits/count.trace"  # a new file the filter's pattern meets, in a place the person's claims own
@@ -53,6 +53,13 @@ class CleanFilterTests(unittest.TestCase):
             work.snapshot(scene.project, scene.where)
         self.assertFalse(marker.exists())
         self.assertFalse(machine.filters_on(scene.where))
+
+    def test_where_the_record_cannot_be_read_either_the_person_is_told_of_the_filter_all_the_same(self):
+        scene = shop(Scene(self), on=False)
+        clean(scene, scene.outside / "clean-ran-unread.txt")
+        with mock.patch.object(hooks, "_done_told", side_effect=OSError("cannot be read")):
+            told = scene.hook("Stop", stop_hook_active=False)
+        self.assertEqual(told, {"systemMessage": words.FILTERS_ASKED})
 
     def test_a_filters_file_another_hand_wrote_lets_no_filter_run(self):
         scene = shop(Scene(self), on=False)

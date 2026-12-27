@@ -96,8 +96,13 @@ STEP = "The plan crosses for real."
 
 
 def all_closed(test, on):
+    """How the frame of `shut` is seen."""
+    return hooks.see(shut(test, on).project)
+
+
+def shut(test, on):
     """A plan whose one piece has no command and one row, which the person closes as it stands, with the check
-    switched as given; how the frame is seen after."""
+    switched as given."""
     scene = Scene(test)
     scene.write("README.md", "A list of notes.\n")
     scene.commit()
@@ -114,7 +119,7 @@ def all_closed(test, on):
     machine.set_switch(scene.where, on)
     scene.hook("UserPromptSubmit", prompt="Switched.")  # the person's switch, taken
     closed(scene, {"words": "The walk ran for real; no account can show it.", "about": [walked]})
-    return hooks.see(scene.project)
+    return scene
 
 
 class AllClosedTests(unittest.TestCase):
@@ -129,6 +134,14 @@ class AllClosedTests(unittest.TestCase):
         self.assertIn(f"{words.REST}: {STEP}", told)
         self.assertNotIn(f"{words.STATE_NOT_READ}: {STEP}", told)
         self.assertTrue(hooks._done_off(seen))  # finished, to retire with the check off
+
+    def test_while_git_filters_wait_for_an_answer_it_is_told_closed_by_its_ticks_alone(self):
+        scene = shut(self, True)
+        scene.git("config", "filter.made-up.clean", "cat")
+        seen = hooks.see_anyway(scene.project)
+        self.assertIsNone(seen.snap)  # the work is not looked at
+        row = next(each for each in seen.tree.frames[""]["claims"] if each["words"] == STEP)
+        self.assertEqual(seen.shown[("", claims.row_id("", row))].tension, "rest")
 
 
 class FileTests(unittest.TestCase):

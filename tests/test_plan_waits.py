@@ -7,7 +7,8 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 import json
 import unittest
 
-from reviewed import FINDS, KEEPS, ONE, PLAN, answers, asked, ends, planned, session_told, states, told, work
+from reviewed import FINDS, HITS, KEEPS, ONE, PLAN, TWO, answers, asked, ends, planned, session_told, states, told, work
+from scene import Scene, by_command, declared, entry, lay, on_item
 from test_plans import approve, command_plan
 
 from frameloop import claims, hooks, machine, piece, settle, watch, words
@@ -268,6 +269,30 @@ class WrittenOverTests(unittest.TestCase):
                 scene = self.kept(*given)
                 self.over(scene)
                 self.assertNotEqual(states(scene)[KEEPS], "fulfilled")
+
+    def test_one_with_no_row_a_review_answers_for_never_passed(self):
+        step, ran = "Older notes are read too.", by_command("Run them.", "true")
+        rows = [
+            entry("O1", "A list of an older version reads the same.", None, [on_item("T1")], opening=True),
+            entry("C1", "The tests of the older list pass.", ran, [on_item("T1")]),
+            entry("R1", HITS, rests=[on_item("T2")]),
+        ]
+        scene = Scene(self)
+        ident = scene.propose(
+            lay([declared("T1", ONE), declared("T2", TWO), *rows], [(step, ["O1", "C1"]), (FINDS, ["R1"])])
+        )["id"]
+        shown = scene.by_hand("show", ident)[1]["proposal"]
+        self.assertEqual(scene.approving(ident, "--ticked", ",".join(map(str, range(len(shown["items"])))))[0], 0)
+        machine.set_switch(scene.where, True)
+        scene.fakes(claude={"reviews": ["yes"]})
+        scene.hook("UserPromptSubmit", prompt="Made up.")
+        scene.declare("", step)
+        scene.write("keep.py", KEPT)
+        scene.done(step)
+        ends(scene)
+        self.assertEqual(states(scene)[step], "unread")
+        self.over(scene)
+        self.assertEqual(states(scene)[step], "opened")
 
     def test_one_that_took_lines_out_itself_is_still_its_own(self):
         scene = self.kept(text=KEPT, files={"keep.py": "old = 1\nend = 2\n"})

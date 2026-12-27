@@ -90,6 +90,17 @@ class EndTests(unittest.TestCase):
         self.assertEqual((last["by"], last["event"], last["session"]), ("hook", "SessionEnd", mine))
 
 
+class ClosedTests(unittest.TestCase):
+    def test_a_session_the_watch_holds_nothing_of_is_not_told_as_ended(self):
+        scene = Scene(self)
+        scene.hook("SessionStart")
+        scene.hook("SessionEnd", reason="clear")
+        self.assertTrue(watch.closed(scene.where, scene.session))
+        self.assertFalse(watch.closed(scene.where, "one-nobody-knows"))
+        (scene.where / machine.WATCH).write_text("{", "utf-8")
+        self.assertFalse(watch.closed(scene.where, scene.session))  # nor any, where the watch cannot be read
+
+
 class AnchorTests(unittest.TestCase):
     def test_anchor_of_an_empty_chain_names_no_head(self):
         held = watch._empty()
