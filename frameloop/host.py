@@ -298,6 +298,8 @@ def open_read(path: Path, windows: Optional[bool] = None, dir_fd: Optional[int] 
         except OSError as error:
             if dir_fd is not None and error.errno in (errno.ELOOP, errno.ENOTDIR):
                 raise NotPlain("link") from None
+            if error.errno in (errno.ENXIO, errno.EOPNOTSUPP):  # a socket is never opened, as each system says it
+                raise NotPlain("socket") from None
             raise
     return _win_open(path, GENERIC_READ, OPEN_EXISTING, os.O_RDONLY)
 

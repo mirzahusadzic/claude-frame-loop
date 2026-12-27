@@ -3,6 +3,7 @@ out whole with one sentence saying why."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
+import errno
 import json
 import os
 import tempfile
@@ -39,6 +40,20 @@ class FormTests(unittest.TestCase):
             with mock.patch.object(claims.host, "open_read", side_effect=claims.host.NotPlain("link")):
                 with self.assertRaises(claims.NotPlain):
                     claims.plain_bytes(top, path, 100)
+
+    @unittest.skipIf(os.name == "nt", "Windows has no such sockets in a folder")
+    def test_a_socket_where_the_frame_file_stood_is_named_as_one(self):
+        with tempfile.TemporaryDirectory() as folder:
+            held = os.open(folder, os.O_RDONLY)
+            self.addCleanup(os.close, held)
+            for number in (errno.ENXIO, errno.EOPNOTSUPP):  # as Linux and macOS refuse to open one
+                with (
+                    self.subTest(number),
+                    mock.patch.object(host.os, "open", side_effect=OSError(number, "a socket")),
+                    self.assertRaises(host.NotPlain) as refused,
+                ):
+                    host.open_read(Path("frame.json"), False, dir_fd=held)
+                self.assertEqual(refused.exception.kind, "socket")
 
     def test_windows_frame_reads_keep_the_whole_path_form(self):
         with tempfile.TemporaryDirectory(dir=(Path(__file__).parent / ".work").resolve()) as folder:
