@@ -534,7 +534,7 @@ These keep the count of [what goes back to the agent](docs/checking.md#n22): the
 
 #### What the person is asked by itself
 
-A step declared done that nothing more by the agent can clear is asked about in the picker, which opens by itself, so nobody has to pass a failure on by hand (`settle.py`).
+These keep [what the picker asks by itself](docs/checking.md#what-the-picker-asks-by-itself) (`settle.py`): a step declared done that nothing more by the agent can clear is the person's to settle, and nobody has to pass a failure on by hand.
 
 - **When it is asked.** At a turn's end that does not send the agent back, about each step with no review the agent can mend, and each this turn would be sent back for once more (`settle.ask`). A review out of time is owed, and is never asked about.
 - **A secret told.** The step's row names each file and line with the kind of secret, never the secret (`review._secrets`, `words.secrets_at`). One in a line the step took out, or in the lines around its change, is nothing the agent can take out, so the person is asked.
@@ -954,7 +954,7 @@ How proposals wait, how one closes, and what the session and the band's line say
 
 #### The question the picker opens by itself
 
-How the ask of [what the person is asked by itself](#what-the-person-is-asked-by-itself) stands beside the plans in the picker, and what closes it.
+These keep [the question's place in the picker](docs/checking.md#what-the-picker-asks-by-itself): how the ask of [what the person is asked](#what-the-person-is-asked-by-itself) stands beside the plans, and what closes it.
 
 - **An ask stands behind every plan.** The band opens the one `line` names under `asks` with nothing typed (`band.tsx`'s `askedOf`). A plan proposed meanwhile comes in front, and the ask keeps its answers until it is back (`Waiting.was`).
 - **An ask is no plan.** A line typed at the prompt while it is open is a message like any other, and the session can neither change nor withdraw it (`frameloop.isAsk`, `picker.withdrawable`). Words typed under a step go to the session with that step, and it stays closed until the check after them has ended (`checked`).

@@ -82,8 +82,8 @@ Who reads the work, by which way, and what else they look for.
 
 What a row or a piece reads where it neither passed nor failed, and where you see it.
 
-- **Not reviewed.** No review could be made of a piece, and the reason says why. It is never a pass and it holds
-  nothing, and the piece's next done reviews it again
+- **Not reviewed.** No review could be made of a piece, and the reason says why. It is never a pass, the picker asks you
+  whether to accept it, and the piece's next done reviews it again
   ([each case](checking.md#when-a-check-cannot-run-or-is-switched-off)).
 - **Not read.** The review is still to come, as it had no time, was cut short, or the check was off. The next turn's end
   with the check on makes it, or in two cases the piece's next done ([when a check cannot run](checking.md#n24)).

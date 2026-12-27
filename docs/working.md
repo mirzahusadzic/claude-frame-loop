@@ -123,11 +123,14 @@ does not open work it did not touch, unless a check of that work then fails.
 
 #### Lines taken over
 
-Later work can replace every line a piece had.
+Later work can replace every line a piece had, and what then stands for the piece depends on whether it had passed.
 
-- **Lines taken over.** Where later work rewrote or deleted every line a piece changed, the piece is open again first.
-  Declared done once more, it has no work of its own left, so it reads not reviewed and names the pieces that took its
-  lines over.
-- **The way on from there.** The agent is told to make those lines again, or to close the piece with a reason.
+- **A piece that passed keeps its pass** once the pieces that replaced its lines are done, with no review made again.
+  Its commands run again, and where one fails the piece fails.
+- **Only finished pieces count.** Where your own edit, or a piece not done yet, took one of those lines, the piece is
+  open again. A line of brackets or signs alone is no line of its own here.
+- **A piece that had not passed** is open again first. Declared done once more, it has no work of its own left, so it
+  reads not reviewed and names the pieces that took its lines over.
+- **It counts as settled.** Its lines are the later pieces' now, and those are reviewed, so nothing is asked of you.
 - **Taken over in the turn it was done.** Where that later work came in the very same turn, the piece reads not reviewed
   at once, with the same words.

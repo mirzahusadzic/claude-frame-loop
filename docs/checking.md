@@ -31,8 +31,8 @@ flowchart TD
     read["<b>The review</b><br/>one call for each piece done, a yes or no for each row"]
     tasks["<b>Your tasks</b><br/>each passes once every piece under it has"]
     rules["<b>Path rules</b><br/>against the files as you left them, once the review is done"]
-    back["<b>Back to the agent</b><br/>what did not hold, sent back once"]
-    block["<b>Your block</b><br/>the outcome, in one small block"]
+    back["<b>Back to the agent</b><br/>what did not hold, twice at most for a message of yours"]
+    block["<b>Your block</b><br/>the outcome, and in the picker a question about each step the agent cannot clear"]
 
     rows --> work --> snap --> cmds
     cmds -. with the check on .-> read
@@ -72,6 +72,7 @@ flowchart TD
 6. **Path rules are held** against the files as you left them, so one broken in an earlier turn counts until its files
    are put back.
 7. **What does not hold goes back to the agent**, and you read the outcome in one block.
+8. **What the agent cannot clear is asked of you** in the picker, which opens by itself.
 
 If the snapshot a change is read from is gone, the change is read against this turn's first snapshot, or without one
 against the last commit. Before the first commit it is read against nothing. Your block says so once, as
@@ -145,8 +146,8 @@ A path rule keeps files as you left them.
   it back, and in that same turn. A later turn that leaves the paths alone mends nothing.
 - **What you change yourself breaks nothing.** What changes between a turn's end and your next message is taken as
   yours, and the rule holds the files as you left them from then on. Nor does what a turn's own commands write break it.
-- **Sent back once.** A file broken in this turn sends the agent back to put it as it was. Where the work needs that
-  change, the agent is to leave it there and tell you why, and you decide.
+- **Sent back as it breaks.** A file broken in this turn sends the agent back to put it as it was, and one broken
+  before does not. Where the work needs that change, the agent is to leave it there and tell you why, and you decide.
 - **How a path is written.** A rule's pattern is read from the top of the project, and one with any `..` step in it is
   refused. A leading `./` and repeated separators are read as the same path.
 
@@ -214,7 +215,7 @@ What a row or a task can read, and when:
 | passed | the reviewer said yes, or its commands held where they alone check it |
 | failed | the reviewer said no, and its sentence follows the row, or a command failed |
 | documents, not read | its piece's own work is documents alone |
-| not reviewed | no review could be made, and the reason follows the row; it holds nothing |
+| not reviewed | no review could be made, and the reason follows the row; the picker asks you about it (see [what it asks](#what-the-picker-asks-by-itself)) |
 | not read | the review is still to come: no time, cut short, the check off, or a file of the piece nobody can read (see [each case](#when-a-check-cannot-run-or-is-switched-off)) |
 | not done | a row whose piece is not done yet |
 | not read, «done, check still to come» | a step declared done, its turn or its check still going on |
@@ -331,25 +332,28 @@ What goes back, and what the agent does with it.
 - <a id="n22"></a>**What does not hold goes back to the agent.** A row the reviewer said no to, a piece opened again,
   too large to review or whose command failed, or a contract that broke holds the turn open. So does a path rule broken
   in that turn, and an extra you kept whose own command failed in it, with no task above it.
-- **What holding a turn open means.** The agent goes on by itself with what did not hold, once. Where you sent a message
+- **What holding a turn open means.** The agent goes on by itself with what did not hold. Where you sent a message
   since that turn ended, it is told with that message instead.
+- **Twice for a message of yours.** The agent is sent back at most twice for each message you send, whatever the causes,
+  so it can never loop. The second time comes only where it changed the work, or where something else is wrong.
 - **The same block.** The agent reads the same block you do, the reviewer's sentences in it, and was told as it started
   how to settle each state there.
 - **What a lens found** goes back the same way, once, though it fails nothing. Where the turn is not held open, the
   agent is told it with your next message.
 - **A check owed from before.** A check that could not run at a turn's end is read at the next one, even a turn that
-  changed nothing. Where it does not pass then, that turn still goes back to the agent, once.
+  changed nothing. Where it does not pass then, that turn still goes back to the agent.
 - **What the agent does then.** It fixes the work and declares the piece done again, or brings the plan back to you
   (see [proposing](proposing.md#n9)).
-- **Once a turn.** It is told once a turn, so it can never loop, and a mismatch under tasks you closed is not sent back.
+- **Under tasks you closed** nothing goes back.
 
 #### When nothing goes back
 
 A turn is held open only for what it did itself, and what the agent can mend.
 
 - **Only what the turn did.** A turn that changed no work, declared no piece done and read no check owed to it holds
-  nothing open, whatever stays open from before. A turn the agent went on in by itself holds nothing more.
-- **What was not reviewed** holds no turn open, since nothing in the work can mend it.
+  nothing open, whatever stays open from before.
+- **What was not reviewed** goes back only where the agent can mend it, as a secret it wrote into the change, or a step
+  that changed no line. For any other reason the picker asks you at once.
 - **Work in the middle.** A piece the agent carries and has not declared done holds nothing open, since a piece may
   span turns and a turn may end to wait. Its task stands open in the block.
 - **Two sessions at once.** What another session changed while this turn ran sends nothing back from here.
@@ -357,6 +361,28 @@ A turn is held open only for what it did itself, and what the agent can mend.
   session ends, or where this turn's own change opened the piece again, it goes back from here.
 - **When nothing goes back.** Nothing is sent back from a turn that changed no work, declared no piece and missed no
   check owed to it. Nor is it while a plan waits in the picker, or where a plan holds no step of work.
+
+#### What the picker asks by itself
+
+So that you never have to pass a failure on by hand, the picker opens by itself for a step the agent cannot clear. It
+asks one question a step, with what keeps the step from passing under it.
+
+- **What it asks about.** A step no review could answer for, as where no model gave an answer. And a step that still
+  does not hold once the agent was sent back twice, or changed nothing when it was.
+- **«Accept this step as it stands, without a review?»** is asked of a step with no review. At your yes it reads "not
+  reviewed" for good, never passed, and its task waits for it no longer.
+- **«Keep this row as it stands, closed by you?»** is asked of a step the reviewer said no to, or whose command failed.
+  Your yes closes it, and it counts as closed by you.
+- **A no leaves the step open.** It is not asked about again, nor sent back to the agent, until its work changes or it
+  fails for another reason.
+- **Words under a step** go to the agent as your message, and the question stays closed until the check after them.
+- **A secret** is told by its file, its line and its kind, never by its text. One the step took out, or that stands in
+  the lines around its change, is asked about at once, as the agent cannot take it out.
+- **Closed by esc,** or in a window too narrow for the pane, it waits. The line above the prompt then says «a question
+  waits», and `/frame-loop` opens it.
+- **Opened again.** Once you closed it, it opens by itself only for a step you have not seen in it.
+- **A plan comes first.** While a plan waits in the picker nothing new is asked, and one proposed meanwhile stands in
+  front of the question.
 
 #### Your block
 
@@ -434,7 +460,7 @@ Where a piece gets no answer, what happened decides what it reads and when it is
 | The `claude` command is not installed, or the review itself broke | not reviewed | at its next done |
 | Its change holds no code, nothing of it may be sent, or git cannot show it | not reviewed | at its next done |
 | It changed no line of its own, as where its work lies outside the repository | not reviewed, «no lines changed» | at its next done |
-| Later pieces rewrote every line it changed | open again, then not reviewed once declared done; not reviewed at once where they did so in the turn it was done | once its lines are made again and it is declared done |
+| Later pieces rewrote every line it changed, and it had not passed (see [lines taken over](working.md#lines-taken-over)) | open again, then not reviewed once declared done; not reviewed at once where they did so in the turn it was done | once its lines are made again and it is declared done |
 | The turn ran out of time, another turn's end held the check, or the session closed on it | not read | at the next turn's end |
 | A file of its own cannot be read | not read | at its next done once it can be |
 | It was done with the check off | not read | at the first turn's end with the check on |
@@ -452,8 +478,8 @@ Where a piece gets no answer, what happened decides what it reads and when it is
   had passed and the file is as it was, it passes again by itself.
 - **A folder nobody can open** is named in the same way, and what is made in it meanwhile is seen once it can be opened.
   It counts for the step under whose carry the agent opens it, or for none where another hand does.
-- **A piece not reviewed holds nothing.** It is never said to pass, no turn is held open for it, and its plan can
-  finish. To have it reviewed after all, ask the agent to declare the piece done again.
+- **A piece not reviewed is yours to settle.** It is never said to pass, and its plan stays until you accept it in the
+  picker. To have it reviewed after all, ask the agent to declare the piece done again.
 - **A piece too large to review.** A code change over 256 KB is not sent, and no model is asked at a later turn's end
   either. The piece stays open until it is split, or you accept it without a review (see
   [proposing](proposing.md#a-piece-too-large-to-review)).

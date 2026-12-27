@@ -27,8 +27,8 @@ change against your plan. The review is off until you switch the check on, and u
   lines it rests on.
 - **Lenses.** The same review can also look for faults in security, concurrency and failures, and [what it
   finds](docs/checking.md#lenses) is told and fails nothing.
-- **Back to the agent.** What does not hold [goes back to the agent](docs/checking.md#n22) by itself, and you read the
-  outcome in one small block.
+- **Back to the agent.** What does not hold [goes back to the agent](docs/checking.md#n22) by itself, twice at most, and
+  what it cannot clear the picker asks you.
 
 ---
 

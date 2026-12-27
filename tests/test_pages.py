@@ -403,7 +403,7 @@ class PagesTests(unittest.TestCase):
         check = (DOCS / "checking.md").read_text("utf-8").replace("\n  ", " ").replace("\n", " ")
         rows = (DOCS / "proposing.md").read_text("utf-8").replace("\n  ", " ").replace("\n", " ")
         band = (ROOT / "hooks" / "band" / "labels.ts").read_text("utf-8")
-        self.assertIn("**A piece not reviewed holds nothing.** It is never said to pass", check)
+        self.assertIn("**A piece not reviewed is yours to settle.** It is never said to pass", check)
         self.assertIn(f"{review.LIMIT_BYTES // 1024} KB", check)
         part = rows.split("#### A piece too large to review", 1)[1].split("---", 1)[0]
         self.assertIn(f"{review.LIMIT_BYTES // 1024} KB", part)

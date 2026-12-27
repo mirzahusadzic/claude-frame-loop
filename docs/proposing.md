@@ -48,9 +48,11 @@ with no plan.
 A plan approved for a new request joins the plans before it in the same frame. Each row, check and found item carries
 the plan that wrote it, and only what the frame holds now is listed or read.
 
-- **A finished plan is retired whole.** A plan is finished once every numbered row of it has passed, was not reviewed,
-  was skipped with Scope off, is of documents alone or is closed by you. The next approval retires it whole into
+- **A finished plan is retired whole.** A plan is finished once every numbered row of it has passed, was accepted or
+  closed by you, was skipped with Scope off, or is of documents alone. The next approval retires it whole into
   `.frame/retired/`, under a name made from its text.
+- **A step nobody reviewed keeps its plan.** The plan stays until you answer for that step in the picker, which asks by
+  itself (see [what it asks](checking.md#what-the-picker-asks-by-itself)).
 - **What is retired** is kept but never read. The line above the prompt says how many plans an approval retired.
 - **Finished with the check off.** With the check off nothing passes, so a plan whose pieces are each declared done,
   with every command held, counts as finished too. Nothing of it is said to pass, and retired so it is never read, even
@@ -63,7 +65,8 @@ the plan that wrote it, and only what the frame holds now is listed or read.
   it. Where the frame grew while the plan waited, OK is refused with how many plans are still open: finish one, or close
   its tasks.
 - **More than two plans.** A plan past two open ones opens with one question, whether to add it, and the open plans
-  stand under `d`. Where a plan opened while it waited, or its own plan left, OK asks you before it builds.
+  stand under `d`. A plan that waits for your answers alone is not counted among them, and where one opened while this
+  one waited, OK asks you before it builds.
 - **A new plan starts fresh.** A plan approved after one left does not take up its rows by their words: the same words
   laid out again are a new row, reviewed again.
 - **A task's words stand once while its plan stays.** A task or a piece whose words another plan in the frame already

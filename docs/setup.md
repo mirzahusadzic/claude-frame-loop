@@ -74,8 +74,8 @@ Without the command, a piece Claude was to review reads "not reviewed", with the
 What still works where a review cannot be made, and on which systems.
 
 - <a id="n42"></a>**Where no review can be made, frame-loop still holds what it can.** The picker, your ticks, the
-  telling of another hand's change, path rules and commands all work as ever. Only the review is missing, and its piece
-  reads "not reviewed" with the reason, and holds nothing.
+  telling of another hand's change, path rules and commands all work as ever. Only the review is missing: its piece
+  reads "not reviewed" with the reason, and the picker asks whether you accept it.
 - <a id="n43"></a>**frame-loop runs on macOS and Linux.** Windows is not supported yet.
 
 ---
