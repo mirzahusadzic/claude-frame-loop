@@ -42,21 +42,21 @@ screen · hand-at-a-terminal · HANDLE
 claude · again-given · NEXT_ACTS_HEAD
 claude · start-with-plan · NEXT_ACT
 claude · picker-amend ·   failed, «what the reviewer said» → mend the work by that sentence and declare the step done again; where the work is right and no line of its change can show it, `amend` its check to a command; where the sentence is wrong about the work, propose the reason alone, to close it
-claude · report-check-off ·   open again, files changed after done → read the step as it stands: where it still holds, declare it done again; where it does not, mend it and declare it done; where something the person asked for since makes it untrue, undo nothing and leave it, as the picker asks the person
-claude · report-check-off ·   not done, or no review kept → declare the step done
-claude · again-given ·   command failed, exit <code> → run the command yourself; then fix the work, or propose the plan again where the command is at fault
-claude · again-given ·   failed, touched: <files> → put those files back as they were; where the work needs the change, change nothing more of them and tell the person why, as the person decides
-claude · report-check-off ·   no step carried → name the step: its marker takes in what this session edited since the one before
-claude · again-given ·   done, check still to come, or next turn's end → nothing: its check comes by itself, as a turn ends
-claude · report-check-off ·   not reviewed, line held back (<kind>) → take it out of the lines named, never writing it again, and declare the step done again; where it is no secret, change nothing and say so
-claude · report-check-off ·   not reviewed, no lines changed → make its change under its own carry and declare the step done again; where it needs none, say so
-claude · again-given ·   not reviewed, <why> → nothing: the picker asks the person; after a change, its next done is reviewed again
+claude · report-open-again ·   open again, files changed after done → read the step as it stands: where it still holds, declare it done again; where it does not, mend it and declare it done; where something the person asked for since makes it untrue, undo nothing and leave it, as the picker asks the person
+claude · report-while-it-runs ·   not done, or no review kept → declare the step done
+claude · once-waits ·   command failed, exit <code> → run the command yourself; then fix the work, or propose the plan again where the command is at fault
+claude · report-checks ·   failed, touched: <files> → put those files back as they were; where the work needs the change, change nothing more of them and tell the person why, as the person decides
+claude · merge-still-open ·   no step carried → name the step: its marker takes in what this session edited since the one before
+claude · report-command-timed-out ·   done, check still to come, or next turn's end → nothing: its check comes by itself, as a turn ends
+claude · asks-secret ·   not reviewed, line held back (<kind>) → take it out of the lines named, never writing it again, and declare the step done again; where it is no secret, change nothing and say so
+claude · report-history-gone ·   not reviewed, no lines changed → make its change under its own carry and declare the step done again; where it needs none, say so
+claude · asks-behind-plan ·   not reviewed, <why> → nothing: the picker asks the person; after a change, its next done is reviewed again
 claude · report-lens ·   ◦ a lens, one more question the person has each review answer, «what it found» → nothing failed: where it is right and its mend small and within what was asked, mend it under that step's carry and declare the step done again; where it is not right, or its mend would take more than was asked, change nothing for it and tell the person why, as the person decides
-claude · again-given ·   open, past the KB limit → propose the plan again, its reason about that step, with the task it serves and smaller steps in its place; once approved, set its edits aside and make each step's under its own carry; where it has no smaller step, as a lockfile, propose the reason alone, to accept it without a review
+claude · report-split ·   open, past the KB limit → propose the plan again, its reason about that step, with the task it serves and smaller steps in its place; once approved, set its edits aside and make each step's under its own carry; where it has no smaller step, as a lockfile, propose the reason alone, to accept it without a review
 claude · frame-changed-by-hand ·   `.frame/frame.json`, left out → mend that file by the rule named
-claude · again-given ·   not as approved → propose the plan again
-claude · again-given ·   approved elsewhere, waiting → propose the reason alone naming one of its tasks, to take that plan on
-claude · report-check-off ·   extra, work that serves none of their tasks → close it, or bring it into the plan
+claude · not-as-approved ·   not as approved → propose the plan again
+claude · start-with-plan ·   approved elsewhere, waiting → propose the reason alone naming one of its tasks, to take that plan on
+claude · report-checks ·   extra, work that serves none of their tasks → close it, or bring it into the plan
 claude · approve-past-two-plans · CARRY
 claude · approve-past-two-plans · PROPOSE
 screen · again-given · OPEN
@@ -109,7 +109,7 @@ claude · frame-changed-by-hand · STILL
 screen · report-checks · STILL_FAILED
 screen · asks-behind-plan · COUNTED
 none · kept; tests/test_counted_words.py · COUNT
-none · kept; tests/test_counted_words.py · COUNT_DOCUMENTS
+claude · picker-documents · COUNT_DOCUMENTS
 claude · again-given · NOT_READ_OF
 screen · report-records-linked · CHECK_FAILED
 screen · report-while-it-runs · STOPPED_ALERT
@@ -123,7 +123,7 @@ claude · off-by-another · not read, check off
 screen · report-open-again · STATE_OPEN_AGAIN
 screen · not-as-approved · not approved
 screen · again-given · STATE_NOT_DONE
-claude · again-given · not read, {why}
+claude · off-by-another · not read, {why}
 screen · report-hidden · SHUT_WHY
 screen · report-records-linked · ROW
 screen · close-queued · ROWS
@@ -134,7 +134,7 @@ screen · close-queued · UNAPPROVED_PROPOSALS
 claude · again-given · READ
 claude · picker-amend · AGAINST_PREDICTION
 screen · report-lock · READING_LOCKED
-claude · report-history-gone · CARRIES_IDLE
+screen · markers · CARRIES_IDLE
 screen · report-outside-finished · OUTSIDE_PLAN
 screen · not-as-approved · NOT_LINKED
 screen · again-given · FILE
@@ -171,7 +171,7 @@ screen · again-given · PIECE
 screen · once-waits · EXITED
 screen · report-failed · BLOCK_TASK
 screen · extra-closed · BLOCK_EXTRA_TASK
-screen · off-by-another · STATE_SKIPPED
+screen · report-check-off · STATE_SKIPPED
 screen · command-help · BLOCK_SKIPPED
 screen · asks-failed · BLOCK_CLOSED
 screen · report-split · REVIEW_TOO_LARGE
@@ -180,9 +180,9 @@ screen · again-given · BLOCK_GOES_ON
 claude · approve-past-two-plans · BLOCK_NO_PIECE
 screen · again-given · BLOCK_DUE
 screen · check-still-to-come · BLOCK_TO_RUN
-claude · again-given · NO_REVIEW_KEPT
+claude · report-while-it-runs · NO_REVIEW_KEPT
 screen · again-given · BLOCK_CHECKS
-claude · again-given · BLOCK_PIECE_FAILED
+claude · not-as-approved · BLOCK_PIECE_FAILED
 screen · report-records-linked · SAID
 screen · records-not-plain · DATA
 screen · agent-works · work
@@ -256,7 +256,7 @@ screen · picker-git-filters · FILTERS_ASKED
 screen · picker-git-filters-no · FILTERS_UNTRUSTED
 screen · report-hidden · SHUT
 screen · off-by-another · RESTORED
-screen · report-now · NOW_TURN
+screen · moments · NOW_TURN
 screen · report-while-it-runs · NOW_REVIEW
 screen · two-sessions-check-waits · NOW_WAITING
 screen · report-commands-run · NOW_MESSAGE_WAITS
@@ -605,13 +605,13 @@ screen · picker-in-a-worktree · in
 screen · agent-works · proposed
 screen · again-given · in the picker
 screen · picker-paste · laying out
-claude · again-given · proposing
+screen · moments · proposing
 screen · plans-retire · not kept
 screen · again-given · open
 screen · again-given · passed
 screen · asks-failed · closed by you
 screen · asks-behind-plan · not reviewed
-screen · off-by-another · skipped
+screen · report-check-off · skipped
 screen · picker-close · settled
 screen · report-passed · of
 screen · report-open-again · open again
@@ -619,7 +619,7 @@ claude · frame-left-out · file{s} outside the plan
 screen · report-outside-finished · file{s} changed outside a task
 screen · not-as-approved · file’s changes weren’t linked to a task
 screen · not-as-approved · files’ changes weren’t linked to a task
-screen · once-waits · command{s} or rule{s} failed
+screen · report-checks · command{s} or rule{s} failed
 screen · frame-changed-by-hand · frame file{s} left out
 screen · not-as-approved · file{s} not as approved
 screen · settings-hand-broken · ended · no answer

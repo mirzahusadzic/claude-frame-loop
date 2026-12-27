@@ -14,6 +14,10 @@
   {"case": "the last line says what enter sends",
    "do": [["write", " thing"]],
    "see": ["enter sends it as your change to the whole proposal"]},
+  {"case": "with nothing typed it asks what to change",
+   "do": [["press", "C-u"]],
+   "see": ["What do you want to change?", "ctrl+x tab, then"],
+   "not": ["enter sends it"]},
   {"case": "ctrl+x tab gives the picker the keys",
    "do": [["press", "C-x", "Tab"]],
    "see": ["y: yes · n: no"]}

@@ -32,6 +32,13 @@
    ],
    "see": ["They are in order."],
    "not": ["tasks passed"],
-   "seconds": 40}
+   "seconds": 40},
+  {"case": "a new session is told that the step has no review and is to be declared done",
+   "do": [["start", "new"], ["session", ["I see the step."]], ["type", "What is left?"]],
+   "see": ["I see the step."],
+   "told": [
+    "- not read: The list keeps the order notes came in · no review kept",
+    "not done, or no review kept → declare the step done"
+   ]}
  ]
 }

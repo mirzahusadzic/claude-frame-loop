@@ -1,0 +1,25 @@
+{
+ "what": "A command of the person's own, begun with an exclamation mark, that changes the work",
+ "start": {"approved": "two-tasks"},
+ "cases": [
+  {"case": "a step passes",
+   "do": [
+    ["reviews", ["yes"]],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
+    ["type", "Go on."]
+   ],
+   "see": ["1 of 2 tasks passed"],
+   "seconds": 40},
+  {"case": "what their command changed is told and sends nobody back",
+   "do": [
+    ["session", ["I see what you changed."]],
+    ["type", "!sed -i.bak 's/notes.append(text)/notes.append(text.strip())/' notes.py && rm notes.py.bak"]
+   ],
+   "see": ["I see what you changed.", "~ open again The list keeps the order notes came in", "1 file’s changes weren’t linked to a task"],
+   "not": ["Claude goes on with these."],
+   "seconds": 40},
+  {"case": "/frame-loop says which tasks are open",
+   "do": [["type", "/frame-loop"]],
+   "see": ["2 tasks open", "Notes are listed in the order they came.", "Notes can be exported."]}
+ ]
+}
