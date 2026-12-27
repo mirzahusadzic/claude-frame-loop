@@ -4,12 +4,19 @@
   "items": [
    {
     "id": "T1",
-    "words": "Notes are listed in the order they came."
+    "words": "Notes are listed in the order they came.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established"
    },
    {
     "id": "W1",
-    "kind": "work",
     "words": "A new note goes last.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
     "rests": [
      {
       "kind": "item",
@@ -36,12 +43,19 @@
   "items": [
    {
     "id": "T1",
-    "words": "Notes are listed in the order they came."
+    "words": "Notes are listed in the order they came.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established"
    },
    {
     "id": "W1",
-    "kind": "work",
     "words": "A new note goes last.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
     "rests": [
      {
       "kind": "item",
@@ -54,8 +68,9 @@
    },
    {
     "id": "U1",
-    "kind": "work",
     "words": "Very old editors read it.",
+    "layer": "implementation",
+    "status": "proposed",
     "rests": [
      {
       "kind": "item",
@@ -81,12 +96,19 @@
   "items": [
    {
     "id": "T1",
-    "words": "Notes are listed in the order they came."
+    "words": "Notes are listed in the order they came.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established"
    },
    {
     "id": "W1",
-    "kind": "work",
     "words": "A new note goes last.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
     "rests": [
      {
       "kind": "item",
@@ -99,8 +121,11 @@
    },
    {
     "id": "C1",
-    "kind": "work",
     "words": "The check passes.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
     "rests": [
      {
       "kind": "item",
@@ -131,12 +156,19 @@
   "items": [
    {
     "id": "T1",
-    "words": "Notes are listed in the order they came."
+    "words": "Notes are listed in the order they came.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established"
    },
    {
     "id": "W1",
-    "kind": "work",
     "words": "A new note goes last.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
     "rests": [
      {
       "kind": "item",
@@ -149,12 +181,19 @@
    },
    {
     "id": "T3",
-    "words": "The page stays as it is."
+    "words": "The page stays as it is.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established"
    },
    {
     "id": "P1",
-    "kind": "work",
     "words": "Nobody touches it.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
     "rests": [
      {
       "kind": "item",
@@ -183,12 +222,19 @@
   "items": [
    {
     "id": "T1",
-    "words": "Notes are listed in the order they came."
+    "words": "Notes are listed in the order they came.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established"
    },
    {
     "id": "W 1!",
-    "kind": "work",
     "words": "A new note goes last.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
     "rests": [
      {
       "kind": "item",
@@ -214,12 +260,19 @@
   "items": [
    {
     "id": "T1",
-    "words": "Notes are listed in the order they came."
+    "words": "Notes are listed in the order they came.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established"
    },
    {
     "id": "W1",
-    "kind": "work",
     "words": "A new note goes last.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
     "rests": [
      "T1"
     ],
@@ -242,12 +295,19 @@
   "items": [
    {
     "id": "T1",
-    "words": "Notes are listed in the order they came."
+    "words": "Notes are listed in the order they came.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established"
    },
    {
     "id": "W1",
-    "kind": "work",
     "words": "A new note goes last.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
     "rests": [
      {
       "kind": "item",
@@ -260,8 +320,11 @@
    },
    {
     "id": "W2",
-    "kind": "work",
     "words": "Each note stands once.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
     "rests": [
      {
       "kind": "item",
@@ -274,8 +337,11 @@
    },
    {
     "id": "W3",
-    "kind": "work",
     "words": "No note is lost.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
     "rests": [
      {
       "kind": "item",
@@ -308,6 +374,10 @@
    {
     "id": "T1",
     "words": "Notes are listed in the order they came.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
     "rests": [
      {
       "kind": "item",
@@ -317,8 +387,11 @@
    },
    {
     "id": "W1",
-    "kind": "work",
     "words": "A new note goes last.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
     "rests": [],
     "check": {
      "how": "seen"
@@ -339,12 +412,19 @@
   "items": [
    {
     "id": "T1",
-    "words": "Notes are listed in the order they came."
+    "words": "Notes are listed in the order they came.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established"
    },
    {
     "id": "W1",
-    "kind": "work",
     "words": "A new note goes last.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
     "rests": [
      {
       "kind": "item",
@@ -372,12 +452,19 @@
   "items": [
    {
     "id": "T1",
-    "words": "Notes are listed in the order they came."
+    "words": "Notes are listed in the order they came.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established"
    },
    {
     "id": "W1",
-    "kind": "work",
     "words": "A new note goes last.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
     "rests": [
      {
       "kind": "item",
@@ -404,12 +491,19 @@
   "items": [
    {
     "id": "T1",
-    "words": "Notes are listed in the order they came."
+    "words": "Notes are listed in the order they came.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established"
    },
    {
     "id": "W1",
-    "kind": "work",
     "words": "A new note goes last.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
     "rests": [
      {
       "kind": "item",
@@ -433,12 +527,19 @@
   "items": [
    {
     "id": "T1",
-    "words": "Notes are listed in the order they came."
+    "words": "Notes are listed in the order they came.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established"
    },
    {
     "id": "W1",
-    "kind": "work",
     "words": "A new note goes last.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
     "rests": [
      {
       "kind": "item",
@@ -451,8 +552,11 @@
    },
    {
     "id": "W2",
-    "kind": "work",
     "words": "Notes are listed in the order they came.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
     "rests": [
      {
       "kind": "item",
@@ -478,12 +582,19 @@
   "items": [
    {
     "id": "T1",
-    "words": "Notes are listed in the order they came."
+    "words": "Notes are listed in the order they came.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established"
    },
    {
     "id": "W1",
-    "kind": "work",
     "words": "A new note goes last.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
     "rests": [
      {
       "kind": "item",
@@ -509,12 +620,19 @@
   "items": [
    {
     "id": "T1",
-    "words": "Notes are listed in the order they came."
+    "words": "Notes are listed in the order they came.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established"
    },
    {
     "id": "W1",
-    "kind": "work",
     "words": "A new note goes last.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
     "rests": [
      {
       "kind": "item",
@@ -542,12 +660,19 @@
   "items": [
    {
     "id": "T1",
-    "words": "Notes are listed in the order they came."
+    "words": "Notes are listed in the order they came.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established"
    },
    {
     "id": "W1",
-    "kind": "work",
     "words": "A new note goes last.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
     "rests": [
      {
       "kind": "item",
@@ -579,12 +704,19 @@
   "items": [
    {
     "id": "T1",
-    "words": "Notes are listed in the order they came."
+    "words": "Notes are listed in the order they came.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established"
    },
    {
     "id": "W1",
-    "kind": "work",
     "words": "A new note goes last.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
     "rests": [
      {
       "kind": "item",
@@ -614,12 +746,19 @@
   "items": [
    {
     "id": "T1",
-    "words": "Notes are listed in the order they came."
+    "words": "Notes are listed in the order they came.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established"
    },
    {
     "id": "W1",
-    "kind": "work",
     "words": "A new note goes last.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
     "rests": [
      {
       "kind": "item",
@@ -632,8 +771,11 @@
    },
    {
     "id": "W2",
-    "kind": "work",
     "words": "Each note stands once.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
     "rests": [
      {
       "kind": "item",
@@ -665,12 +807,19 @@
   "items": [
    {
     "id": "T1",
-    "words": "Notes are listed in the order they came."
+    "words": "Notes are listed in the order they came.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established"
    },
    {
     "id": "W1",
-    "kind": "work",
     "words": "A new note goes last.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
     "rests": [
      {
       "kind": "item",
@@ -683,8 +832,11 @@
    },
    {
     "id": "W2",
-    "kind": "work",
     "words": "The export reads the list.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
     "rests": [
      {
       "kind": "item",
@@ -697,8 +849,11 @@
    },
    {
     "id": "K1",
-    "kind": "work",
     "words": "Both agree on the list.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
     "rests": [
      {
       "kind": "item",
@@ -735,12 +890,19 @@
   "items": [
    {
     "id": "T1",
-    "words": "Notes are listed in the order they came."
+    "words": "Notes are listed in the order they came.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established"
    },
    {
     "id": "W1",
-    "kind": "work",
     "words": "A new note goes last.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
     "rests": [
      {
       "kind": "item",
@@ -753,7 +915,11 @@
    },
    {
     "id": "T2",
-    "words": "Notes can be exported."
+    "words": "Notes can be exported.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established"
    }
   ],
   "order": [
@@ -770,12 +936,19 @@
   "items": [
    {
     "id": "T1",
-    "words": "Notes are listed in the order they came."
+    "words": "Notes are listed in the order they came.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established"
    },
    {
     "id": "W1",
-    "kind": "work",
     "words": "A new note goes last.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
     "rests": [
      {
       "kind": "item",
@@ -801,12 +974,19 @@
   "items": [
    {
     "id": "T1",
-    "words": "Notes are listed in the order they came."
+    "words": "Notes are listed in the order they came.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established"
    },
    {
     "id": "W1",
-    "kind": "work",
     "words": "A new note goes last.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
     "rests": [
      {
       "kind": "item",
@@ -833,11 +1013,14 @@
   "items": [
    {
     "id": "T1",
-    "words": "Notes are listed in the order they came."
+    "words": "Notes are listed in the order they came.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established"
    },
    {
     "id": "W1",
-    "kind": "work",
     "words": "A new note goes last.",
     "rests": [
      {
@@ -848,10 +1031,10 @@
     "check": {
      "how": "seen"
     },
-    "role": "chance",
-    "provenance": "rumour",
-    "status": "maybe",
-    "layer": "attic"
+    "role": "implementation ",
+    "provenance": "Proposed",
+    "status": "PROPOSED",
+    "layer": "Implementation"
    }
   ],
   "order": [
@@ -868,12 +1051,19 @@
   "items": [
    {
     "id": "T1",
-    "words": "Notes are listed in the order they came."
+    "words": "Notes are listed in the order they came.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established"
    },
    {
     "id": "W1",
-    "kind": "work",
     "words": "A new note goes last.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
     "rests": [
      {
       "kind": "item",
@@ -886,8 +1076,11 @@
    },
    {
     "id": "W1",
-    "kind": "work",
     "words": "Another note goes first.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
     "rests": [
      {
       "kind": "item",
@@ -913,12 +1106,19 @@
   "items": [
    {
     "id": "T1",
-    "words": "Notes are listed in the order they came."
+    "words": "Notes are listed in the order they came.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established"
    },
    {
     "id": "W1",
-    "kind": "work",
     "words": "A new note goes last.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
     "rests": [
      {
       "kind": "item",
@@ -931,7 +1131,11 @@
    },
    {
     "id": "T5",
-    "words": "Notes are listed in the order they came."
+    "words": "Notes are listed in the order they came.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established"
    }
   ],
   "order": [
@@ -948,12 +1152,19 @@
   "items": [
    {
     "id": "T1",
-    "words": "Notes are listed in the order they came."
+    "words": "Notes are listed in the order they came.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established"
    },
    {
     "id": "W1",
-    "kind": "work",
     "words": "A new note goes last.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
     "rests": [
      {
       "kind": "item",
@@ -966,8 +1177,11 @@
    },
    {
     "id": "W2",
-    "kind": "work",
     "words": "Is it fine that notes may be long?",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
     "rests": [
      {
       "kind": "item",
@@ -994,12 +1208,19 @@
   "items": [
    {
     "id": "T1",
-    "words": "Notes are listed in the order they came."
+    "words": "Notes are listed in the order they came.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established"
    },
    {
     "id": "W1",
-    "kind": "work",
     "words": "A new note goes last.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
     "rests": [
      {
       "kind": "item",
@@ -1012,8 +1233,11 @@
    },
    {
     "id": "C1",
-    "kind": "work",
     "words": "The check passes.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
     "rests": [
      {
       "kind": "item",
@@ -1042,12 +1266,19 @@
   "items": [
    {
     "id": "T1",
-    "words": "Notes are listed in the order they came."
+    "words": "Notes are listed in the order they came.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established"
    },
    {
     "id": "W1",
-    "kind": "work",
     "words": "A new note goes last.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
     "rests": [
      {
       "kind": "item",
@@ -1060,8 +1291,11 @@
    },
    {
     "id": "P1",
-    "kind": "work",
     "words": "The page stays.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
     "rests": [
      {
       "kind": "item",
@@ -1090,12 +1324,19 @@
   "items": [
    {
     "id": "T1",
-    "words": "Notes are listed in the order they came."
+    "words": "Notes are listed in the order they came.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established"
    },
    {
     "id": "W1",
-    "kind": "work",
     "words": "Notes are listed in the order they came.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
     "rests": [
      {
       "kind": "item",

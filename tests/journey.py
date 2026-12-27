@@ -88,7 +88,7 @@ class Band:
         self.scene = scene
         self.data = scene.outside / "plugin-data"
         self.word = None  # the host's store: nothing kept yet
-        self.asked, self.fresh, self.laid = "", False, None
+        self.asked, self.fresh, self.laid = "", False, []
         self.open = None  # the proposal the picker holds: its id and the digest it was shown by
         self.asks = None  # what the picker asks by itself, as the band's line names it, held alike
         self.times = []  # when each check's report was told, which the record keeps as TOLD_AT and on
@@ -200,8 +200,6 @@ class Band:
         if composer:
             anew = self.fresh or not self.asked
             self.asked = text if anew else f"{self.asked}\n{text}"
-            if anew:
-                self.laid = None  # the prompt the first call answers is made for this request alone
             self.fresh = False
             self.look()
         return self.hook("UserPromptSubmit", prompt=text)
@@ -217,9 +215,9 @@ class Band:
         self.hook("PreToolUse", **given)
         code, got = self.run("propose", "{draft}", *(["--waiting", self.held()] if self.open else []))
         self.told += [self.names(got[key]) for key in ("lay", "said") if got and isinstance(got.get(key), str)]
-        if got and got.get("lay"):
-            self.laid = got["laid"]
-        elif got and got.get("id"):
+        met = (got or {}).get("laid")  # the prompt it was given, or the request a kept plan stands under
+        self.laid = [*(each for each in self.laid if each != met), met] if met else self.laid
+        if got and got.get("id"):
             self.open = self.shown(got["id"])
         self.hook("PostToolUse", **given, tool_response={})
         return got

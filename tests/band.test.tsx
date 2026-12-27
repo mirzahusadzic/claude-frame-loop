@@ -102,6 +102,7 @@ const toldOf = ({ reviewer, security }: any) => (security !== 'scope'
   : reviewer?.model === 'opus' && reviewer.effort === 'medium' ? [] : [{ lenses: [], said: named(reviewer) }])
 const world = async ($: any, on: any, given: Given = {}) => {
   const seen = {
+    session: 's1', // the conversation's id, another once it is cleared
     ran: [] as string[][], inits: [] as any[], commands: [] as any[], files: { ...given.files } as Record<string, string>,
     submitted: [] as string[], origins: [] as any[], reached: [] as string[], focused: [] as any[],
     uiCalls: [] as string[], registered: [] as { name: string; description: string }[],
@@ -112,6 +113,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
     stops: [] as Record<string, unknown>[], prompts: [] as Record<string, unknown>[], spawned: [] as { argv: readonly string[]; input?: string }[], logs: [] as string[], rows: [] as string[],
     next: undefined as Record<string, unknown> | undefined, // what the Python side builds from the ledger sent now
     refusing: given.refusing ?? '', // the sentence `propose` refuses with now, none where it keeps the ledger
+    names: '', // the digest a kept plan names its request by
     taken: given.check ?? 'on', // the switch as the last prompt's hook took it
     drawn: 0, // the newest report the band said it drew, as the mark on the machine keeps it
     answers: undefined as unknown, // the answers that wait, as the host keeps them
@@ -147,7 +149,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
     if (verb === 'where') return given.aside ? ok({ folder: null, said: given.aside }, 1) : ok({ folder: FOLDER })
     if (verb === 'propose') {
       const draft = JSON.parse(seen.files[args[0] ?? ''] ?? '{}') as Record<string, unknown>
-      if (given.gate && draft.laid !== `laid:${draft.asked}`) { // the prompt for this request first, and nothing kept
+      if (given.gate && !(draft.laid as string[]).includes(`laid:${draft.asked}`)) { // the prompt for this request first, and nothing kept
         return ok({ id: null, path: null, faults: [], lay: `${draft.asked}\n\nLay it out.`, laid: `laid:${draft.asked}`, said: 'Nothing of this call is kept.' })
       }
       if (seen.refusing) return ok({ id: null, path: null, faults: [], said: seen.refusing }, 1)
@@ -155,7 +157,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
       const id = `p${given.root ? 1 + Object.keys(seen.files).filter(path => path.startsWith(`${at}/proposals/`)).length : seen.ran.filter(a => a[1] === 'propose').length}`
       const { asked: _asked, laid: _laid, ...fields } = draft
       seen.files[`${at}/proposals/${id}.json`] = JSON.stringify({ id, ...(seen.next ?? { kind: 'piece', place: '', holds: [], ...fields }) })
-      return ok({ id, path: `${at}/proposals/${id}.json`, faults: [], said: `Stored as ${id}.` })
+      return ok({ id, path: `${at}/proposals/${id}.json`, faults: [], said: `Stored as ${id}.`, ...(seen.names ? { laid: seen.names } : {}) })
     }
     if (verb === 'amend') { // an amend kept as the plan it rebuilds
       const path = `${FOLDER}/proposals/a1.json`
@@ -255,7 +257,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
     return { value: undefined }
   })
   on('session.root', () => ({ value: given.root?.() ?? ROOT }))
-  on('session.id', () => ({ value: 's1' }))
+  on('session.id', () => ({ value: seen.session }))
   on('turn.start', (_: unknown, e: { turnId: string }) => ({ turnId: e.turnId }) as any)
   on('agent.list', () => given.agents?.() ?? ({ value: [['runs', 'running'], ['waits', 'waiting'], ['done', 'completed'], ['broke', 'failed'], ['stopped', 'killed']]
     .map(([id, status]) => ({ id, status })) as any }))
@@ -465,7 +467,7 @@ test('the tool call keeps the proposal and opens the picker in its pane with the
   expect(called.result).toBe(`Stored as p1.\n${holds('p1')}\n${LABELS.pickerActs}`)
   expect(called.result).not.toContain('frame-loop examine') // the session is not asked to run anything
   // the ledger's fields, with the person's request and no prompt's digest, the Python side keeping it all the same here
-  expect(JSON.parse(seen.files[`${DATA}/drafts/s1.json`] ?? '')).toEqual({ title: PLAN.title, items: PLAN.items, reason: null, asked: SAID, laid: null })
+  expect(JSON.parse(seen.files[`${DATA}/drafts/s1.json`] ?? '')).toEqual({ title: PLAN.title, items: PLAN.items, reason: null, asked: SAID, laid: [] })
   expect(seen.opened[0]).toMatchObject({ id: 'picker', title: `${LABELS.name} · ${LABELS.pick}`, focus: true, closeOnEscape: true,
     backgroundColor: 'transparent', columns: 110 })
   await clock.advance(1000) // the band's clock: as tall as its content from the first, nothing to grow
@@ -842,10 +844,10 @@ test('the first call of a request keeps nothing and answers with the prompt; the
   expect(first).toEqual({ result: `${SAID}\n\nLay it out.\n\nNothing of this call is kept.` })
   expect(verbs(seen).filter(v => v === 'propose' || v === 'show')).toEqual(['propose']) // nothing shown, since nothing is kept
   expect(seen.up).toBe(false)
-  expect(JSON.parse(seen.files[`${DATA}/drafts/s1.json`] ?? '')).toMatchObject({ asked: SAID, laid: null })
+  expect(JSON.parse(seen.files[`${DATA}/drafts/s1.json`] ?? '')).toMatchObject({ asked: SAID, laid: [] })
   const second = await propose()
   expect(second.result).toBe(`Stored as p2.\n${holds('p2')}\n${LABELS.pickerActs}`)
-  expect(JSON.parse(seen.files[`${DATA}/drafts/s1.json`] ?? '')).toMatchObject({ asked: SAID, laid: `laid:${SAID}` })
+  expect(JSON.parse(seen.files[`${DATA}/drafts/s1.json`] ?? '')).toMatchObject({ asked: SAID, laid: [`laid:${SAID}`] })
   expect(seen.up).toBe(true)
 })
 
@@ -856,7 +858,27 @@ test('the person’s change to an open proposal keeps the prompt it answers', as
   await propose() // kept, and the picker open on it
   await $.prompt.submit(said('Number them from 0 instead.')) // their change to the whole of it
   expect((await propose()).result).toMatch(/^Stored as p3\./)
-  expect(JSON.parse(seen.files[`${DATA}/drafts/s1.json`] ?? '')).toMatchObject({ asked: SAID, laid: `laid:${SAID}` })
+  expect(JSON.parse(seen.files[`${DATA}/drafts/s1.json`] ?? '')).toMatchObject({ asked: SAID, laid: [`laid:${SAID}`] })
+})
+
+test('a plan withdrawn at their word ends its request: the next one is sorted by the prompt anew', async ($, on) => {
+  const { seen, propose } = await world($, on, { gate: true, check: 'off' })
+  await $.prompt.submit(said(SAID))
+  await propose()
+  await propose() // kept, and the picker open on it
+  await $.prompt.submit(said('Drop it.'))
+  expect(((await $.tool.call({ tool: 'mcp__frame-loop__withdraw', id: 'p2' } as any)) as any).deny).toBeUndefined()
+  expect((await propose()).result).toMatch(/Lay it out\./)
+  expect(JSON.parse(seen.files[`${DATA}/drafts/s1.json`] ?? '')).toMatchObject({ laid: [] })
+})
+
+test('a plan kept names its request, which goes with each send after it', async ($, on) => {
+  const { seen, propose } = await world($, on, { check: 'off' })
+  seen.names = 'd1'
+  await $.prompt.submit(said(SAID))
+  await propose()
+  await propose()
+  expect(JSON.parse(seen.files[`${DATA}/drafts/s1.json`] ?? '')).toMatchObject({ laid: ['d1'] })
 })
 
 test('a plan approved keeps its request for the session to propose again with a reason, until their next line', async ($, on) => {
@@ -924,8 +946,25 @@ test('a plan brought back with a reason is laid out under the request it was app
   expect(JSON.parse(seen.files[`${DATA}/drafts/s1.json`] ?? '{}').asked).toBe(SAID)
 })
 
+test('a plan brought back meets its prompt once, whatever other request had one since', async ($, on) => {
+  const { seen, propose } = await world($, on, { gate: true, check: 'off' })
+  await $.prompt.submit(said(SAID))
+  await propose(QUIET)
+  await propose(QUIET)
+  const { ui } = await pane($)
+  await ui.press({ key: 'key-o' }) // approved
+  await ui.unmount()
+  await $.turn.complete(ended)
+  const other = 'Keep them in the order they came.'
+  await $.prompt.submit(said(other))
+  expect((await propose(QUIET)).result).toMatch(/^Keep them in the order they came\.\n\nLay it out\./) // a new request, sorted anew
+  const again = await propose({ ...QUIET, reason: { words: 'The list is not sorted.', about: 'Notes are listed in order.' } })
+  expect(again.result).toMatch(/^Stored as p\d\./) // its own request had the prompt before
+  expect(JSON.parse(seen.files[`${DATA}/drafts/s1.json`] ?? '{}').laid).toEqual([`laid:${SAID}`, `laid:${other}`])
+})
+
 test('a ledger with a reason laid out under its approved request says so; a first call with no reason does not', async ($, on) => {
-  const { propose } = await world($, on, { gate: true, check: 'off' })
+  const { seen, propose } = await world($, on, { gate: true, check: 'off' })
   await $.prompt.submit(said(SAID))
   await propose(QUIET)
   await propose(QUIET)
@@ -936,6 +975,7 @@ test('a ledger with a reason laid out under its approved request says so; a firs
   await $.prompt.submit(said('Keep them in the order they came.')) // a newer line of theirs
   const first = await propose(QUIET) // a new plan: no reason, laid out under their newer line
   expect(first).toEqual({ result: 'Keep them in the order they came.\n\nLay it out.\n\nNothing of this call is kept.' })
+  seen.session = 's2' // the conversation cleared: the agent of the new one saw no prompt of the old
   const back = await propose({ ...QUIET, reason: { words: 'The list is not sorted.', about: 'Notes are listed in order.' } })
   expect(back).toEqual({ result: `${SAID}\n\nLay it out.\n\nNothing of this call is kept.\n${LABELS.laidUnderApproved}` })
   expect(LABELS.laidUnderApproved).toBe('This ledger has a reason, so it is laid out under the request its plan was approved under; a new plan carries no reason.')

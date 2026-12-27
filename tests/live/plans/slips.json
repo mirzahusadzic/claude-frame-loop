@@ -3,12 +3,19 @@
  "items": [
   {
    "id": "T1",
-   "words": "The list says how many notes there are."
+   "words": "The list says how many notes there are.",
+   "layer": "user_posture",
+   "role": "commitment",
+   "provenance": "declared",
+   "status": "established"
   },
   {
    "id": "W1",
-   "kind": "work",
    "words": "The count follows each note.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
    "rests": [
     {
      "kind": "item",
@@ -21,8 +28,11 @@
   },
   {
    "id": "W1b",
-   "kind": "work",
    "words": "The count follows each note.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
    "rests": [
     {
      "kind": "item",
@@ -35,8 +45,11 @@
   },
   {
    "id": "W2",
-   "kind": "work",
    "words": "The count starts at zero.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
    "rests": [
     {
      "kind": "item",

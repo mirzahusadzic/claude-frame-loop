@@ -1763,7 +1763,8 @@ def _piece(proposal: dict) -> None:
     session writes one, and none is kept that a ledger in its form did not make. The pairs of facts a release before
     saved with its parts are no part of the comparison."""
     ledger.form(proposal["ledger"])
-    built = ledger.build(proposal["ledger"], proposal["title"], proposal["reason"])
+    later = ledger.left(proposal["found"])
+    built = ledger.build(proposal["ledger"], proposal["title"], proposal["reason"], later)
     claims.need(
         [ledger.unpaired(item) for item in proposal["items"]] == built["items"], "items", "built", proposal["items"]
     )

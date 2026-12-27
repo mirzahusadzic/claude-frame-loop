@@ -9,7 +9,11 @@
  "items": [
   {
    "id": "T1",
-   "words": "Notes are listed in the order they came."
+   "words": "Notes are listed in the order they came.",
+   "layer": "user_posture",
+   "role": "commitment",
+   "provenance": "declared",
+   "status": "established"
   }
  ],
  "order": []

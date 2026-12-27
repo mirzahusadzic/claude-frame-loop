@@ -52,7 +52,7 @@ REQUEST = "Show how many notes there are."
 def example() -> dict:
     """The plan the front text shows, as the band sends it for that request."""
     held = json.JSONDecoder().raw_decode(FRONT.split("\nExample\n`", 1)[1])[0]
-    return {**held, "reason": None, "asked": REQUEST, "laid": None}
+    return {**held, "reason": None, "asked": REQUEST, "laid": ledger.laid_of(REQUEST)}
 
 
 class PlaceTests(unittest.TestCase):
@@ -68,11 +68,12 @@ class PlaceTests(unittest.TestCase):
                 (
                     "before the first edit when they ask for work that no approved plan covers",
                     "Don’t call it for a question",
-                    "Send the whole plan in one call",
-                    "For the full guide, at any time, send only a title",
+                    "It takes two calls",
+                    "before you settle on any plan",
+                    "Its labels are yours to give",
                     "in plain words of your own",
                     "Leave none out",
-                    "One item says one thing",
+                    "Each item says one thing",
                     "looked for in the plan’s other finished steps",
                     "Ask which lines would show it",
                     "It proves only what it tests",
@@ -90,6 +91,8 @@ class PlaceTests(unittest.TestCase):
                 words.LAY_ANSWER,
                 (FRONT, fields),
                 (
+                    "asks for no plan yet",
+                    "never to fit a plan you have in mind",
                     "Use the same word for the same thing",
                     "a semicolon, a colon before a clause",
                     "A list inside one claim",
@@ -179,28 +182,23 @@ class FieldTests(unittest.TestCase):
                 self.assertIn(rule, FIELDS[name])
 
     def test_a_risk_the_field_tells_of_is_taken_with_no_check(self):
-        self.assertIn("is a `risk` with no check", FIELDS["check"])
-        labels = {"kind": "work", "role": "unknown", "provenance": "unverified"}  # as the field asked for it before
-        for sent in ({"kind": "risk"}, labels):
-            with self.subTest(sent=sent):
+        self.assertIn("is an unknown with no check", FIELDS["check"])
+        self.assertIn("An unknown with no check becomes a risk", FRONT)
+        for source in ("unverified", "proposed"):  # wherever the agent says it came from
+            with self.subTest(source=source):
                 held, scene = example(), Scene(self)
                 risk = {
                     "id": "R1",
                     "words": "Counting may be slow on old machines.",
                     "rests": held["items"][1]["rests"],
                 }
-                held["items"].append({**risk, **sent})
+                sorted_as = {"layer": "uncertainty", "role": "unknown", "provenance": source, "status": "unknown"}
+                held["items"].append({**risk, **sorted_as})
                 kept = scene.propose(held)
                 self.assertEqual((kept["faults"], kept["said"]), ([], words.PROPOSED.format(id=kept["id"])))
                 self.assertEqual(scene.approving(kept["id"], "--ticked", "0,1,2")[0], 0)
                 closed = [each["words"] for each in scene.framed()["claims"] if each.get("ground") == words.RISK_TAKEN]
                 self.assertEqual(closed, [risk["words"]])  # taken by the person as they approved, and never work to do
-
-    def test_no_field_asks_for_a_label_its_kind_fills_in(self):
-        """Every session said of them that it was told to leave out what the form asked for."""
-        for label in ("layer", "role", "provenance", "status"):
-            with self.subTest(label=label):
-                self.assertNotRegex(SCHEMA, rf"\b{label}: {{")
 
 
 class GuideTests(unittest.TestCase):
@@ -222,9 +220,8 @@ class GuideTests(unittest.TestCase):
         scene = Scene(self)
         held = example()
         held["items"][1]["words"] = "The count " + "x" * ledger.ROW_CHARS
-        fault = scene.propose(held)
-        self.assertIn(words.LAY_ANSWER, fault["rules"])
-        again = scene.propose({"title": "Notes", "asked": REQUEST, "laid": fault["laid"]})
+        self.assertTrue(scene.propose(held)["faults"])
+        again = scene.propose({"title": "Notes", "asked": REQUEST, "laid": held["laid"]})
         self.assertEqual((again["faults"], again["said"]), ([], words.LAY_ANSWER))
 
 

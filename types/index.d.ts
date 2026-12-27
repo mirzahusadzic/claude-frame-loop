@@ -132,8 +132,9 @@ export type Witness = { line: string; told: boolean }
 // `away` where it held the keyboard once and holds it no longer.
 export type Seat = { id: string; seat: '' | 'shown' | 'unheld' | 'undrawn' | 'away' }
 
-// The prompt the band gave for the person's request, by session and that request: the digest `propose` answered.
-export type Laid = { session: string; asked: string; laid: string }
+// The prompts the band gave a session, one a request, each by the digest `propose` answered, the newest last: a plan
+// brought back is laid out under its own request again, which had its prompt before.
+export type Laid = { session: string; given: string[] }
 
 // The person's own on, off, filters or reviewer answers that wait to be written, by their verb, a lens's reviewer by the
 // verb and the lens, and by the project it was typed in: the newest of each there, when it was given, and that project,

@@ -1296,7 +1296,7 @@ class SlipTests(unittest.TestCase):
     def test_a_row_sent_twice_is_kept_once(self):
         whole = [ORDER, SORTED]
         task, row = declared("T2", ORDER), entry("S2", OLDEST, rests=[on_item("T1")])
-        found = {"id": "F1", "kind": "found", "words": OLDEST}
+        found = entry("F1", OLDEST, None, (), "evidence", "source_supported", "observed", "evidence")
         for name, sent, said in (
             ("under another id", drafted(row, order=[(SORTED, ("S1", "S2"))]), OLDEST),
             ("under the same id", drafted({**row, "id": "S1"}), OLDEST),
@@ -1339,7 +1339,7 @@ class SlipTests(unittest.TestCase):
                     self.assertEqual((part["ask"], part["check"]["how"]), (ask, "seen"))  # asked, and read all the same
                     self.assertEqual(sum("sent twice, kept once" in line for line in told), 1)
         said, sources = "Notes hold no date.", ((1, "declared"), (2, "source_supported"))
-        theirs, own = ({"id": f"F{n}", "kind": "found", "words": said, "provenance": of} for n, of in sources)
+        theirs, own = (entry(f"F{n}", said, None, (), "evidence", of, "observed", "evidence") for n, of in sources)
         for sent in ([theirs, own], [own, theirs]):
             with self.subTest("what was found", first=sent[0]["id"]):
                 held, _ = self.kept(drafted(*sent))

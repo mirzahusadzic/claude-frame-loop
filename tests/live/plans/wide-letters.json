@@ -3,16 +3,27 @@
  "items": [
   {
    "id": "T1",
-   "words": "笔记按到来的顺序排列。"
+   "words": "笔记按到来的顺序排列。",
+   "layer": "user_posture",
+   "role": "commitment",
+   "provenance": "declared",
+   "status": "established"
   },
   {
    "id": "T2",
-   "words": "Notes can hold 🎉 and 👩‍👩‍👧."
+   "words": "Notes can hold 🎉 and 👩‍👩‍👧.",
+   "layer": "user_posture",
+   "role": "commitment",
+   "provenance": "declared",
+   "status": "established"
   },
   {
    "id": "W1",
-   "kind": "work",
    "words": "新的笔记在最后一条之后。",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
    "rests": [
     {
      "kind": "item",
@@ -25,8 +36,11 @@
   },
   {
    "id": "W2",
-   "kind": "work",
    "words": "An emoji is kept whole.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
    "rests": [
     {
      "kind": "item",

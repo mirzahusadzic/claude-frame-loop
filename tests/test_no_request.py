@@ -22,10 +22,15 @@ def plan(asked, task="Notes are listed in the order they came.", step="The list 
 
 class NoRequestTests(unittest.TestCase):
     def send(self, scene, held) -> tuple:
-        """One send of the band's draft, with no message sent for it first; the answer, and the request it keeps."""
+        """The band's draft sent as it is, with no message sent for it first, and once more as the answer to the prompt
+        it met, where it holds a plan; the answer, and the request it keeps."""
         path = scene.outside / "draft.json"
-        path.write_text(json.dumps(held), "utf-8")
-        _, said = scene.by_hand("propose", str(path))
+        for _ in range(2 if held["items"] else 1):
+            path.write_text(json.dumps(held), "utf-8")
+            _, said = scene.by_hand("propose", str(path))
+            if "lay" not in said:
+                break
+            held = {**held, "laid": [said["laid"]]}
         kept = proposal.read(scene.where, said["id"])[0]["ledger"]["asked"] if said.get("id") else None
         return said, kept
 

@@ -167,6 +167,9 @@ class TitleTests(unittest.TestCase):
         scene.commit()
         held = scene.outside / "ledger.json"
         held.write_text(json.dumps(plan()), "utf-8")
+        first = launcher(scene, "propose", str(held))[1]
+        self.assertEqual((first["id"], first["said"]), (None, words.LAY_ANSWER))
+        held.write_text(json.dumps({**plan(), "laid": [first["laid"]]}), "utf-8")
         code, said = launcher(scene, "propose", str(held))
         self.assertEqual((code, said["faults"]), (0, []), said)
         self.assertEqual(said["said"], f"{words.proposed(said['id'])}\n{words.NO_REQUEST}")

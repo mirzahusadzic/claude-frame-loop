@@ -11,8 +11,16 @@ then does any work count toward it.
 You ask for work in your own words. Before the agent plans anything, frame-loop has it take the request apart: what you
 asked for, what it only assumed, and what it cannot know yet.
 
-- <a id="n1"></a>**Your request is taken apart before any plan.** A plan is laid out under your request as it stands.
-  Where no new message of yours asks for one, it opens all the same, and the picker asks you each of its tasks.
+- <a id="n1"></a>**Your request is taken apart before any plan.** The agent's first call for a request keeps nothing. It
+  brings back your request and the sieve, the lists to sort it on, and only a call after that can hold a plan.
+- **The sieve asks for no plan.** The agent sets down each thing by itself, and says what it is about, what it does in
+  the plan, where it came from and how it stands. So it has thought your request through before it settles on a plan.
+- **Those labels are the agent's.** Code sorts the rows by them, and never makes one up or changes one for another. A
+  row with a label left out goes back to the agent.
+- **Once for each request.** What you add before your yes, and a plan sent again with a mistake put right, bring the
+  sieve no second time. What you ask after an approval does.
+- **With no new message of yours** that asks for a plan, one opens all the same, and the picker asks you each of its
+  tasks.
 - <a id="n2"></a>**You see a plan built by code.** frame-loop builds it from what the agent laid out, with no model in
   between, and takes no plan the agent put together itself. So what you approve is what will be checked.
 - <a id="n4"></a>**Tasks written for you.** Each thing you asked for is a task, a plain row in the agent's words of what
@@ -147,8 +155,9 @@ its parts and its commands, under the tasks they serve.
 A small mistake in how the agent laid a plan out does not send it back. The form is put right by code before the picker
 opens, and the agent is told each mend in a line: the row, and what it is now.
 
-- **What is mended.** An id, a link, a label or a field in the wrong form, words over two lines, and the order of the
-  steps. A check whose kind is missing or unknown is read by what it holds, so one with a command is a command.
+- **What is mended.** An id, a link or a field in the wrong form, a label spelt in another way, words over two lines,
+  and the order of the steps. A check whose kind is missing or unknown is read by what it holds, so one with a command
+  is a command.
 - **Nothing is lost without a word.** A row in no step gets a step of its own, or goes with the last step where its
   words are taken. A command set beside a reviewed row becomes a check of its own.
 - **Rows you approved whose words are gone** are asked of you, in one question. The agent is told which commands and
@@ -160,8 +169,8 @@ opens, and the agent is told each mend in a line: the row, and what it is now.
 - **A plan brought back without its task.** A task the new rows still rest on is added as you approved it, and so is
   the task of a step laid out again alone. One that nothing rests on stays as it is.
 - **What still goes back.** What would count as a pass is never guessed, so a command check with no command or one over
-  two lines goes back. So does a path rule with no path of the project, a contract naming no step, and a row too long to
-  read.
+  two lines goes back. So does a path rule with no path of the project, a contract naming no step, a row too long to
+  read, and one with a label left out.
 - **Words another plan has.** A task or a step in the words of another plan, approved or waiting in the picker, goes
   back before you see it. Your frame holds each such row once, so your OK could not have written it.
 - **Never after your OK.** You approve the plan as the picker shows it, and nothing in it is mended from then on.

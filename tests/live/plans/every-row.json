@@ -3,20 +3,35 @@
  "items": [
   {
    "id": "T1",
-   "words": "Notes are listed in the order they came."
+   "words": "Notes are listed in the order they came.",
+   "layer": "user_posture",
+   "role": "commitment",
+   "provenance": "declared",
+   "status": "established"
   },
   {
    "id": "T2",
-   "words": "Notes can be exported."
+   "words": "Notes can be exported.",
+   "layer": "user_posture",
+   "role": "commitment",
+   "provenance": "declared",
+   "status": "established"
   },
   {
    "id": "T3",
-   "words": "Notes can be shared with a friend."
+   "words": "Notes can be shared with a friend.",
+   "layer": "user_posture",
+   "role": "commitment",
+   "provenance": "declared",
+   "status": "established"
   },
   {
    "id": "W1",
-   "kind": "work",
    "words": "A new note goes after the last one.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
    "rests": [
     {
      "kind": "item",
@@ -29,8 +44,11 @@
   },
   {
    "id": "C1",
-   "kind": "work",
    "words": "The list keeps its order.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
    "rests": [
     {
      "kind": "item",
@@ -44,8 +62,11 @@
   },
   {
    "id": "W2",
-   "kind": "work",
    "words": "The export holds every note in one file.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
    "rests": [
     {
      "kind": "item",
@@ -59,8 +80,11 @@
   },
   {
    "id": "W3",
-   "kind": "work",
    "words": "Each export is told in a log.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
    "rests": [],
    "check": {
     "how": "seen"
@@ -68,8 +92,9 @@
   },
   {
    "id": "U1",
-   "kind": "work",
    "words": "The export opens in older editors too.",
+   "layer": "implementation",
+   "status": "proposed",
    "rests": [
     {
      "kind": "item",
@@ -82,8 +107,11 @@
   },
   {
    "id": "O1",
-   "kind": "work",
    "words": "Notes with pictures are exported whole.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
    "rests": [
     {
      "kind": "item",
@@ -97,8 +125,11 @@
   },
   {
    "id": "P1",
-   "kind": "work",
    "words": "The page of the project stays as it is.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
    "rests": [
     {
      "kind": "item",
@@ -114,8 +145,11 @@
   },
   {
    "id": "K1",
-   "kind": "work",
    "words": "The export writes the list as it is kept.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
    "rests": [
     {
      "kind": "item",
@@ -133,8 +167,11 @@
   },
   {
    "id": "F1",
-   "kind": "found",
    "words": "The notes are kept in one file.",
+   "layer": "evidence",
+   "role": "evidence",
+   "provenance": "source_supported",
+   "status": "observed",
    "rests": [
     {
      "kind": "lines",
@@ -146,8 +183,11 @@
   },
   {
    "id": "F2",
-   "kind": "found",
    "words": "Older editors read plain text alone.",
+   "layer": "evidence",
+   "role": "evidence",
+   "provenance": "source_supported",
+   "status": "observed",
    "rests": [
     {
      "kind": "external",

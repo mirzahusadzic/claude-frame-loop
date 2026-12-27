@@ -509,7 +509,7 @@ class PagesTests(unittest.TestCase):
         told = re.findall(r"^- \*\*([^*]+?)\.\*\*", (DOCS / "words.md").read_text("utf-8"), re.M)
         for word in ("A plan", "A row", "A task", "A piece", "A part", "Stays open", "A check", "A contract"):
             self.assertIn(word, told)
-        self.assertIn("Layer and status", told)  # what `d` shows under a row
+        self.assertIn("The sieve", told)  # what a request is sorted on
         words_page = (DOCS / "words.md").read_text("utf-8").replace("\n  ", " ")
         self.assertIn("they are part of what you tick", words_page)  # claims.claim_tick digests the row's labels
         self.assertNotIn("decide nothing", words_page + (ROOT / "AGENTS.md").read_text("utf-8"))

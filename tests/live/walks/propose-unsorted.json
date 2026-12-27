@@ -1,0 +1,22 @@
+{
+ "what": "A plan sent before the request was sorted",
+ "cases": [
+  {"case": "it is not kept, and the answer is the sieve",
+   "do": [
+    ["type", "/frame-loop on"],
+    ["session", [{"propose": "two-tasks", "first": false}, "I will sort it first."]],
+    ["type", "Notes are listed in the order they came. Notes can be exported."]
+   ],
+   "see": ["I will sort it first."],
+   "not": ["OK, build it"],
+   "told": ["Lay everything you propose or find on these.", "The four labels of an item are yours to give"],
+   "seconds": 30},
+  {"case": "sent once more, it opens in the picker",
+   "do": [
+    ["session", [{"propose": "two-tasks", "first": false}, "It is in the picker."]],
+    ["type", "Go on."]
+   ],
+   "see": ["It is in the picker."],
+   "seconds": 30}
+ ]
+}

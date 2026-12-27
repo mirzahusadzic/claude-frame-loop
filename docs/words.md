@@ -30,9 +30,9 @@ What you approve, and what it is made of.
   command, is closed by you as you approve the plan ([closed as it stands](proposing.md#closed-as-it-stands)).
 - **Extra.** Work that rests on nothing you asked for, asked of you with «Keep it?» before you approve. It never
   becomes a task of yours ([tasks written for you](proposing.md#n4)).
-- **Layer and status.** Two labels frame-loop gives each thing itself: its layer, what it is, as `architecture`, and its
-  status, how it stands, as `established`. The picker shows neither and no row's state comes of them, but they are
-  part of what you tick, so a change to one by another hand unticks its row.
+- **The sieve.** The lists the agent sorts your request on before any plan, which give each thing its layer, role,
+  provenance and status ([taken apart](proposing.md#n1)). The picker shows none of these labels, but they are part of
+  what you tick, so a change to one by another hand unticks its row.
 
 ---
 

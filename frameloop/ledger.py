@@ -44,6 +44,7 @@ LAYERS = (
 ROLES = ("commitment", "interpretation", "implementation", "evidence", "unknown", "consequence")
 PROVENANCE = ("declared", "source_supported", "proposed", "unverified")
 STATUSES = ("established", "observed", "proposed", "disputed", "unknown", "missing")
+LISTS = {"layer": LAYERS, "role": ROLES, "provenance": PROVENANCE, "status": STATUSES}  # each label, and its list
 REF_KINDS = ("lines", "item", "external")
 CHECKS = ("command", "seen", "person", "untouched", "contract")  # how an item is checked: each road, and the person
 CONTRACT_KEYS = ("provider", "dependents")  # a contract's: the step whose work another's uses, and those that use it
@@ -54,15 +55,6 @@ PAIRS = ("observations",)  # the pairs of facts a release before took beside a l
 PAIR_SET = "pointing"  # where a part of a plan it saved keeps its own, which stay in the frame and are read by nothing
 PAIRS_MOST = 4
 ITEM_KEYS = ("id", "words", "layer", "role", "provenance", "status", "rests", "check", "opening")
-# A short answer's item may give its kind alone: a task where it names none. The tool fills in the labels of its kind,
-# no rests, no check and no opening where the item gives none (`expanded`), so the form reads the ledger in full.
-KIND = "kind"
-KINDS = {
-    "task": ("user_posture", "commitment", "declared", "established"),
-    "work": ("implementation", "implementation", "proposed", "proposed"),
-    "found": ("evidence", "evidence", "source_supported", "observed"),
-    "risk": ("uncertainty", "unknown", "unverified", "unknown"),  # what the person takes as it is, with no check
-}
 REPLACES = "replaces"  # an amend's new check: the id of the one it takes the place of, in the ledger alone
 STEP_KEYS = ("words", "carries")
 LABELS = ("id", "layer", "role", "provenance", "status", "rests")  # what a row keeps of its item, and a found item
@@ -229,7 +221,7 @@ def _id(value, where: str) -> None:
 
 def _labels(item: dict, where: str) -> None:
     """An item's labels, each from its list, and what it rests on."""
-    for key, allowed in (("layer", LAYERS), ("role", ROLES), ("provenance", PROVENANCE), ("status", STATUSES)):
+    for key, allowed in LISTS.items():
         claims.need(item[key] in allowed, f"{where}.{key}", key, item[key])
     rests(item["rests"], f"{where}.rests")
 
@@ -318,7 +310,8 @@ def _paired(held) -> bool:
 
 def _check(item: dict, where: str) -> None:
     """How an item is checked: null, or one of CHECKS with its words, a command's command and a path rule's paths;
-    a proposed item says how, or needs opening; and what is checked by a run is checked in one go."""
+    a proposed item says how, needs opening, or is an unknown, which the person takes as a risk; and what is checked by
+    a run is checked in one go."""
     check = item["check"]
     claims.need(isinstance(item["opening"], bool), f"{where}.opening", "opening", item["opening"])
     if check is not None:
@@ -343,13 +336,13 @@ def _check(item: dict, where: str) -> None:
             claims.lines_of(check["paths"], f"{where}.check.paths")
         run = check["how"] in ("command", "untouched", "contract")
         claims.need(not (run and item["opening"]), f"{where}.opening", "opening-run", item["opening"])
-    proposed = item["provenance"] == "proposed"
+    proposed = item["provenance"] == "proposed" and item["role"] != "unknown"
     claims.need(not proposed or check is not None or item["opening"], f"{where}.check", "checked", check)
 
 
 def expanded(draft, frame: Optional[dict], waiting=()):
-    """A short answer set out in full, as the form reads it: each item given its kind's labels and no rests, check or
-    opening where it gives none; with no order, one step in the title's words carrying every item to work; and each id
+    """A short answer set out in full, as the form reads it: each item given no rests, check or opening where it gives
+    none, and never a label; with no order, one step in the title's words carrying every item to work; and each id
     another plan of the frame holds, or one `waiting` in the picker beside it, renamed, with each rest and step that
     names it. A draft out of shape is left as it is, for the form to name what is wrong."""
     if not isinstance(draft, dict) or not isinstance(draft.get("items"), list) or not draft["items"]:
@@ -379,21 +372,16 @@ def clashes(draft, frame: Optional[dict]) -> bool:
 
 
 def set_out(item):
-    """An item of a short answer with what its kind leaves out filled in; one of another kind, or out of shape, as it
-    is."""
+    """An item of a short answer with what it may leave out filled in: that it rests on nothing, has no check and needs
+    no opening. A label it leaves out stays out, as the agent sorts the request and code only what it sorted."""
     if not isinstance(item, dict):
         return item
-    kind = item.get(KIND, "task")
-    if not isinstance(kind, str) or kind not in KINDS:
-        return item
-    layer, role, provenance, status = KINDS[kind]
-    given = {key: value for key, value in item.items() if key != KIND}
-    filled = {"layer": layer, "role": role, "provenance": provenance, "status": status, "rests": [], "check": None}
-    check = item.get("check")
+    given, check = dict(item), item.get("check")
     if isinstance(check, dict) and check.get("how") == "seen" and "words" not in check:
         given["check"] = {**check, "words": item.get("words")}  # the row's own are what its review is asked
     # what it gives first, in its own order, so a ledger in full stays the same dict, byte for byte
-    return {**given, **{key: value for key, value in {**filled, "opening": False}.items() if key not in given}}
+    filled = {"rests": [], "check": None, "opening": False}
+    return {**given, **{key: value for key, value in filled.items() if key not in given}}
 
 
 def works(item: dict) -> bool:
@@ -659,15 +647,28 @@ def lines_in(project: Path, path: str) -> int:
 # The build.
 
 
-LATER = ("user_posture", "interpretation", "declared", "established")  # the labels of a task left for later
+LATER = "later"  # in a draft the tool itself completes: the ids of the tasks it leaves for later
 
 
-def later(draft: dict, tasks: list) -> dict:
-    """A draft with each of `tasks`, by its id and words, among what was found, as the person's own words: no work of
-    the plan serves it, so the picker asks whether to leave it for later, and as no task it holds no plan open."""
-    labels, gone = dict(zip(LABELS[1:5], LATER)), dict(tasks)
-    put_off = [set_out({"id": ident, "words": said, **labels}) for ident, said in tasks]
-    return {**draft, "items": [item for item in draft["items"] if gone.get(item["id"]) != item["words"]] + put_off}
+def later(draft: dict, tasks: list, frame: Optional[dict]) -> dict:
+    """A draft with each of `tasks`, by its id and words, put last and named under LATER: no work of the plan serves it,
+    so it is built among what was found (`build`) under the labels it was given, the picker asks whether to leave it for
+    later, and as no task it holds no plan open. One that `frame` holds and the draft does not is taken from there."""
+    gone = dict(tasks)
+    mine = [item for item in draft["items"] if gone.get(item["id"]) == item["words"]]
+    known = {item["id"] for item in mine}
+    held = _items(frame) if frame is not None else {}
+    mine += [
+        set_out({**kept_labels(held[ident]), "words": said, "rests": []}) for ident, said in tasks if ident not in known
+    ]
+    rest = [item for item in draft["items"] if item not in mine]
+    return {**draft, "items": rest + mine, LATER: [item["id"] for item in mine]}
+
+
+def left(found) -> list[str]:
+    """The ids of the tasks left for later among what a plan found, each known by the labels of a task."""
+    rows = found if isinstance(found, list) else []
+    return [each.get("id") for each in rows if isinstance(each, dict) and declared(each)]
 
 
 def ruled(draft: dict, tasks: list) -> tuple[dict, list, list[str]]:
@@ -724,7 +725,7 @@ def above_ask(item: dict, carried: set) -> bool:
 
 def declared(item: dict) -> bool:
     """A commitment the person declared: what the work is for, and what a proposed item must rest on."""
-    return item["role"] == "commitment" and item["provenance"] == "declared"
+    return item.get("role") == "commitment" and item.get("provenance") == "declared"
 
 
 def _roots(by_id: dict, ident: str, known: Optional[dict] = None) -> list[str]:
@@ -769,8 +770,9 @@ def kept_labels(item: dict) -> dict:
     return {key: item[key] for key in LABELS}
 
 
-def build(ledger: dict, title: str, reason: Optional[dict]) -> dict:
-    """The proposal a ledger in its form makes: a proposal of pieces at the root, every row in it, approved whole.
+def build(ledger: dict, title: str, reason: Optional[dict], later=()) -> dict:
+    """The proposal a ledger in its form makes: a proposal of pieces at the root, every row in it, approved whole. The
+    tasks `later` names by their ids stand among what was found, under their own labels.
     The rows above the pieces come first, then each piece with the rows put with it, in the order of work; the
     commands, then the path rules; the found items under `found`; and the ledger itself whole."""
     items, order = ledger["items"], ledger["order"]
@@ -790,7 +792,7 @@ def build(ledger: dict, title: str, reason: Optional[dict]) -> dict:
             None,
         )
         for item in items
-        if above_ask(item, carried)
+        if above_ask(item, carried) and item["id"] not in later
     ]
     for row in above:  # a plan as it stands, with the reason about a task: the person may dismiss the mismatch
         if reason is not None and reason.get("kept") and row["words"] in abouts(reason["about"]):
@@ -847,7 +849,7 @@ def build(ledger: dict, title: str, reason: Optional[dict]) -> dict:
         {"words": item["words"], **kept_labels(item)}
         for item in items
         if item["id"] not in carried
-        and not declared(item)
+        and (item["id"] in later or not declared(item))
         and not (item["check"] is not None and item["check"]["how"] in ("untouched", "contract"))
     ]
     return {
@@ -911,13 +913,13 @@ def _row(item: dict, of: str, narrows: Optional[dict], owner: str, predicts: str
 def proposal_of(draft: dict) -> dict:
     """The proposal a draft of the band's makes, its ledger in its form: the session's title and reason, and the
     ledger with the person's request and the prompt's digest beside the session's items and order."""
-    return build(_held(draft), draft["title"], draft["reason"])
+    return build(_held(draft), draft["title"], draft["reason"], draft.get(LATER, ()))
 
 
 def draft_faults(draft) -> list[str]:
     """What is not in a draft's form, the band's ledger draft: its keys, then every fault of the ledger's own."""
     try:
-        claims.keys_of(draft, words.PROPOSAL_ITSELF, DRAFT_KEYS, PAIRS)  # pairs sent all the same refuse nothing
+        claims.keys_of(draft, words.PROPOSAL_ITSELF, DRAFT_KEYS, (*PAIRS, LATER))  # pairs sent all the same refuse none
         if draft["reason"] is not None:  # held to its form before the build reads it
             claims.keys_of(draft["reason"], "reason", ("words", "about"), ("kept",))
             claims.reason_line(draft["reason"]["words"], "reason.words")

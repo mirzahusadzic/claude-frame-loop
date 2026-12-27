@@ -179,8 +179,8 @@ class PlanTests(unittest.TestCase):
     """What sessions asked after building with a plan: each answer stands where the question comes up."""
 
     def test_the_tool_says_what_its_checks_leave_out(self):
-        self.assertIn("A limit they accept in code you leave as it is shows in no change, so it is a risk", FRONT)
-        self.assertIn("or a limit they accept, is a `risk`", FIELDS["check"])
+        self.assertIn("A limit they accept in code you leave as it is shows in no change, so it is an unknown", FRONT)
+        self.assertIn("or a limit they accept, is an unknown with no check", FIELDS["check"])
         self.assertIn("Tests you add unasked need no item", FRONT)
         self.assertIn(
             "Leave `.frame/`, where frame-loop writes the plan, out of a check of every file", FIELDS["command"]
@@ -201,8 +201,8 @@ class PlanTests(unittest.TestCase):
     def test_a_command_says_who_runs_it(self):
         self.assertIn("run as the person from the top of the project", FIELDS["command"])
 
-    def test_the_guide_never_asks_for_labels_and_says_to_leave_them_out(self):
-        self.assertIn("Leave out each item's layer, role, provenance and status, though the brief", words.LAY_ANSWER)
+    def test_the_guide_leaves_the_labels_to_the_agent(self):
+        self.assertIn("The four labels of an item are yours to give, each as you find it", words.LAY_ANSWER)
 
     def test_the_plan_file_is_named(self):
         self.assertIn("`.frame/frame.json`, left out", dict(words.NEXT_ACTS))

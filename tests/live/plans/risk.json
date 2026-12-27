@@ -3,14 +3,19 @@
  "items": [
   {
    "id": "T1",
-   "words": "Notes open in older editors."
+   "words": "Notes open in older editors.",
+   "layer": "user_posture",
+   "role": "commitment",
+   "provenance": "declared",
+   "status": "established"
   },
   {
    "id": "U1",
-   "kind": "work",
    "role": "unknown",
    "provenance": "unverified",
    "words": "Editors older than ten years read the file.",
+   "layer": "implementation",
+   "status": "proposed",
    "rests": [
     {
      "kind": "item",
@@ -21,8 +26,11 @@
   },
   {
    "id": "W1",
-   "kind": "work",
    "words": "The file is plain text.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
    "rests": [
     {
      "kind": "item",

@@ -234,18 +234,24 @@ export const LABELS = {
     'no reason.',
   cannotLook: 'frame-loop: look · approvals and switch not put back',
   tool:
-    'Lay out the person’s request as a plan and open it in frame-loop’s picker, where they approve it. Call this ' +
+    'Bring the person’s request to them as a plan in frame-loop’s picker, where they approve it. Call this ' +
     'before the first edit when they ask for work that no approved plan covers, however small, and again, with a ' +
     '`reason`, when approved work turns out wrong or is to change. Don’t call it for a question, or for work an ' +
     'approved plan already covers.\n\n' +
-    'Send the whole plan in one call. frame-loop mends small slips, and answers with what to do next or what to put ' +
-    'right. For the full guide, at any time, send only a title.\n\n' +
-    'What to send\n' +
-    '- A task for each thing they asked for: what the software does once it is done, in plain words of your own. ' +
-    'Leave none out, as the picker asks about one that no work serves.\n' +
-    '- The work that makes each task so, resting on it. One item says one thing.\n' +
-    '- What you found that the plan depends on, as `found`.\n' +
-    '- The steps, in `order`, each carrying the work it does.\n\n' +
+    'You sort the request, and frame-loop builds the plan from that. It takes two calls:\n' +
+    '1. A title alone. It keeps nothing, and answers with their request and the sieve, the lists to sort it on. Think ' +
+    'the request through with it before you settle on any plan.\n' +
+    '2. The matrix that gives: each thing they asked for, each you read into it, propose or found, and each you cannot ' +
+    'know yet, as an item with its four labels, what it rests on and how it is checked, and the order of work.\n' +
+    'frame-loop mends small slips in it, and answers with what to do next or what to put right.\n\n' +
+    'What becomes of the items\n' +
+    'Each item says one thing. Its labels are yours to give: frame-loop makes none up, and sorts the items by them.\n' +
+    '- A declared commitment becomes a task. Give one for each thing they asked for: what the software does once it is ' +
+    'done, in plain words of your own. Leave none out, as the picker asks about one that no work serves.\n' +
+    '- What you propose becomes the work under the task it rests on.\n' +
+    '- An unknown with no check becomes a risk, which they take as they approve.\n' +
+    '- What you found and what you read into their words stand beside the plan, unless they are checked.\n' +
+    '- Each step of the `order` carries the items its work makes so.\n\n' +
     'How each item is checked\n' +
     'With the check on, one review reads each finished step’s code change and answers yes or no for each item ' +
     'checked `seen` or `person`. What that change does not show is looked for in the plan’s other finished steps.\n' +
@@ -255,7 +261,7 @@ export const LABELS = {
     'It proves only what it tests.\n' +
     '- `person`: a choice only they can make, such as what a word of theirs means. The check’s words ask them ' +
     'as they approve. The item says what the software does if they say yes, and the review looks for that in your ' +
-    'change. A limit they accept in code you leave as it is shows in no change, so it is a risk.\n' +
+    'change. A limit they accept in code you leave as it is shows in no change, so it is an unknown.\n' +
     '- `untouched`: files that must stay as they are.\n' +
     '- A task with no check passes once all the work under it has. One that no code change shows, as «It comes with ' +
     'a test.», takes the command as its own check, with no work under it for the same. Tests you add unasked need no ' +
@@ -263,11 +269,13 @@ export const LABELS = {
     'Give each task about what the software does an item checked `seen`, even where commands cover it too. No review ' +
     'reads tests or documents: check those by a command, and never call them verified.\n\n' +
     'Example\n' +
-    '`{"title":"Count the notes","items":[{"id":"T1","words":"The list says how many notes there ' +
-    'are."},{"id":"W1","kind":"work","words":"The count follows each note added or ' +
-    'removed.","rests":[{"kind":"item","id":"T1"}],"check":{"how":"seen"}},{"id":"W2","kind":"work","words":"The ' +
-    'tests of the count pass.","rests":[{"kind":"item","id":"T1"}],"check":{"how":"command","command":"python3 -m ' +
-    'unittest tests.test_count"}}],"order":[{"words":"The list counts its notes","carries":["W1","W2"]}]}`',
+    '`{"title":"Count the notes","items":[{"id":"T1","words":"The list says how many notes there are.","layer":' +
+    '"user_posture","role":"commitment","provenance":"declared","status":"established"},{"id":"W1","words":"The count ' +
+    'follows each note added or removed.","layer":"implementation","role":"implementation","provenance":"proposed",' +
+    '"status":"proposed","rests":[{"kind":"item","id":"T1"}],"check":{"how":"seen"}},{"id":"W2","words":"The tests of ' +
+    'the count pass.","layer":"evidence","role":"evidence","provenance":"proposed","status":"proposed","rests":[{' +
+    '"kind":"item","id":"T1"}],"check":{"how":"command","command":"python3 -m unittest tests.test_count"}}],"order":[{' +
+    '"words":"The list counts its notes","carries":["W1","W2"]}]}`',
 } as const
 
 // A label's words for one and for many: one text whose `{s}` many take, or a text for each.
@@ -276,9 +284,9 @@ export const forms = (said: string | readonly [string, string]): readonly [strin
 export const many = (n: number, said: string | readonly [string, string]): string => `${n} ${forms(said)[n === 1 ? 0 : 1]}`
 
 // The tool's input, as the session reads it: the ledger it answers the prompt with, less the person's request and the
-// prompt's digest, which the band adds. Only `title` is required, as a title alone asks for the prompt and a ledger
-// sent in one call carries the rest; `propose` keeps no ledger with a field missing. null stands for none. Every
-// field reaches the model whole, so each rule its words meet, and each that sends a plan back, is told in it.
+// digests of the prompts it saw, which the band adds. Only `title` is required, as a title alone asks for the prompt;
+// each item needs its four labels, which are the agent's to give. null stands for none. Every field reaches the model
+// whole, so each rule its words meet, and each that sends a plan back, is told in it.
 const text = { type: 'string' }
 export const SCHEMA = {
   type: 'object',
@@ -286,9 +294,8 @@ export const SCHEMA = {
     title: text,
     items: {
       type: 'array',
-      description: 'one entry for each thing they asked for (a `task`, the kind where none is given), for all the work ' +
-        'that makes a task so (`work`), for each thing you found (`found`) and for each doubt or limit they would take ' +
-        'as it is (`risk`)',
+      description: 'the matrix the sieve gives: one entry for each thing they asked for, each you read into it, each ' +
+        'you propose or found, and each you cannot know yet',
       items: {
         type: 'object',
         properties: {
@@ -298,7 +305,11 @@ export const SCHEMA = {
             'plain sentence about the software, of at most 100 characters and best about 80, never about "the person". It begins with ' +
             'what they get or see, never a path, a flag or an id, and has none of frame-loop\'s own words for a ' +
             'plan, as ledger, item, claim or provenance. Words copied whole from their request may be longer' },
-          kind: { enum: ['task', 'work', 'found', 'risk'] },
+          // the four labels of the sieve, each the agent's own to give: none is filled in for it (`ledger.set_out`)
+          layer: { enum: ['user_posture', 'product_posture', 'sponsor_posture', 'architecture', 'implementation', 'evidence', 'uncertainty', 'consequence'] },
+          role: { enum: ['commitment', 'interpretation', 'implementation', 'evidence', 'unknown', 'consequence'] },
+          provenance: { enum: ['declared', 'source_supported', 'proposed', 'unverified'] },
+          status: { enum: ['established', 'observed', 'proposed', 'disputed', 'unknown', 'missing'] },
           rests: {
             type: 'array',
             description: 'what it rests on: { kind: "item", id } for another item, { kind: "lines", path, from, to } ' +
@@ -320,7 +331,7 @@ export const SCHEMA = {
           check: { type: ['object', 'null'], description: 'how it is checked; null for what you found, and for a task ' +
               'that passes with the work under it. An `untouched` one gives the `paths` that stay as they are, and a ' +
               '`contract` a command failing while the work of one step and the steps using it do not fit. What nothing ' +
-              'here can show, as how it runs on another system or a limit they accept, is a `risk` with no check. The ' +
+              'here can show, as how it runs on another system or a limit they accept, is an unknown with no check. The ' +
               'person takes it as they approve, and nothing is done for it',
             properties: {
               how: { enum: ['seen', 'command', 'person', 'untouched', 'contract'] },
@@ -341,7 +352,7 @@ export const SCHEMA = {
           },
           opening: { type: 'boolean', description: 'true for what neither a review nor a command can settle in one go; a step still carries it' },
         },
-        required: ['id', 'words'],
+        required: ['id', 'words', 'layer', 'role', 'provenance', 'status'],
       },
     },
     order: {

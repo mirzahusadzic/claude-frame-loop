@@ -9,12 +9,19 @@
  "items": [
   {
    "id": "T1",
-   "words": "Notes are listed in the order they came."
+   "words": "Notes are listed in the order they came.",
+   "layer": "user_posture",
+   "role": "commitment",
+   "provenance": "declared",
+   "status": "established"
   },
   {
    "id": "W5",
-   "kind": "work",
    "words": "The first half of the table is there.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
    "rests": [
     {
      "kind": "item",
@@ -27,8 +34,11 @@
   },
   {
    "id": "W6",
-   "kind": "work",
    "words": "The second half of the table is there.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
    "rests": [
     {
      "kind": "item",

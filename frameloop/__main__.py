@@ -195,11 +195,13 @@ def _laid(project: Path, draft: dict, waiting=()) -> int:
     """A ledger the session sent through the band, its request less every line no message of the person's holds or an
     approval has finished; with none left the plan is laid out all the same, and the picker asks each of its tasks. A
     plan brought back with a reason is laid out under the request it was approved under (`_asked_before`).
-    A title alone, with no items, order or reason, always answers with the prompt and keeps nothing, however often it is
-    sent, as a long session may have lost what an earlier call gave. Any other ledger is held to its form and to the
-    files it names, and the proposal it builds is kept as any proposal is, with the ledger in it; its faults bring the
-    prompt too where the band gave none for this request. A draft with no reason is one no mismatch brought, as a
-    reason of null says."""
+    The first call for a request keeps nothing and answers with the prompt, whatever it holds, so no plan is built that
+    the agent did not sort by it. A request is all they said since the newest approval, so what they add to it before
+    the next brings no prompt again, and one a plan was kept under is known by its words too (`ledger.laid_of`), as
+    that plan may come back once another was approved. A title alone brings it again however often it is sent, as a long
+    session may have lost what an earlier call gave, and a reason with no rows, which sorts none, needs none. Any other
+    ledger is held to its form and to the files it names, and the proposal it builds is kept as any proposal is, with
+    the ledger in it. A draft with no reason is one no mismatch brought, as a reason of null says."""
     root = claims.load(project).frames.get("")
     draft, told, faults = mends.reasoned(draft if "reason" in draft else {**draft, "reason": None}, root)
     if faults:  # a name that fits two rows, which one alone is the agent's to say
@@ -210,18 +212,16 @@ def _laid(project: Path, draft: dict, waiting=()) -> int:
     if asked is None:
         asked = ledger.standing(draft.get("asked"), hooks.prompts(machine.folder(project), current=current))
     draft = {**draft, "asked": asked}
-    lay = {"lay": words.lay_out(asked), "laid": ledger.laid_of(asked)}
-    if not (draft.get("items") or draft.get("order") or draft.get("reason") is not None):
+    known = [ledger.laid_of(asked)] if asked or not current else []
+    if current:
+        known.insert(0, claims.digest("laid", watch.request_boundary(machine.folder(project))))
+    rows = bool(draft.get("items") or draft.get("order"))
+    given = draft.get("laid")  # what the band holds of each prompt it gave this session
+    met = any(each in known for each in (given if isinstance(given, list) else [given]))
+    if not met if rows else draft.get("reason") is None:
+        lay = {"lay": words.lay_out(asked), "laid": known[0]}
         return _answer({"id": None, "path": None, "faults": [], **lay, "said": words.LAY_ANSWER}, 0)
-    if draft.get("laid") != lay["laid"]:
-        # one call: a whole answer is built at once, and a fault comes back with the prompt it was not shown
-        _RULES.update(rules=f"{lay['lay']}\n\n{words.LAY_ANSWER}", laid=lay["laid"])
-        try:
-            # laid out under the request as it stands
-            return _built(project, {**draft, "laid": lay["laid"]}, told=told, waiting=waiting)
-        finally:
-            _RULES.clear()
-    return _built(project, draft, told=told, waiting=waiting)
+    return _built(project, {**draft, "laid": ledger.laid_of(asked)}, told=told, waiting=waiting)
 
 
 def _asked_before(project: Path, reason) -> Optional[str]:
@@ -325,7 +325,7 @@ def _built(project: Path, draft: dict, more: Optional[dict] = None, told=(), wai
             bare
         ):  # a task no work would serve: a path rule's or a contract's own, or asked whether to leave it for later
             draft, bare, ruled = ledger.ruled(draft, bare)
-            draft, told = ledger.later(draft, bare), told + ruled
+            draft, told = ledger.later(draft, bare, scope), told + ruled
             held = {**held, **ledger.proposal_of({**draft, "reason": held["reason"]})}
             told += [words.mended(said, "unserved") for _, said in bare]
         held = {**held, **(more or {})}
@@ -349,7 +349,7 @@ def _built(project: Path, draft: dict, more: Optional[dict] = None, told=(), wai
     if not more:  # an amend is asked as one row of its own, and takes out no command
         told += [words.mended(said, "leaves") for said in dict.fromkeys(proposal.left_by(project, held)[1])]
         told += [] if draft["asked"] else [words.NO_REQUEST]
-    return _kept(project, held, "\n".join(told))
+    return _kept(project, held, "\n".join(told), {} if more or not draft["asked"] else {"laid": draft["laid"]})
 
 
 AMEND_FIELDS = ("target", "reason", "check")  # all an amend sends: no title, words, id or ledger
@@ -466,6 +466,7 @@ def _amended(project: Path, held: dict, target: dict, told: list) -> int:
         "reason": {"words": held["reason"], "about": target["row"]["words"]},
         "asked": led["asked"],
         "laid": led["laid"],
+        ledger.LATER: ledger.left(claims.only(root, target["plan"]).get(claims.FOUND)),
     }
     mark = {
         "target": target["target"],
@@ -638,16 +639,16 @@ def _past_bound(draft: dict) -> bool:
     return len(laid.encode("utf-8", "surrogatepass")) > claims.FRAME_BYTES
 
 
-def _kept(project: Path, held: dict, told: str = "") -> int:
-    """A proposal in its form kept, with what the tool mended or found passed told under its sentence."""
+def _kept(project: Path, held: dict, told: str = "", more: Optional[dict] = None) -> int:
+    """A proposal in its form kept, with what the tool mended or found passed told under its sentence, and `more` in the
+    answer, as the digest its request is known by."""
     try:
         name, path = _keep(project, held)
     except claims.TooLarge:
         why = words.ledger_left_out(words.TOO_LARGE.format(n=proposal.PROPOSAL_BYTES))
         return _answer({"id": None, "path": None, "faults": [why], "said": words.NOT_PROPOSED}, 1)
-    return _answer(
-        {"id": name, "path": str(path), "faults": [], "said": "\n".join(filter(None, [words.proposed(name), told]))}, 0
-    )
+    said = "\n".join(filter(None, [words.proposed(name), told]))
+    return _answer({"id": name, "path": str(path), "faults": [], "said": said, **(more or {})}, 0)
 
 
 def _keep(project: Path, held: dict) -> tuple[str, Path]:
@@ -1468,14 +1469,8 @@ def _picked(rest: list[str]) -> Optional[tuple]:
     return ticked, given.get("--shown"), beside, filters, lenses
 
 
-# The prompt and its digest, given beside the faults of a whole answer sent with no prompt seen for its request, so the
-# session that sent it in one call learns the rules from the answer that refuses it, once.
-_RULES: dict = {}
-
-
 def _answer(out: dict, code: int) -> int:
     """A verb's answer: JSON for the band, and at a person's own terminal what they read of it alone."""
-    out = {**out, **_RULES} if _RULES and out.get("faults") else out
     plain = _read(out) if sys.stdout.isatty() else None
     print(json.dumps(out, ensure_ascii=False) if plain is None else plain)
     return code

@@ -3,12 +3,19 @@
  "items": [
   {
    "id": "T1",
-   "words": "Notes keep their field number 1 through every change."
+   "words": "Notes keep their field number 1 through every change.",
+   "layer": "user_posture",
+   "role": "commitment",
+   "provenance": "declared",
+   "status": "established"
   },
   {
    "id": "W1",
-   "kind": "work",
    "words": "The field number 1 is written with the note.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
    "rests": [
     {
      "kind": "item",
@@ -21,12 +28,19 @@
   },
   {
    "id": "T2",
-   "words": "Notes keep their field number 2 through every change."
+   "words": "Notes keep their field number 2 through every change.",
+   "layer": "user_posture",
+   "role": "commitment",
+   "provenance": "declared",
+   "status": "established"
   },
   {
    "id": "W2",
-   "kind": "work",
    "words": "The field number 2 is written with the note.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
    "rests": [
     {
      "kind": "item",
@@ -39,12 +53,19 @@
   },
   {
    "id": "T3",
-   "words": "Notes keep their field number 3 through every change."
+   "words": "Notes keep their field number 3 through every change.",
+   "layer": "user_posture",
+   "role": "commitment",
+   "provenance": "declared",
+   "status": "established"
   },
   {
    "id": "W3",
-   "kind": "work",
    "words": "The field number 3 is written with the note.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
    "rests": [
     {
      "kind": "item",
@@ -57,12 +78,19 @@
   },
   {
    "id": "T4",
-   "words": "Notes keep their field number 4 through every change."
+   "words": "Notes keep their field number 4 through every change.",
+   "layer": "user_posture",
+   "role": "commitment",
+   "provenance": "declared",
+   "status": "established"
   },
   {
    "id": "W4",
-   "kind": "work",
    "words": "The field number 4 is written with the note.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
    "rests": [
     {
      "kind": "item",
@@ -75,12 +103,19 @@
   },
   {
    "id": "T5",
-   "words": "Notes keep their field number 5 through every change."
+   "words": "Notes keep their field number 5 through every change.",
+   "layer": "user_posture",
+   "role": "commitment",
+   "provenance": "declared",
+   "status": "established"
   },
   {
    "id": "W5",
-   "kind": "work",
    "words": "The field number 5 is written with the note.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
    "rests": [
     {
      "kind": "item",
@@ -93,12 +128,19 @@
   },
   {
    "id": "T6",
-   "words": "Notes keep their field number 6 through every change."
+   "words": "Notes keep their field number 6 through every change.",
+   "layer": "user_posture",
+   "role": "commitment",
+   "provenance": "declared",
+   "status": "established"
   },
   {
    "id": "W6",
-   "kind": "work",
    "words": "The field number 6 is written with the note.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
    "rests": [
     {
      "kind": "item",
@@ -111,12 +153,19 @@
   },
   {
    "id": "T7",
-   "words": "Notes keep their field number 7 through every change."
+   "words": "Notes keep their field number 7 through every change.",
+   "layer": "user_posture",
+   "role": "commitment",
+   "provenance": "declared",
+   "status": "established"
   },
   {
    "id": "W7",
-   "kind": "work",
    "words": "The field number 7 is written with the note.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
    "rests": [
     {
      "kind": "item",
@@ -129,12 +178,19 @@
   },
   {
    "id": "T8",
-   "words": "Notes keep their field number 8 through every change."
+   "words": "Notes keep their field number 8 through every change.",
+   "layer": "user_posture",
+   "role": "commitment",
+   "provenance": "declared",
+   "status": "established"
   },
   {
    "id": "W8",
-   "kind": "work",
    "words": "The field number 8 is written with the note.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
    "rests": [
     {
      "kind": "item",
@@ -147,12 +203,19 @@
   },
   {
    "id": "T9",
-   "words": "Notes keep their field number 9 through every change."
+   "words": "Notes keep their field number 9 through every change.",
+   "layer": "user_posture",
+   "role": "commitment",
+   "provenance": "declared",
+   "status": "established"
   },
   {
    "id": "W9",
-   "kind": "work",
    "words": "The field number 9 is written with the note.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
    "rests": [
     {
      "kind": "item",
@@ -165,12 +228,19 @@
   },
   {
    "id": "T10",
-   "words": "Notes keep their field number 10 through every change."
+   "words": "Notes keep their field number 10 through every change.",
+   "layer": "user_posture",
+   "role": "commitment",
+   "provenance": "declared",
+   "status": "established"
   },
   {
    "id": "W10",
-   "kind": "work",
    "words": "The field number 10 is written with the note.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
    "rests": [
     {
      "kind": "item",
@@ -183,12 +253,19 @@
   },
   {
    "id": "T11",
-   "words": "Notes keep their field number 11 through every change."
+   "words": "Notes keep their field number 11 through every change.",
+   "layer": "user_posture",
+   "role": "commitment",
+   "provenance": "declared",
+   "status": "established"
   },
   {
    "id": "W11",
-   "kind": "work",
    "words": "The field number 11 is written with the note.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
    "rests": [
     {
      "kind": "item",
@@ -201,12 +278,19 @@
   },
   {
    "id": "T12",
-   "words": "Notes keep their field number 12 through every change."
+   "words": "Notes keep their field number 12 through every change.",
+   "layer": "user_posture",
+   "role": "commitment",
+   "provenance": "declared",
+   "status": "established"
   },
   {
    "id": "W12",
-   "kind": "work",
    "words": "The field number 12 is written with the note.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
    "rests": [
     {
      "kind": "item",
@@ -219,12 +303,19 @@
   },
   {
    "id": "T13",
-   "words": "Notes keep their field number 13 through every change."
+   "words": "Notes keep their field number 13 through every change.",
+   "layer": "user_posture",
+   "role": "commitment",
+   "provenance": "declared",
+   "status": "established"
   },
   {
    "id": "W13",
-   "kind": "work",
    "words": "The field number 13 is written with the note.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
    "rests": [
     {
      "kind": "item",
@@ -237,12 +328,19 @@
   },
   {
    "id": "T14",
-   "words": "Notes keep their field number 14 through every change."
+   "words": "Notes keep their field number 14 through every change.",
+   "layer": "user_posture",
+   "role": "commitment",
+   "provenance": "declared",
+   "status": "established"
   },
   {
    "id": "W14",
-   "kind": "work",
    "words": "The field number 14 is written with the note.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
    "rests": [
     {
      "kind": "item",

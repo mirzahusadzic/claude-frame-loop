@@ -4,7 +4,7 @@
   {"case": "d shows it with the task",
    "do": [
     ["type", "/frame-loop on"],
-    ["session", [{"propose": {"title": "Count the notes", "items": [{"id": "T1", "words": "The list says how many notes there are.", "rests": [{"kind": "item", "id": "F1"}]}, {"id": "W1", "kind": "work", "words": "The count follows each note added.", "rests": [{"kind": "item", "id": "T1"}], "check": {"how": "seen"}}, {"id": "F1", "kind": "found", "words": "The notes stand in one list.", "rests": []}], "order": [{"words": "The list counts its notes", "carries": ["W1"]}]}}, "It is in the picker."]],
+    ["session", [{"propose": {"title": "Count the notes", "items": [{"id": "T1", "words": "The list says how many notes there are.", "layer": "user_posture", "role": "commitment", "provenance": "declared", "status": "established", "rests": [{"kind": "item", "id": "F1"}]}, {"id": "W1", "words": "The count follows each note added.", "layer": "implementation", "role": "implementation", "provenance": "proposed", "status": "proposed", "rests": [{"kind": "item", "id": "T1"}], "check": {"how": "seen"}}, {"id": "F1", "words": "The notes stand in one list.", "layer": "evidence", "role": "evidence", "provenance": "source_supported", "status": "observed", "rests": []}], "order": [{"words": "The list counts its notes", "carries": ["W1"]}]}}, "It is in the picker."]],
     ["type", "The list says how many notes there are."],
     ["until", "OK, build it"],
     ["pause", 1],

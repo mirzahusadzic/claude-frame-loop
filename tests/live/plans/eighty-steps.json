@@ -4,13 +4,20 @@
  "items": [
   {
    "id": "T1",
-   "words": "Notes are listed in the order they came."
+   "words": "Notes are listed in the order they came.",
+   "layer": "user_posture",
+   "role": "commitment",
+   "provenance": "declared",
+   "status": "established"
   }
  ],
  "each": {
   "id": "C{n}",
-  "kind": "work",
   "words": "The small test of move number {n} passes, as each of the moves has a test.",
+  "layer": "implementation",
+  "role": "implementation",
+  "provenance": "proposed",
+  "status": "proposed",
   "rests": [
    {
     "kind": "item",

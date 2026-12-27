@@ -391,15 +391,26 @@ class Scene:
         """A proposal written to a file of the agent's and passed to `propose`; what `propose` answered. A ledger's
         request is first sent by the person, each message the prompt hook has not kept yet. With `current`, every
         message is sent again where the request no longer stands, as the band asks for it before a plan is presented.
-        `waiting`, the ids of the plans that stay in the picker beside it."""
+        `waiting`, the ids of the plans that stay in the picker beside it. A ledger that names its prompt by one digest
+        and meets another, as its request stands no more or is the one its plan was approved under, is sent again as
+        the answer to that one; what the band sends, a list of each prompt it gave, is sent as it is."""
         ledger_ = held.get(proposal.LEDGER) if isinstance(held, dict) and held.get("kind") == "piece" else held
         if isinstance(ledger_, dict) and "kind" not in ledger_ and isinstance(ledger_.get("asked"), str):
             asked = ledger_["asked"]
             again = current and ledger.standing(asked, hooks.prompts(self.where)) != asked
             self.sent(asked, again=again)
+        beside = ["--waiting", ",".join(waiting)] if waiting else []
+        said = self.by_hand("propose", str(self.drafted(held)), *beside)[1]
+        met = said.get("laid") if isinstance(said, dict) and said.get("id") is None else None
+        if met is None or ledger_ is not held or not isinstance(held.get("laid"), str):
+            return said
+        return self.by_hand("propose", str(self.drafted({**held, "laid": [met]})), *beside)[1]
+
+    def drafted(self, held) -> Path:
+        """The file a draft is sent in."""
         file = self.outside / "proposal.json"
         file.write_text(held if isinstance(held, str) else json.dumps(held), "utf-8")
-        return self.by_hand("propose", str(file), *(["--waiting", ",".join(waiting)] if waiting else []))[1]
+        return file
 
     def sent(self, asked: str, again: bool = False) -> None:
         """Each message of a request, sent by the person through the prompt hook, where it was not kept already."""

@@ -3,16 +3,27 @@
  "items": [
   {
    "id": "T1",
-   "words": "Notes are listed in the order they came."
+   "words": "Notes are listed in the order they came.",
+   "layer": "user_posture",
+   "role": "commitment",
+   "provenance": "declared",
+   "status": "established"
   },
   {
    "id": "T2",
-   "words": "Notes can be exported."
+   "words": "Notes can be exported.",
+   "layer": "user_posture",
+   "role": "commitment",
+   "provenance": "declared",
+   "status": "established"
   },
   {
    "id": "W1",
-   "kind": "work",
    "words": "A new note goes after the last one.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
    "rests": [
     {
      "kind": "item",
@@ -25,8 +36,11 @@
   },
   {
    "id": "W2",
-   "kind": "work",
    "words": "The export holds each note once.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
    "rests": [
     {
      "kind": "item",
@@ -39,8 +53,11 @@
   },
   {
    "id": "C1",
-   "kind": "work",
    "words": "The list keeps its order.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
    "rests": [
     {
      "kind": "item",

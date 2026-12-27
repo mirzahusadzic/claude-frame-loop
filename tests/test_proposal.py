@@ -51,8 +51,10 @@ class ProposeTests(unittest.TestCase):
         scene = Scene(self)
         said = scene.propose(plan())
         path = scene.where / machine.PROPOSALS / "1.json"
-        self.assertEqual(said, {"id": "1", "path": str(path), "faults": [], "said": words.proposed("1")})
-        self.assertEqual(json.loads(path.read_text("utf-8")), {**planned(), "id": "1"})
+        held = json.loads(path.read_text("utf-8"))
+        laid = held["ledger"]["laid"]  # its request, which the band keeps
+        self.assertEqual(said, {"id": "1", "path": str(path), "faults": [], "said": words.proposed("1"), "laid": laid})
+        self.assertEqual(held, {**planned(), "id": "1"})
         self.assertEqual(scene.propose(plan())["id"], "2")
 
     def test_a_plan_sent_whole_as_its_ledger_builds_it_is_kept_and_shown_by_its_path(self):
@@ -185,27 +187,23 @@ class ProposeTests(unittest.TestCase):
         asked = [re.findall(r"'(\w+)'", each) for each in re.findall(r"required: \[([^\]]*)\]", schema)]
         self.assertEqual(asked[-1], ["title"])  # a title alone asks for the prompt
         for form in (
-            ["id", "words"],
+            ["id", "words", *ledger.LISTS],  # each label, as none is made up for the agent
             list(ledger.STEP_KEYS),
             ["how"],
             ["kind"],
-        ):  # a short item: the rest filled
+        ):
             with self.subTest(form=form):
                 self.assertIn(form, asked)
-        kinds = re.search(r"\n\s*kind: \{ enum: \[([^\]]*)\]", schema).group(
-            1
-        )  # an item's kind comes before its rests'
-        self.assertEqual(re.findall(r"'(\w+)'", kinds), list(ledger.KINDS))
         tops = re.findall(r"^    (\w+): ", schema, re.M)
         drafted = [key for key in ledger.DRAFT_KEYS if key not in ("asked", "laid")]
         self.assertEqual(tops, drafted)
         for field, allowed in (
+            *ledger.LISTS.items(),
             ("kind", ledger.REF_KINDS),
             ("how", ledger.CHECKS),
         ):
             with self.subTest(field=field):
-                within = schema.split("rests: {", 1)[1] if field == "kind" else schema  # a rest's kind, not an item's
-                listed = re.search(rf"\n\s*{field}: {{ enum: \[([^\]]*)\]", within).group(1)
+                listed = re.search(rf"\n\s*{field}: {{\s*enum: \[([^\]]*)\]", schema).group(1)
                 self.assertEqual(sorted(re.findall(r"'(\w+)'", listed)), sorted(allowed))
 
     def test_a_proposal_is_found_only_as_a_bounded_plain_file_of_the_machine_folder(self):
@@ -530,7 +528,8 @@ class BoundTests(unittest.TestCase):
         first = scene.propose(lay([entry("Y1", D)], [(C, ["Y1"])]))["id"]
         self.assertEqual(scene.approving(first, "--ticked", "0")[0], 0)
         whole = ledger.proposal_of(lay([entry("Y1", "Other words.")], [("Notes can be exported.", ["Y1"])]))
-        said = scene.propose(whole)  # the plan itself, not its ledger, as a script may send it
+        self.assertEqual(scene.propose(whole)["said"], words.LAY_ANSWER)  # its request is finished: a new one is sorted
+        said = scene.propose(whole, current=True)  # the plan itself, not its ledger, as a script may send it
         self.assertEqual(said["faults"], [])  # kept, the id another plan holds given another
         kept = json.loads((scene.where / machine.PROPOSALS / f"{said['id']}.json").read_text("utf-8"))
         self.assertEqual([item["id"] for item in kept["ledger"]["items"]], ["Y1.2"])

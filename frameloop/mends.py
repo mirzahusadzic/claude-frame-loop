@@ -2,8 +2,9 @@
 
 A mend changes the form alone: an id, a link, a label, a field, which step a row stands in. What changes what counts
 as evidence is never guessed: a command is not written, joined or cut, work with no check is asked of the person, and
-a reason that fits two tasks goes back. Each mend is told in one line, the row and what it is now (`words.mended`), and
-a sound draft comes back as it was sent. Nothing here runs once the person approved.
+a reason that fits two tasks goes back. Nor is a label ever made up or changed for another: the agent sorts the request
+by the sieve, and one it left out goes back to it. Each mend is told in one line, the row and what it is now
+(`words.mended`), and a sound draft comes back as it was sent. Nothing here runs once the person approved.
 """
 
 from __future__ import annotations
@@ -15,13 +16,7 @@ from typing import Optional
 
 from frameloop import claims, ledger, piece, steps, words
 
-ROW = (*ledger.ITEM_KEYS, ledger.KIND, ledger.REPLACES)  # the fields of a row, in a short answer or a full one
-LISTS = {
-    "layer": ledger.LAYERS,
-    "role": ledger.ROLES,
-    "provenance": ledger.PROVENANCE,
-    "status": ledger.STATUSES,
-}  # each label with the list it is one of, in the order of ledger.KINDS
+ROW = (*ledger.ITEM_KEYS, ledger.REPLACES)  # the fields of a row, in a short answer or a full one
 QUOTES = str.maketrans("", "", "«»\"'“”„‘’`")
 YES = ("true", "1", "yes", "on")  # what a row's opening is sent as where it is meant so
 USES = {  # what each kind of check that runs holds beside its words; it is checked in one go, and never opened later
@@ -270,7 +265,7 @@ def _title(draft: dict, rows: list, told: list) -> dict:
     """A title on one line; an empty one takes the words of the first task, else of the first row, else of what the
     reason is about. With none of them it is left for the form to name."""
     sent, reason = draft.get("title"), draft.get("reason")
-    tasks = [row["words"] for row in rows if ledger.declared(ledger.set_out(row))]
+    tasks = [row["words"] for row in rows if ledger.declared(row)]
     about = ledger.abouts(reason.get("about")) if isinstance(reason, dict) else []
     said = [_line(each) for each in (sent, *tasks, *(row["words"] for row in rows), *about)]
     title = next((each for each in said if claims.is_text(each) and each.strip()), sent)
@@ -327,7 +322,7 @@ def _unchecked(row: dict, told: list) -> dict:
     full = ledger.set_out(row)
     check = full["check"]
     said = check is not None and not (isinstance(check, dict) and _how(check) is None)
-    if said or full["provenance"] != "proposed" or full["opening"] or full["role"] == "unknown":
+    if said or full.get("provenance") != "proposed" or full["opening"] or full.get("role") == "unknown":
         return row
     told.append(words.mended(row["words"], "unchecked"))
     return {**row, "check": UNSAID}
@@ -400,36 +395,21 @@ def _known(sent, allowed: tuple) -> Optional[str]:
 
 
 def _kind(row: dict) -> str:
-    """What a row is: the kind it names, else as its labels and its check show. A task is what the person asked for;
-    work is proposed, checked, to be opened or unknown; and what has a source of its own was found."""
-    named = _known(row.get(ledger.KIND), tuple(ledger.KINDS))
-    role, source = _known(row.get("role"), ledger.ROLES), _known(row.get("provenance"), ledger.PROVENANCE)
-    if named or source == "declared" or role == "commitment":
-        return named or "task"
-    if source == "proposed" or role == "unknown" or row.get("check") is not None or row.get("opening") is True:
-        return "work"
-    return "found" if source or role else "task"
+    """What the plan holds a row as, by its labels and its check: a task, what the person asked for; work, proposed,
+    checked, to be opened or unknown; or what was found."""
+    if ledger.declared(row):
+        return "task"
+    proposed = row.get("provenance") == "proposed" or row.get("role") == "unknown"
+    return "work" if proposed or row.get("check") is not None or row.get("opening") is True else "found"
 
 
 def _labels(row: dict, told: list) -> dict:
-    """Each label of a row one of its list, an unknown one as the row's kind gives it. A task is the person's whatever
-    source it was given, or it would stand as found and be lost as a task; an unknown nothing checks is a risk."""
-    kind = _kind(row)
-    own = dict(zip(LISTS, ledger.KINDS[kind]))
-    now = {ledger.KIND: kind} if row.get(ledger.KIND, kind) != kind else {}
-    for key, allowed in LISTS.items():
-        if key in row and row[key] not in allowed:
-            now[key] = _known(row[key], allowed) or own[key]
-    full = ledger.set_out({**row, **now})
-    bare = full["check"] is None and not full["opening"]
-    task = kind == "task" if ledger.KIND in row else {**row, **now}.get("role") == "commitment" and bare
-    if task and full["provenance"] != "declared":
-        now["provenance"] = "declared"
+    """Each label of a row as its list spells it, where it was sent in another case or with a space or a dash. One left
+    out, or of no list, stays so, and the form sends the plan back for it: how a row is sorted is the agent's to say."""
+    spelt = {key: _known(row.get(key), allowed) for key, allowed in ledger.LISTS.items()}
+    now = {key: said for key, said in spelt.items() if said is not None and said != row[key]}
     if now:
         told.append(words.mended(row["words"], "labels", labels=words.listed([f"{k} {v}" for k, v in now.items()])))
-    if full["role"] == "unknown" and full["provenance"] == "proposed" and bare:
-        told.append(words.mended(row["words"], "risk"))
-        now["provenance"] = "unverified"
     return {**row, **now}
 
 
@@ -620,8 +600,8 @@ def _turned(rows: list, told: list) -> list:
     now = {row["id"]: row for row in rows}
     full = {ident: ledger.set_out(row) for ident, row in now.items()}
     for ident, item in full.items():
-        proposed = [each for each in _on(item) if full[each]["provenance"] == "proposed"]
-        for work in proposed if item["provenance"] == "declared" else []:
+        proposed = [each for each in _on(item) if full[each].get("provenance") == "proposed"]
+        for work in proposed if item.get("provenance") == "declared" else []:
             now[ident] = _unlinked(now[ident], work)
             if ident not in ledger.rested_on(now, work):
                 rests = [*(now[work].get("rests") or []), {"kind": "item", "id": ident}]
@@ -641,7 +621,7 @@ def _unlooped(rows: list, told: list) -> list:
     for ident, row in now.items():
         for on in _on(row):
             users[on].append(ident)
-    tasks = [ident for ident, row in now.items() if ledger.declared(ledger.set_out(row))]
+    tasks = [ident for ident, row in now.items() if ledger.declared(row)]
     near: dict = {}  # each row by how soon it is met from the tasks, along what rests on them
     for start in [*tasks, *now]:
         ahead = deque([start])
@@ -660,15 +640,19 @@ def _unlooped(rows: list, told: list) -> list:
 
 def _beside(rows: list, commands: list, told: list) -> tuple[list, dict]:
     """The rows, and after them each command that stood beside a row's check as work of its own, in that row's words
-    and for the same task; with the id of each by the id of the row it stood beside."""
+    and for the same task; with the id of each by the id of the row it stood beside. It has the labels of that row, but
+    is proposed where the person declared the row, as how it is checked is the agent's."""
     out, beside = list(rows), {}
     for row, command in zip(rows, commands):
         if command is None:
             continue
         beside[row["id"]] = ident = _free(row["id"], {each["id"] for each in out})
-        serves = [{"kind": "item", "id": row["id"]}] if ledger.declared(ledger.set_out(row)) else row.get("rests") or []
+        theirs = ledger.declared(row)
+        labels = {key: row[key] for key in ledger.LISTS if key in row}
+        labels = {**labels, "provenance": "proposed"} if theirs else labels
+        serves = [{"kind": "item", "id": row["id"]}] if theirs else row.get("rests") or []
         check = {"how": "command", "words": row["words"], "command": command}
-        out.append({"id": ident, "words": row["words"], ledger.KIND: "work", "rests": serves, "check": check})
+        out.append({"id": ident, "words": row["words"], **labels, "rests": serves, "check": check})
         told.append(words.mended(row["words"], "beside"))
     return out, beside
 
@@ -802,7 +786,7 @@ def _ordered(steps: list, items: list, title: str, told: list) -> list:
     """The steps, each after those its rows rest on, else as they were sent. A task's own check waits for the work under
     it, so none stands after a task it rests on. Steps that rest on each other have no right order, and keep the one
     they came in."""
-    tasks = {item["id"] for item in items if (item["role"], item["provenance"]) == ("commitment", "declared")}
+    tasks = {item["id"] for item in items if ledger.declared(item)}
     at = {ident: k for k, step in enumerate(steps) for ident in step["carries"] if ident not in tasks}
     under: list = [set() for _ in steps]
     for item in items:

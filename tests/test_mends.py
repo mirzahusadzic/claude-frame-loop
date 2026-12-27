@@ -25,6 +25,10 @@ Q = "The page shows the list."
 NEW = "The list shows each note once."
 
 
+THEIRS = dict(zip(ledger.LISTS, ("user_posture", "commitment", "declared", "established")))
+WORK = dict(zip(ledger.LISTS, ("implementation", "implementation", "proposed", "proposed")))
+
+
 def draft(change=None) -> dict:
     """A plan of one task, a row seen in the work and a command, in one step; `change` makes the mistake in it."""
     held = lay(
@@ -93,8 +97,8 @@ class ToldTests(MendTests):
 
         def short(held):
             held["items"] = [
-                {"id": "T1", "words": T},
-                {"id": "W1", "words": S, "kind": "work", "rests": [on_item("T1")], "check": {"how": "seen"}},
+                {"id": "T1", "words": T, **THEIRS},
+                {"id": "W1", "words": S, **WORK, "rests": [on_item("T1")], "check": {"how": "seen"}},
             ]
             del held["order"]
 
@@ -178,42 +182,40 @@ class WordTests(MendTests):
         alone = {"title": "", "items": []}
         self.assertEqual(mends.mended(self.project, alone), (alone, []))
 
-    def test_an_unknown_label_takes_the_one_its_rows_kind_gives(self):
-        seen = {"how": "seen", "words": S}
-        works = {"layer": "implementation", "role": "implementation", "provenance": "proposed", "status": "proposed"}
-        rows = (
-            ({"layer": "code"}, "layer implementation", works),
-            ({"role": "Implementation", "status": "to do"}, "role implementation, status proposed", works),
-            ({"provenance": "me", "check": seen}, "provenance proposed", works),
-        )
-        for sent, told, wanted in rows:
+    def test_a_label_in_other_letters_is_read_as_the_one_it_spells(self):
+        for sent, told in (
+            ({"role": "Implementation", "status": "Proposed"}, "role implementation, status proposed"),
+            ({"layer": "user posture"}, "layer user_posture"),
+        ):
             with self.subTest(told):
-                out = self.mended(lambda d: d["items"][1].update(sent), (S, "labels", {"labels": told}))  # noqa: B023
-                self.assertEqual({key: self.row(out, S)[key] for key in wanted}, wanted)
+                self.mended(lambda d: d["items"][1].update(sent), (S, "labels", {"labels": told}))  # noqa: B023
 
         def found(held):
-            held["items"].append(entry("F1", Q, None, provenance="source-supported", role="fact", status="observed"))
+            held["items"].append(entry("F1", Q, None, provenance="source-supported", role="evidence"))
 
-        out = self.mended(found, (Q, "labels", {"labels": "role evidence, provenance source_supported"}))
+        out = self.mended(found, (Q, "labels", {"labels": "provenance source_supported"}))
         self.assertEqual(self.row(out, Q)["layer"], "implementation")  # one it knows stays as it was sent
 
-    def test_a_kind_the_form_does_not_know_is_read_by_the_rows_check(self):
-        def named(held):
-            held["items"] = [
-                {"id": "T1", "words": T, "kind": "goal"},
-                {"id": "S1", "words": S, "kind": "feature", "rests": [on_item("T1")], "check": {"how": "seen"}},
-            ]
-            held["order"][0]["carries"] = ["S1"]
-
-        out = self.mended(named, (T, "labels", {"labels": "kind task"}), (S, "labels", {"labels": "kind work"}))
-        self.assertEqual([item["kind"] for item in out["items"]], ["task", "work"])
+    def test_a_label_of_no_list_or_left_out_is_never_made_up(self):
+        for label in ledger.LISTS:
+            for sent in ("code", None, 7, ["proposed"]):
+                with self.subTest(label=label, sent=sent):
+                    held = draft(lambda d: d["items"][1].update({label: sent}))  # noqa: B023
+                    out, told = mends.mended(self.project, held)
+                    self.assertEqual((out["items"][1][label], told), (sent, []))
+                    self.assertNotEqual(refused(out), [])  # the agent's to say, so it goes back
+            with self.subTest(label=label, sent="nothing"):
+                out, told = mends.mended(self.project, draft(lambda d: d["items"][1].pop(label)))  # noqa: B023
+                self.assertEqual((label in out["items"][1], told), (False, []))
+                self.assertNotEqual(refused(out), [])
 
     def test_an_unknown_nothing_checks_is_a_risk_the_person_takes(self):
         def unknown(held):
-            held["items"].append({"id": "U1", "words": Q, "kind": "work", "role": "unknown"})
+            held["items"].append(entry("U1", Q, None, role="unknown", layer="uncertainty"))
             held["order"][0]["carries"].append("U1")
 
-        out = self.mended(unknown, (Q, "risk", {}))
+        out, told = mends.mended(self.project, draft(unknown))  # nothing to mend, whatever source it was given
+        self.assertEqual((told, refused(out)), ([], []))
         built = ledger.proposal_of(ledger.expanded(out, None))
         self.assertIn(ledger.RISK, [part.get("ask") for part in built["items"][1]["ledger"]["parts"]])
 
@@ -233,11 +235,11 @@ class WordTests(MendTests):
 
     def test_a_row_with_no_words_goes_back_alone_the_rest_of_the_plan_mended(self):
         def broken(held):
-            held["items"][0]["priority"], held["items"][2]["layer"] = 1, "ui"
+            held["items"][0]["priority"], held["items"][2]["layer"] = 1, "Evidence"
             held["items"][1] = bare  # noqa: F821
             held["order"][0]["carries"] = [7, "C1"]
 
-        for bare in ({"id": "S1", "kind": "work"}, {"id": ["S1"], "words": ["Notes"]}, "S1", None):
+        for bare in ({"id": "S1", **WORK}, {"id": ["S1"], "words": ["Notes"]}, "S1", None):
             with self.subTest(repr(bare)):
                 out, told = mends.mended(self.project, draft(broken))
                 self.assertEqual((out["items"][1], told), (bare, []))
@@ -555,23 +557,23 @@ class LostTests(MendTests):
         out = self.mended(lambda held: held.update(order=[]), ("Notes.", "whole", {}))
         self.assertEqual(out["order"], [{"words": "Notes.", "carries": ["S1", "C1"]}])
 
-    def test_a_task_stays_one_whatever_source_it_was_given(self):
-        def sourced(held):
-            held["items"][0].update(provenance="source_supported", status="observed")
-
-        out = self.mended(sourced, (T, "labels", {"labels": "provenance declared"}), taken=True)
-        self.assertEqual(ledger.set_out(out["items"][0])["provenance"], "declared")
+    def test_a_row_keeps_the_source_it_was_given(self):
+        """Read as declared, what the agent read in a file would stand as the person's own word."""
+        sent = draft(lambda d: d["items"][0].update(provenance="source_supported", status="observed"))
+        self.assertEqual(mends.mended(self.project, sent), (sent, []))
+        built = ledger.proposal_of(sent)
+        self.assertEqual([row["words"] for row in built["found"]], [T])  # beside the plan, and no task of theirs
+        self.assertEqual([row["words"] for row in built["items"] if row["owner"] == "parts"], [])
 
     def test_all_of_it_stands_in_the_plan_the_picker_shows(self):
         scene = Scene(self)
 
         def lost(held):
-            held["items"][0].update(provenance="source_supported", status="observed")
             held["items"][1]["check"]["command"] = "test -s notes.py"
             held["items"].append(entry("S2", Q, rests=[on_item("T1")]))
 
         said = scene.propose(draft(lost))
-        self.assertEqual((said["faults"], len(said["said"].split("\n"))), ([], 4), said)
+        self.assertEqual((said["faults"], len(said["said"].split("\n"))), ([], 3), said)
         held = proposal.read(scene.where, said["id"])[0]
         rows = [part["words"] for item in held["items"] for part in (item.get("ledger") or {}).get("parts", [])]
         self.assertEqual([item["words"] for item in held["items"] if item["owner"] == "parts"], [T])

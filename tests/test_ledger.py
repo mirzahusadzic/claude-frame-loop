@@ -166,7 +166,7 @@ class PromptTests(unittest.TestCase):
                 "path": None,
                 "faults": [],
                 "lay": words.lay_out(ASKED),
-                "laid": ledger.laid_of(ASKED),
+                "laid": claims.digest("laid", watch.request_boundary(scene.where)),  # the request that runs now
                 "said": words.LAY_ANSWER,
             },
         )
@@ -180,7 +180,7 @@ class PromptTests(unittest.TestCase):
     def test_a_ledger_that_answers_the_prompt_of_another_request_is_kept_under_this_one(self):
         scene = Scene(self)
         other = {**lay([entry("R", IM1)], [(STEP1, ["R"])]), "asked": "Now list them by name."}
-        said = scene.propose(other)  # one call: built under the request as it stands, which the picker shows
+        said = scene.propose(other)  # sorted by the prompt of the request as it stands, and built under it
         self.assertIsNotNone(said["id"], said)
         kept = json.loads((scene.where / machine.PROPOSALS / f"{said['id']}.json").read_text("utf-8"))
         self.assertEqual(kept["ledger"]["laid"], ledger.laid_of("Now list them by name."))
@@ -190,7 +190,8 @@ class PromptTests(unittest.TestCase):
         for asked in ("", "  ", None, ["a list"]):
             with self.subTest(asked=asked):
                 held = {**lay([entry("R", IM1)], [(STEP1, ["R"])], asked=""), "asked": asked}
-                code, said = scene.by_hand("propose", str(self._draft(scene, held)))
+                met = scene.by_hand("propose", str(self._draft(scene, held)))[1]["laid"]
+                code, said = scene.by_hand("propose", str(self._draft(scene, {**held, "laid": [met]})))
                 self.assertEqual((code, said["faults"]), (0, []), said)
                 self.assertEqual(writer.read(scene.where, said["id"])[0]["ledger"]["asked"], "")
                 self.assertEqual(said["said"], f"{words.proposed(said['id'])}\n{words.NO_REQUEST}")
@@ -214,6 +215,10 @@ class SentTests(unittest.TestCase):
         """`propose` as a session may call it by hand, with no message of the person's sent for it first."""
         file = scene.outside / "proposal.json"
         file.write_text(json.dumps(held), "utf-8")
+        code, said = scene.by_hand("propose", str(file))
+        if "lay" not in said:
+            return code, said
+        file.write_text(json.dumps({**held, "laid": [said["laid"]]}), "utf-8")  # the answer to the prompt it met
         return scene.by_hand("propose", str(file))
 
     def test_the_fold_is_the_bands_own(self):

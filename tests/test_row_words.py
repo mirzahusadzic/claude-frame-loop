@@ -29,7 +29,7 @@ class FreedTests(unittest.TestCase):
     """Each wording that sent a plan back, now kept at its first send in the very words it came in."""
 
     def kept(self, scene: Scene, draft: dict, said: str) -> None:
-        answer = scene.propose(dict(draft, laid=None))
+        answer = scene.propose(draft)
         self.assertEqual((answer["faults"], answer["id"] is not None), ([], True), said)
         self.assertIn(said, (scene.where / "proposals" / f"{answer['id']}.json").read_text("utf-8"))
 

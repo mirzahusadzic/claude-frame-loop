@@ -139,8 +139,8 @@ PROPOSE = (
     "project's files as they were, or pushing, nor work that an approved plan covers. An edit that a step turns "
     "out to need for its rows to hold, as an import or a line of `.gitignore`, is covered too: tell the person of it "
     "in your last message.\n"
-    "Send the whole plan in one call, or a title alone for the guide to laying one out. A fault comes back with that "
-    "guide.\n"
+    "Call it with a title alone first, for the lists to sort their request on. Send the matrix next, and frame-loop "
+    "builds the plan from it.\n"
     "The picker is the person's plan for review, so it meets a request to plan, and a note that asks you to put the "
     "plan in a file or a sidebar for them. Write a second one only where the person asks for it outside the picker.\n"
     "The picker opens at once in a pane of its own."
@@ -167,11 +167,19 @@ checked in one go as needing opening.
 
 Close with the order of work, each step naming the items it carries."""
 LAY_ANSWER = (
-    "Nothing of this call is kept. Send the whole plan in the next propose call, with a title and, where a mismatch "
-    "brought it, the reason.\n\n"
-    "The propose tool and its fields say what to send, how to word it and which check fits. The rest is here. Leave "
-    "out each item's layer, role, provenance and status, though the brief above asks for them, as frame-loop fills "
-    "them in. A plan with no order becomes one step in the title's words.\n\n"
+    "Nothing of this call is kept, and the brief above asks for no plan yet. Think the request through with it, and "
+    "lay everything out as you find it. Send that matrix in the next propose call, with a title and, where a mismatch "
+    "brought it, the reason. frame-loop builds the plan from it.\n\n"
+    "The propose tool and its fields say how to word a row and which check fits. The rest is here.\n\n"
+    "Labels\n"
+    "- The four labels of an item are yours to give, each as you find it, never to fit a plan you have in mind. "
+    "frame-loop makes none up and changes none.\n"
+    "- The layer says what an item is about, and the role what it does in the plan. The provenance says where it came "
+    "from, `source_supported` from what you read or ran, and the status how it stands now.\n"
+    "- Keep what they declared apart from what you read into it. A reading of theirs to settle is an interpretation, "
+    "checked by a question to them.\n"
+    "- Say what you cannot know yet as an unknown, and what follows from the work as a consequence. Neither is to be "
+    "left out because nobody asked for it.\n\n"
     "Rows\n"
     "- Use the same word for the same thing in every row.\n"
     '- A row with a semicolon, a colon before a clause, or a list joined by commas and "and" may say several things, '
@@ -784,7 +792,6 @@ MENDS = {
     "line": "now on one line",
     "fields": "read without {names}, unknown to the form",
     "labels": "its labels are now {labels}",
-    "risk": "nothing checks it, now a risk the person takes",
     "unchecked": "no check named, the person is asked whether reading the change is enough",
     "check-words": "its check now has the row's own words",
     "how": "its check is now of the kind {how}",

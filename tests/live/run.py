@@ -139,10 +139,10 @@ def steps_of(desk: Desk, said: list) -> list:
             found.append(step)
         elif "propose" in step:
             sent = plan_of(step["propose"]) if isinstance(step["propose"], str) else step["propose"]
-            found.append(("mcp__frame-loop__propose", sent))
+            found += _sorted_first(sent, step.get("first", True))
         elif "each" in step:  # every plan of a file, one after another in one turn; a path in full names this project
             plans = json.loads(json.dumps(plan_of(step["each"])).replace("{project}", str(desk.project)))
-            found += [("mcp__frame-loop__propose", each) for each in plans.values()]
+            found += [call for each in plans.values() for call in _sorted_first(each)]
         elif "agent" in step:
             asked = {"description": "Work on it", "prompt": step["agent"], "subagent_type": "general-purpose"}
             found.append(("Agent", asked))
@@ -160,6 +160,13 @@ def steps_of(desk: Desk, said: list) -> list:
             called = {"command": "\n".join(marker) or step["run"], "description": "Work on it"}
             found.append(("Bash", {**called, **({"run_in_background": True} if step.get("behind") else {})}))
     return found
+
+
+def _sorted_first(plan: dict, first: bool = True) -> list:
+    """The calls that send a plan: with a title alone before one that lays rows out, as a request is sorted by the sieve
+    first, but where a walk says it goes out at once."""
+    call = "mcp__frame-loop__propose"
+    return [(call, {"title": plan["title"]})] * (first and "items" in plan) + [(call, plan)]
 
 
 def keyed(text: str) -> str:

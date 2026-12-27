@@ -13,7 +13,7 @@ import type { Line as SettingsLine, Press } from './band/settings'
 import { closingOf, fit, heightOf, helpLines, helpNext, keyText, MAX_WIDTH, pageTo, paneScreen, screen, shown, stopsOf } from './band/view'
 import type { Screen, ScreenLine, Seg } from './band/view'
 import { answeredBy, keyOf, untilWritten, verbOf, without } from './band/waits'
-import type { Answer, Lens, Open, Picker, Place, Seat } from '../types'
+import type { Answer, Laid, Lens, Open, Picker, Place, Seat } from '../types'
 
 // The shell: host events into the picker's events, its effects carried out, the picker drawn in a pane of its own and
 // the line in the band above the prompt. What it decides is in hooks/band/, plain functions; the Python side, run
@@ -50,10 +50,11 @@ const fresh = atom({ plugin: 'frame-loop', key: 'fresh' } as const, false)
 // end sends a mismatch back, is laid out under it again, never under lines typed since. Empty where no message of
 // theirs asked for that plan.
 const approvedAsked = atom({ plugin: 'frame-loop', key: 'approvedAsked' } as const, '')
-// The prompt the band gave for the person's request: by session and that request, the digest `propose` answered it
-// with. Sent with each ledger for the same request, so a ledger is built only where the prompt was given; a change of
-// the person's to an open proposal leaves their request, and so the prompt, as they were.
-const laid = atom({ plugin: 'frame-loop', key: 'laid' } as const, { session: '', asked: '', laid: '' }, { shape: 'laid-1' })
+// The requests of the person's the band gave the session a prompt for: the digest `propose` answered each with, and that
+// of each kept plan's own words, the newest last. Sent with each ledger, so one is built only where the prompt of its
+// request was given. What they add to a request leaves it the same one, until they approve or withdraw its plan.
+const laid = atom({ plugin: 'frame-loop', key: 'laid' } as const, { session: '', given: [] } as Laid, { shape: 'laid-2' })
+const LAID_KEPT = 20 // the newest requests of a session, as each open plan may come back under its own
 // Whether the host's prompt holds text, as their edits leave it: the picker's last line says what enter there sends.
 const drafted = atom({ plugin: 'frame-loop', key: 'drafted' } as const, false)
 // Where the host seated the picker's pane: the band says what opens it where it waits undrawn or without the keys.
@@ -954,19 +955,15 @@ export const register: Register = on => {
     const back = given.reason !== null && typeof given.reason === 'object' ? await read($, approvedAsked) : ''
     const request = back || requestOf(await read($, asked))
     const gave = await read($, laid)
-    const prompt = gave.session === session && gave.asked === request ? gave.laid : null
-    await $.fs.write(draft, `${JSON.stringify({ ...fields, asked: request, laid: prompt }, null, 2)}\n`)
+    const prompts = gave.session === session ? gave.given : []
+    await $.fs.write(draft, `${JSON.stringify({ ...fields, asked: request, laid: prompts }, null, 2)}\n`)
     const beside = held(pickerOf(await read($, picker), at)) // it is held to those of them that stay in the picker beside it
     const got = proposedOf(await run($, 'propose', [draft, ...(beside.length ? ['--waiting', beside.join(',')] : [])], 60000, undefined, at.root))
+    const met = got.kind === 'lay' || got.kind === 'stored' ? got.laid : undefined // the prompt given, or its request
+    if (met) await update($, laid, () => ({ session, given: [...prompts.filter(each => each !== met), met].slice(-LAID_KEPT) }))
     if (got.kind === 'lay') { // the first call of a request: nothing kept, and the prompt that lays it out its answer
-      await update($, laid, () => ({ session, asked: request, laid: got.laid }))
       // laid under the request its plan was approved under: said, so a session that meant a new plan can tell
       return { result: `${got.lay}\n\n${got.said}${back ? `\n${LABELS.laidUnderApproved}` : ''}` }
-    }
-    if (got.kind === 'faults' && got.rules && got.laid) { // sent in one call with no prompt seen: its faults, then the prompt, once
-      const prompt = got.laid
-      await update($, laid, () => ({ session, asked: request, laid: prompt }))
-      return { deny: `${got.text}\n\n${got.rules}${back ? `\n${LABELS.laidUnderApproved}` : ''}` }
     }
     if (got.kind !== 'stored') return { deny: got.kind === 'failed' ? faultLine('propose', `${LABELS.cannotRun}: ${got.text}`) : got.text }
     return placed($, 'propose', got, at)
@@ -1083,6 +1080,7 @@ export const register: Register = on => {
     if (!o || !withdrawable(o) || (id && id !== o.id)) return { deny: faultLine('withdraw', `${LABELS.withdrawRefused} ${o?.id ?? id}`) }
     await dispatch($, { type: 'withdrawn' })
     await update($, fresh, () => true) // withdrawn at their word: the plan finished, and their next line starts afresh
+    await update($, laid, held => ({ ...held, given: [] })) // a request of its own, to be sorted by the prompt anew
     const after = pickerLine(await read($, picker)) // nothing where the picker holds no other
     return { result: [`${LABELS.name} · ${LABELS.pickerHolds} ${o.id}: ${LABELS.closedUnwritten}`, ...(after ? [`${LABELS.pickerNow} ${after}`] : [])].join('\n') }
   }).catch(() => ({ deny: faultLine('withdraw', LABELS.cannotRun) }))
