@@ -13,7 +13,7 @@ from unittest import mock
 
 import launch
 from reviewed import KEEPS, ONE, PLAN, ends, planned
-from scene import Scene, by_command, by_paths, entry, lay, told_pieces
+from scene import Scene, by_command, by_paths, entry, lay, never_finished, told_pieces
 from test_footprint import Q, chain, work_on
 from test_pieces import UNTOUCHED, P, R, S
 
@@ -111,6 +111,7 @@ class CheckedOnceTests(unittest.TestCase):
         self.assertEqual(runs(scene), 1)
 
     def test_a_pass_kept_at_an_address_is_not_run_again_and_new_content_is(self):
+        never_finished(self)
         scene = Scene(self)
         handle, command = counted(scene)
         passing(scene)
@@ -196,6 +197,7 @@ class CheckedOnceTests(unittest.TestCase):
         self.assertFalse(moved(scene))  # nor at the next
 
     def test_a_change_the_agent_makes_to_what_a_command_wrote_still_opens_the_piece(self):
+        never_finished(self)
         scene, handle, _ = writing(self, "echo run $$ > out.dat", {"list.py": "x\n", "out.dat": "run 1\n"})
         self.assertFalse(moved(scene))  # the commands' write alone
         later = "\n".join(work_on(scene, {"out.dat": "run by hand\n"}, f"carries {handle}"))
@@ -203,6 +205,7 @@ class CheckedOnceTests(unittest.TestCase):
         self.assertTrue(moved(scene))
 
     def test_a_command_run_again_beside_a_change_never_opens_its_piece(self):
+        never_finished(self)
         first = {"list.py": "x\n", "out.dat": "run 1\n"}
         scene, _, _ = writing(self, "echo run $$ > out.dat", first, (Q, ["S"]))
         last = handle_for(scene, Q)  # the plan's last step, done beside its lines: its command runs again
@@ -213,6 +216,7 @@ class CheckedOnceTests(unittest.TestCase):
             self.assertFalse(moved(scene))
 
     def test_a_command_of_another_piece_that_rewrites_what_a_done_piece_wrote_never_opens_it(self):
+        never_finished(self)
         scene = Scene(self)
         items = [
             entry("R", R),

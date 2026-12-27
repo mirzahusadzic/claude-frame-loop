@@ -17,6 +17,7 @@ from typing import NamedTuple, Optional
 from frameloop import (
     approval,
     claims,
+    finish,
     history,
     host,
     ledger,
@@ -41,7 +42,7 @@ MISSED = ("gap", "large")  # what the work must still settle: a row the review s
 def handles(tree: claims.Tree) -> dict:
     """A short handle for each claim its work owns, by (place, claim id): the fewest hex digits of its id, at least
     six, that no other claim's id begins with. In a frame of pieces only a piece has one, since its rows are declared
-    and read with it."""
+    and read with it, and none of a finished plan, as nothing of that is taken up again."""
     ids = {(place, claims.row_id(place, each)) for place, frame in tree.frames.items() for each in frame["claims"]}
     short = _shortest({cid for _, cid in ids})
     found = {(place, cid): short[cid] for place, cid in ids}
@@ -49,7 +50,7 @@ def handles(tree: claims.Tree) -> dict:
         (place, claims.row_id(place, each))
         for place, frame in tree.frames.items()
         for each in frame["claims"]
-        if each["owner"] == "work" and each["narrows"] is None
+        if each["owner"] == "work" and each["narrows"] is None and claims.plan_of(each) not in tree.over
     }
     return {key: handle for key, handle in found.items() if key in owned}
 
@@ -259,21 +260,31 @@ def pieces_now(
     address now at the snapshot `now` against that done's, its commands held there, `failing` naming the steps a
     command of which did not hold at its last run, and with the check `on` what was answered for its rows at that
     address, `kept` the readings an older release left. A step done and not moved whose own work is documents alone is
-    told so."""
+    told so, and one of a finished plan stands as it did when that finished."""
     found, pieced = {}, piece.of(tree)
     if not pieced:
         return found
     held = work.chain(project, where)
     passed, meanings = piece.kept(held), ledger.settled(tree.frames[""])
-    stood = piece.stands(project, where, held, now, pieced)
+    stood = piece.stands(project, where, held, now, piece.unfinished(tree))
+    over = {key: tree.over[plan] for key, each in pieced.items() for plan in [_plan(each)] if plan in tree.over}
+    for key, then in over.items():  # as its last done left it, whatever its lines are now
+        at = then["steps"].get(key[1])
+        stood[key] = [], at, None if at is None else (0, at)
     there = wider.there(tree, pieced, stood, ticks)
     with watch.event():  # the watch read once for every record
         for (place, cid), each in sorted(pieced.items()):
             prints, address, done = stood[(place, cid)]
+            then = over.get((place, cid))
             stays = done is not None and done[1] == address
-            documents = stays and piece.documents(project, where, held, cid, prints)
-            shut = tuple(review.unread(project, where, held, cid, now)) if stays and on else ()
+            documents = (
+                stays and piece.documents(project, where, held, cid, prints)
+                if then is None
+                else (then["rows"].get(cid) == "documents")
+            )
+            shut = tuple(review.unread(project, where, held, cid, now)) if stays and on and then is None else ()
             wanted = [piece.checked_at(place, hold, address) for hold in each["holds"]]
+            passed |= set(wanted) if then is not None else set()  # each held as it finished
             for claim in each["rows"]:
                 every = part_claims(claim, meanings)
                 rows_of = [part["words"] for part in (claim.get("ledger") or {}).get("parts") or []]
@@ -298,6 +309,10 @@ def pieces_now(
                     address,
                 )
     return found
+
+
+def _plan(each: dict) -> str:
+    return claims.plan_of(each["rows"][0])
 
 
 def passed_at(where: Path, tree: claims.Tree, held: work.Chain, ticks: frozenset):
@@ -939,13 +954,14 @@ def _named(tree: claims.Tree, name: str) -> tuple[list, dict]:
     """What a declaration names: the claims its work owns by handle, or by enough of their words, case aside, that
     they are in no other claim's, each taken as the piece it is read with in a frame of pieces; and the words of each
     such claim by (place, claim id). A name is read as it is meant: out of its quotes, after the word `handle`, in
-    either case, and a handle with its words after it by the handle, with each other handle among them."""
+    either case, and a handle with its words after it by the handle, with each other handle among them. A step of a
+    finished plan is named by nothing."""
     name = re.sub(r"^handle:?\s+", "", name.strip(QUOTES), flags=re.I).strip(QUOTES).casefold()
     named = {each: key for key, each in handles(tree).items()}
     owned, pieces, said_of = {}, {}, []
     for place, frame in tree.frames.items():
         for each in frame["claims"]:
-            if each["owner"] == "work":
+            if each["owner"] == "work" and claims.plan_of(each) not in tree.over:
                 key = (place, claims.row_id(place, each))
                 owned[key] = each["words"]
                 piece_words = claims.piece_of(frame, each) or each["words"]
@@ -959,18 +975,27 @@ def _named(tree: claims.Tree, name: str) -> tuple[list, dict]:
     return sorted({pieces[key] for key in found}), owned
 
 
+def _take_up(project: Path, where: Path, name: str) -> tuple:
+    """The one step a marker takes up, as its place, its id and its words, or why it takes none."""
+    tree = finish.taken(where, claims.load(project), machine.switch_read(where)[0])
+    found, owned = _named(tree, name)
+    if len(found) > 1:
+        return None, words.carries_ambiguous(name, sorted(owned[key] for key in found))
+    if found:
+        return (*found[0], owned[found[0]]), None
+    if tree.over and _named(claims.Tree(tree.frames), name)[0]:
+        return None, words.carries_finished(name)
+    return None, words.carries_unknown(name, project.name, known_handles(tree))
+
+
 def declare(project: Path, where: Path, session: str, name: str) -> str:
     """The session's word that its work in this turn carries a claim its work owns, named by its handle, or by enough
     of its words, case aside, that they are in no other claim's: kept for the turn's end. A row of a piece declares
     its piece."""
-    tree = claims.load(project)
-    found, owned = _named(tree, name)
-    if len(found) > 1:
-        return words.carries_ambiguous(name, sorted(owned[key] for key in found))
-    if not found:
-        return words.carries_unknown(name, project.name, known_handles(tree))
-    ((place, cid),) = found
-    said = owned[(place, cid)]
+    step, refused = _take_up(project, where, name)
+    if step is None:
+        return refused
+    place, cid, said = step
     watch.kept(where, (), rows=({"event": "carries", "session": session, "place": place, "claim": cid, "words": said},))
     return words.carries_noted(said)
 
@@ -978,13 +1003,9 @@ def declare(project: Path, where: Path, session: str, name: str) -> str:
 def done(project: Path, where: Path, session: str, name: str) -> str:
     """The session's word that a piece's work is done, the piece named as a declaration names it: kept for the
     turn's end, which commits it with the turn into the chain. Only a piece is done."""
-    tree = claims.load(project)
-    found, owned = _named(tree, name)
-    if len(found) > 1:
-        return words.carries_ambiguous(name, sorted(owned[key] for key in found))
-    if not found:
-        return words.carries_unknown(name, project.name, known_handles(tree))
-    ((place, cid),) = found
-    said = owned[(place, cid)]
+    step, refused = _take_up(project, where, name)
+    if step is None:
+        return refused
+    place, cid, said = step
     watch.kept(where, (), rows=({"event": "done", "session": session, "place": place, "claim": cid, "words": said},))
     return words.done_noted(said)

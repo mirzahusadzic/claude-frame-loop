@@ -231,7 +231,7 @@ class FinishedPlanTests(unittest.TestCase):
                 proposal.tick(scene.project, scene.where, kept["id"], [0], shown["shown"], strict=True, finished=set())
         self.assertEqual(refused.exception.args[0], words.frame_full(1))
 
-    def test_a_piece_of_a_finished_plan_opens_again_until_the_next_approval(self):
+    def test_a_finished_plan_whose_work_changed_since_leaves_at_the_next_approval_all_the_same(self):
         scene = Scene(self)
         approve(scene, command_plan("Count", PA, "A1", "The command passes."))
         machine.set_switch(scene.where, True)
@@ -240,10 +240,10 @@ class FinishedPlanTests(unittest.TestCase):
         work_on(scene, {"count.py": "count = 1\n"}, f"carries {named}", f"done {named}")
         self.assertEqual(hooks.see(scene.project).shown[("", old_id(scene, PA))].tension, "fulfilled")
         work_on(scene, {"count.py": "count = 2\n"}, f"carries {named}")
-        self.assertEqual(hooks.see(scene.project).shown[("", old_id(scene, PA))].tension, "opened")
+        self.assertEqual(hooks.see(scene.project).shown[("", old_id(scene, PA))].tension, "fulfilled")
         approve(scene, command_plan("Export", PB, "B1", F))
-        self.assertIn(PA, [each["words"] for each in scene.framed()["claims"]])
-        self.assertFalse((scene.project / ".frame" / "retired").exists())
+        self.assertNotIn(PA, [each["words"] for each in scene.framed()["claims"]])
+        self.assertEqual(len(lefted(scene)), 1)
 
     def test_a_retired_plans_command_leaves_with_its_ticks_and_never_runs(self):
         scene = Scene(self)
@@ -726,7 +726,7 @@ class ClosingReasonOnlyTests(unittest.TestCase):
         scene.approve("")
         return scene
 
-    def approve(self, scene, about):
+    def approve(self, scene, about, retired=""):
         kept = scene.propose(self.draft(about))
         self.assertIsNotNone(kept["id"], kept)
         code, shown = scene.by_hand("show", kept["id"])
@@ -738,7 +738,7 @@ class ClosingReasonOnlyTests(unittest.TestCase):
         code, said = scene.approving(kept["id"], "--ticked", ",".join(map(str, range(len(shown["proposal"]["items"])))))
         self.assertEqual(code, 0, said)
         counted = f"{len(named)} tasks" if len(named) > 1 else "1 task"
-        self.assertEqual(said["said"].splitlines()[0], f"I approved the plan: {counted}.")
+        self.assertEqual(said["said"].splitlines()[0], f"I approved the plan: {counted}{retired}.")
         self.assertEqual(scene.calls(), [])
         return shown
 
@@ -884,17 +884,19 @@ class ClosingReasonOnlyTests(unittest.TestCase):
                 self.assertEqual(code, 0, said)
                 self.assertEqual((row(scene, TASK)["state"], row(scene, TASK)["whose"]), ("rest", "person"))
 
-    def test_a_close_leaves_a_finished_plan_beside_it(self):
+    def test_a_close_takes_a_finished_plan_out_and_leaves_an_open_one(self):
         scene = self.scene_for([TASK])
         path = scene.project / claims.file_of("")
         before = json.loads(path.read_text("utf-8"))
         old = closed_task("An older task is closed.", plan="OLD")
-        held = {**before, "claims": [*before["claims"], old]}
+        other = claim("Another task is open.", owner="parts", step=None, plan="NEW")
+        held = {**before, "claims": [*before["claims"], old, other]}
         path.write_text(json.dumps(held, ensure_ascii=False, indent=1) + "\n", "utf-8")
         scene.approve("")
-        self.closes(scene, TASK)
-        self.assertIn(old, scene.framed()["claims"])
-        self.assertEqual(scene.lefted(), [])
+        self.approve(scene, TASK, retired=" and 1 finished plan retired")
+        self.assertNotIn(old, scene.framed()["claims"])
+        self.assertIn(other, scene.framed()["claims"])
+        self.assertEqual(len(scene.lefted()), 1)
 
     def test_a_reason_alone_names_only_tasks_the_frame_holds(self):
         scene = Scene(self)

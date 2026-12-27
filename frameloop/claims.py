@@ -40,11 +40,12 @@ class Tree:
     """The frame by place: the root's frame file where it is taken, and why it is left out where it is not. A plain
     class, as `dataclasses` alone would add a third to the time every hook takes to start."""
 
-    __slots__ = ("frames", "faults")
+    __slots__ = ("frames", "faults", "over")
 
-    def __init__(self, frames: Optional[dict] = None, faults: Optional[dict] = None):
+    def __init__(self, frames: Optional[dict] = None, faults: Optional[dict] = None, over: Optional[dict] = None):
         self.frames = {} if frames is None else frames
         self.faults = {} if faults is None else faults
+        self.over = {} if over is None else over  # each finished plan of the root, as it stood then (`finish.taken`)
 
     def __eq__(self, other) -> bool:
         return isinstance(other, Tree) and (self.frames, self.faults) == (other.frames, other.faults)

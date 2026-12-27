@@ -7,6 +7,7 @@ import unittest
 from unittest import mock
 
 from reviewed import FINDS, KEEPS, ONE, PLAN, TWO, ends, planned, work
+from scene import never_finished
 
 from frameloop import hooks, machine, review, words
 from frameloop import work as project_work
@@ -83,11 +84,13 @@ class ForgedTests(unittest.TestCase):
         self.assertNotIn("check off", told[0])
         self.assertIn(f"· open 1 {ONE}", told)
         self.assertIn(words.STOPPED_OTHER, " ".join(told))
+        self.assertFalse((scene.where / machine.FINISHED).exists())  # its review is owed, so its plan is not finished
         self.assertEqual({key: n for key, n in live(scene)["tension"].items() if n}, {"open": 1})
 
 
 class NotDoneTests(unittest.TestCase):
     def test_a_step_changed_after_its_done_opens_its_task(self):
+        never_finished(self)
         scene = planned(self, steps=PLAN[:1], tasks=(ONE,), on=False)
         work(scene, KEEPS, "notes = []\n")
         ends(scene)

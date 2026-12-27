@@ -229,6 +229,7 @@ claude · picker-amend · AMEND_DONE_AGAIN
 claude · markers · MARKER_REFUSED
 claude · report-shell-elsewhere · SHELL_ELSEWHERE
 claude · markers · no step named {handle} in {project}, {known}
+claude · finished-plan · the plan of {handle} is finished, a change to it is a new plan
 claude · markers-no-plan · «{name}» names several rows, name one by its handle · {claims}
 none · host; tests/test_passage.py · its call failed, send it again
 claude · report-marker-unwatched · its call not watched, send it again

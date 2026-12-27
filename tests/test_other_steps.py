@@ -23,7 +23,7 @@ from reviewed import (
     told,
     work,
 )
-from scene import by_command, declared, entry, lay, on_item
+from scene import by_command, declared, entry, lay, never_finished, on_item
 from test_closed_row import closed
 from test_footprint import chain
 from test_judged import plan_of, row_id
@@ -100,6 +100,7 @@ class OtherStepsTests(Both):
         self.assertEqual(states(scene)[KEEPS], "unreviewed")
 
     def test_a_row_that_passed_so_is_reviewed_again_once_that_step_changes(self):
+        never_finished(self)
         scene, _ = self.both(told(("yes", "So."), ("no", "It only adds a list.")), "yes", by_lines(("yes", [3])))
         scene.hook("UserPromptSubmit", prompt="Made up.")
         scene.declare("", FINDS)

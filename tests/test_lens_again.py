@@ -7,9 +7,9 @@ import json
 import unittest
 from unittest import mock
 
-from reviewed import FILES, FINDS, KEEPS, answers, ends, planned, work
+from reviewed import FILES, FINDS, KEEPS, answers, ends, planned, states, work
 from routed import MODEL, Router, ended, message, priced
-from scene import told_rows
+from scene import never_finished, told_rows
 
 from frameloop import hooks, lens, limits, machine, once, router, words
 
@@ -76,6 +76,7 @@ class GivenTests(Again):
         self.assertEqual(len(stand_in.asked), 2)
 
     def test_it_is_for_one_step_alone(self):
+        never_finished(self)
         scene, stand_in = self.scene(), Router(self)
         self.done(scene, "notes = []\n")
         self.done(scene, "def find(): pass\n", FINDS)
@@ -84,6 +85,23 @@ class GivenTests(Again):
         self.done(scene, "def find(word): pass\n", FINDS)
         steps = [each["words"] for each in self.kept(scene)]
         self.assertEqual((steps, len(stand_in.asked)), ([KEEPS, FINDS, KEEPS], 3))
+
+    def test_what_one_finds_at_a_step_of_a_finished_plan_can_be_mended_in_the_next_turn(self):
+        def found(sentence, *lines):
+            said = {"lenses": {FIRST: {"lines": list(lines), "sentence": sentence}}}
+            return ended("completed", output=[message(json.dumps(said))])
+
+        scene, stand_in = self.scene(), Router(self, found(""), found(""), found("It is read twice.", 1))
+        self.done(scene, "notes = []\n")
+        self.done(scene, "def find(): pass\n", FINDS)
+        self.assertEqual(list(hooks.see(scene.project).tree.over), [self.plan])
+        self.gives(scene, self.name(scene, 0))
+        self.assertIn("It is read twice.", "\n".join(self.ended(scene)))
+        self.assertEqual(len(stand_in.asked), 3)
+        self.assertEqual(hooks.see(scene.project).tree.over, {})  # open for its mend
+        self.done(scene, "notes = [1]\n")
+        self.assertEqual(states(scene)[KEEPS], "fulfilled")
+        self.assertEqual(list(hooks.see(scene.project).tree.over), [self.plan])
 
     def test_a_step_that_moved_since_is_asked_about_at_its_next_done(self):
         scene, stand_in = self.scene(), Router(self)

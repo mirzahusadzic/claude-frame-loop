@@ -764,10 +764,12 @@ def switched_untold(where: Path, session: str) -> bool:
 
 
 def _bytes_kept(name: str) -> bool:
-    """Whether the watch keeps the bytes a hook's write of this record left: a review, the attempts, the addresses, the
-    index, a reading of an older release, holds.json, the chain's head, a session file and the history for Crossings."""
+    """Whether the watch keeps the bytes a hook's write of this record left: a review, the attempts, the finished
+    plans, the addresses, the index, a reading of an older release, holds.json, the chain's head, a session file and the
+    history for Crossings."""
     return name in (
         machine.ATTEMPTS,
+        machine.FINISHED,
         machine.HISTORY,
         machine.ADDRESSES,
         machine.INDEX,

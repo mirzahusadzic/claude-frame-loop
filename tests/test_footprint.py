@@ -12,7 +12,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 import link
-from scene import STEP, Scene, alert, shown
+from scene import STEP, Scene, alert, never_finished, shown
 from test_pieces import CHECK, P, one, piece
 
 from frameloop import claims, hooks, machine, proposal, steps, words, work
@@ -195,6 +195,7 @@ class FootprintTests(unittest.TestCase):
         self.assertNotIn(words.piece_reopened(P, ["list.py"]), said)  # the same address
 
     def test_a_build_output_rebuilt_in_each_pieces_window_opens_no_piece_done_before(self):
+        never_finished(self)
         T = "Each note can be found by a word."
         scene, handle = windows(
             self, (T, "T1", "third")
@@ -308,6 +309,7 @@ class WindowTests(unittest.TestCase):
     outside every window; a change to its own lines, or a line put between two of them, opens it."""
 
     def test_a_fix_in_one_pieces_window_opens_no_sibling_whose_lines_it_left(self):
+        never_finished(self)
         scene, handle = windows(self)
         windowed(
             scene,
@@ -333,6 +335,7 @@ class WindowTests(unittest.TestCase):
         self.assertIn(words.piece_reopened(P, ["shared.py"]), said)  # its own line, by a step not done: open again
 
     def test_a_line_put_between_two_of_its_own_opens_it_and_one_beside_them_does_not(self):
+        never_finished(self)
         scene, handle = windows(self)
         windowed(scene, f"carries {handle[P]}", ("shared.py", "a = 1\nc = 3\n"), f"done {handle[P]}")
         said = windowed(scene, f"carries {handle[Q]}", ("shared.py", "a = 1\nc = 3\nd = 4\n"), f"done {handle[Q]}")
@@ -370,6 +373,7 @@ class WindowTests(unittest.TestCase):
         self.assertEqual(dict(turn.owners).get("timer.rs"), ((None, 2),))  # kept, so it reads back as it was left
 
     def test_a_change_outside_every_window_opens_only_the_piece_whose_own_lines_it_touches(self):
+        never_finished(self)
         scene, handle = windows(self)
         windowed(
             scene,

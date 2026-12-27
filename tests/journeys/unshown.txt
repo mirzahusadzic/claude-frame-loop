@@ -184,6 +184,7 @@ AMEND_DONE_AGAIN · test_amend.AmendTests
 MARKER_REFUSED · test_faults.MarkerTests
 SHELL_ELSEWHERE · test_shell_folder.ShellFolderTests
 no step named {handle} in {project}, {known} · test_passage.CauseTests
+the plan of {handle} is finished, a change to it is a new plan · test_finished_stays_closed.FinishedTests
 «{name}» names several rows, name one by its handle · {claims} · test_passage.CauseTests
 its call failed, send it again · test_passage.CauseTests
 its call not watched, send it again · test_passage.CauseTests

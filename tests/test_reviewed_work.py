@@ -14,7 +14,7 @@ from unittest import mock
 import launch
 import link
 from reviewed import asked, locked_out
-from scene import ROOT, Scene, claim, plan, told_pieces
+from scene import ROOT, Scene, claim, never_finished, plan, told_pieces
 from test_footprint import work_on
 from test_judged import judging, row_id
 from test_pieces import P, R, S
@@ -30,6 +30,7 @@ class PlaceTests(unittest.TestCase):
     """A step's work is git's, whatever a path of it is: a repository of its own is known by the commit it names."""
 
     def test_a_repository_of_its_own_in_a_pieces_work_is_known_by_the_commit_it_names(self):
+        never_finished(self)
         scene, handle = judging(self)
         lib = scene.outside / "lib"
         lib.mkdir()
@@ -82,6 +83,7 @@ class TurnEndTests(unittest.TestCase):
         self.assertEqual(json.loads(call["stdin"])["patch"].count("diff --git"), 1)
 
     def test_a_file_git_hides_counts_as_work_and_never_reaches_the_review(self):
+        never_finished(self)
         scene, handle = judging(self)
         exclude = scene.project / ".git" / "info" / "exclude"
         exclude.write_text("private.py\nlimits/\n", "utf-8")

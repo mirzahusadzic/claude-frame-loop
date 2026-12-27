@@ -8,6 +8,7 @@ import unittest
 from unittest import mock
 
 from reviewed import FINDS, KEEPS, answers, states
+from scene import never_finished
 from test_plan_waits import reviews
 from test_taken_lines import LESS, OLD, begun, turn
 
@@ -18,6 +19,7 @@ OTHER = "def other():\n    return 0\n\n\n"  # code of another step's, in the pla
 
 class StaysDoneTests(unittest.TestCase):
     def test_a_shared_test_file_opens_no_step_whose_code_another_left_as_it_was(self):
+        never_finished(self)
         scene = begun(self)
         first = OLD.replace("return 1", "return 11")
 
@@ -36,6 +38,7 @@ class StaysDoneTests(unittest.TestCase):
         self.assertEqual(reviews(scene, KEEPS), 2)  # its own code this time
 
     def test_other_code_in_the_place_of_what_a_step_deleted_opens_nothing(self):
+        never_finished(self)
         scene = begun(self)
         there = LESS.replace("def f8", OTHER + "def f8")
         turn(scene, (KEEPS, lambda: scene.write("app.py", LESS)))

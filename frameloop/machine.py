@@ -55,11 +55,12 @@ REVIEWS = "reviews"  # each finished step's review, by the step's address, a pla
 HISTORY = "recoil-v1.json"  # the newest outcomes for Crossings, by ids and labels: another shape takes another name
 ADDRESSES = "addresses.json"  # each done's address by the release before and this one, by the inputs that made them
 ATTEMPTS = "attempts.json"  # each time a lens's own reviewer was asked once at a step (`once`)
+FINISHED = "finished.json"  # each finished plan the frame still holds, as it stood when it finished (`finish`)
 SESSION_PROJECTS = 8  # the projects a session's record keeps, latest last
 ADDRESSES_KEEP = 4096  # the address pairs addresses.json keeps, newest last
 WATCHED = (
     *(approval.FILE, SWITCH, FILTERS, REVIEWER, LENSES, LEFT_OPEN, ATTEMPTS),
-    *(READINGS, LOG, LAST, SNAPSHOTS, STARTS),
+    *(READINGS, LOG, LAST, SNAPSHOTS, STARTS, FINISHED),
 )
 OUTCOMES = ("rests", "gap", "silent", "doubt", "unread")
 RISES = ("failed", "late", "unstarted", "spent", "unknown")  # results that keep a check's place open until it holds

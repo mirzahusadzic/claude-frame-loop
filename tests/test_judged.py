@@ -11,7 +11,7 @@ import unittest
 from unittest import mock
 
 from reviewed import asked, locked_out
-from scene import Scene, by_command, claim, declared, entry, lay, on_item, shown, told_rows
+from scene import Scene, by_command, claim, declared, entry, lay, never_finished, on_item, shown, told_rows
 from test_checked import counted, passing
 from test_footprint import Q, chain, windowed, work_on
 from test_pieces import P, R, S
@@ -85,6 +85,7 @@ class JudgedOnceTests(unittest.TestCase):
         self.assertEqual(len(asked(scene)), 1)  # no turn after it asks again
 
     def test_a_judgment_kept_at_the_pieces_address_is_its_judgment_again(self):
+        never_finished(self)
         scene, handle = judging(self)
         work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
         self.assertEqual(len(asked(scene)), 1)
@@ -688,6 +689,7 @@ class OneTurnTests(unittest.TestCase):
         self.assertIn(overlap, [row for row in machine.logged(scene.where) if row.get("event") == "turn"][-1]["said"])
 
     def test_a_contract_broken_at_a_done_opens_the_pieces_across_it_until_it_holds(self):
+        never_finished(self)
         scene = Scene(self)
         ok, fits = (shlex.quote(str(scene.outside / name)) for name in ("pass", "fits"))
         (scene.outside / "pass").write_text("yes\n", "utf-8")
@@ -828,6 +830,7 @@ class OneTurnTests(unittest.TestCase):
         self.assertEqual(scene.standing("", TASK).tension, "fulfilled")
 
     def test_a_piece_left_undone_or_opened_again_where_it_holds_a_task_goes_back_to_the_worker(self):
+        never_finished(self)
         scene, handle = tasked(self)
         done_turn(scene, handle)
         self.assertEqual(scene.standing("", TASK).tension, "fulfilled")
@@ -883,6 +886,7 @@ class OneTurnTests(unittest.TestCase):
         self.assertEqual(scene.standing("", TASK).tension, "open")
 
     def test_a_piece_of_commands_done_again_with_no_work_changed_is_told_as_the_plans_block(self):
+        never_finished(self)
         scene = Scene(self)
         ok = shlex.quote(str(scene.outside / "pass"))
         (scene.outside / "pass").write_text("yes\n", "utf-8")
@@ -1114,6 +1118,7 @@ class OneFileTests(unittest.TestCase):
         self.assertEqual([checked_again(scene, said) for _, said, _ in ONE_FILE], [None] * len(ONE_FILE))  # nor run
 
     def test_a_command_that_no_longer_holds_opens_its_piece_and_its_task_alone(self):
+        never_finished(self)
         scene, text = one_file(self)
         read = asked(scene)
         (scene.outside / "ok-1").unlink()  # the first piece's command no longer holds
@@ -1130,6 +1135,7 @@ class OneFileTests(unittest.TestCase):
         self.assertEqual(asked(scene), [*read, [rest[-1][2]]])  # the step done again alone
 
     def test_a_change_inside_one_pieces_own_lines_opens_it_and_its_task_alone(self):
+        never_finished(self)
         scene, text = one_file(self)
         read = asked(scene)
         said = windowed(scene, ("app.py", text.replace("len(notes)", "len(notes) + 0")))  # the third piece's line

@@ -27,7 +27,7 @@ from reviewed import (
     told,
     work,
 )
-from scene import told_rows
+from scene import never_finished, told_rows
 from test_closed_row import closed
 from test_footprint import chain
 
@@ -50,6 +50,7 @@ class WalkTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         test = SimpleNamespace(addCleanup=cls.addClassCleanup)
+        never_finished(test)
         keeping = mock.patch.dict(os.environ, {history.RECOIL_SETTING: "memory"})
         keeping.start()
         cls.addClassCleanup(keeping.stop)

@@ -13,6 +13,7 @@ import uuid
 from pathlib import Path
 from unittest import mock
 
+from scene import never_finished
 from test_judged import RISKY, P, done_turn, handle_for, tasked
 
 from frameloop import claims, hold, hooks, machine, steps, words
@@ -72,16 +73,19 @@ class StandingCarryTests(unittest.TestCase):
     """A carry left standing from an earlier turn is no act of the turn: only what the turn did holds it open."""
 
     def test_a_turn_that_changes_nothing_is_held_by_nothing_under_a_carry_left_standing(self):
+        never_finished(self)
         scene, _, _ = opened(self)
         for prompt in ("Thanks.", "What is left?", "Go on."):
             with self.subTest(prompt=prompt):
                 self.assertFalse(held(said_in(scene, None, prompt=prompt)))  # P open again all the while
 
     def test_a_turn_that_changes_the_work_under_a_carry_left_standing_is_held_still(self):
+        never_finished(self)
         scene, _, _ = opened(self)
         self.assertTrue(held(said_in(scene, None, moved(scene, 2), prompt="Change it again.")))
 
     def test_a_carry_said_in_a_turn_that_changes_nothing_is_no_act_either(self):
+        never_finished(self)
         scene, other, _ = opened(self)
         self.assertFalse(held(said_in(scene, other, prompt="Carry on.")))
 
@@ -97,13 +101,16 @@ class WayOnTests(unittest.TestCase):
     person's: however often it comes, the turns after it are sent back once more at most."""
 
     def test_the_last_line_of_a_held_turns_block_says_that_claude_goes_on(self):
+        never_finished(self)
         self.assertEqual(opened(self)[2].rpartition("\n")[2], words.BLOCK_GOES_ON)
 
     def test_the_persons_own_prompt_after_a_held_turn_is_held_again_where_the_turn_acts(self):
+        never_finished(self)
         scene, _, _ = opened(self)
         self.assertTrue(held(said_in(scene, None, moved(scene, 2), prompt="Fix it.")))
 
     def test_another_sessions_way_on_holds_nothing_back_in_this_one(self):
+        never_finished(self)
         scene, other, _ = opened(self)
         session = f"other-{uuid.uuid4().hex[:8]}"
         scene.hook("UserPromptSubmit", prompt=scene.notice(), session_id=session)  # in another session
@@ -116,6 +123,7 @@ class WayOnTests(unittest.TestCase):
         self.assertTrue(held(scene.hook("Stop", stop_hook_active=False, session_id=session)))
 
     def test_the_turns_the_way_on_started_are_held_once_more_however_many_times_it_comes(self):
+        never_finished(self)
         scene, _, _ = opened(self)
         holds = [held(said_in(scene, None, moved(scene, n), prompt=scene.notice())) for n in range(2, 7)]
         self.assertEqual(holds, [True, False, False, False, False])
@@ -256,6 +264,7 @@ class TestsAloneTests(unittest.TestCase):
     declared done again, and no review is made."""
 
     def setUp(self):
+        never_finished(self)
         self.scene, self.handle = tasked(self)
         scene = self.scene
         scene.hook("UserPromptSubmit", prompt="Go.")
@@ -321,6 +330,7 @@ class EleventhTests(unittest.TestCase):
     that change nothing. The turn is held once, and never again until the work changes."""
 
     def test_the_turn_is_held_once_and_no_turn_after_it_is_held_until_the_work_changes(self):
+        never_finished(self)
         scene, other, _ = opened(self)  # held once, by the change
         holds = [
             held(said_in(scene, None, prompt=scene.notice())),  # the host's

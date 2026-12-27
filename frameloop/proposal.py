@@ -802,8 +802,10 @@ def _composed(tree: claims.Tree, proposal: dict, items: list, plan: str, finishe
     """The frame of the proposal's place with `items` set down in it, as the writer would set them."""
     place = proposal["place"]
     before = tree.frames.get(place) or claims.empty_pieces(place)
-    if proposal["kind"] == CLOSE:  # a close leaves every plan and every other row exactly where it stands
-        return {place: _closed_frame(before, proposal)}, {}
+    if proposal["kind"] == CLOSE:  # a close leaves every other row where it stands, and each finished plan goes
+        frame, named = _closed_frame(before, proposal), {item["words"] for item in proposal["items"]}
+        gone = {each for each in finished if not named & {c["words"] for c in claims.only(before, each)["claims"]}}
+        return {place: claims.without(frame, gone)}, _whole(before, gone)
     if proposal["kind"] == TAKE:  # a take-on writes nothing new: the frame stands as the other writer left it
         if proposal.get(BASE) != amend_base(before, plan, ()):  # and as the picker showed it, or nothing is approved
             raise Stale(words.AMEND_STALE)
@@ -812,7 +814,7 @@ def _composed(tree: claims.Tree, proposal: dict, items: list, plan: str, finishe
         return {place: _settled_frame(before, proposal, items)}, {}
     gone = set(finished) - {plan}
     frame = claims.without(before, gone)
-    leaving = {each: claims.only(before, each) for each in gone if claims.plans(claims.only(before, each))}
+    leaving = _whole(before, gone)
     closed = {}  # the rows the person closed, kept closed where the plan lays them out again in the same words
     if proposal["reason"] is not None:  # a reframe: it takes the place of what it re-lays
         rows = claims.only(frame, plan)["claims"]
@@ -839,6 +841,11 @@ def _composed(tree: claims.Tree, proposal: dict, items: list, plan: str, finishe
     if apart is not None:
         leaving[plan] = _joined(leaving.get(plan), apart)
     return {place: frame}, leaving
+
+
+def _whole(frame: dict, plans: set) -> dict:
+    """What leaves the frame with each of those plans, by plan: all it holds of it."""
+    return {each: held for each in plans for held in [claims.only(frame, each)] if claims.plans(held)}
 
 
 def unserved(project: Path, proposal: dict, finished=frozenset()) -> list[tuple[str, str]]:

@@ -119,7 +119,7 @@ def due(tree: claims.Tree, addresses: dict, kept: set, sets: Optional[dict] = No
         found.append((place, thing, claims.hold_tick(place, thing), checked, at, checked in kept))
 
     built: dict = {}
-    for (place, cid), each in sorted(piece.of(tree, sets).items()):
+    for (place, cid), each in sorted(piece.unfinished(tree, sets).items()):
         if piece.closed(
             tree, place, each, built
         ):  # closed by the person, or every task it serves: its commands run no more
@@ -229,12 +229,12 @@ def _again(late: list[tuple], run: Callable[[int, float], tuple], deadline: floa
 
 def pacts(tree: claims.Tree, sets: Optional[dict] = None) -> list[tuple]:
     """Each contract of a frame of pieces, as (place, the hold, the words of the pieces it joins: its provider first,
-    then those that depend on it)."""
+    then those that depend on it); none of a finished plan."""
     found, sets = [], sets or {}
     for place, frame in sorted(tree.frames.items()):
         gone = [hold for hold in sets.get(place, {"holds": []})["holds"] if hold not in frame["holds"]]
         for thing in [*frame["holds"], *gone]:
-            if "contract" in thing:
+            if "contract" in thing and claims.plan_of(thing) not in tree.over:
                 found.append((place, thing, [thing["contract"]["provider"], *thing["contract"]["dependents"]]))
     return found
 
@@ -249,13 +249,15 @@ def across(named: list[str], done: set) -> list[str]:
 
 def applying(tree: claims.Tree, sets: Optional[dict] = None) -> list[tuple]:
     """Every hold that applies, as (place, kind, the thing, its key): a place's holds are its frame file's and the
-    person's own as they ticked them there, so a hold gone from the file by another hand applies all the same. The
-    key names its last result."""
+    person's own as they ticked them there, so a hold gone from the file by another hand applies all the same. Of a
+    finished plan its path rules alone apply, until it leaves the frame. The key names its last result."""
     found, sets = [], sets or {}
     for place in sorted(set(tree.frames) | set(sets)):
         frame = tree.frames.get(place) or claims.empty_pieces(place)
         gone = [hold for hold in sets.get(place, {"holds": []})["holds"] if hold not in frame["holds"]]
         for hold in [*frame["holds"], *gone]:
+            if "command" in hold and claims.plan_of(hold) in tree.over:
+                continue
             found.append((place, "command" if "command" in hold else "path", hold, claims.hold_tick(place, hold)))
     return found
 

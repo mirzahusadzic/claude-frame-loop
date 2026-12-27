@@ -361,8 +361,11 @@ class PagesTests(unittest.TestCase):
         rows = (DOCS / "proposing.md").read_text("utf-8").replace("\n  ", " ")
         part = rows.split("#### A new request over an earlier plan", 1)[1].split("\n#### ", 1)[0]
         self.assertIn("joins the plans before it in the same frame", part)  # proposal._written adds to the root
-        self.assertIn("A finished plan is retired whole", part)  # proposal._composed retires it beside the frame
         self.assertIn("A new plan starts fresh", part)  # claims.claim_id covers the plan
+        done = rows.split("#### When a plan is finished", 1)[1].split("\n#### ", 1)[0]
+        self.assertIn("A finished plan is retired whole", done)  # proposal._composed retires it beside the frame
+        self.assertIn("The next approval, of a close too, retires it", done)
+        self.assertIn("Finished, it stays closed", done)  # finish.taken: how it stood, whatever its work is now
         again = rows.split("#### A plan laid out again", 1)[1].split("\n#### ", 1)[0]
         self.assertIn("Rows it no longer lays out under a task it lays out again are kept", again)  # proposal._omitted
 

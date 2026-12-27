@@ -15,7 +15,7 @@ from pathlib import Path
 from unittest import mock
 
 from reviewed import FINDS, KEEPS, ONE, planned
-from scene import Scene, by_command, declared, entry, lay, on_item
+from scene import Scene, by_command, declared, entry, lay, never_finished, on_item
 from test_footprint import handle_for
 
 from frameloop import approval, claims, hooks, host, ledger, machine, proposal, words, work
@@ -1007,6 +1007,7 @@ class PlanFileTests(unittest.TestCase):
         self.assertEqual((state(scene, KEEPS), state(scene, SHOWN)), ("open", "fulfilled"))
 
     def test_a_row_no_kept_proposal_names_opens_every_plan(self):
+        never_finished(self)
         scene = self.scene
         self.whole(self.keeps, "keep.py")
         self.whole(self.second(), "shown.py")

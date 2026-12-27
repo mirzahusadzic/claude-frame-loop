@@ -15,7 +15,7 @@ import uuid
 from pathlib import Path
 from unittest import mock
 
-from frameloop import approval, claims, hooks, ledger, machine, proposal, recoil, steps, words, work
+from frameloop import approval, claims, finish, hooks, ledger, machine, proposal, recoil, steps, words, work
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -235,6 +235,14 @@ def shop(scene, holds=(), approve=True, on=True):
         scene.approve("")
     machine.set_switch(scene.where, on)
     return scene
+
+
+def never_finished(test) -> None:
+    """No plan of this test counts as finished, though each step of it is done: it holds how a step stands while a
+    step of its plan is still to come. How a finished plan stands is in `test_finished_stays_closed`."""
+    noted = mock.patch.object(finish, "note")
+    noted.start()
+    test.addCleanup(noted.stop)
 
 
 _SESSIONS = itertools.count(1)

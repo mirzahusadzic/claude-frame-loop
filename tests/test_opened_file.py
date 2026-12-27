@@ -8,7 +8,7 @@ import unittest
 
 from desk import FIRST, Desk
 from reviewed import FINDS, KEEPS
-from scene import by_command, declared, entry, lay, on_item
+from scene import by_command, declared, entry, lay, never_finished, on_item
 
 from frameloop import ledger, proposal, words
 
@@ -88,6 +88,7 @@ class OpenedFileTests(unittest.TestCase):
         return out["hookSpecificOutput"]["additionalContext"]
 
     def test_the_step_named_next_takes_in_a_file_only_opened_where_no_step_wrote_it(self):
+        never_finished(self)
         self.step_closed()
         self.opened("keep.py")
         self.assertNotIn("keep.py", self.carried(FINDS))

@@ -363,13 +363,15 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(tasks, [(held["reason"]["about"], words.CLOSE_ASK)])
         before = project.frame()
         project.approve(said["id"])
-        after = {claim["words"]: claim for claim in project.frame()["claims"]}
+        after = project.frame()
+        rows = {claim["words"]: claim for claim in after["claims"]}
+        retired = claims.plans(before) - claims.plans(after)  # a finished plan leaves whole, beside the frame
         for claim in before["claims"]:
             if claim["words"] == held["reason"]["about"]:
-                self.assertEqual((after[claim["words"]]["state"], after[claim["words"]]["whose"]), ("rest", "person"))
-            else:
-                self.assertEqual(after[claim["words"]], claim)  # nothing else moves
-        self.assertEqual(project.frame()["holds"], before["holds"])
+                self.assertEqual((rows[claim["words"]]["state"], rows[claim["words"]]["whose"]), ("rest", "person"))
+            elif claims.plan_of(claim) not in retired:
+                self.assertEqual(rows[claim["words"]], claim)  # nothing else moves
+        self.assertEqual(after["holds"], [hold for hold in before["holds"] if claims.plan_of(hold) not in retired])
 
     def test_plan_20_is_left_out_because_its_frame_was_not_kept(self):
         self.skipTest("the frame proposal 20 was sent against is not among the records")

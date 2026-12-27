@@ -56,15 +56,6 @@ with no plan.
 A plan approved for a new request joins the plans before it in the same frame. Each row, check and found item carries
 the plan that wrote it, and only what the frame holds now is listed or read.
 
-- **A finished plan is retired whole.** A plan is finished once every numbered row of it has passed, was accepted or
-  closed by you, was skipped with Scope off, or is of documents alone. The next approval retires it whole into
-  `.frame/retired/`, under a name made from its text.
-- **A step nobody reviewed keeps its plan.** The plan stays, and counts as open, until you answer for that step in the
-  picker, which asks by itself (see [what it asks](checking.md#what-the-picker-asks-by-itself)).
-- **What is retired** is kept but never read. The line above the prompt says how many plans an approval retired.
-- **Finished with the check off.** With the check off nothing passes, so a plan whose pieces are each declared done,
-  with every command held, counts as finished too. Nothing of it is said to pass, and retired so it is never read, even
-  once you turn the check on.
 - **An approval cut short,** as by a crash, is finished by itself at your next message. Where another hand changed one
   of its files meanwhile, it is dropped, and you approve again.
 - **An approval that could not be written,** as in a folder nobody may write in, is called off whole. The band says that
@@ -78,6 +69,22 @@ the plan that wrote it, and only what the frame holds now is listed or read.
   laid out again are a new row, reviewed again.
 - **A task's words stand once while its plan stays.** A task or a piece whose words another plan in the frame already
   holds is sent back to the agent, since a reason names it by them. Parts and commands may repeat.
+
+#### When a plan is finished
+
+A plan ends by itself once nothing of it is left to do, and stays in the frame until your next approval.
+
+- **A finished plan is retired whole.** A plan is finished once every numbered row of it has passed, was accepted or
+  closed by you, was skipped with Scope off, or is of documents alone. The next approval, of a close too, retires it
+  whole into `.frame/retired/`, under a name made from its text.
+- **Finished, it stays closed.** Whatever changes its code later, none of its tasks opens again, and its commands run no
+  more. A change to what it built is a new plan, and its path rules hold until it is retired.
+- **A step nobody reviewed keeps its plan.** The plan stays, and counts as open, until you answer for that step in the
+  picker, which asks by itself (see [what it asks](checking.md#what-the-picker-asks-by-itself)).
+- **What is retired** is kept but never read. The line above the prompt says how many plans an approval retired.
+- **Finished with the check off.** With the check off nothing passes, so a plan whose pieces are each declared done,
+  with every command held, counts as finished too. Nothing of it is said to pass, and retired so it is never read, even
+  once you turn the check on.
 
 #### A plan laid out again
 

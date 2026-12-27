@@ -34,6 +34,7 @@ class _Later:
 hold, ledger, piece, recoil = (_Later(name) for name in ("hold", "ledger", "piece", "recoil"))
 proposal, review, steps, once = _Later("proposal"), _Later("review"), _Later("steps"), _Later("once")
 settle, running, beside = _Later("settle"), _Later("now"), _Later("beside")  # `now` is a snapshot's tree id here
+finish = _Later("finish")
 
 BEHIND = "frame_loop_behind"  # set by the band on the turn's end it passes on, as its check then runs behind the prompt
 # Set by the band on a prompt, a turn's end and watch.STOPPED: when the last turn ended, in seconds, and the ids of the
@@ -650,6 +651,8 @@ def prompt(event: dict, project: Path) -> tuple:
     if begins is None:
         return out, AS_WAS, None, _anchor(closed or looked), filtered if refused or not mine else Aside(filtered)
     seen = see(project, now, _trust(closed or looked, where))
+    if _pieced(seen):  # one the person's own hand finished since, or a turn's end could not keep
+        finish.note(seen)
     started = steps.start(where, seen.tree, seen.ticks, commit or work.head(where) or "")
     untold = {*started, *steps.untold(project, where, rows, session, commit)}  # whichever session's prompt found it
     if steps.approved_since(where, rows, session):  # a plan brought back keeps the words of steps told long before
@@ -1484,6 +1487,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                 # the way on, told with the next prompt where it waited, and what it is sent back for
                 **({"way": text_of(late), "sent": back} if back else {}),
                 **({"asks": asks} if asks else {}),
+                **({"lensed": lensed} if (lensed := _lensed(seen, block)) else {}),
                 **({"ended": True} if ended else {}),  # where it began is logged before it: no turn starts here
                 **({} if recorded else {machine.UNKEPT: True}),  # its turn goes on, by the history and the log alike
             }
@@ -1492,6 +1496,8 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
         told_ = {said["attempt"] for _, _, said in block.get("lenses", ()) if "attempt" in said}
         if told_:  # kept as told once the turn's row holds it, so one cut before then is told by the next
             once.told(where, told_)
+    if recorded and not owe and _pieced(seen):  # a plan whose last step passed now is finished for good
+        finish.note(seen)
     # The person reads the check as a small block, a line a row; the session is told the full sentences at its next
     # prompt, from the turn's row, a channel the person never sees.
     text = text_of(late)
@@ -1653,6 +1659,7 @@ def see(project: Path, now: Optional[str] = None, trust: Optional[watch.Trust] =
         ticks, sets, on = set(), {}, False
     elif unticked is None:  # by the record as it stands: a plan it names stays, and is told as not approved
         tree, apart = _apart(tree, filed, kept)
+        tree = finish.taken(where, tree, on)  # a finished plan stands as it did then, whatever later work changed
     noted = tuple(
         said
         for said, fault in (
@@ -1829,7 +1836,8 @@ def finished(seen: Seen) -> set:
     """Each plan the person finished: nothing more is asked of the work there (`over`), and none of its steps waits for
     their word, as one no review could answer for does until they accept it or its work is reviewed again."""
     done = over(seen)
-    return done - _unsettled(seen, done) if done else done
+    new = done - set(seen.tree.over)
+    return done - _unsettled(seen, new) if new else done
 
 
 def open_beside(seen: Seen, plan: Optional[str] = None) -> list[str]:
@@ -1876,7 +1884,8 @@ def over(seen: Seen) -> set:
     (`piece.numbered`), and every numbered row of it stands fulfilled, rest, documents or not reviewed in `seen.shown`.
     A plan with no numbered row never counts. With the check off nothing stands fulfilled, so a plan counts, for
     retiring alone, where every piece of it stands closed by the person or done with its commands held at its address
-    now (`_done_off`): nothing of it is said to pass, and, retired, it is never read."""
+    now (`_done_off`): nothing of it is said to pass, and, retired, it is never read. One a hook found so before stays
+    so whatever its work became since (`finish`), but while a path rule of it is broken."""
     frame = seen.tree.frames.get("")
     if frame is None:
         return set()
@@ -1909,7 +1918,11 @@ def over(seen: Seen) -> set:
         for place, _, thing, key in hold.applying(seen.tree, seen.sets)
         if key in seen.lasts and counts(thing, seen.lasts[key])
     }
-    standing = {plan for plan, owned in rows.items() if plan not in failed and all(map(settled, owned))}
+    standing = {
+        plan
+        for plan, owned in rows.items()
+        if plan not in failed and (plan in seen.tree.over or all(map(settled, owned)))
+    }
     left = set(rows) - standing - failed
     if seen.on or not left:
         return standing
@@ -2107,6 +2120,18 @@ def _looked(block: dict) -> list[tuple]:
 def _found(block: dict) -> set:
     """The words of each step a lens found something in now."""
     return {step for step, _, said in block.get("lenses", ()) if "sentence" in said}
+
+
+def _lensed(seen: Optional[Seen], block: dict) -> list:
+    """The ids of the steps a lens found something in now, or gave no answer about where it could have: the session's
+    next turn may still mend each and declare it done again, so its plan is not finished for good before (`finish`)."""
+    said = {
+        step
+        for step, _, each in block.get("lenses", ())
+        if each.get("why", words.REVIEW_NO_CODE) != words.REVIEW_NO_CODE
+    }
+    named = said | _found(block)
+    return sorted(cid for (_, cid), each in piece.of(seen.tree).items() if each["words"] in named) if named else []
 
 
 def _theirs_to_mend(block: dict) -> set:

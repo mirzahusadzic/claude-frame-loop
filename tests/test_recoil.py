@@ -5,7 +5,7 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import unittest
 
-from scene import C, D, Scene, passing, shop
+from scene import C, D, Scene, never_finished, passing, shop
 
 from frameloop import claims, hooks, recoil, words
 
@@ -33,6 +33,7 @@ def ready(seen, ticks=None, sets=None, failing=None):
 
 class ReadyTests(unittest.TestCase):
     def test_ready_is_an_equilibrium_of_the_whole_frame(self):
+        never_finished(self)
         scene = rested(self)
         self.assertEqual(hooks.frame_told(scene.project).splitlines()[-1], words.READY)
         scene.write("limits/count.py", "changed\n")  # C's own file: open again

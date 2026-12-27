@@ -10,7 +10,7 @@ import unittest
 from contextlib import contextmanager, nullcontext
 from unittest import mock
 
-from scene import Scene, plan
+from scene import Scene, never_finished, plan
 from test_footprint import work_on
 from test_plans import approve, command_plan, finished_frame, handle, lefted
 
@@ -80,6 +80,7 @@ def journal_form():
 
 class ApprovalWholeTests(unittest.TestCase):
     def test_a_plan_a_stop_opens_while_an_approval_waits_is_not_retired(self):
+        never_finished(self)
         scene = Scene(self)
         approve(scene, command_plan("Count", PA, "A1", "The command passes."))
         machine.set_switch(scene.where, True)

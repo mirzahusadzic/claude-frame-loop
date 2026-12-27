@@ -347,6 +347,7 @@ frame-loop: shell · in {folder}, outside the project {project}
 
 ````text
 no step named {handle} in {project}, {known}
+the plan of {handle} is finished, a change to it is a new plan
 «{name}» names several rows, name one by its handle · {claims}
 its call failed, send it again
 its call not watched, send it again

@@ -56,7 +56,8 @@ def standings(
     with its piece (`pieces`), a row above the pieces by the pieces under it, and a row of no piece known is unread. A
     plan whose claims or holds are not the set the person ticked there opens every claim of theirs it holds: those of
     `adrift` by place (`proposal.adrift`), or, with none given, every plan of a place that drifts. So does each place
-    in `failing`, where a path rule did not hold at its last change, until it holds."""
+    in `failing`, where a path rule did not hold at its last change, until it holds; but a finished plan stands as it
+    did when it finished (`finish`)."""
     shown: dict = {}
     if adrift is None:
         drifted = [place for place, frame in tree.frames.items() if claims.drift(frame, (sets or {}).get(place))]
@@ -70,6 +71,8 @@ def standings(
             return Standing("project", False)
         if claim["state"] != "open":
             return Standing("unreviewed" if accepted(claim) else claim["state"], False)
+        if claims.plan_of(claim) in tree.over:  # finished: it stands as it did then, whatever changed since
+            return Standing(tree.over[claims.plan_of(claim)]["rows"].get(cid, "unread"), False)
         if claims.plan_of(claim) in adrift.get(place, ()) or place in failing:
             return Standing("open", False)
         if place not in reaches:

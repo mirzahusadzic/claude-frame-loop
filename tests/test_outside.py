@@ -13,7 +13,7 @@ import subprocess
 import unittest
 from unittest import mock
 
-from scene import Scene, alert, by_command, declared, entry, lay, on_item, shown
+from scene import Scene, alert, by_command, declared, entry, lay, never_finished, on_item, shown
 from test_footprint import Q, address, chain, windowed, windows
 from test_judged import handle_for, judging, row_id
 from test_pieces import P, one
@@ -98,6 +98,7 @@ class PulledLinesTests(unittest.TestCase):
     judged in: they stand on both sides of its change, context and never change."""
 
     def test_lines_pulled_before_the_turn_stand_on_both_sides_of_a_pieces_one_line(self):
+        never_finished(self)
         scene, handle = judging(self)
         turned(scene, f"carries {handle}", ("list.py", "notes = sorted(notes)\n"), f"done {handle}")
         pulled = "notes = sorted(notes)\nlimit = 10\nshown = notes[:limit]\n"
@@ -127,6 +128,7 @@ class StrayCallTests(unittest.TestCase):
         self.assertIn(words.strayed(["rules.py"]), self.told(out))  # this call's change alone
 
     def test_an_edit_inside_a_carry_is_told_nothing_and_a_carry_lasts_until_its_done(self):
+        never_finished(self)
         scene, handle = judging(self)
         scene.hook("UserPromptSubmit", prompt="Sort the notes.")
         scene.shell(f": frame-loop carries {handle}", call="carry-1")
@@ -162,6 +164,7 @@ class StrayCallTests(unittest.TestCase):
 
 class OutsideThePlanTests(unittest.TestCase):
     def test_an_outside_line_beside_a_pieces_own_changes_no_address_and_is_never_its_change(self):
+        never_finished(self)
         scene, handle = judging(self)
         turned(scene, f"carries {handle}", ("list.py", "notes = sorted(notes)\n"), f"done {handle}")
         first = address(scene)
@@ -178,6 +181,7 @@ class OutsideThePlanTests(unittest.TestCase):
         self.assertIn(words.outside_plan(1), said)
 
     def test_a_piece_done_again_takes_none_of_an_earlier_turns_work_outside_the_plan(self):
+        never_finished(self)
         for other in (False, True):
             with self.subTest(another_session=other):
                 scene, handle = judging(self)
@@ -235,6 +239,7 @@ class TakenOverTests(unittest.TestCase):
     AGAIN = {"reviews": ["yes", "yes", "no"]}  # each piece's own review, then the look in the other's change
 
     def test_a_piece_whose_lines_another_window_rewrote_is_told_taken_over_by_that_piece(self):
+        never_finished(self)
         task, first, second = (
             "Notes are kept in order.",
             "The list keeps notes in the order they came.",
@@ -307,6 +312,7 @@ class TakenOverTests(unittest.TestCase):
         return scene, first, second, {said: handle_for(scene, said) for said in (first, second)}
 
     def test_an_extra_whose_lines_another_window_rewrote_says_by_whom_on_its_own_line(self):
+        never_finished(self)
         scene, first, second, handle = self._pair(extra=True)
         turned(scene, f"carries {handle[first]}", ("list.py", "a = 1\nb = 1\n"), f"done {handle[first]}")
         turned(scene, f"carries {handle[second]}", ("list.py", "a = 2\nb = 2\n"), f"done {handle[second]}")
@@ -391,6 +397,7 @@ class TakenOverTests(unittest.TestCase):
             self.assertNotIn(words.failed("", "hook").split("(")[0], each)
 
     def test_blank_lines_left_beside_a_rewrite_are_no_work_and_the_row_is_taken_over(self):
+        never_finished(self)
         scene, first, second = self._two("a = 1\nb = 1\n\n\n", "a = 2\nb = 2\n\n\n")  # the blank lines stay
         tree = chain(scene).snaps[-1].tree
         cid = row_id(scene, first)
@@ -495,6 +502,7 @@ class UpgradeTests(unittest.TestCase):
         return scene, handle
 
     def test_another_event_reads_the_pair_it_kept(self):
+        never_finished(self)
         scene, _ = self.upgraded()
         before = tensions(scene)
         self.assertTrue(watch.own(scene.where, machine.ADDRESSES))
@@ -530,6 +538,7 @@ class UpgradeTests(unittest.TestCase):
         self.assertTrue(kept[0].isdisjoint(kept[-1]))
 
     def test_a_record_out_of_form_is_worked_out_again_and_the_answer_is_the_same(self):
+        never_finished(self)
         scene, _ = self.upgraded()
         before = tensions(scene)
         for out_of_form in ({"one": {"legacy": [], "address": "an address"}}, []):
@@ -547,6 +556,7 @@ class UpgradeTests(unittest.TestCase):
         self.assertTrue(all(set(each) == {"legacy", "address"} for each in kept.values()))
 
     def test_a_well_formed_record_from_another_hand_is_not_taken(self):
+        never_finished(self)
         scene, _ = self.upgraded()
         before = tensions(scene)
         cid = row_id(scene, P)

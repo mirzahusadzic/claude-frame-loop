@@ -83,6 +83,11 @@ def of(tree: claims.Tree, sets: Optional[dict] = None) -> dict:
     return found
 
 
+def unfinished(tree: claims.Tree, sets: Optional[dict] = None) -> dict:
+    """The pieces of `of` that later work may still open: those of each plan that did not finish (`finish`)."""
+    return {key: each for key, each in of(tree, sets).items() if claims.plan_of(each["rows"][0]) not in tree.over}
+
+
 class Owners(dict):
     """The owner of each line, by path, and what it was followed through."""
 
@@ -265,7 +270,7 @@ def left_by_commands(
     is; a piece moved before the commands began is open all the same."""
     turn = len(held.snaps)
     found = {}
-    for (place, cid), each in sorted(of(tree, sets).items()):
+    for (place, cid), each in sorted(unfinished(tree, sets).items()):
         done = addresses.get(cid)
         if done is None:
             last = last_done(held, cid)
@@ -785,7 +790,7 @@ def done_addresses(
 ) -> dict:
     """By claim id, the address of each piece this turn declared done, as this turn's end leaves its work: its
     footprint with this turn's own paths, and its own lines as `owners` has them, kept with the turn in the chain."""
-    found = of(tree)
+    found = unfinished(tree)
     taken_in = getattr(owners, "adopted", {})
     mine = {
         cid: turn_paths(project, where, held, taken_in.get(cid, began), now, len(held.snaps)) for _, cid in finished
@@ -813,7 +818,7 @@ def unmoved(
     its last done's, as no line of its own moved: by claim id, that address. A change to lines that are not its own may
     still break it, so each command of it that did not hold runs again now, and the others as its plan ends."""
     found, touched = {}, set(changed)
-    for (place, cid), each in sorted(of(tree, sets).items()):
+    for (place, cid), each in sorted(unfinished(tree, sets).items()):
         done = last_done(held, cid)
         if done is None or (place, cid) in finished or not each["holds"]:
             continue
@@ -838,7 +843,7 @@ def ending(
     done's address: every other step of that plan stands done, as those of `stands` do, or was closed. Their commands
     run once more now, as each turn's end since ran those of its own steps alone."""
     plans, built = {}, {}
-    for (place, cid), each in sorted(of(tree, sets).items()):
+    for (place, cid), each in sorted(unfinished(tree, sets).items()):
         plans.setdefault((place, claims.plan_of(each["rows"][0])), []).append((cid, each))
     found = {}
     for (place, _), mine in plans.items():
@@ -883,7 +888,7 @@ def tested_only(
     sibling's lines in a file they share do not. No review is sent a test or a document, nor asked about a closed row,
     nor of a piece that holds no line, so the piece stands where its done left it and asks no review again; its
     commands run once more as its plan ends, as a test is what they run."""
-    found, pieced = {}, of(tree, sets)
+    found, pieced = {}, unfinished(tree, sets)
 
     def ends(cid: str) -> bool:  # a step that wrote over another's lines is done, now or before, or left as done
         place, each = next(((key[0], each) for key, each in pieced.items() if key[1] == cid), (None, None))
@@ -940,7 +945,7 @@ def renewed(
     `tested` stands where its done left it (`tested_only`), and one still `carried` is not done. One another hand
     changed since, or a step not done yet, opens again as ever. Asked where the turn declared a piece done, or
     `changed` a file of the one moved."""
-    pieced, built = of(tree, sets), {}
+    pieced, built = unfinished(tree, sets), {}
     at, moved, stands = {}, {}, {*(cid for _, cid in finished), *tested}
     for (place, cid), each in sorted(pieced.items()):
         done = last_done(held, cid)
@@ -1711,7 +1716,7 @@ def judged(
     ran while another is among `later`, by its tick: its check is still to come."""
     results = {**dict.fromkeys(stood, "held"), **{check[4]: check[2] for check in checks}}
     judge, lines, built = {}, {}, {}
-    for (place, cid), each in sorted(of(tree, sets).items()):
+    for (place, cid), each in sorted(unfinished(tree, sets).items()):
         if cid not in addresses or closed(tree, place, each, built):  # closed: read no more
             continue
         ticks = [claims.hold_tick(place, hold) for hold in each["holds"]]
@@ -1728,7 +1733,7 @@ def mended(project: Path, where: Path, tree: claims.Tree, held: work.Chain, now:
     again, so the person's one press is all a mended check takes."""
     ran = {key for snap in held.snaps for key, _ in snap.checked}
     found = {}
-    for (place, cid), each in sorted(of(tree, sets).items()):
+    for (place, cid), each in sorted(unfinished(tree, sets).items()):
         last = last_done(held, cid) if cid not in done else None
         if last is None or last[1] is None or all(checked_at(place, hold, last[1]) in ran for hold in each["holds"]):
             continue
@@ -1756,7 +1761,7 @@ def resumed(
     its work still stands there: that command runs at this one. A piece done again now, or that moved since, has its
     commands run by its own done."""
     waits, found = {address for _, at in gave_way(held) for address in at}, {}
-    for (place, cid), each in sorted(of(tree, sets).items()) if waits else ():
+    for (place, cid), each in sorted(unfinished(tree, sets).items()) if waits else ():
         done = last_done(held, cid)
         if done is None or done[1] not in waits or (place, cid) in finished:
             continue
@@ -1771,7 +1776,7 @@ def to_come(tree: claims.Tree, held: work.Chain) -> set:
     waits = {address for _, at in gave_way(held) for address in at}
     return {
         (place, claims.row_id(place, row))
-        for (place, cid), each in (of(tree).items() if waits else ())
+        for (place, cid), each in (unfinished(tree).items() if waits else ())
         if (last_done(held, cid) or (0, None))[1] in waits
         for row in each["rows"]
     }
@@ -1812,7 +1817,7 @@ def moved(project: Path, where: Path, tree: claims.Tree, held: work.Chain, chang
     """What a turn's end tells of its pieces, the chain holding the turn as its last snapshot: each piece done before
     this turn whose files this change touched and whose address moved, open again, with those files; and each set of
     files this change touched that two pieces or more hold whole (`_whole`), with those pieces' words."""
-    found, touched = of(tree), set(changed)
+    found, touched = unfinished(tree), set(changed)
     if not found or not touched or not held.snaps:
         return [], []
     now, last = held.snaps[-1].tree, len(held.snaps) - 1

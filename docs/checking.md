@@ -379,8 +379,8 @@ A turn is held open only for what it did itself, and what the agent can mend.
 - **Work in the middle.** A piece the agent carries and has not declared done holds nothing open, since a piece may
   span turns and a turn may end to wait. Its task stands open in the block.
 - **Two sessions at once.** What another session changed while this turn ran sends nothing back from here.
-- **What you ran with `!`** sends nothing back either. A finished step it changed is open again, and the agent is told so
-  with your next message.
+- **What you ran with `!`** sends nothing back either. Where it changed a step already done of a plan still open, that
+  step is open again, and the agent is told so with your next message.
 - **A piece another open session works on** goes back to that session alone, so no two mend it at once. Once that
   session ends, or where this turn's own change opened the piece again, it goes back from here.
 - **When nothing goes back.** Nothing is sent back from a turn that changed no work, declared no piece and missed no
@@ -524,7 +524,7 @@ With the check off no model is called, and what you ticked to run still runs.
 - **What the report counts.** A task whose work is done counts as skipped, as in «1 of 2 tasks open · 1 skipped · check
   off», and one with work still to do stays open. A command that fails still fails its task.
 - **A plan done while it is off.** Where each of its pieces is done with its commands held, the next plan you approve
-  retires it, and it is never read, even once you turn the check on.
+  retires it, and it is never read, even once you turn the check on. A plan that had passed before stays passed.
 - **Off during a check.** It stops that check where it is, a command that runs and a review alike, with no model call
   after it. Nothing is owed, and a piece it had not reviewed is reviewed at its next done.
 - **Off by another hand.** Turned off by any hand but yours, the check stops all the same, and you are told whose off it

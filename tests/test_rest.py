@@ -8,7 +8,7 @@ import shlex
 import types
 import unittest
 
-from scene import STEP, Scene, by_command, declared, entry, lay, on_item, shown, told_rows
+from scene import STEP, Scene, by_command, declared, entry, lay, never_finished, on_item, shown, told_rows
 from test_footprint import work_on
 from test_judged import failed, judging, missing
 from test_pieces import P, R, S
@@ -59,6 +59,7 @@ def second(scene, passes=True):
 
 class RestTests(unittest.TestCase):
     def test_a_piece_done_checked_and_judged_passes_and_the_frame_rests(self):
+        never_finished(self)
         scene, handle = judging(self)
         said = work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}")
         self.assertEqual(tensions(scene), ["unread"])
@@ -90,6 +91,7 @@ class RestTests(unittest.TestCase):
         self.assertEqual(machine.live(scene.where, scene.session)["flags"]["failing"], 1)
 
     def test_a_piece_open_again_is_a_row_of_the_persons_block(self):
+        never_finished(self)
         scene, handle = judging(self)
         other = second(scene)
         work_on(scene, {"list.py": "notes = sorted(notes)\nlast = 1\n"}, f"carries {handle}", f"done {handle}")
@@ -272,6 +274,7 @@ class RestTests(unittest.TestCase):
         self.assertFalse(any(S in line for line in person))  # the part that passed is no row
 
     def test_with_the_check_off_no_row_of_a_piece_passes(self):
+        never_finished(self)
         scene, handle = judging(self)
         work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
         machine.set_switch(scene.where, False)
@@ -320,6 +323,7 @@ class RestTests(unittest.TestCase):
                 self.assertEqual(tuple(recoil.piece_standing(now, commands, on)), said)
 
     def test_a_row_above_the_pieces_passes_once_the_piece_resting_on_it_passes_and_the_frame_rests(self):
+        never_finished(self)
         scene = Scene(self)
         ok = shlex.quote(str(scene.outside / "ok"))
         (scene.outside / "ok").write_text("yes\n", "utf-8")

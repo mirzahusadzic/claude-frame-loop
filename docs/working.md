@@ -20,6 +20,7 @@ What a marker takes in, and what comes back where one is not read.
 - **A marker that is not read says why,** with one cause and the way on.
 - **Why one is not read.** It was sent beside another command, its call failed or was not watched, or its name fits no
   step or several. A name that fits none is answered with the steps' handles.
+- **A step of a finished plan** is taken up by no marker, and the answer says that a change to it is a new plan.
 - **Edits made before a marker** count for the step named next. The agent's `carries` or `done` takes in what its own
   calls changed since its marker before, in that turn or an earlier one, and its answer names the files.
 - **A step named by mistake** is put right by naming another before any more is edited: what the first took in goes to
@@ -101,7 +102,8 @@ What counts as a piece's work, from its first line to its last change.
 #### What opens it again
 
 A pass says something only about the work it read, so it no longer stands once that work changes. A change elsewhere
-does not open work it did not touch, unless a check of that work then fails.
+does not open work it did not touch, unless a check of that work then fails. All of this holds while the plan is open: a
+finished one stays closed ([when a plan is finished](proposing.md#when-a-plan-is-finished)).
 
 - <a id="n13"></a>**A piece's work is known by its own lines, and a change to them ends its pass.** What follows depends
   on who made the change.

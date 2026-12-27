@@ -547,7 +547,14 @@ COMPOSED = frozenset(
         *("FRAME_FULL", "PIECE_WHOLE", "NO_PROPOSAL", "UNWRITTEN", "NOT_SHOWN"),
         *("AMEND_STALE", "CLOSE_STALE", "FRAME_MOVED"),
         *("CHANGED_SINCE_SHOWN", "NOT_TAKEN", "UNSERVED", "IN_HOOK", "DURING_CALL", "HAND_LOCKED", "HAND_UNOPENED"),
-        *("CARRIES_UNKNOWN", "CARRIES_AMBIGUOUS", "MARKER_FAILED", "MARKER_UNWATCHED", "MARKER_NOT_ALONE"),
+        *(
+            "CARRIES_UNKNOWN",
+            "CARRIES_FINISHED",
+            "CARRIES_AMBIGUOUS",
+            "MARKER_FAILED",
+            "MARKER_UNWATCHED",
+            "MARKER_NOT_ALONE",
+        ),
         *("NOT_READ_OFF", "NOT_READ_OPENED", "NOT_READ_UNTICKED", "NOT_READ_UNDONE", "NOT_READ_WHY"),
         *("NOT_CARRIED", "UNDECLARED_HOW", "HELD_CHECKS"),
         "NO_TIME",
@@ -598,6 +605,7 @@ NOTHING_BOUGHT = "nothing it read passed"  # after a check's spend in the block'
 MARKER_REFUSED = "frame-loop: marker · not read · {why}"
 MARKER_WHY = {
     "unknown": "no step named {handle} in {project}, {known}",
+    "finished": "the plan of {handle} is finished, a change to it is a new plan",
     "ambiguous": "«{name}» names several rows, name one by its handle · {claims}",
     "failed": "its call failed, send it again",
     "unwatched": "its call not watched, send it again",
@@ -606,6 +614,7 @@ MARKER_WHY = {
 KNOWN_HANDLES = "handles {handles}"  # the steps a marker may name there, or that no plan is
 NO_HANDLES = "no plan there"
 CARRIES_UNKNOWN = MARKER_REFUSED.format(why=MARKER_WHY["unknown"])
+CARRIES_FINISHED = MARKER_REFUSED.format(why=MARKER_WHY["finished"])
 CARRIES_AMBIGUOUS = MARKER_REFUSED.format(why=MARKER_WHY["ambiguous"])
 HANDLES_PIECES = "frame-loop · approved · handles:"
 HANDLE_LINE = "  handle: {handle} · {words}"
@@ -614,7 +623,7 @@ AMEND_DONE_AGAIN = "frame-loop: «{words}» · its check amended · not done, ha
 MARKER_FAILED = MARKER_REFUSED.format(why=MARKER_WHY["failed"])
 MARKER_UNWATCHED = MARKER_REFUSED.format(why=MARKER_WHY["unwatched"])
 MARKER_NOT_ALONE = MARKER_REFUSED.format(why=MARKER_WHY["alone"])
-FAULTS += (CARRIES_UNKNOWN, CARRIES_AMBIGUOUS, MARKER_FAILED, MARKER_UNWATCHED, MARKER_NOT_ALONE)
+FAULTS += (CARRIES_UNKNOWN, CARRIES_FINISHED, CARRIES_AMBIGUOUS, MARKER_FAILED, MARKER_UNWATCHED, MARKER_NOT_ALONE)
 FAULTS += (CARRIES_IDLE,)
 # A shell call made from a folder outside the project, told in its result to the session alone: what it runs next,
 # a commit among them, runs there, while the project is the folder the plan and its checks are kept for.
@@ -1747,6 +1756,11 @@ def carries_unknown(handle: str, project: str, known: list[str]) -> str:
     where the session's shell stands in another repository, the session reads where the marker was looked for."""
     said = KNOWN_HANDLES.format(handles=listed(known)) if known else NO_HANDLES
     return CARRIES_UNKNOWN.format(handle=inert(handle), project=inert(project), known=said)
+
+
+def carries_finished(name: str) -> str:
+    """A step of a finished plan, which no marker takes up again."""
+    return CARRIES_FINISHED.format(handle=inert(name))
 
 
 def to_session(text: str) -> str:

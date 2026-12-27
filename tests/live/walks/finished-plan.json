@@ -1,0 +1,65 @@
+{
+ "what": "A finished plan that later work rewrites, beside a plan still open",
+ "start": {"approved": "two-tasks", "files": {"pass": "\n"}},
+ "cases": [
+  {"case": "a second plan stands beside the first",
+   "do": [
+    ["session", [{"propose": "one-task"}, "The count is in the picker."]],
+    ["type", "The list says how many notes there are."],
+    ["until", "OK, build it"],
+    ["pause", 2],
+    ["session", ["I will count last."]],
+    ["press", "o"]
+   ],
+   "see": ["I will count last."]},
+  {"case": "the first plan ends, its two steps passed",
+   "do": [
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, {"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export():\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "Both are done."]],
+    ["type", "The first plan now."]
+   ],
+   "see": ["2 of 3 tasks passed"],
+   "seconds": 50},
+  {"case": "later work that rewrites every line of it opens nothing",
+   "do": [
+    ["session", [{"write": "notes.py", "text": "class Notes(list):\n    def write(self, path):\n        path.write_text(\"\\n\".join(self))\n"}, "It is a class now."]],
+    ["type", "Make it a class."],
+    ["until", "It is a class now."],
+    ["pause", 6]
+   ],
+   "see": ["It is a class now."],
+   "not": ["open again", "1 of 3 tasks passed"],
+   "seconds": 30},
+  {"case": "and /frame-loop still counts its tasks as passed",
+   "do": [
+    ["type", "/frame-loop"]
+   ],
+   "see": ["2 of 3 tasks passed"],
+   "not": ["open again"]},
+  {"case": "a marker that names a step of it is told why it is not taken",
+   "do": [
+    ["session", [{"carries": "Notes leave as files"}, "That plan is finished, so this is a new one."]],
+    ["type", "Change the export again."]
+   ],
+   "see": ["so this is a new one."],
+   "told": ["is finished, a change to it is a new plan"]},
+  {"case": "a close of the other plan takes the finished one out of the file",
+   "do": [
+    ["session", [{"propose": {"title": "Leave the count", "reason": {"words": "Nobody counts them.", "about": ["The list says how many notes there are."]}}}, "I asked to close it."]],
+    ["type", "No count, please."],
+    ["until", "Nobody counts them."],
+    ["pause", 1],
+    ["session", ["It is closed."]],
+    ["press", "y"],
+    ["pause", 2],
+    ["press", "o"]
+   ],
+   "see": ["It is closed.", "closed by you"],
+   "seconds": 30},
+  {"case": "so /frame-loop counts what is left alone",
+   "do": [
+    ["type", "/frame-loop"]
+   ],
+   "see": ["1 of 1 task settled"],
+   "not": ["Notes can be exported"]}
+ ]
+}

@@ -9,7 +9,7 @@ import shlex
 import time
 import unittest
 
-from scene import Scene, by_command, by_paths, declared, entry, lay, on_item, told_pieces
+from scene import Scene, by_command, by_paths, declared, entry, lay, on_item
 from test_footprint import work_on
 from test_judged import handle_for, judging, plan_of
 from test_pieces import P as STEPPED
@@ -119,9 +119,8 @@ class DocumentTests(unittest.TestCase):
         self.assertEqual(scene.calls(), [])
         self.assertEqual(scene.standing("", TASK).tension, "documents")
         said = work_on(scene, {"frozen/old.md": "Changed.\n"})  # a document under a path rule
-        rule = words.TOUCHED.format(words="The frozen pages are untouched.", paths="frozen/old.md")
-        self.assertIn(rule, told_pieces("\n".join(said)))
-        self.assertEqual(scene.standing("", TASK).tension, "open")  # the rule broken opens it
+        self.assertTrue([line for line in said if "✗ failed  The frozen pages are untouched." in line], said)
+        self.assertEqual(scene.standing("", TASK).tension, "documents")  # its plan had finished, and stays so
 
     def test_a_commit_over_documents_stands_as_documents(self):
         committed = "The guide is kept in a commit of its own."

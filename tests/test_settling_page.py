@@ -59,7 +59,7 @@ class AskedTests(unittest.TestCase):
 
     def test_each_page_that_names_it_leads_there(self):
         there = "checking.md#what-the-picker-asks-by-itself"
-        self.assertIn(there, part("proposing.md", "A new request over an earlier plan"))
+        self.assertIn(there, part("proposing.md", "When a plan is finished"))
         guide = (ROOT / "AGENTS.md").read_text("utf-8")
         for title in ("What the person is asked by itself", "The question the picker opens by itself"):
             self.assertIn(there, guide.split(f"#### {title}\n", 1)[1].split("\n- ", 1)[0])
@@ -67,7 +67,7 @@ class AskedTests(unittest.TestCase):
 
 class PlanTests(unittest.TestCase):
     def test_the_page_says_what_a_finished_plan_is_and_what_keeps_one(self):
-        plans = part("proposing.md", "A new request over an earlier plan")
+        plans = part("proposing.md", "When a plan is finished")
         finished = plans.split("**A finished plan is retired whole.**", 1)[1].split("**", 1)[0]
         self.assertIn("accepted or closed by you", finished)
         self.assertNotIn("not reviewed", finished)

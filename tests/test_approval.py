@@ -9,7 +9,7 @@ import unittest
 from unittest import mock
 
 import link
-from scene import C, D, Scene, alert, claim, frame, passing, plan, shop, shown, told_pieces
+from scene import C, D, Scene, alert, claim, frame, never_finished, passing, plan, shop, shown, told_pieces
 from test_footprint import work_on
 from test_judged import judging
 from test_pieces import P, one
@@ -230,6 +230,8 @@ class ApprovalTests(unittest.TestCase):
         self.assertIn(words.unlike(".frame/frame.json", [("went", D)]), "\n".join(told))
 
     def test_the_machine_files_count_only_as_plain_files_inside_the_machine_folder(self):
+        never_finished(self)
+
         def linked(scene, name):
             """The file made a link to a file of the project's with the same bytes, as one shell line would."""
             shipped = scene.project / "notes" / name
