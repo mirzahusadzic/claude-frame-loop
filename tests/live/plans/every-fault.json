@@ -237,44 +237,6 @@
    }
   ]
  },
- "long": {
-  "title": "Keep the notes",
-  "items": [
-   {
-    "id": "T1",
-    "words": "Notes are listed in the order they came.",
-    "layer": "user_posture",
-    "role": "commitment",
-    "provenance": "declared",
-    "status": "established"
-   },
-   {
-    "id": "W1",
-    "words": "A new note goes after the last one, whichever way it was added, moved, copied or restored from a file.",
-    "layer": "implementation",
-    "role": "implementation",
-    "provenance": "proposed",
-    "status": "proposed",
-    "rests": [
-     {
-      "kind": "item",
-      "id": "T1"
-     }
-    ],
-    "check": {
-     "how": "seen"
-    }
-   }
-  ],
-  "order": [
-   {
-    "words": "The list keeps its order",
-    "carries": [
-     "W1"
-    ]
-   }
-  ]
- },
  "reason": {
   "title": "Leave it",
   "reason": {
