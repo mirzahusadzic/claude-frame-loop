@@ -1136,6 +1136,16 @@ def rewritten(project: Path, where: Path, tree: str, files: dict) -> str:
     return _rewritten(project, objects, tree, {tuple(path.split("/")): entry for path, entry in files.items()})
 
 
+def joined(project: Path, where: Path, tree: str, files: dict, other: str) -> str:
+    """A snapshot to be kept as `rewritten` makes it, with `files` as the snapshot `other` has them: each path either
+    held though git hides it stays known as hidden in it, so no review is ever sent one."""
+    made = rewritten(project, where, tree, files)
+    if made not in (tree, other):
+        names = sorted(hidden(where, tree) | hidden(where, other))
+        _keep_hidden(project, where, made, names, store(project, where))
+    return made
+
+
 KINDS = {GITLINK: "commit", "040000": "tree"}  # the kind of object git gives each mode; every other mode is a blob
 
 

@@ -72,6 +72,23 @@ class KilledTests(unittest.TestCase):
                 taken_up(desk, SECOND)
                 self.assertEqual((desk.sent("kept", "by_hand"), desk.stand()[0]), ([], "unreviewed"))
 
+    def test_a_file_git_hides_stays_out_of_the_review_though_its_rule_is_gone_since(self):
+        for after in ("other.py", None):  # another file changed since, or none: the work is kept as a tree of its own
+            with self.subTest(after):
+                desk, process = self.carried()
+                rules = desk.scene.project / ".git/info/exclude"
+                rules.write_text("private.py\n", "utf-8")
+                desk.write(FIRST, "private.py", "def private():\n    return 1\n")
+                self.kill(process)
+                if after:
+                    desk.scene.write(after, HAND)
+                desk.prompt(SECOND)
+                rules.write_text("", "utf-8")
+                desk.carry(SECOND, KEEPS)
+                desk.done(SECOND, KEEPS)
+                desk.ends(SECOND)
+                self.assertEqual((desk.sent("kept", "private"), desk.stand()[0]), ([["kept"]], PASSED))
+
     def test_one_beside_it_whose_process_lives_is_at_work_still(self):
         desk, process = self.carried()
         beside = self.process()

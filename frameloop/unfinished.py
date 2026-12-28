@@ -84,7 +84,8 @@ def runs_in() -> dict:
 
 def _as_left(project: Path, where: Path, session: str, until: float) -> str:
     """The work as a session left it: as its end kept it, else as far as the disk tells. Each path touched since then
-    stands as the last snapshot before that has it, or as the history has it now, as a turn's end since kept it."""
+    stands as the last snapshot before that has it, or as the history has it now, as a turn's end since kept it. What
+    git hides of it stays known as hidden (`work.joined`)."""
     begun = watch.begun(where, until) - 1
     rows = [row for row in hooks._recorded(where) if isinstance(row.get("tree"), str)]
     was = [
@@ -96,7 +97,7 @@ def _as_left(project: Path, where: Path, session: str, until: float) -> str:
     paths = work.changed(project, where, was["tree"], now)
     later, _ = work.moved_since(project, where, until, was["tree"], now, paths)
     stood = work.entries(project, where, was["tree"], sorted(later))
-    return work.rewritten(project, where, now, {path: stood.get(path) for path in later})
+    return work.joined(project, where, now, {path: stood.get(path) for path in later}, was["tree"])
 
 
 def _left(where: Path, row: dict, session: str, until: float) -> bool:
