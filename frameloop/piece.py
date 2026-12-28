@@ -174,6 +174,12 @@ def address(
     return claims.digest("piece", place, cid, rows, _parts(project, where, tree, cid, paths, owners))
 
 
+def address_left(project: Path, where: Path, held: work.Chain, tree: str, cid: str, owners: Owners) -> str:
+    """What a step no longer in its plan still has in the work at a snapshot, as `address` has it, with no row beside
+    it, as none is asked of it any more: another where any line of it changed since."""
+    return claims.digest("left", cid, _parts(project, where, tree, cid, footprint(project, where, held, cid), owners))
+
+
 def _parts(project: Path, where: Path, tree: str, cid: str, paths: list, owners: Optional[dict]) -> list:
     """What an address holds of each path of a footprint, each part begun with its path (`address`)."""
     ids = work.trees(project, where, tree, list(paths)) if paths else {}

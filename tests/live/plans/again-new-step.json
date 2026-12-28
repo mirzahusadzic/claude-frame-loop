@@ -1,0 +1,62 @@
+{
+ "title": "Keep each note with its day",
+ "reason": {
+  "words": "The day of each note is to be kept too.",
+  "about": [
+   "Notes are listed in the order they came."
+  ]
+ },
+ "items": [
+  {
+   "id": "T1",
+   "words": "Notes are listed in the order they came.",
+   "layer": "user_posture",
+   "role": "commitment",
+   "provenance": "declared",
+   "status": "established"
+  },
+  {
+   "id": "W1",
+   "words": "A new note goes after the last one.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T1"
+    }
+   ],
+   "check": {
+    "how": "seen"
+   }
+  },
+  {
+   "id": "W4",
+   "words": "Each note keeps its day.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T1"
+    }
+   ],
+   "check": {
+    "how": "seen"
+   }
+  }
+ ],
+ "order": [
+  {
+   "words": "The list keeps each note with its day",
+   "carries": [
+    "W1",
+    "W4"
+   ]
+  }
+ ]
+}

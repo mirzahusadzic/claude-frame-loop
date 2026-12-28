@@ -86,13 +86,13 @@ class Span(NamedTuple):
     hidden: frozenset = frozenset()
 
 
-def spans(project: Path, where: Path, held: work.Chain, cid: str) -> list[Span]:
+def spans(project: Path, where: Path, held: work.Chain, cid: str, left: bool = False) -> list[Span]:
     """A finished step's work from the chain, each of its turns that changed any, two joined into one where the later
     began at the work the earlier left, so what the later undid is in neither, and one in which any step took in an
     earlier turn's edits in the place of each since those, as its windows are (`piece.walked_from`); its own lines
     alone, as `own_step` takes them, and no path of another step's. From the first turn whose work another step has
     changed since, up to the step's last done, it is one, so a review reads the work as it stands and never a line that
-    is gone."""
+    is gone. That of a step its plan `left` out is one from its first turn up to now, as other steps went on with it."""
     runs: list = []
     for n in piece.turns(held, cid):
         at = piece.walked_from(held, n)
@@ -105,9 +105,9 @@ def spans(project: Path, where: Path, held: work.Chain, cid: str) -> list[Span]:
         else:
             runs.append((at, n))
     done = piece.last_done(held, cid)
-    upto = max(runs[-1][1] if runs else 0, done[0] if done else 0)
-    others = [(piece.moved_by(project, where, held, cid, n, upto) or set()) - {cid} for _, n in runs]
-    since = next((k for k, by in enumerate(others) if by), None)
+    upto = len(held.snaps) - 1 if left else max(runs[-1][1] if runs else 0, done[0] if done else 0)
+    others = (piece.moved_by(project, where, held, cid, n, upto) or () for _, n in runs)
+    since = next((k for k, by in enumerate(others) if left or set(by) - {cid}), None)
     through = since is not None  # its last span goes through turns of other steps
     if through:
         runs[since:] = [(runs[since][0], upto)]

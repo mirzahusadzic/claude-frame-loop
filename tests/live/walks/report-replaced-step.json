@@ -1,0 +1,43 @@
+{
+ "what": "A step replaced as its plan is laid out again, with its code still in the work",
+ "start": {
+  "approved": "three-tasks",
+  "asked": "Notes are listed in the order they came. Notes can be exported. Notes can be searched."
+ },
+ "cases": [
+  {"case": "the first step is begun, and not done",
+   "do": [
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, "The list is begun."]],
+    ["type", "Go on."]
+   ],
+   "see": ["The list is begun."],
+   "not": ["passed"]},
+  {"case": "the plan comes back with a new step in its place",
+   "do": [
+    ["session", [{"propose": "again-new-step"}, "It is laid out again."]],
+    ["type", "Keep the day of each note too."],
+    ["until", "It is laid out again."]
+   ],
+   "see": ["Why it is back", "The day of each note is to be kept too.", "Taken out of the plan"]},
+  {"case": "the person approves it",
+   "do": [
+    ["session", ["I will add the day."]],
+    ["pause", 2],
+    ["press", "y"],
+    ["pause", 1],
+    ["press", "y"],
+    ["pause", 2],
+    ["press", "o"]
+   ],
+   "see": ["I approved the plan", "I will add the day."]},
+  {"case": "the new step's own change does not show the old row, and the old step's code does",
+   "do": [
+    ["reviews", [{"structured_output": {"items": {"I1": {"lines": [2], "sentence": "It only adds the day.", "verdict": "no"}, "I2": {"lines": [3], "sentence": "The day goes in.", "verdict": "yes"}}}, "usage": {"input_tokens": 100, "output_tokens": 10}, "total_cost_usd": 0.01}, {"structured_output": {"items": {"I1": {"lines": [1, 2, 3], "sentence": "A new note is appended.", "verdict": "yes"}}}, "usage": {"input_tokens": 100, "output_tokens": 10}, "total_cost_usd": 0.01}]],
+    ["session", [{"carries": "The list keeps each note with its day"}, {"write": "notes.py", "text": "notes = []\ndays = []\n\n\ndef add(text, day):\n    notes.append(text)\n    days.append(day)\n"}, {"done": "The list keeps each note with its day"}, "The day is kept."]],
+    ["type", "Go on."]
+   ],
+   "see": ["The day is kept.", "✓ passed 3 Notes are listed in the order they came.", "2 model calls"],
+   "not": ["It only adds the day.", "Claude goes on with these."],
+   "seconds": 40}
+ ]
+}

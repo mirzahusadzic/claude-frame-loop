@@ -108,10 +108,10 @@ def _shortest(ids: set) -> dict:
     return {cid: cid[: max(6, shared.get(cid, 0) + 1)] for cid in order}
 
 
-def start(where: Path, tree: claims.Tree, ticks: set, commit: str) -> list:
+def start(project: Path, where: Path, tree: claims.Tree, ticks: set, commit: str) -> list:
     """Each of the person's claims its work owns that has no start yet starts at this commit of the chain, where the
-    hooks first find it ticked; kept as the hooks' own write. Gives the ids of the claims started, so the prompt that
-    first finds a piece ticked tells its handle."""
+    hooks first find it ticked; kept as the hooks' own write, with the steps whose place those took (`wider.given`).
+    Gives the ids of the claims started, so the prompt that first finds a piece ticked tells its handle."""
     held = machine.starts(where)
     new = {
         claims.row_id(place, each): commit
@@ -121,9 +121,13 @@ def start(where: Path, tree: claims.Tree, ticks: set, commit: str) -> list:
         and claims.row_id(place, each) not in held
         and approval.claim_is_persons(ticks, place, frame, each)
     }
-    if new and commit:  # with no history yet, they start at its first snapshot
-        watch.kept(where, (machine.STARTS,), lambda: machine.keep_json(where / machine.STARTS, {**held, **new}))
-    return sorted(new) if commit else []
+    if not commit:  # with no history yet, they start at its first snapshot
+        return []
+    given = wider.given(project, where, tree, held, new)
+    wrote = {**({machine.STARTS: {**held, **new}} if new else {}), **({machine.REPLACED: given} if given else {})}
+    if wrote:
+        watch.kept(where, tuple(wrote), lambda: [machine.keep_json(where / name, each) for name, each in wrote.items()])
+    return sorted(new)
 
 
 def untold(project: Path, where: Path, rows: list, session: str, commit: Optional[str]) -> list:
@@ -293,6 +297,7 @@ def pieces_now(
         stood[key] = [], at, None if at is None else (0, at)
     there = wider.there(tree, pieced, stood, ticks)
     with watch.event():  # the watch read once for every record
+        there, _ = wider.handed(project, where, tree, held, now, pieced, there)
         for (place, cid), each in sorted(pieced.items()):
             prints, address, done = stood[(place, cid)]
             then = over.get((place, cid))
@@ -335,7 +340,7 @@ def _plan(each: dict) -> str:
     return claims.plan_of(each["rows"][0])
 
 
-def passed_at(where: Path, tree: claims.Tree, held: work.Chain, ticks: frozenset):
+def passed_at(project: Path, where: Path, tree: claims.Tree, held: work.Chain, ticks: frozenset):
     """Whether a piece had passed at the address a done of it kept, as a function of (its place, the piece, that
     address): every command held there, and each row a review answers for, less those the person closed, was answered
     yes there, whatever the switch says now, by the plan's other steps as each was last done too; never one with a step
@@ -349,6 +354,8 @@ def passed_at(where: Path, tree: claims.Tree, held: work.Chain, ticks: frozenset
             for (_, cid), one in piece.of(tree).items():
                 done = piece.last_done(held, cid)
                 read["there"].setdefault(claims.plan_of(one["rows"][0]), {}).update({cid: done[1]} if done else {})
+            now = held.snaps[-1].tree
+            read["there"], _ = wider.handed(project, where, tree, held, now, piece.of(tree), read["there"])
         if any(piece.checked_at(place, hold, address) not in piece.kept(held) for hold in each["holds"]):
             return False
         if any(claim["step"] is not None and not part_claims(claim) for claim in each["rows"]):
@@ -541,7 +548,7 @@ def _turn(
     lines, unread, block, parted, shares, looked, back = [], {}, [], {}, {}, [], set()
     pieced, now, judged = piece.of(tree), held.snaps[-1].tree if held.snaps else "", {}
     stood = piece.stands(project, where, held, now, pieced)
-    there = wider.there(tree, pieced, stood, frozenset(ticks))
+    there, _ = wider.handed(project, where, tree, held, now, pieced, wider.there(tree, pieced, stood, frozenset(ticks)))
     until = deadline - review.SPARE_SECONDS
     for n, ((place, cid, address), mine) in enumerate(steps.items(), 1):
         running.doing(words.now_review(n, len(steps)))
@@ -589,7 +596,9 @@ def _widened(project, where, tree, ticks, held, pieced, stood, there, event, dea
     stands for its rows since; and by the words of the first step each call was about, what it took and who answered,
     where the person is told."""
     looks, found, spent = {}, {}, {}
-    for look in _lacking(project, where, tree, ticks, held, pieced, stood, there):
+    now = held.snaps[-1].tree if held.snaps else ""
+    there, before = wider.handed(project, where, tree, held, now, pieced, there)  # as the reviews made now left it
+    for look in _lacking(project, where, tree, ticks, held, pieced, stood, there, before):
         looks.setdefault(look.plan, []).append(look)
     for n, (plan, mine) in enumerate(looks.items(), 1):
         running.doing(words.now_review(n, len(looks)))
@@ -617,10 +626,10 @@ def _stands(where: Path, tree: claims.Tree, ticks: set, key: tuple, address: str
     }
 
 
-def _lacking(project, where, tree, ticks, held, pieced, stood, there) -> list:
+def _lacking(project, where, tree, ticks, held, pieced, stood, there, before) -> list:
     """Each step done, its commands held, with rows its own change does not show, as a `wider.Look`: where another step
     of its plan was done since they were last looked for, or where one they passed by changed and no step of the plan is
-    left to come."""
+    left to come; none of a finished plan. `before` gives by its id the steps whose place each took (`wider.handed`)."""
     found, commands, ticked, now = (
         [],
         piece.kept(held),
@@ -635,7 +644,7 @@ def _lacking(project, where, tree, ticks, held, pieced, stood, there) -> list:
         plan, address = claims.plan_of(each["rows"][0]), stood[key][1]
         near = there.get(plan, {})
         record = review.kept(where, plan, address) if near.get(key[1]) == address else None
-        if record is None or not ran(key, address) or lens.SCOPE not in lens.ticked(ticked, plan):
+        if plan in tree.over or record is None or not ran(key, address) or lens.SCOPE not in lens.ticked(ticked, plan):
             continue
         if piece.closed(tree, key[0], each) or review.unread(project, where, held, key[1], now):
             continue
@@ -645,9 +654,12 @@ def _lacking(project, where, tree, ticks, held, pieced, stood, there) -> list:
         lack = tuple(row for row, at in said.items() if wider.lacks(record, *at))
         mine = [one for one, that in pieced.items() if claims.plan_of(that["rows"][0]) == plan and one != key]
         others = {one[1]: near[one[1]] for one in mine if one[1] in near and ran(one, near[one[1]])}
+        others.update(before.get(key[1], {}))
         lost = any(said[row].outcome == "unread" for row in lack) and all(one[1] in near for one in mine)
         if lack and (lost or set(others.values()) - wider.looked(record)):
-            found.append(wider.Look(*key, each["words"], plan, address, lack, others, record))
+            found.append(
+                wider.Look(*key, each["words"], plan, address, lack, others, record, frozenset(before.get(key[1], ())))
+            )
     return found
 
 

@@ -216,7 +216,7 @@ These keep [an on or off typed while a call is out](docs/checking.md#n25), and [
 These keep [what leaves the machine](docs/trust.md#what-leaves-your-machine), [what is cut](docs/trust.md#n36), [the reviewer with nothing loaded](docs/trust.md#n37), [where the review goes](docs/trust.md#n38) and [what is kept](docs/checking.md#n20). Each model asked is sent both what changed and the rows, so the pages say so and no page says the two are kept apart.
 
 - **The reviewer** is sent a finished step's words, each of its rows' own words, the step's own code change with the lines around it, and each lens's question (`review.request`), and nothing of the session. It runs as the person's `claude -p` in `writer/`, where every hook stands aside, with no tools, servers, settings or saved session (`review.bare`).
-- **A row looked for in the plan's other steps** goes with the change of each that is done, held back and cut as in that step's own review (`wider._changes`).
+- **A row looked for in the plan's other steps** goes with the change of each that is done, and of one it replaced, held back and cut as in that step's own review (`wider._changes`).
 - **A router's model the person named** is sent the same request and nothing more, by the router at `router.HOST` and `router.PORT` on this computer, which sends it to that model's provider. Each call tells the router to use no model or endpoint that trains on it, and an `anthropic/` model to go to no other provider (`router.headers`).
 - **Who gets the code** is told by the maker a model's name gives (`router.maker`), never by a road of the router's own, which is no company.
 - **What is left out.** Tests, documents, files marked `linguist-generated` in the snapshot the step left (`work.marked`) and files named as keys never reach a request (`review._sent`, `intent.kind`). Nor does a row the person closed, and documents reach the lenses alone, where the person ticked that for the plan ([documents, for the lenses](#documents-for-the-lenses)).
@@ -537,6 +537,18 @@ These keep [what its own change does not show](docs/checking.md#what-its-own-cha
 - **It passes, and never fails.** A yes counts where a line of another step is among those it names (`wider._on`), and where a step with no change of its own is asked and the answer names none. Any other answer leaves the row as its own review left it, so nothing is outvoted.
 - **On what it rests.** The record keeps under `wider` the addresses it was looked for in, and by row those it passed on. It stands while each of those steps stands as at its done, or was closed by the person (`wider.there`, `review.said`); else the row reads `words.BLOCK_TO_RUN`, since the step that changed is to be done again.
 - **When it is asked again** (`steps._lacking`). Once a step was done that it was not looked for in, or, where what it rested on is gone for good, once every other step stands; after a call that gave no answer, at the next turn's end.
+- **What a replaced step had built** is looked in for the step that took its place, and for no other, while a line of
+  it still stands (`wider.handed`). That step's own change is only what it added, so without it a row whose code was
+  there already failed, and the agent touched the same lines again to have it read.
+- **Which took its place** is noted as the hooks first find it gone from a plan that stands (`wider.given`): each step
+  first found ticked then under a task it served, or one there with a row of it now. So no draft counts that nobody
+  approved, and no step a later approval adds.
+- **Read only then.** The record names the steps the frame held too, so the plans in `.frame/retired/` are read only once
+  one of those is gone. Read at each event, they made it slower with every plan that ever finished.
+- **A step too large to review** hands nothing on, as [its edits are made again](#a-step-too-large-to-review).
+- **By its lines alone.** Its change is one from its first turn up to now (`review.spans` with `left`), so no line that
+  is gone is sent. Its address holds its lines and no row (`piece.address_left`), so a pass that rests on them ends
+  once one of them changes.
 - **Before anything is told.** It is made after the steps' own reviews and before a reviewer asked once a step, so no turn is sent back, and no person asked, for a row that another step shows (`steps._widened`).
 
 #### How a piece's row stands
@@ -1113,6 +1125,7 @@ Each file the tool keeps, in the machine folder or beside the frame, as a rebuil
 | `reviewer` | Who reviews, a JSON object by check, `review` the plan's rows and each lens with a reviewer of its own under its name: null for the session's own model, else `model` and `effort`, that null where the model is left to itself (`router.written`), and for a lens how it is asked where that is said, `once`, `reads`, `writes` and `usd` (`lens.terms`), beside a null `model` where the session's own is asked so. With no file, one in no form, or one whose bytes the person's own hand did not leave, `router.DEFAULT` reviews. |
 | `attempts.json` | `{"version": 1, "attempts"}`, the oldest first, each call of a lens's own reviewer that is asked once a step or whose money is limited (`once.Attempt`): its `id` and when, `at`; the `plan`, the `step` by its id and its `words`; `model`, `effort` and `lenses`; the `address` and the digest of what was sent, `patch`; `once`; and `most`, what was set aside for it in the router's unit, or null. Once answered, what it took, `cost` and its `answers`, and later the marks `told`, `again` and `tried`. Written before the call, and read only as a hook's or the person's own write left it. |
 | `finished.json` | `{"version": 1, "plans"}`, each finished plan the frame still holds, by its id (`finish.note`): `plan`, the digest of its rows and checks; `on`, whether the check was; under `rows` each row's state by its id; and under `steps` each step's address at its last done, or null. A hook's own write, its bytes in the watch. |
+| `replaced.json` | `{"version": 1, "steps", "stands"}` (`wider.given`): under `steps`, by the id of each step taken out of a plan that still stands, the ids of the steps that took its place, none where none did; under `stands` the ids of the person's steps the frame held, and of one gone whose place is not settled yet. Begun at the first plan the hooks find, with none told of a step out by then. A hook's own write, its bytes in the watch. |
 | `proposals/<id>.json` | A plan as `ledger.build` makes it: `id`, `kind` `piece`, `place` `""`, `title`, `items`, `holds`, `reason`, `found` and the `ledger` whole, with `plan` where laid out again, and for an amend `amend`: its `base`, and under `changes` what each change is and stood for (`proposal.CHANGE_KEYS`). A split adds `split`, the words of the step too large. A take-on, `kind` `take`, keeps its `plan` and its `base`, and a close, `kind` `close`, what it closes, neither with a ledger. An ask, `kind` `settle`, holds under `asks`, beside each item, how that step stood: its `plan`, its `step` by its id, its `state` with `why`, its `address` and the lines `told`. Ids count up from 1. |
 | A ledger, in a plan | `ledger.KEYS`, an item `ledger.ITEM_KEYS` with values from `ledger.ROLES`, `ledger.PROVENANCE`, `ledger.STATUSES` and `ledger.CHECKS`; a step of the order holds `words` and `carries`. |
 | `readings.jsonl`, `readings/<digest>.jsonl` | What a release before this one's check gave, kept and never written now, a reading a line: claim, step, prediction, tree, `sides`, outcome (`machine.OUTCOMES`), trials, and the evidence `runs` and `records`, the flat file holding the joined plan's and each other file its plan's (`machine.plan_folder`). Its passes alone are read (`steps._passed_before`), where the watch vouches for its bytes. |
@@ -1181,7 +1194,7 @@ Which file holds what, and the names to look for.
 | `frameloop/limits.py` | What a lens's own reviewer may use: a request's size, the most a call can cost, and what it cost. |
 | `frameloop/recipes.py` | The arrangements of who reviews that the settings pane can fill in. |
 | `frameloop/router.py` | The person's own model router: its token, whether it can be asked, and one review asked of a model they named, run by itself as a child. |
-| `frameloop/wider.py` | What a step's own change does not show, looked for in the other finished steps of its plan. |
+| `frameloop/wider.py` | What a step's own change does not show, looked for in the other finished steps of its plan, and in what is left of a step whose place it took. |
 | `frameloop/history.py` | The history for Crossings: a row for each answer of a review made now while the person's recoil keeps it, the newest `ROWS`, never read back. |
 | `frameloop/machine.py` | The machine folder: the pinned home, the copies of the person's word, and every record. |
 | `frameloop/now.py` | What runs now, its model calls and tokens, and the session's `spent`. |

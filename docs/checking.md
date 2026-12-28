@@ -177,6 +177,8 @@ counts as failed.
   one, so with any other answer the row stays as its own review left it.
 - **As long as that piece stays as it was.** Where the piece it rests on changes, the row reads «done, check still to
   come», and is looked for again once that piece is done.
+- **A piece another one replaced.** Where a plan laid out again puts a new piece in the place of an old one, the old
+  one's code that still stands is read too. So work already there need not be written again.
 - **Not asked twice.** A row that is not there either is looked for again only once another piece of the plan is done.
 - **Past the limit of one review,** the changes are read as far as they fit, the piece's own first.
 

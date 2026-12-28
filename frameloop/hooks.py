@@ -652,7 +652,7 @@ def prompt(event: dict, project: Path) -> tuple:
     seen = see(project, now, _trust(closed or looked, where))
     if _pieced(seen):  # one the person's own hand finished since, or a turn's end could not keep
         finish.note(seen)
-    started = steps.start(where, seen.tree, seen.ticks, commit or work.head(where) or "")
+    started = steps.start(project, where, seen.tree, seen.ticks, commit or work.head(where) or "")
     untold = {*started, *steps.untold(project, where, rows, session, commit)}  # whichever session's prompt found it
     if steps.approved_since(where, rows, session):  # a plan brought back keeps the words of steps told long before
         untold |= _to_do(seen)
@@ -1072,7 +1072,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                     told,
                     seen.sets,
                     frozenset(seen.ticks),
-                    steps.passed_at(where, seen.tree, held, frozenset(seen.ticks)),
+                    steps.passed_at(project, where, seen.tree, held, frozenset(seen.ticks)),
                 )
                 if owners
                 else {}
@@ -1233,7 +1233,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
             )
             ended = True
         release()
-        steps.start(where, seen.tree, seen.ticks, commit or work.head(where) or "")
+        steps.start(project, where, seen.tree, seen.ticks, commit or work.head(where) or "")
         if seen.tree.frames and seen.on and not owe:  # the band is told what runs while it runs, the spend once
             with running.running(where, session, words.NOW_TURN, deadline, started) as run:
                 if (

@@ -149,7 +149,7 @@ What frame-loop writes, and where, in the project and outside it.
 | `.frame/retired/`, in the project | Finished plans, and what a plan laid out again left out. |
 | `.frame/frame-before-0.3.json`, in the project | The frame of an older release, where there was one. |
 | `approved.json`, `switch`, `lenses`, `reviewer`, `filters`, `left-open`, in your machine folder | Your word: what you approved, whether the check is on, your choices, and the steps you left open. |
-| `reviews/`, `attempts.json`, `finished.json`, `log.jsonl`, there too | Each review's answer, the looks reviewers asked once per step have had, how each finished plan stood, and what each event found. |
+| `reviews/`, `attempts.json`, `finished.json`, `replaced.json`, `log.jsonl`, there too | Each review's answer, the looks reviewers asked once per step have had, how each finished plan stood, which steps took another's place, and what each event found. |
 | `objects/`, there too | The snapshots, which hold your work whole, files Git hides among them. |
 | Claude Code's own store | A copy of what you approved and of the switch, to put back. |
 

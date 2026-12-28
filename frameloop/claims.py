@@ -223,12 +223,18 @@ def retired_steps(project: Path) -> set:
     return {row_id("", each) for each in rows if _a_step(each)}
 
 
-def dropped_steps(project: Path, frame: dict) -> set:
-    """The id of every step taken out of a plan that still stands in the frame, as by a split."""
-    stands = plans(frame)
+def dropped_rows(project: Path, frame: dict) -> dict:
+    """The row of every step taken out of a plan that still stands in the frame, as by a split or a plan laid out again,
+    by the step's id."""
+    stands, here = plans(frame), {row_id("", each) for each in frame["claims"]}
     rows = (each for held in _retired(project) for each in held["claims"] if isinstance(each, dict))
-    dropped = {row_id("", each) for each in rows if _a_step(each) and plan_of(each) in stands}
-    return dropped - {row_id("", each) for each in frame["claims"]}
+    dropped = {row_id("", each): each for each in rows if _a_step(each) and plan_of(each) in stands}
+    return {cid: each for cid, each in dropped.items() if cid not in here}
+
+
+def dropped_steps(project: Path, frame: dict) -> set:
+    """The id of every step taken out of a plan that still stands in the frame."""
+    return set(dropped_rows(project, frame))
 
 
 def _a_step(row: dict) -> bool:
