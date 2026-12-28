@@ -35,7 +35,7 @@
    "not": ["I answered in the picker:"]},
   {"case": "/frame-loop leaves the other task to do, and nothing failed",
    "do": [["type", "/frame-loop"]],
-   "see": ["1 open", "· open 2 Notes can be exported."],
+   "see": ["1 of 2 tasks settled · 1 closed by you · 1 task open", "· open 2 Notes can be exported."],
    "not": ["failed"]}
  ]
 }

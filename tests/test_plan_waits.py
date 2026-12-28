@@ -243,9 +243,9 @@ class WrittenOverTests(unittest.TestCase):
         scene.write("keep.py", KEPT)
         scene.done(step)
         ends(scene)
-        self.assertEqual(states(scene)[step], "unread")
+        self.assertEqual(states(scene)[step], "open")  # its open row is the person's to settle at the end
         self.over(scene)
-        self.assertEqual(states(scene)[step], "unread")
+        self.assertEqual(states(scene)[step], "open")
 
     def test_one_that_took_lines_out_itself_is_still_its_own(self):
         scene = self.kept(text=KEPT, files={"keep.py": "old = 1\nend = 2\n"})
