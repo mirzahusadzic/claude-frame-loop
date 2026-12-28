@@ -237,9 +237,17 @@ export const sentNow = (text: string, own = false) => ({ text, wait: false, ...(
 export const PASTE_LINES = 10
 export const REQUEST_LINES = 20
 export const REQUEST_BYTES = 4096
+const linesOf = (text: string) => text.split('\n').map(line => line.trim()).filter(Boolean)
+const isPasted = (text: string) => linesOf(text).length > PASTE_LINES
+// Words as two texts of them are held to each other: without case, spaces or the dot at their end.
+export const plainOf = (x: string) => x.toLowerCase().split(/\s+/).filter(Boolean).join(' ').replace(/\.$/, '')
+// A message of the person's as the picker keeps it, and as the session gives it back whole to drop a plan at it: by a
+// digest alone, so none of their words is kept. '' for one that holds a paste, which drops nothing.
+export const markOf = async (text: string) =>
+  isPasted(text) || text.includes('<pasted_content') || !plainOf(text) ? '' : shownNow(plainOf(text))
 export const folded = (text: string): string => {
-  const lines = text.split('\n').map(line => line.trim()).filter(Boolean)
-  if (lines.length <= PASTE_LINES) return lines.join(' ')
+  const lines = linesOf(text)
+  if (!isPasted(text)) return lines.join(' ')
   return `${lines[0]} … (${lines.length} ${LABELS.pastedLines})`
 }
 export const requestOf = (gathered: string): string => {

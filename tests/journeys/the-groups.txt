@@ -1,5 +1,6 @@
 # The picker in groups, walked: a plan with something in each group, a question, a risk, a found item and a check.
-# The person answers what Decide asks, looks at Found, Checks and Work, and builds it from Work.
+# The person answers what Decide asks, which opens Work with OK under its tasks, looks at Found and Checks, and
+# builds it from Work.
 # In the bar of tabs, brackets stand for the background the tab shown is drawn on. Blank lines are left out.
 # shows: tab, in
 
@@ -18,21 +19,19 @@ you see        frame-loop · shop                                               
 you press     y
 you press     y
 you see        frame-loop · shop                                               lenses · Scope
-               [1: Decide]  2: Work 1   3: Found 1   4: Checks 1   5: Lenses 1
-               To answer
-                 1a  You said order; I take it as the time added. OK?                │ Yes
-               Risks you take
-                 1b  Notes saved before this keep the order they had. OK?            │ Yes
+                1: Decide  [2: Work 1]  3: Found 1   4: Checks 1   5: Lenses 1
+               I'd build                                                             │ Check
+                 1  Notes are listed in the order they came.                         │
+                      The list keeps the order notes came in.                        │
                ❯ OK, build it
                o: build · enter: build · 1–5: tabs · h: help · esc: close
 
 you press     h
 you see        frame-loop · shop                                               lenses · Scope
-               [1: Decide]  2: Work 1   3: Found 1   4: Checks 1   5: Lenses 1
-               To answer
-                 1a  You said order; I take it as the time added. OK?                │ Yes
-               Risks you take
-                 1b  Notes saved before this keep the order they had. OK?            │ Yes
+                1: Decide  [2: Work 1]  3: Found 1   4: Checks 1   5: Lenses 1
+               I'd build                                                             │ Check
+                 1  Notes are listed in the order they came.                         │
+                      The list keeps the order notes came in.                        │
                ❯ OK, build it
                ↑ ↓, tab, shift+tab  move between the rows of the group shown, and OK, build it
                in Decide, round again at either end

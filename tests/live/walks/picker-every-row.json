@@ -8,13 +8,13 @@
     ["type", "Keep the notes in the order they came, export them and share them."]
    ],
    "see": [
-    "1: Decide 7 2: Work 4 3: Found 3 4: Checks 3 5: Lenses 1",
+    "1: Decide 5 2: Work 4 3: Found 3 4: Checks 3 5: Lenses 1",
     "2a Do you want one file for all notes?",
     "2b Asked at the end: Notes with pictures are exported whole. OK?",
     "3 Extra: Exports are written to a log. Keep it?",
     "Notes can be shared with a friend. ↳ Nothing here is planned for it. Leave it for later?",
     "Risks you take 2c The export opens in older editors too. OK?",
-    "OK, build it · 7 left to answer"
+    "OK, build it · 5 left to answer"
    ],
    "shows": ["OK?"]},
   {"case": "Work shows an extra beside the tasks",
@@ -55,9 +55,12 @@
    "do": [["press", "d"]],
    "see": ["same as Scope"]},
   {"case": "every row is answered with y",
-   "do": [["press", "1"], ["press", "y", "y", "y", "y", "y", "y", "y"]],
-   "see": ["Yes Yes Yes Yes Yes Yes Yes", "❯ OK, build it"],
-   "not": ["left to answer"]},
+   "do": [["press", "1"], ["press", "y", "y", "y", "y"]],
+   "see": ["Yes Yes Yes Yes Review", "OK, build it · 1 left to answer"]},
+  {"case": "the last yes shows the tasks, with OK under them",
+   "do": [["press", "y"]],
+   "see": ["1 Notes are listed in the order they came.", "2 Notes can be exported.", "3 Extra: Exports are written to a log. Keep it?", "❯ OK, build it"],
+   "not": ["left to answer", "To answer"]},
   {"case": "the approval names each task once and each answer under it",
    "do": [["session", ["Begun."]], ["pause", 2], ["press", "o"]],
    "see": [

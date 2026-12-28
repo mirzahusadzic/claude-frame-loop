@@ -793,8 +793,7 @@ def _one_step(draft: dict, items: list, work: dict, told: list) -> dict:
     """A draft with no steps, all its work in one: in the title's words, as a short answer's is with nothing told
     (`ledger.expanded`), else in a row's where a task has the title's."""
     title = ledger.title_step(draft["title"])
-    names = [said for said in (title, *work.values()) if len(said) <= ledger.ROW_CHARS]
-    said = next((each for each in names if _own(each, list(work), items, [])), words.WHOLE_STEP)
+    said = next((each for each in (title, *work.values()) if _own(each, list(work), items, [])), words.WHOLE_STEP)
     if said == title and draft.get("order") is None:
         return draft
     told.append(words.mended(said, "whole"))

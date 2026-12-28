@@ -12,7 +12,7 @@ const plan = (asked: string) => opened({
   ledger: { asked, laid: '', items: [{ id: 'T1', words: TASK, rests: [], check: null }], order: [] },
 } as unknown as Parameters<typeof opened>[0])
 
-test('a plan with no request asks its task; one whose task stands in the request does not', () => {
+test('a plan with no request asks its task; one that answers a request does not, whoever words the task', () => {
   const [bare, quoted] = [plan(''), plan(`Please: ${TASK}`)].map(o => rowsOf(o).find(row => row.id === 'c0')!)
   assert.deepEqual([bare!.status, bare!.text.endsWith(LABELS.isOk)], ['Review', true])
   assert.deepEqual([quoted!.status, quoted!.text.endsWith(LABELS.isOk)], ['', false])

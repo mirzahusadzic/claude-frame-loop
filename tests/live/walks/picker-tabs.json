@@ -6,7 +6,7 @@
    "see": ["frame-loop: check on"]},
   {"case": "the picker opens on Decide, with what is asked",
    "do": [
-    ["session", [{"propose": "two-tasks"}, "The plan is in the picker."]],
+    ["session", [{"propose": "two-choices"}, "The plan is in the picker."]],
     ["type", "Keep the notes in the order they came, and let me export them."]
    ],
    "see": [
@@ -14,8 +14,8 @@
     "lenses · Scope",
     "1: Decide 2 2: Work 2 3: Found 1 4: Checks 1 5: Lenses 1",
     "To answer",
-    "❯ 1 Notes are listed in the order they came. OK?",
-    "2 Notes can be exported. OK?",
+    "❯ 1a Do you want the newest note last?",
+    "2a Do you want one file for all notes?",
     "OK, build it · 2 left to answer",
     "y: yes · n: no · enter: change · 1–5: tabs · h: help · esc: close",
     "Review Review",
@@ -28,9 +28,9 @@
     "I'd build",
     "The list keeps the order notes came in",
     "Notes leave as files",
-    "2 Notes can be exported. OK?"
+    "2 Notes can be exported."
    ],
-   "not": ["To answer"]},
+   "not": ["To answer", "exported. OK?"]},
   {"case": "a step has details, and its last line says so",
    "do": [["press", "Down"]],
    "see": [

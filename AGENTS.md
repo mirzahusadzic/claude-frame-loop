@@ -97,7 +97,7 @@ The plan is the document, and what the person sees and what the session is told 
 - **Nothing only a developer understands.** Pieces and parts stand under `d`, and a line names a file of the tool's own only where the person has to act on it, as `watch.lock` (`words.hand_unopened`).
 - **A long task shows progress,** a spinner with a count that moves (`words.now_command`, `words.now_review`, `words.spent_said`), and a pane has its way out on screen, as `esc close`.
 - **One word for one thing.** The nouns the person meets are those `docs/words.md` tells, each by one name everywhere. A piece of the code is a step in every text, for the session too, but where `contract/` fixes the words (`tests/test_session_wording.py`).
-- **A row too long to read at a glance is refused** by the form (`ledger._readable`), and any other wording reaches the person as it came. The reviewer is asked the row's own words, so what the person approves is what is answered.
+- **No row goes back for its length.** The tool asks for short ones (`SCHEMA`), and each reaches the person whole, in the words it came in. The reviewer is asked the row's own words, so what the person approves is what is answered.
 - **Two views, never mixed.** A stop's reason is the person's block alone, and the band and its alerts are drawn from the person's lines.
 - **Keys that act.** The picker's last line holds the keys that act at the cursor, each as `y: yes` in one colour, never without its word (`band.tsx`'s `keyDrawn`), and with the pane holding the keys they fit one row of 81 columns. Without the keys it first says what a line typed at the prompt is, or what enter sends once words stand there, and how to reach the keys, and may take a second row, each piece whole (`view.footPieces`).
 
@@ -146,8 +146,8 @@ Four rules hold for every length, width and cut the tool makes. The screen's sta
 
 - **A width from the screen (4)** where the code can know it; where it cannot, the state comes first and free text after it wraps by itself.
 - **The block** (`words.pieces_block`) knows no width: its state first, each task's or row's words whole, nothing padded after, and the words of every line start in one column (`words._laid`). A reviewer's sentence stands there on a line under its row, in guillemets, cut past `words.SENTENCE_CHARS` (2) (`words.sentence`).
-- **The picker** is the pane's `bodyColumns` wide, at most `view.MAX_WIDTH`, and all in it wraps under its own first word. In a pane too short for it all the blank lines go first (`view.tight`), then `view.fit` windows the list, counting what is out of view (2), the cursor's row first where one fits.
-- **Measured in cells.** Every width, pad, cut and wrap of the picker, and the block's column of states, counts a terminal's cells by one table on both sides (`cells.ts`, `frameloop/cells.py`), never `.length` or `len`. A wide character or emoji takes two, a cut falls between whole characters, and a row's `ledger.ROW_CHARS` still counts characters.
+- **The picker** is the pane's `bodyColumns` wide, at most `view.MAX_WIDTH`, and all in it wraps under its own first word. In a pane too short for it all the blank lines go first (`view.tight`), then `view.fit` windows the list and counts what is out of view (2), the cursor's row first or a page of it.
+- **Measured in cells.** Every width, pad, cut and wrap of the picker, and the block's column of states, counts a terminal's cells by one table on both sides (`cells.ts`, `frameloop/cells.py`), never `.length` or `len`. A wide character or emoji takes two and a cut falls between whole characters.
 - **The band** is cut at its end by the host: a warning wraps (3), a row to each of its lines (`view.shownLines`), and every other line puts its state and counts before any quoted words (2).
 - **A list stops at five** in a line the person reads (`words.listed`, `words.SHOWN`), and so do the rows not as ticked. A line the session alone reads may keep the whole list.
 - **The request, cut by the person's choice.** Against rule 1, it keeps their newest messages and folds a long paste to one line (`frameloop.requestOf`, `folded`), a bound the person chose, and says what was left out.
@@ -302,8 +302,8 @@ The session never writes a plan: `propose` builds it by code from the ledger the
 - **No task without work.** A task the plan would leave open with no work under it could never pass (`proposal.unserved`). So it goes among what was found, as the person's words, and the picker asks whether to leave it for later (`ledger.later`, `ledger.put_off`).
 - **A task only a rule holds.** One with no work but a path rule or a contract under it becomes that check in its own words, asking nothing, and the rule's own row goes (`ledger.ruled`).
 - **Taken up again.** A plan laid out again that gives such a task work makes it a task once more (`proposal._put_found`).
-- **Tasks the agent words.** A declared commitment is the session's own plain row of what the person asked, held to `ledger._readable` like any row (`LABELS.tool`). In the picker it asks the person «… OK?» unless its words stand whole in their request (`view.quotes`), so only their own words stand unasked.
-- **Words a person reads.** An item's and a step's words, and a question's, hold at most `ledger.ROW_CHARS` characters, and a question ends on its question mark (`ledger._readable`). Words that stand whole in the person's request are spared, and `tests/test_row_words.py` holds the wordings no longer refused.
+- **Tasks the agent words.** A declared commitment is the session's own plain row of what the person asked (`LABELS.tool`). OK alone approves it, as it stands in full above OK, and it asks «… OK?» only in a plan that answers no message of theirs (`view.rowsOf`).
+- **Words a person reads** go back for no length and no wording, and a question alone is held to its question mark (`ledger._question`). What bounds a plan is the size of the whole (`proposal.PROPOSAL_BYTES`), and `tests/test_row_words.py` holds the wordings no longer refused.
 - **Each rule in one place.** A rule nothing else holds, as that each behaviour keeps an item checked seen, stands in the tool's own text (`LABELS.tool`), and one about a field in that field (`SCHEMA`). A rare one stands in the guide (`words.LAY_ANSWER`), and one the tool mends or tells of after the call stands in none (`tests/test_propose_text.py`).
 - **The request that stands.** `ledger.standing` keeps of a new plan's `asked` only the messages `hooks.prompts` gives, those recorded after the newest approval by the boundary the watch keeps (`watch.request_boundary`). So a finished request never becomes the next plan's mandate, and only a plan brought back with a reason may answer the request it was approved under.
 
@@ -1030,7 +1030,7 @@ What stands around the rows of a plan, and where the person first lands.
 - **The header** holds the project, the check where it is off, and the lenses that are on by name, and nothing else (`view.headOf`). Names that have no room beside the project go on a line of their own under it.
 - **In five groups.** `view.groupRows` puts Decide, Work, Found, Checks and Lenses in that order, the digits counting up the tabs shown with no gap. Every group draws OK once nothing is left to answer or a row is marked no, and Decide always, so it alone stays in the bar when empty (`view.okShown`, `view.groupsOf`).
 - **Under headings.** Decide sets what it asks under `LABELS.decideAsks`, `decideRisks` and `decideLeaves`, in that order (`view.headingOf`). No row says again what its heading does, but the session, which sees none, is told it with the row.
-- **Where it opens.** On Decide where anything asks, else on Work with the cursor on OK (`view.firstGroup`, `view.openCursor`), so no plan is approved with no task seen, and one enter builds it.
+- **Where it opens.** On Decide where anything asks, else on Work with the cursor on OK (`view.firstGroup`, `view.openCursor`). The last answer in Decide leads there too (`picker.ts`'s `onward`), so no plan is approved with no task seen, and one enter builds it.
 - **Its counts.** The bar counts what is left to answer in Decide, the pieces in Work, the ticks in Lenses and the rows elsewhere, with no naught (`view.groupCount`). The closing line counts what `approve` answered, as a plan laid out again keeps tasks it does not list (`view.closingOf`).
 
 #### What the picker shows
@@ -1043,6 +1043,7 @@ How a plan is laid out in the pane, row by row, and what its rows ask.
 - **What was found** stands in Found alone, and under `d` of each task, extra or piece that rests on it (`frameloop.proposalOf`). A declared item no task or work rests on, through what else was found too, asks whether to leave it for later, led by `Your words: ` only where its words stand whole in the request (`view.theirs`).
 - **Answers kept.** A proposal that takes another's place keeps each `Yes` of that one alone, and each row marked no, whose words and question stand, without the picker's number in its key (`picker.keptKeys`, `keptNoes`). Rows that say the same are told apart by their place and their count, and an amend keeps either only of the same amend.
 - **A plan laid out again.** The rows whose words it leaves out, whatever has their ids now, ask one yes in Decide, a check whose words stay with what it ran (`view.rowsOf`, `proposal.leaving`). Beside `LABELS.again`, over its reason, stands what it adds, revises and keeps (`view.countsOf`), and Checks marks a check the plan held in the same words Kept or with the one it replaces (`proposal.revision`, `view.beforeOf`).
+- **A row taller than the window** keeps the cursor while the page keys turn it, and they go on to the next row once its last line was shown (`view.pageTo`, `view.fit`'s `paged`). Drawn from its first line alone, its end was on no screen, and an OK covered words nobody could read.
 - **One line under a row.** Enter opens one `Input` (`Open.changing`): an empty Enter on a row under review answers yes, words go through the band's own submit, and esc or the ring moved off sends nothing.
 
 #### The picker's queue and its close
@@ -1053,12 +1054,21 @@ How proposals wait, how one closes, and what the session and the band's line say
 - **One for each project.** `Picker.at` names the project it is of, and those the session left are put away whole under `away`, taken up again as its root comes back (`picker.arrived`). An answer that comes late goes to the picker it was asked for (`picker.stepOf`), an approval is written where its plan was shown, and the band says where a plan waits (`picker.elsewhere`).
 - **A waiting plan nobody can read** is asked of `show` `LOOK_TRIES` times in all, `LOOK_WAIT` apart. One still unread is told to the person's transcript and to the session as closed with nothing written (`picker.closedTold`).
 - **The answer to a change.** While the person's change to the open one stands, what comes next takes its place, but a whole plan about another plan, which waits behind it (`apart`).
-- **A change.** A line sent while the picker is open reaches the session as the person's change (`picker.changeTold`), and the picker is closed until the main turn ends (`turned`). The session may withdraw it while that change stands, or in the turn of a line that went in with the picker closed by esc, until they open it again (`spoken`, `withdrawable`).
+- **A change.** A line sent while the picker is open reaches the session as the person's change (`picker.changeTold`), and the picker is closed until the main turn ends (`turned`).
 - **Closing.** OK, a change and esc close it, esc first backing out one layer (`regain`); closed by esc, it waits with its answers until `/frame-loop` (`Open.aside`).
 - **What each prompt says** once a session has proposed: what the picker holds, that nothing of it is approved, and to build nothing toward it. The band's own submit of a change sends the person's words alone, with `asUser`, and its `classic.UserPromptSubmit` hook adds the rest for that prompt alone, as a plugin's own `prompt.submit` hook does not see its own submit.
 - **The band's line** draws the first state that applies, or nothing: what runs with what it spent, a warning, the approval's line dim for `CLOSING_SECONDS`, then the flags that ask for the person's eye (`restFlags`). While a proposal is open it draws a warning, what runs with what it spent, and where the picker waits, a row each (`waitingRows`).
 - **What it leaves to others.** The counts and the session's spend are `/frame-loop`'s to give, and the `propose` and `amend` calls are one quiet line each in the transcript (`ToolUse`).
 - **A settled plan** leaves the files changed while no piece was carried, and that notice as an alert, to the block that told them (`alertOf`).
+
+#### A plan dropped at the person's word
+
+These keep [withdrawn only at your word](docs/proposing.md#changing-it): the session's `withdraw` closes the open plan at a message that asks for that, and takes nothing else.
+
+- **At the newest message, whole.** The call gives the message as the person typed it, and `withdrawable` holds its digest to the one `Open.said` keeps of their newest since the plan opened (`frameloop.markOf`). A part of one, an older one, or one they acted after in the picker is refused, and so is any while an OK of theirs is being written.
+- **What code cannot tell** is what a message asks for. The session says so itself, as `asks_to_drop`, and no list of words stands in for its reading.
+- **Nothing of theirs is kept.** `Open.said` is a digest, and none of a message that holds a paste, which withdraws nothing.
+- **Settled where the plan is.** The reducer looks at the plan's id and the message in the project the call was made in (`picker.ts`'s `withdrawn`). The line in the transcript, the answer to the session and the new request follow only from what it let go, so a late call takes no other plan and starts no request afresh.
 
 #### The question the picker opens by itself
 

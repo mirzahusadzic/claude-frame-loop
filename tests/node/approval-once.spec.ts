@@ -13,8 +13,8 @@ const task = (n: number, more: object = {}) => ({ words: `Note ${n} keeps its da
 const work = (words: string, rests: string[], parts: object[] = []) => ({ words, owner: 'work', narrows: null, step: { maker: 'ledger', lines: [] }, predicts: 'fulfilled',
   ledger: { step: 1, rests: rests.map(id => ({ kind: 'item', id })), parts } })
 const risk = { ...labels('R1'), role: 'unknown', provenance: 'unverified', words: 'Old notes keep their order.', check: null, ask: 'risk' }
-// Ten tasks in the session's own words, so each asks for a yes, the last with a risk, and an extra beside them.
-const plan = (items: object[]) => ({ id: 'p9', kind: 'piece', place: '', title: 'shop', found: [], holds: [], ledger: { asked: 'keep the dates please', items: [] }, items })
+// Ten tasks no message of theirs asks for, so each asks for a yes, the last with a risk, and an extra beside them.
+const plan = (items: object[]) => ({ id: 'p9', kind: 'piece', place: '', title: 'shop', found: [], holds: [], ledger: { asked: '', items: [] }, items })
 const TEN = plan([...Array.from({ length: 10 }, (_, n) => task(n + 1)), work('The dates are kept.', ['T10'], [risk]), work('A page tells it.', [])])
 // The approval's own sentence, as `words.plan_approved` lays it out (tests/test_words.py holds that form).
 const SAID = ['I approved the plan: 11 tasks.', ...Array.from({ length: 10 }, (_, n) => `  ${n + 1}  Note ${n + 1} keeps its date.`), '  11  Extra: A page tells it.'].join('\n')

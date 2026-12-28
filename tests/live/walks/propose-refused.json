@@ -13,6 +13,7 @@
    "see": ["frame-loop · laying out Count the notes", "I read the guide."]},
   {"case": "one with slips is mended and opens",
    "do": [["session", [{"propose": "slips"}, "It is in the picker."]], ["type", "Once more."]],
-   "see": ["The list says how many notes there are. OK?"]}
+   "see": ["1a The count follows each note.", "Is reading the change enough for this row?", "Extra: The count starts at zero. Keep it?"],
+   "not": ["there are. OK?"]}
  ]
 }

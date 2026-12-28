@@ -61,21 +61,6 @@ test('the answer to a change of one plan is never another plan, which waits behi
   assert.equal(ids(run([proposed(CLOSE)], changed).state), '5') // closed instead, as an answer may be
 })
 
-test('a plan the person drops by typing it is dropped with the picker closed too, in that turn alone', () => {
-  const closed = run([proposed(NEW), proposed(BACK), { type: 'aside' }]).state
-  assert.deepEqual(step(closed, { type: 'withdrawn' }), { state: closed, effects: [] }) // no word of theirs, no drop
-  const spoke = step(closed, { type: 'spoke' }).state
-  assert.equal(spoke.open?.aside, true) // their line changes nothing by itself: the plan waits with its answers
-  const gone = step(spoke, { type: 'withdrawn' })
-  assert.deepEqual([ids(gone.state), gone.state.told, gone.effects], ['2', [closedTold('1')], [{ kind: 'load', id: '2' }]])
-  const later = step(spoke, { type: 'turned' }).state
-  assert.equal(ids(step(later, { type: 'withdrawn' }).state), '1 2') // the turn of their line is over
-  const drawn = run([proposed(NEW)]).state
-  assert.deepEqual(step(drawn, { type: 'spoke' }).state, drawn) // open, their line is a change of its own
-  assert.ok(pickerTold(closed).at(-1)?.includes('withdraw it')) // and the session is told the way
-  assert.ok(LABELS.withdrawTool.includes('with the picker closed'))
-})
-
 test('no key of the picker falls through to the prompt, drawn there or not', () => {
   const quiet = run([proposed(QUIET_FILE)]).state // nothing to answer: no y is drawn, and none on OK
   const foot = paneScreen(quiet.open!, 81, 40, 'notes', '', false, true).foot.keys.flatMap(k => k.hotkey ?? [])
@@ -112,13 +97,6 @@ test('a word typed into the picker by mistake never approves the plan by its o',
   assert.equal(paneKey(quiet, 'o', TYPING_MS)?.type, 'approve')
   assert.equal(paneKey(quiet, 'o')?.type, 'approve') // the first key they press
   assert.equal(paneKey(quiet, 'y', 0)?.type, 'yes') // every other key acts at once
-})
-
-test('a line typed while a plan was closed drops it no more once the person has it open again', () => {
-  const spoke = run([proposed(NEW), proposed(BACK), { type: 'aside' }, { type: 'spoke' }, { type: 'resume' }]).state
-  assert.deepEqual(step(spoke, { type: 'withdrawn' }), { state: spoke, effects: [] }) // they are answering it now
-  const closed = step(spoke, { type: 'aside' }).state
-  assert.deepEqual(step(closed, { type: 'withdrawn' }), { state: closed, effects: [] }) // nor by that same line later
 })
 
 test('a no stands on the plan that comes back, on each row in the same words, until the person takes it back', () => {

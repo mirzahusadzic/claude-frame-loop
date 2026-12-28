@@ -34,9 +34,9 @@ export type Event =
   | { type: 'submit'; text: string } // enter in the line: empty confirms or closes; words are their change
   | { type: 'changed'; text: string } // a line they sent at the host's prompt while the picker was open: their change
   | { type: 'reopen' } // the session's turn after their change ended with no new proposal, or their line never entered
-  | { type: 'withdrawn' } // the session withdrew it, at their word
+  | { type: 'withdrawn'; id: string; mark: string } // the session withdraws this one, at the message it gives back (`markOf`)
   | { type: 'none' } // a key of the picker's that does nothing as it stands
-  | { type: 'spoke' } // a line of theirs went in at the host's prompt while it was closed by esc: no change of it, but their word
+  | { type: 'spoke'; mark: string } // the message they sent, by its digest: no change of it by itself, but their word; '' for one that never entered
   | { type: 'turned' } // a main turn ended
   | { type: 'group'; to: Group } // a tab's digit: the group shown, the cursor on its first row to answer, else its first
   | { type: 'details' }
@@ -61,6 +61,7 @@ export type Event =
 
 export type Effect =
   | { kind: 'approve'; id: string; args: string[]; again?: true } // `again` where an OK that waits is asked for again
+  | { kind: 'withdrawn'; id: string } // it left at their word: told, and their next line starts afresh
   | { kind: 'load'; id: string }
   | { kind: 'submit'; text: string }
   | { kind: 'decline'; text: string; unfiltered?: true } // OK with rows marked no: they go back as the person's change, nothing
@@ -178,9 +179,8 @@ const arrived = (s: Picker, at: Place): Picker => {
 // A main turn ended: the change the session was to answer stands no more, in any project; but their words on a step asked
 // about, which its check answers.
 const turned = (s: Picker): Picker => {
-  const { spoken: _, ...rest } = s.open ?? {} as Open
   const away = s.away && { away: Object.fromEntries(Object.entries(s.away).map(([folder, one]) => [folder, turned(one)])) }
-  return { ...s, ...away, closing: '', open: s.open && (isAsk(s.open.proposal) ? s.open : { ...rest, changed: '' }) }
+  return { ...s, ...away, closing: '', open: s.open && (isAsk(s.open.proposal) ? s.open : { ...s.open, changed: '' }) }
 }
 // The picker of one project, in hand or put away.
 export const pickerOf = (s: Picker, at?: Place): Picker =>
@@ -211,7 +211,11 @@ const askedOnce = ({ again: _, ...o }: Open): Open => o // that try answered
 export const stands = (o: Open | null, fx: { id: string; again?: true }): o is Open =>
   o?.id === fx.id && (fx.again ? !!o.given && !!o.again : o.writing)
 
-export const step = (s: Picker, e: Event): Step => {
+// What they do in the picker is newer than a message they sent before it, which is leave to withdraw nothing then.
+const ACTS = ['yes', 'no', 'tick', 'approve', 'resume', 'submit', 'changed'] // a line of theirs too, until its `spoke`
+export const step = (s: Picker, e: Event): Step =>
+  stepped(ACTS.includes(e.type) && s.open?.said ? { ...s, open: { ...s.open, said: '' } } : s, e)
+const stepped = (s: Picker, e: Event): Step => {
   const same_: Step = { state: s, effects: [] }
   const o = s.open
   if (e.type === 'proposed') {
@@ -313,10 +317,8 @@ export const step = (s: Picker, e: Event): Step => {
       if (o.help) return set({ help: false }, [{ kind: 'regain' }])
       if (o.details) return set({ details: '' }, [{ kind: 'regain' }])
       return o.aside || o.changed ? same_ : set({ aside: true })
-    case 'resume': { // open again, it is theirs to answer: a line they typed while it was closed drops it no more
-      const { spoken: _, ...rest } = o
-      return { state: { ...s, open: { ...rest, aside: false } }, effects: [{ kind: 'focus' }] }
-    }
+    case 'resume':
+      return { state: { ...s, open: { ...o, aside: false } }, effects: [{ kind: 'focus' }] }
     case 'back':
       return o.changing ? set(shut(o), [{ kind: 'focus' }]) : same_
     case 'blurred': // no focus asked: the person's keys are elsewhere now, as they chose
@@ -338,9 +340,9 @@ export const step = (s: Picker, e: Event): Step => {
     case 'checked':
       return o.changed && isAsk(o.proposal) ? set({ changed: '' }) : same_
     case 'spoke':
-      return o.aside && !o.writing ? set({ spoken: true }) : same_
+      return isAsk(o.proposal) ? same_ : set({ said: e.mark })
     case 'withdrawn':
-      return withdrawable(o) ? after(s, [], true) : same_
+      return e.id === o.id && withdrawable(o, e.mark) ? after(s, [{ kind: 'withdrawn', id: o.id }], true) : same_
   }
   if (o.writing || o.changed) return same_ // nothing changes under the writer or their change
   const stops = stopsOf(o)
@@ -353,6 +355,9 @@ export const step = (s: Picker, e: Event): Step => {
     const next = { ...o, ...answer, changing: '', typed: '' }
     const later = stopsOf(next).slice(stopsOf(next).indexOf(from) + 1)
     const review = new Set(toReview(next).map(r => r.id))
+    // the last question answered: OK is under the plan's tasks, so none is approved that was not on screen
+    if (!review.size && !noesOf(next).length && groupOf(next) === 'decide' && groupRows(next, 'work').length)
+      return set({ ...answer, changing: '', typed: '', group: 'work', cursor: 'ok', details: '' }, ring)
     return set({ ...answer, changing: '', typed: '', cursor: later.find(id => review.has(id)) ?? (later.includes('ok') ? 'ok' : from), details: '' }, ring)
   }
   switch (e.type) {
@@ -414,9 +419,11 @@ export const step = (s: Picker, e: Event): Step => {
   return same_
 }
 
-// Whether the session may withdraw the open one: only at a line of the person's own that stands unanswered, their
-// change to it, or what they typed with the picker closed; and never the steps asked about, which are no plan of its own.
-export const withdrawable = (o: Open): boolean => !isAsk(o.proposal) && (!!o.changed || !!o.spoken)
+// Whether the session may withdraw the open one: where it gives, whole, the newest message the person sent since it
+// opened, and they did nothing in it since. So no part of a message is leave to drop it, nor one from before another of
+// theirs, their OK or an answer; and never the steps asked about, which are no plan of its own. What the message means
+// no code can tell: that it asks for this is the session's own word (`asks_to_drop`).
+export const withdrawable = (o: Open, mark: string): boolean => !isAsk(o.proposal) && !isWriting(o) && !!o.said && o.said === mark
 
 // The event a key typed in the pane is, heard before any Button: each key of the picker's is taken wherever it holds
 // the keys, also where it does nothing, so none falls through to the host's prompt, every key after it with

@@ -159,7 +159,8 @@ class ShortAnswerTests(unittest.TestCase):
 
     def test_the_tool_tells_each_row_rule_up_front(self):
         said = described("words")  # an item's words, as the picker shows them
-        self.assertIn(f"at most {ledger.ROW_CHARS} characters", said)
+        self.assertIn("best about 80 characters", said)  # asked for, and no longer one is sent back
+        self.assertNotIn("at most", said)
         self.assertIn("one plain sentence", said)
         self.assertIn("never a path, a flag or an id", said)
         self.assertIn('never about "the person"', said)
@@ -167,7 +168,7 @@ class ShortAnswerTests(unittest.TestCase):
         self.assertIn("copied whole from their request", said)  # the words spared
         self.assertEqual(described("words", after="order: {"), "held to the same rules as the words of an item")
         question = described("words", after="how: {")  # a check's words, a question to the person among them
-        self.assertIn(f"at most {ledger.ROW_CHARS} characters, ending on its one question mark", question)
+        self.assertIn("ending on its one question mark", question)
         served = "Work rests on the task it serves, and a task on none of the work"
         self.assertIn(served, described("rests"))
 

@@ -136,13 +136,11 @@ class ExampleTests(unittest.TestCase):
         self.assertEqual([each["check"]["how"] for each in (seen, run)], ["seen", "command"])
         self.assertEqual([each["rests"] for each in (seen, run)], [[{"kind": "item", "id": task["id"]}]] * 2)
         for each in held["items"]:
-            self.assertLessEqual(len(each["words"]), ledger.ROW_CHARS)
+            self.assertLessEqual(len(each["words"]), 80)  # as the field asks, though a longer one is kept too
 
 
 class FieldTests(unittest.TestCase):
     def test_each_rule_that_sends_a_plan_back_is_told_in_its_field(self):
-        long = "The count follows " + "each note, " * 9 + "added or removed."
-        cap = f"at most {ledger.ROW_CHARS} characters"
 
         def asked(question):
             return lambda d: d["items"][1].update(check={"how": "person", "words": question})
@@ -152,15 +150,7 @@ class FieldTests(unittest.TestCase):
 
         joined = run(how="contract", command="true", provider="x", dependents=["y"])
         for broken, at, name, rule in (
-            (lambda d: d["items"][1].update(words=long), "items[1].words", "words", cap),
-            (
-                lambda d: d["order"][0].update(words=long),
-                "order[0].words",
-                "order.words",
-                "the same rules as the words",
-            ),
             (asked("Archived notes count too"), "check.words", "check.words", "ending on its one question mark"),
-            (asked(f"Should {long}?"), "check.words", "check.words", cap),
             (run(how="command", command="true\ntrue"), "check.command", "command", "one line"),
             (run(how="command"), "items[2].check", "command", "for a command or a contract"),
             (run(how="untouched"), "items[2].check", "check", "`untouched` one gives the `paths`"),
@@ -219,7 +209,7 @@ class GuideTests(unittest.TestCase):
     def test_a_title_alone_after_a_fault_brings_the_guide_too(self):
         scene = Scene(self)
         held = example()
-        held["items"][1]["words"] = "The count " + "x" * ledger.ROW_CHARS
+        held["items"][1]["check"] = {"how": "command"}
         self.assertTrue(scene.propose(held)["faults"])
         again = scene.propose({"title": "Notes", "asked": REQUEST, "laid": held["laid"]})
         self.assertEqual((again["faults"], again["said"]), ([], words.LAY_ANSWER))

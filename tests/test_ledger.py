@@ -256,7 +256,8 @@ class SentTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="Build the new export.")
         second = lay([entry("L", old)], [("The export is shown.", ["L"])], asked=old)
         said = scene.propose(second)
-        self.assertEqual(said["faults"], [fault("ledger.items[0].words", "row-long", old)])  # spared by no old words
+        self.assertEqual(said["faults"], [])
+        self.assertNotIn(old, writer.read(scene.where, said["id"])[0]["ledger"]["asked"])
 
     def test_a_plan_brought_back_with_a_reason_keeps_the_request_it_was_approved_under(self):
         scene = Scene(self)
@@ -511,16 +512,16 @@ class FormTests(unittest.TestCase):
 
     def test_one_answer_names_every_fault(self):
         scene = Scene(self)
-        long = "The list shows every note in the order it was added, " + "and keeps it so " * 3 + "for good."
+        flat = "I take it as the time added."
+        asks = {"how": "person", "words": flat}
         items = [
             declared("UP1", UP1),
-            entry("R", long, rests=[on_item("UP1")]),
-            entry("C", "The list tests pass.", by_command("Run them.", "exit 0"), [on_item("UP1")]),
+            entry("R", IM1, asks, [on_item("UP1")], role="interpretation"),
+            entry("Q", "Old notes come first.", asks, [on_item("UP1")], role="interpretation"),
         ]
-        said = scene.propose(lay(items, [(long, ["R", "C"])]))  # a row and a step too long to read
+        said = scene.propose(lay(items, [(STEP1, ["R", "Q"])]))  # two questions that ask nothing
         self.assertEqual(
-            said["faults"],
-            [fault("ledger.items[1].words", "row-long", long), fault("ledger.order[0].words", "row-long", long)],
+            said["faults"], [fault(f"ledger.items[{n}].check.words", "row-question", flat) for n in (1, 2)]
         )
         self.assertEqual(said["id"], None)
 
@@ -570,15 +571,8 @@ def unreadable(items, order, asked=ASKED):
 
 
 class ReadableTests(unittest.TestCase):
-    """A row's words are what the person reads in the picker, so the form sends back words too long to read there, and
-    a question that asks nothing. How they are worded else is for the person to judge (tests/test_row_words.py)."""
-
-    def test_words_too_long_for_the_picker_come_back_in_an_item_and_in_a_step(self):
-        long = (
-            "The list shows every note in the order it came, the oldest first, with the day and the time it was added."
-        )
-        self.assertEqual(unreadable([entry("R", long)], [(STEP1, ["R"])]), [("ledger.items[0].words", "row-long")])
-        self.assertEqual(unreadable([entry("R", IM1)], [(long, ["R"])]), [("ledger.order[0].words", "row-long")])
+    """A row's words are what the person reads in the picker, so the form sends back a question that asks nothing. How
+    they are worded else, and how long they are, is for the person to judge (tests/test_row_words.py)."""
 
     def test_a_question_ends_on_its_question_mark_and_may_ask_two_things(self):
         for said, faults in {
@@ -592,30 +586,24 @@ class ReadableTests(unittest.TestCase):
                 got = unreadable([asks], [(STEP1, ["Q"])])
                 self.assertEqual(got, [("ledger.items[0].check.words", expect) for expect in faults])
 
-    def test_the_persons_own_words_are_spared_the_limit_only_where_they_stand_whole(self):
-        asked = (
-            "Keep each item of my notes in the order it came, the oldest first, "
-            "with the day and the time at which it was added."
-        )
-        theirs = (
-            "Each item of my notes stays in the order it came, the oldest first, "
-            "with the day and the time at which it came."
-        )
-        whole = asked.rstrip(".")
-        self.assertGreater(len(theirs), ledger.ROW_CHARS)
-        self.assertEqual(unreadable([declared("UP1", whole + "."), entry("R", IM1)], [(STEP1, ["R"])], asked), [])
-        self.assertEqual(
-            unreadable([entry("R", theirs)], [(STEP1, ["R"])], asked), [("ledger.items[0].words", "row-long")]
-        )
+    def test_the_persons_own_words_need_no_question_mark_only_where_they_stand_whole(self):
+        asked = "Tell me how many notes there are, the old ones too."
+        for said, faults in {
+            asked: [],
+            "Tell me how many notes there are, the new ones too.": ["row-question"],
+        }.items():
+            with self.subTest(said=said):
+                asks = entry("Q", UP3, {"how": "person", "words": said}, role="interpretation")
+                got = unreadable([asks], [(STEP1, ["Q"])], asked)
+                self.assertEqual(got, [("ledger.items[0].check.words", expect) for expect in faults])
 
     def test_the_fault_says_what_was_expected_and_what_it_got(self):
-        said = (
-            "The list shows every note in the order it came, the oldest first, with the day and the time it was added."
-        )
-        held = lay([entry("R", said)], [(STEP1, ["R"])])
+        said = "You said order; I take it as the time added."
+        held = lay([entry("Q", UP3, {"how": "person", "words": said}, role="interpretation")], [(STEP1, ["Q"])])
         found = ledger.form_faults({key: held[key] for key in ledger.KEYS})
-        self.assertEqual([words.unformed(each) for each in found], [fault("ledger.items[0].words", "row-long", said)])
-        self.assertIn(f"at most {ledger.ROW_CHARS} characters", words.EXPECTED["row-long"])
+        self.assertEqual(
+            [words.unformed(each) for each in found], [fault("ledger.items[0].check.words", "row-question", said)]
+        )
 
 
 class BuildTests(unittest.TestCase):

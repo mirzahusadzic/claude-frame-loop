@@ -133,18 +133,16 @@ class NoRequestTests(unittest.TestCase):
                 said, kept = self.send(scene, plan(forged, forged, "Every note is gone.", reason=why))
                 self.assertEqual((said["faults"], kept), ([], ""), said)
 
-    def test_a_row_is_spared_the_limit_only_by_a_request_that_stands(self):
-        long = (
-            "Keep every note of mine in the order it came, the oldest first, "
-            "with the day and the time each one was added"
-        )
-        self.assertGreater(len(long), ledger.ROW_CHARS)
+    def test_a_question_is_spared_its_mark_only_by_a_request_that_stands(self):
+        own = "Tell me which notes are old"
+        held = plan(own, "Old notes are named.")
+        held["items"][1].update(check={"how": "person", "words": own}, role="interpretation")
         scene = Scene(self)
-        said, _ = self.send(scene, plan(long, long))  # no message of theirs holds it
+        said, _ = self.send(scene, held)  # no message of theirs holds it
         self.assertEqual(len(said["faults"]), 1, said)
-        self.assertIn(words.EXPECTED["row-long"], said["faults"][0])
-        scene.hook("UserPromptSubmit", prompt=long)
-        self.assertEqual(self.send(scene, plan(long, long))[0]["faults"], [])
+        self.assertIn(words.EXPECTED["row-question"], said["faults"][0])
+        scene.hook("UserPromptSubmit", prompt=own)
+        self.assertEqual(self.send(scene, held)[0]["faults"], [])
 
 
 if __name__ == "__main__":

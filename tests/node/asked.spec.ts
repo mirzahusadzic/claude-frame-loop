@@ -164,9 +164,9 @@ test('a no to Git filters is an answer: the plan is built, they do not run, and 
   assert.equal(sent!.kind, 'approve')
   assert.deepEqual((sent as { args: string[] }).args.slice(-2), ['--filters', 'off'])
   assert.deepEqual(answersTold(no), []) // no yes to tell
-  const both = at(no, { type: 'group', to: 'work' }, { type: 'no' }) // beside a no to a row, that row alone goes back
+  const both = at(no, { type: 'go', stop: 'c0' }, { type: 'no' }) // beside a no to a row, that row alone goes back
   assert.equal(declineText(both), `${LABELS.noTo}\n«Notes are listed in the order they came.»`)
-  const changed = at(at(filtered(), { type: 'yes' }), { type: 'go', stop: 'g0' }, { type: 'no' }) // a yes taken back
+  const changed = at(at(filtered(), { type: 'yes' }), { type: 'group', to: 'decide' }, { type: 'go', stop: 'g0' }, { type: 'no' }) // a yes taken back
   assert.deepEqual(approveArgs(changed).slice(-2), ['--filters', 'off'])
 })
 

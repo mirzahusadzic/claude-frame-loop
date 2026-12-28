@@ -292,6 +292,8 @@ test('twenty-five questions are each a stop answered in sequence until OK is off
   assert.equal(seen.size, 25, 'no question duplicated');
   const texts = withRows(o).map((r) => r.text);
   assert.equal(new Set(texts).size, texts.length, 'no question text duplicated');
+  assert.equal(o.group, 'work', 'OK stands under the tasks once all is answered');
+  o = run([{ type: 'group', to: 'decide' }], { open: o, waiting: [], told: [], ever: true, closing: '' }).state.open!;
   const drawn = visible(o, 78).join('\n');
   for (let i = 0; i < 25; i++) assert.ok(drawn.includes(`Part number ${i} is kept in order.`), `question ${i} whole in pane`);
   function isOfferedFor(x: Open): boolean {

@@ -25,11 +25,14 @@ class TaskRowTests(unittest.TestCase):
         self.assertIsNotNone(kept["id"], kept)
         self.assertNotIn(words.EXPECTED["asked"], " ".join(kept["faults"]))
 
-    def test_a_task_is_still_held_to_a_row_a_person_reads(self):
+    def test_a_task_goes_back_for_no_length_and_only_where_it_breaks_its_line(self):
         long = "Notes are listed in the order they came, " + "and each keeps its place " * 4 + "on every screen."
-        items = [declared("UP1", long), entry("IM1", "The list shows notes as they came.", rests=[on_item("UP1")])]
-        found = ledger.draft_faults(lay(items, [("The list keeps the order notes came in.", ["IM1"])], asked=ASKED))
-        self.assertTrue(any("ledger.items[0].words" in fault for fault in found), found)  # past a row's length
+        for said, holds in ((long, True), (long.replace(", ", ",\n"), False)):
+            items = [declared("UP1", said), entry("IM1", "The list shows notes as they came.", rests=[on_item("UP1")])]
+            draft = lay(items, [("The list keeps the order notes came in.", ["IM1"])], asked=ASKED)
+            with self.subTest(said=said):
+                found = ledger.draft_faults(draft)
+                self.assertEqual(not any("ledger.items[0].words" in fault for fault in found), holds, found)
 
 
 if __name__ == "__main__":

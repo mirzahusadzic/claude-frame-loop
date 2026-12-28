@@ -1,0 +1,38 @@
+{
+ "title": "Keep the notes whole",
+ "items": [
+  {
+   "id": "T1",
+   "words": "Notes keep each part they were written with, which are part 1 of it part 2 of it part 3 of it part 4 of it part 5 of it part 6 of it part 7 of it part 8 of it part 9 of it part 10 of it part 11 of it part 12 of it part 13 of it part 14 of it part 15 of it part 16 of it part 17 of it part 18 of it part 19 of it part 20 of it part 21 of it part 22 of it part 23 of it part 24 of it part 25 of it part 26 of it part 27 of it part 28 of it part 29 of it part 30 of it part 31 of it part 32 of it part 33 of it part 34 of it part 35 of it part 36 of it part 37 of it part 38 of it part 39 of it part 40 of it part 41 of it part 42 of it part 43 of it part 44 of it part 45 of it part 46 of it part 47 of it part 48 of it part 49 of it part 50 of it part 51 of it part 52 of it part 53 of it part 54 of it part 55 of it part 56 of it part 57 of it part 58 of it part 59 of it part 60 of it part 61 of it part 62 of it part 63 of it part 64 of it part 65 of it part 66 of it part 67 of it part 68 of it part 69 of it part 70 of it part 71 of it part 72 of it part 73 of it part 74 of it part 75 of it part 76 of it part 77 of it part 78 of it part 79 of it part 80 of it part 81 of it part 82 of it part 83 of it part 84 of it part 85 of it part 86 of it part 87 of it part 88 of it part 89 of it part 90 of it, and the last of all.",
+   "layer": "user_posture",
+   "role": "commitment",
+   "provenance": "declared",
+   "status": "established"
+  },
+  {
+   "id": "W1",
+   "words": "Every part is written to the file with its note, in the order the person wrote them, whether it is a line of words, a list, a table or a drawing, and none is left out where the note is long.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T1"
+    }
+   ],
+   "check": {
+    "how": "seen"
+   }
+  }
+ ],
+ "order": [
+  {
+   "words": "Each note is written whole, with all its parts in the order they were written, and is read back from the file the same way, however long it is",
+   "carries": [
+    "W1"
+   ]
+  }
+ ]
+}

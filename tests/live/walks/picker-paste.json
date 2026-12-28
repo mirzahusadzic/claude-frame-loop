@@ -12,6 +12,6 @@
     ["session", [{"propose": {"title": "Count the notes"}}, {"propose": "one-task"}, "It is in the picker."]],
     ["type", "Tell me how many notes there are."]
    ],
-   "see": ["It is in the picker.", "The list says how many notes there are. OK?"]}
+   "see": ["It is in the picker.", "1 The list says how many notes there are.", "❯ OK, build it"]}
  ]
 }

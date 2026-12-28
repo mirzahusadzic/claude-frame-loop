@@ -117,15 +117,15 @@ frame-loop keeps your words as you sent them, as the request any plan must answe
 | A plan brought back | It is laid out under the request it was approved under, never a line you typed since. |
 
 A line of a request counts as yours only where you sent it, and for a new plan none sent before your last approval
-counts. With none that counts, the picker asks you each task, since none of them quotes you. The agent's tool gathers
+counts. With none that counts, the picker asks you each task, since you asked for none of them. The agent's tool gathers
 the lines as the table says, and an agent that goes around that tool can send fewer of them, or another order
 ([trust](trust.md#your-word)).
 
 #### How to read a row
 
-A row's words are to be short and plain, since you read them. One longer than 100 characters goes back to the agent,
-unless the words are yours, and so does a question with no question mark at its end. Every other row reaches you in the
-words the agent gave it.
+A row's words are to be short and plain, since you read them. None goes back to the agent for its length or its
+wording, and each reaches you whole, in the words the agent gave it. Only a question with no question mark at its end
+goes back, unless its words are yours.
 
 A few more things make a row easy to judge. The agent is asked for each, nothing holds it to them, and a row that
 misses one is worth a change.
@@ -224,8 +224,9 @@ The plan opens in a pane of its own, the picker, the moment it is kept. Its head
 at the right the lenses that are on, as `lenses · Scope, Security`. Beside the project it says where the check is off,
 or that it is on from your next prompt once you switch it on.
 
-Under the header stand the plan's groups as tabs, each on the digit it shows. The digits count up the tabs that hold
-anything, so with nothing found Checks is 3. The tab shown stands on a background, and its rows under a heading.
+Under the header stand the plan's groups as tabs, each on the digit it shows. A group that holds nothing has none, but
+Decide, as OK stands there, so with nothing found Checks is 3. The tab shown stands on a background, and its rows under
+a heading.
 
 | Group | Holds |
 | --- | --- |
@@ -236,12 +237,11 @@ anything, so with nothing found Checks is 3. The tab shown stands on a backgroun
 | **Lenses** | What the review of each finished piece looks for, each with a tick of yours, who reviews it and who gets the code. |
 
 - **Where it opens.** On Decide where there is anything to answer; where there is not, on Work with the cursor on OK
-  under your tasks, so you see them and one enter builds. A group that holds nothing has no tab, but Decide, as OK
-  stands there.
+  under your tasks, so you see them and one enter builds. The last answer in Decide leads there too.
 - **OK under every group.** In Decide it stands from the start and says how many rows are left, as «OK, build it · 3
   left to answer». Once none is, it stands under the rows of every group.
 - **Review, then Yes.** Each row that asks something shows Review until you answer it, then Yes, in Decide and in Work
-  alike. A task in the agent's own words asks too, «… OK?», and only one that quotes your request stands unasked.
+  alike. Your tasks ask nothing, whoever worded them, as OK stands under them all and approves them.
 - **A plan laid out again.** It opens with «Why it is back», and beside that what it adds, revises and keeps, as «1 task
   added · 3 tasks and 4 commands revised · 2 tasks and 1 command kept». In Checks, a check it held before in the same
   words says Kept, or Replaces with the check it had.
@@ -270,7 +270,7 @@ The keys, while the pane holds the keyboard:
 | `space` | In Lenses, ticks or unticks the lens under the cursor. In any other group it is a word you begin at the prompt. |
 | `d` | Shows the row's details: a piece's parts, a check's command, or how a lens's reviewer is asked. |
 | `tab`, shift+tab, the arrows | Move between the group's rows and OK, round again at either end. |
-| `pgup`, `pgdn` | Move a page. |
+| `pgup`, `pgdn` | Move a page. A row taller than the pane is turned page by page before the next one. |
 | `h` | Lists the keys, a page at a time in a short pane. |
 | `esc` | Closes a typed line, the help or a row's details first; from the list, closes the picker for now with nothing approved, and `/frame-loop` reopens it as you left it. |
 
@@ -365,9 +365,10 @@ without reading.
   the agent answers, and the agent is told it is your change and that nothing of the plan is approved.
 - **The plan comes back.** The agent proposes it again, and the new plan takes the old one's place in the picker. If
   your message was not about the plan, the same plan opens again unchanged once the agent's turn ends.
-- **Withdrawn only at your word.** The agent can withdraw a plan only while your change to it stands unanswered, or in
-  the turn of a message sent with the picker closed and not opened since. It is told to do so only where you asked to
-  drop it.
+- **Withdrawn only at your word.** The agent can withdraw the open plan only at your newest message since it opened,
+  where that asks to drop it and holds no paste. A newer message, or an answer in the picker after it, ends that leave.
+- **What it goes by.** The agent has to give that message whole, and to say that it asks for this. frame-loop holds it
+  to the first, and what your words mean is the agent's reading, so a line in the transcript tells you each time.
 - <a id="n8"></a>**A question you answered is not asked again.** When a plan comes back after your change, a row whose
   words and question are unchanged keeps your yes, and one you marked No keeps your no.
 - **Laid out again over a plan you approved,** each question of a part you said yes to and each risk you took shows as

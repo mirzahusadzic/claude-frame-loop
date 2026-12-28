@@ -122,7 +122,6 @@ def facts() -> dict:
             f"A plan past {WORDS[proposal.OPEN_PLANS]} open ones never reaches your picker",
             f"Your newest {newest} messages or {size} KB",
             f"A message of more than {folded} lines",
-            f"One longer than {ledger.ROW_CHARS} characters goes back",
             f"at most {most} KB of a piece's code change",
             *(["in the first second after a plan opens"] if band("band.tsx", "SEEN_MS") == 1000 else []),
         ],

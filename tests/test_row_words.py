@@ -1,5 +1,6 @@
-"""How a row is worded sends no plan back but for its length: the person sees each row in the picker and can say no to
-it there, so a path first, two sentences, the tool's own words, a list, an id or a second question all reach them."""
+"""How a row is worded sends no plan back, nor how long it is: the person sees each row whole in the picker and can say
+no to it there, so a path first, two sentences, the tool's own words, a list, an id or a second question all reach them.
+What a row of any length does from there on is in tests/test_rows_of_any_length.py."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
@@ -7,7 +8,7 @@ import unittest
 
 from scene import SEEN, Scene, declared, entry, lay, on_item
 
-from frameloop import ledger, words
+from frameloop import ledger
 
 TASK = "Notes are listed in the order they came."
 STEP = "The list keeps the order notes came in."
@@ -55,45 +56,25 @@ class FreedTests(unittest.TestCase):
         self.kept(scene, lay([declared("T1", TASK), asks], [("Notes keep one order.", ["Q1"])]), said)
 
     def test_a_row_that_looks_like_several_is_not_named_beside_another_fault(self):
-        rows = [declared("T1", TASK), entry("R1", "x" * (ledger.ROW_CHARS + 1), SEEN, ON_TASK)]
+        asks = {"how": "person", "words": "I take it as the time added."}
+        rows = [declared("T1", TASK), entry("R1", "The order is by the time added.", asks, ON_TASK)]
         said = Scene(self).propose(lay(rows, [("The list, sort and add tests pass; the page is fresh.", ["R1"])]))
         self.assertEqual(len(said["faults"]), 1, said["faults"])
-        self.assertIn("items[1].words", said["faults"][0])
+        self.assertIn("items[1].check.words", said["faults"][0])
 
 
 class KeptTests(unittest.TestCase):
-    """What still sends a row back: words too long for the picker, and a question with no question mark."""
-
-    def faults(self, draft: dict) -> list:
-        return [
-            (each.where, each.expect) for each in ledger.form_faults({key: draft[key] for key in ledger.KEYS}, "ledger")
-        ]
-
-    def test_a_row_over_the_limit_still_goes_back_with_the_limit_named(self):
-        full, long = "x" * ledger.ROW_CHARS, "x" * (ledger.ROW_CHARS + 1)
-        self.assertEqual(ledger.ROW_CHARS, 100)
-        self.assertEqual(self.faults(row(full)), [])
-        self.assertEqual(self.faults(row(long)), [("ledger.items[1].words", "row-long")])
-        self.assertEqual(self.faults(step(long)), [("ledger.order[0].words", "row-long")])
-        said = Scene(self).propose(row(long))
-        self.assertIsNone(said["id"])
-        self.assertIn(words.EXPECTED["row-long"], said["faults"][0])
-
-    def test_words_that_stand_whole_in_the_request_may_run_longer(self):
-        long = (
-            "Keep my notes in the order they came, the oldest first, "
-            "with the day and the time each one of them was added"
-        )
-        self.assertGreater(len(long), ledger.ROW_CHARS)
-        rows = row(long)
-        self.assertEqual(self.faults(dict(rows, asked=long + ".", laid=ledger.laid_of(long + "."))), [])
+    """What still sends a row back: a question with no question mark."""
 
     def test_a_question_still_ends_on_its_question_mark(self):
         asks = entry(
             "Q1", "The order is by the time added.", {"how": "person", "words": "I take it as the time added."}, ON_TASK
         )
         draft = lay([declared("T1", TASK), asks], [("Notes keep one order.", ["Q1"])])
-        self.assertEqual(self.faults(draft), [("ledger.items[1].check.words", "row-question")])
+        found = ledger.form_faults({key: draft[key] for key in ledger.KEYS}, "ledger")
+        self.assertEqual(
+            [(each.where, each.expect) for each in found], [("ledger.items[1].check.words", "row-question")]
+        )
 
 
 if __name__ == "__main__":

@@ -9,7 +9,7 @@ import { lineOf } from '../../hooks/band/line'
 import { askHeld, changeTold, elsewhere, held, paneKey, pickerLine, pickerTold, withdrawable } from '../../hooks/band/picker'
 import { footPieces, groupsOf, paneScreen, plain, rowsOf } from '../../hooks/band/view'
 import type { Open, Picker } from '../../types'
-import { opened, PIECES_FILE, proposed, run } from './fixtures'
+import { dropped, opened, PIECES_FILE, proposed, run } from './fixtures'
 
 const ACCEPT = 'Accept this step as it stands, without a review?'
 const CLOSE = 'Keep this row as it stands, closed by you?'
@@ -91,10 +91,10 @@ test('OK takes the yeses as ticked, and waits for an answer to each', () => {
 test('while it is open the session is told of no plan, and can withdraw none', () => {
   const s = run([proposed(ONE)]).state
   assert.deepEqual([held(s), askHeld(s), pickerLine(s), pickerTold(s)], [[], '5', '', []])
-  const spoken = at(s, { type: 'closed' }, { type: 'spoke' }).state
+  const spoken = at(s, { type: 'closed' }, { type: 'spoke', mark: 'drop it' }).state
   assert.equal(spoken.open!.aside, true)
-  assert.equal(withdrawable(spoken.open!), false)
-  assert.equal(at(spoken, { type: 'withdrawn' }).state.open!.id, '5')
+  assert.equal(withdrawable(spoken.open!, 'drop it'), false)
+  assert.equal(at(spoken, { type: 'withdrawn', id: spoken.open!.id, mark: 'drop it' }).state.open!.id, '5')
 })
 
 test('words typed under a step go with that step and what keeps it from passing, and it stays closed until the check', () => {
@@ -115,7 +115,7 @@ test('a plan comes in front of it, and it waits behind with the answers given', 
   assert.deepEqual(front.effects, [{ kind: 'focus' }]) // nothing of the session's was replaced
   assert.deepEqual([held(front.state), askHeld(front.state)], [['6'], '4'])
   assert.equal(pickerLine(front.state), `${LABELS.pickerHolds} 6 · ${LABELS.counts.open}`)
-  const withdrawn = at(front.state, { type: 'changed', text: 'drop it' }, { type: 'withdrawn' })
+  const withdrawn = at(front.state, ...dropped('6'))
   assert.deepEqual(withdrawn.effects.at(-1), { kind: 'load', id: '4' })
   const back = at(withdrawn.state, proposed(BOTH)).state.open!
   assert.deepEqual([back.id, back.answered, back.cursor], ['4', ['c0'], 'c1'])

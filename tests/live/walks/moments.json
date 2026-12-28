@@ -16,12 +16,10 @@
    "seconds": 10,
    "brief": true},
   {"case": "then where it is",
-   "see": ["frame-loop · in the picker · proposed", "OK, build it · 2 left to answer"],
+   "see": ["frame-loop · in the picker · proposed", "1 Notes are listed in the order they came.", "❯ OK, build it"],
    "not": ["frame-loop · proposing"]},
   {"case": "a check says so before the first step it reviews",
    "do": [
-    ["press", "y"],
-    ["press", "y"],
     ["reviews", ["yes"]],
     ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
     ["pause", 1],

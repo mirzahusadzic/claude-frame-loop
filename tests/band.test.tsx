@@ -403,6 +403,9 @@ const typed = (args: string, kind = 'composer') =>
 const holds = (id: string) => `${LABELS.pickerNow} ${LABELS.pickerHolds} ${id} · ${LABELS.counts.open}`
 const verbs = (seen: { ran: string[][] }) => seen.ran.map(a => a[1])
 const HAND = expect.stringMatching(/^\/.+\/hooks\/hand\.sh$/) // the plugin's own launcher, by its absolute path
+// The session's withdrawal at a message of theirs; `asks` is whether it says that message asks for it, left out where undefined.
+const dropping = async ($: any, id: string, words: string, ...asks: unknown[]): Promise<any> =>
+  $.tool.call({ tool: 'mcp__frame-loop__withdraw', id, words, asks_to_drop: asks.length ? asks[0] : true } as any)
 // A prompt as the person sends it, and a turn's end of the main loop.
 const said = (text: string) => ({ text, wait: false, origin: { kind: 'composer' } }) as any
 const ended = { answer: 'Done.', durationMs: 5, isAborted: false, turnId: 't1', reason: 'answer' } as any
@@ -901,9 +904,31 @@ test('a plan withdrawn at their word ends its request: the next one is sorted by
   await propose()
   await propose() // kept, and the picker open on it
   await $.prompt.submit(said('Drop it.'))
-  expect(((await $.tool.call({ tool: 'mcp__frame-loop__withdraw', id: 'p2' } as any)) as any).deny).toBeUndefined()
+  expect((await dropping($, 'p2', 'Drop it.')).deny).toBeUndefined()
   expect((await propose()).result).toMatch(/Lay it out\./)
   expect(JSON.parse(seen.files[`${DATA}/drafts/s1.json`] ?? '')).toMatchObject({ laid: [] })
+})
+
+test('a withdrawal of a plan that is no longer the open one, or at an older message, takes nothing and resets nothing', async ($, on) => {
+  const { seen, propose, clock } = await world($, on, { check: 'off' })
+  seen.names = 'd1'
+  await $.prompt.submit(said(SAID))
+  await propose()
+  await propose({ ...PLAN, place: 'web', title: 'notes at web' })
+  await $.prompt.submit(said('drop it'))
+  expect((await dropping($, 'p1', 'drop it')).deny).toBeUndefined()
+  await clock.settle() // p2 opens in its place
+  await $.prompt.submit(said('drop it'))
+  const logged = seen.logs.length
+  const refused = (id: string) => ({ deny: `frame-loop: withdraw · ${LABELS.withdrawRefused} ${id}` })
+  expect(await dropping($, 'p1', 'drop it')).toEqual(refused('p2')) // the same words, for the plan that left
+  await $.prompt.submit(said('No, keep it.'))
+  expect(await dropping($, 'p2', 'drop it')).toEqual(refused('p2')) // the same plan, at the message before
+  expect(seen.logs).toHaveLength(logged)
+  await $.turn.complete(ended)
+  expect((await look($)).lines.length).toBeGreaterThan(0)
+  await propose({ ...PLAN, place: 'web', title: 'notes at web' })
+  expect(JSON.parse(seen.files[`${DATA}/drafts/s1.json`] ?? '').asked).toContain('No, keep it.') // the request goes on
 })
 
 test('a plan kept names its request, which goes with each send after it', async ($, on) => {
@@ -2116,6 +2141,28 @@ test('page down and page up move the cursor a page of the list, the window with 
   expect(cursorRow(await shown())).toContain('row 1 of a long list')
 })
 
+test('a row taller than the pane is turned by the page keys to its end before the cursor leaves it', async ($, on) => {
+  const { propose, scroll } = await world($, on, { check: 'off' })
+  const words = Array.from({ length: 120 }, (_, k) => `word${k}`)
+  await propose({ ...QUIET, items: QUIET.items.map((it: any, k: number) => (k ? it : { ...it, words: words.join(' ') })) })
+  const rows = 10
+  const seen = new Set<string>()
+  const see = async () => {
+    const { lines } = await look($, { scroll: { offset: 0, bodyRows: rows } })
+    expect(lines.length).toBeLessThanOrEqual(rows)
+    for (const word of lines.join(' ').match(/word\d+/g) ?? []) seen.add(word)
+  }
+  await see()
+  for (let k = 0; k < 10; k++) await scroll(-rows) // from OK, where the plan opens, up to the row
+  await see()
+  expect(seen.has('word0')).toBe(true)
+  for (let k = 0; k < 10; k++) {
+    await scroll(rows)
+    await see()
+  }
+  expect(words.filter(word => !seen.has(word))).toEqual([])
+})
+
 test('answers kept through a prompt sent while the picker is set aside, and the picker reopened', async ($, on) => {
   const { propose, gone, clock } = await world($, on)
   await propose()
@@ -2415,12 +2462,18 @@ test('a change that never entered, dropped by another hook, opens the picker aga
 test('the session withdraws a proposal only at their word: refused without a change of theirs, done after one', async ($, on) => {
   const { seen, propose } = await world($, on)
   await propose()
-  const refused = await $.tool.call({ tool: 'mcp__frame-loop__withdraw', id: 'p1' } as any)
-  expect(refused).toEqual({ deny: 'frame-loop: withdraw · refused · no change of the person’s stands to proposal p1' })
+  const refused = { deny: `frame-loop: withdraw · ${LABELS.withdrawRefused} p1` }
+  expect(await dropping($, 'p1', 'drop it')).toEqual(refused) // nothing of theirs came
   expect(leftOf((await look($)).lines)).toBe(1)
+  await $.prompt.submit(said('don’t drop it, I changed my mind'))
+  expect(await dropping($, 'p1', 'drop it')).toEqual(refused) // a part of their message says something else
   await $.prompt.submit(said('drop it, I changed my mind'))
-  const done = await $.tool.call({ tool: 'mcp__frame-loop__withdraw', id: 'p1' } as any)
-  expect(done.result).toBe(`${LABELS.name} · ${LABELS.pickerHolds} p1: ${LABELS.closedUnwritten}`) // the picker holds no other: nothing of it
+  expect(await dropping($, 'p1', 'don’t drop it, I changed my mind')).toEqual(refused) // an older one stands no more
+  for (const asks of [undefined, false, 'true']) { // nor is a wish of theirs read out of a field left out
+    expect((await dropping($, 'p1', 'drop it, I changed my mind', asks)).deny).toBeDefined()
+  }
+  const done = await dropping($, 'p1', 'Drop it,  I changed my mind')
+  expect(done.result).toBe(closedTold('p1')) // the picker holds no other: nothing of it
   expect((await peek($)).text).toBe('')
   expect(seen.up).toBe(false)
   expect(verbs(seen)).not.toContain('approve')
@@ -2579,12 +2632,12 @@ test('files changed while a proposal waits: the failure stands under the pane’
   expect((await peek($)).lines).toEqual([failed]) // and the band's alert
   await gone()
   expect((await peek($)).lines).toEqual([failed, `${LABELS.name} · ${LABELS.waiting} · ${LABELS.opens}`])
-  expect((await $.tool.call({ tool: 'mcp__frame-loop__withdraw', id: 'p1' } as any)).deny).toBeDefined() // no word of theirs
+  expect((await dropping($, 'p1', 'drop it')).deny).toBeDefined() // no word of theirs
   await $.command.run(typed(''))
   await $.prompt.submit(said('drop it')) // their change, and the session withdraws it at their word
-  await $.tool.call({ tool: 'mcp__frame-loop__withdraw', id: 'p1' } as any)
+  await dropping($, 'p1', 'drop it')
   expect((await peek($)).text).not.toContain('failed')
-  expect((await $.prompt.submit(said('ok'))).context).toEqual([`${LABELS.name} · ${LABELS.pickerHolds} p1: ${LABELS.closedUnwritten}`])
+  expect((await $.prompt.submit(said('ok'))).context).toEqual([closedTold('p1')])
   expect(seen.lookArgs.at(-1)).toEqual(['--session', 's1', '--waiting', ''])
 })
 
@@ -2603,7 +2656,7 @@ test('a second proposal waits behind the open one, says behind which, and opens 
   const second = await propose({ ...PLAN, place: 'web', title: 'notes at web' })
   expect(second.result).toBe(`Stored as p2.\n${holds('p1')} · ${LABELS.pickerWaiting} p2\n${LABELS.pickerActs}`)
   await $.prompt.submit(said('drop the first')) // their change; the session withdraws it, and the next opens
-  await $.tool.call({ tool: 'mcp__frame-loop__withdraw', id: 'p1' } as any)
+  await dropping($, 'p1', 'drop the first')
   await clock.settle()
   expect(seen.ran.filter(a => a[1] === 'show').map(a => a[2]).at(-1)).toBe('p2') // read back as it opens
   expect(seen.up).toBe(true)
@@ -2614,7 +2667,7 @@ test('a plan closed by esc is dropped at a line the person typed, in that turn, 
   await propose()
   await propose({ ...PLAN, place: 'web', title: 'notes at web' })
   await gone()
-  const drop = async () => (await $.tool.call({ tool: 'mcp__frame-loop__withdraw', id: 'p1' } as any)) as any
+  const drop = () => dropping($, 'p1', 'drop the first one')
   expect((await drop()).deny).toBeDefined() // the session’s own idea, with no word of theirs
   await $.prompt.submit(said('drop the first one'))
   expect((await drop()).deny).toBeUndefined()
@@ -2627,7 +2680,7 @@ test('a line that never went in lets the session drop no plan the person closed'
   await propose()
   await gone()
   await $.prompt.submit(said('what does add print?')) // dropped by another hook, so the session never read it
-  expect(((await $.tool.call({ tool: 'mcp__frame-loop__withdraw', id: 'p1' } as any)) as any).deny).toBeDefined()
+  expect((await dropping($, 'p1', 'drop it')).deny).toBeDefined()
 })
 
 test('a plan that waits is read again where one read of it fails, and named as closed where none can', async ($, on) => {
@@ -3165,6 +3218,26 @@ const attempts = () => {
   }
   return { gates, settled, approve: () => new Promise<Ran>(done => { gates.push(done) }) }
 }
+
+test('a plan their OK is being written for is not withdrawn meanwhile, whatever they typed after it', async ($, on) => {
+  heardEnding(on)
+  const { gates, settled, approve } = attempts()
+  const { propose } = await world($, on, { check: 'off', approve })
+  await propose(QUIET)
+  const press = pressed($, 'key-o')
+  await settled(1)
+  gates[0]!(REFUSED)
+  await press
+  await $.prompt.submit(said('drop it')) // newer than their OK, which waits
+  const first = callEnds($)
+  await settled(2)
+  expect(await dropping($, 'p1', 'drop it')).toEqual({ deny: `frame-loop: withdraw · ${LABELS.withdrawRefused} p1` })
+  gates[1]!(REFUSED)
+  await first
+  expect((await dropping($, 'p1', 'drop it')).deny).toBeUndefined()
+  await callEnds($)
+  expect(gates).toHaveLength(2) // and the OK went with the plan
+})
 
 test('a call that ends while another attempt is under way asks for itself, and is let go by its own write alone', async ($, on) => {
   heardEnding(on)

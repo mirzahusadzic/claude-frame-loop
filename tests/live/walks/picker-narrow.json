@@ -7,13 +7,13 @@
   {"case": "it waits with the way to open it",
    "do": [
     ["type", "/frame-loop on"],
-    ["session", [{"propose": "two-tasks"}, "The plan is in the picker."]],
+    ["session", [{"propose": "two-choices"}, "The plan is in the picker."]],
     ["type", "Keep the notes in the order they came, and let me export them."]
    ],
    "see": ["frame-loop · a plan waits"]},
   {"case": "/frame-loop opens it under the talk",
    "do": [["type", "/frame-loop"]],
-   "see": ["To answer", "1 Notes are listed in the order they came. OK?"]},
+   "see": ["To answer", "1a Do you want the newest note last?"]},
   {"case": "its keys act there",
    "do": [["press", "y"]],
    "see": ["OK, build it · 1 left to answer"]},
@@ -23,8 +23,12 @@
   {"case": "h turns its pages, and the last says that it closes",
    "do": [["press", "h"], ["pause", 1], ["press", "h"]],
    "see": ["h: close · esc: close", "esc close this list"]},
-  {"case": "at 60 columns every row wraps under its words",
-   "do": [["press", "h"], ["size", 60, 30]],
-   "see": ["Notes can be exported."]}
+  {"case": "at 60 columns the tabs take two lines, each row stands whole, and what is below is counted",
+   "do": [["press", "h"], ["size", 60, 30], ["pause", 1], ["press", "2"]],
+   "see": ["5: Lenses 1", "1 Notes are listed in the order they came.", "The list keeps the order notes came in", "↓ 2 more"]},
+  {"case": "moving down brings the other task into view, with its step",
+   "do": [["press", "Down", "Down", "Down"]],
+   "see": ["2 Notes can be exported.", "❯ Notes leave as files", "↑"],
+   "not": ["↓ 2 more", "I approved the plan"]}
  ]
 }

@@ -1,0 +1,142 @@
+{
+ "title": "Keep and export the notes",
+ "items": [
+  {
+   "id": "T1",
+   "words": "Notes are listed in the order they came.",
+   "layer": "user_posture",
+   "role": "commitment",
+   "provenance": "declared",
+   "status": "established"
+  },
+  {
+   "id": "T2",
+   "words": "Notes can be exported as one file.",
+   "layer": "user_posture",
+   "role": "commitment",
+   "provenance": "declared",
+   "status": "established"
+  },
+  {
+   "id": "W1",
+   "words": "A new note goes after the last one.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T1"
+    }
+   ],
+   "check": {
+    "how": "seen"
+   }
+  },
+  {
+   "id": "C1",
+   "words": "The list keeps its order.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T1"
+    }
+   ],
+   "check": {
+    "how": "command",
+    "command": "test -f pass"
+   }
+  },
+  {
+   "id": "W2",
+   "words": "The export holds each note once.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T2"
+    }
+   ],
+   "check": {
+    "how": "seen"
+   }
+  },
+  {
+   "id": "P1",
+   "words": "The newest note stands last in the list.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T1"
+    }
+   ],
+   "check": {
+    "how": "person",
+    "words": "Do you want the newest note last?"
+   }
+  },
+  {
+   "id": "P2",
+   "words": "The export is one file, dated on its first line.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T2"
+    }
+   ],
+   "check": {
+    "how": "person",
+    "words": "Do you want the date on its first line?"
+   }
+  },
+  {
+   "id": "F1",
+   "words": "The notes are kept in one file.",
+   "layer": "evidence",
+   "role": "evidence",
+   "provenance": "source_supported",
+   "status": "observed",
+   "rests": [
+    {
+     "kind": "lines",
+     "path": "notes.py",
+     "from": 1,
+     "to": 3
+    }
+   ]
+  }
+ ],
+ "order": [
+  {
+   "words": "The list keeps the order notes came in",
+   "carries": [
+    "W1",
+    "C1",
+    "P1"
+   ]
+  },
+  {
+   "words": "Notes leave as one file",
+   "carries": [
+    "W2",
+    "P2"
+   ]
+  }
+ ]
+}

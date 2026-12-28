@@ -60,8 +60,12 @@ const quiet = (it: any) => ({ ...it, ask: undefined, ledger: { ...it.ledger, par
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const rested = (it: any) => (it.ledger.step === 3 ? { ...it, ledger: { ...it.ledger, rests: [{ kind: 'item', id: 'UP1' }] } } : it)
 export const QUIET_FILE = { ...PIECES_FILE, id: 'p3', items: PIECES_FILE.items.map(quiet).map(rested) }
-// The quiet plan laid out from a request that quotes neither task: each task, the session's words, asks the person.
+// The quiet plan laid out from a request that quotes neither task, each in the session's words; and the same plan with
+// no message of theirs behind it, where each task asks the person.
 export const WORDED_FILE = { ...QUIET_FILE, id: 'p5', ledger: { asked: 'can you add tags to notes and let me delete one?', items: [] } }
+export const UNASKED_FILE = { ...QUIET_FILE, id: 'p6', ledger: { asked: '', items: [] } }
+// The person asks to drop the plan, at the prompt, and the session withdraws it at that message.
+export const dropped = (id = '4'): Event[] => [{ type: 'changed', text: 'drop it' }, { type: 'spoke', mark: 'drop it' }, { type: 'withdrawn', id, mark: 'drop it' }]
 // The band keeps a queue by place and kind: a plan as it would be read at another place, and at a third.
 export const ELSEWHERE = { ...PIECES_FILE, id: 'p2', place: 'web' }
 export const THIRD = { ...PIECES_FILE, id: 'p4', place: 'docs' }

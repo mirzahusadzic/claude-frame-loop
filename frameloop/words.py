@@ -763,7 +763,6 @@ EXPECTED = {
     "ref-path": "a file's path from the root",
     "ref-lines": "two line numbers from 1, in order",
     "ref-item": "the id of another item",
-    "row-long": "at most 100 characters",
     "row-question": "a question with yes for an answer, ending on «?»",
     "ref-commitment": "an item reference to a declared commitment",
     "ref-served": "a declared commitment rests on no proposed work",

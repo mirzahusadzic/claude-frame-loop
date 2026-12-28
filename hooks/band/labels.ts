@@ -212,10 +212,12 @@ export const LABELS = {
   unplaced: 'not shown here',
   // The withdraw tool: the session's way to close a proposal at the person's word, and only there.
   withdrawTool:
-    'Withdraw the proposal open in frame-loop’s picker, at the person’s word: only while their change to it, sent ' +
-    'from the picker or typed at the prompt, stands unanswered, or in the turn of a message they sent with the ' +
-    'picker closed, and only where they asked to drop it altogether. ' +
-    'Nothing of it is approved or written. Otherwise propose it again with their change.',
+    'Withdraw the proposal open in frame-loop’s picker, only where the person’s newest message asks to drop it ' +
+    'altogether. Give that message whole, as they typed it, as `words`, and `asks_to_drop` as true only where it asks ' +
+    'for that, and not to change the proposal, keep it or put it off. ' +
+    'Any other message is no leave to: propose it again with their change, or leave it open. One that ' +
+    'came before another of theirs, or before they answered in the picker, counts no more; where you cannot tell, ' +
+    'or theirs holds a paste, ask them in a line. Nothing of it is approved or written.',
   withdrawId: 'the id of the proposal to withdraw, as the picker holds it',
   // The amend tool: checks of an approved plan, each changed to a command, through the picker.
   amendTool:
@@ -229,7 +231,7 @@ export const LABELS = {
     'where you mean to end one, never to mend a command.\n\n' +
     'A change that does not fit its target is sent back with nothing kept. Every other row keeps its review and its ' +
     'answers, and the new command runs at the next turn’s end where the step is done.',
-  withdrawRefused: 'refused · no change of the person’s stands to proposal',
+  withdrawRefused: 'refused · only at the person’s newest message, whole, with no answer of theirs after it · proposal',
   // Beside the prompt that lays a ledger out, where the band laid it under the request its plan was approved under.
   laidUnderApproved:
     'This ledger has a reason, so it is laid out under the request its plan was approved under; a new plan carries ' +
@@ -302,9 +304,9 @@ export const SCHEMA = {
         type: 'object',
         properties: {
           id: { type: 'string', description: 'its id, such as T1: a letter, then letters, digits, dots, dashes or underscores' },
-          // the rules a row's words meet, told in the schema itself so a first send can meet them (`ledger._readable`)
+          // what makes a row easy to read, told in the schema itself; none goes back for its length or its wording
           words: { type: 'string', description: 'what the person reads in the picker and the review is asked: one ' +
-            'plain sentence about the software, of at most 100 characters and best about 80, never about "the person". It begins with ' +
+            'plain sentence about the software, best about 80 characters, never about "the person". It begins with ' +
             'what they get or see, never a path, a flag or an id, and has none of frame-loop\'s own words for a ' +
             'plan, as ledger, item, claim or provenance. Words copied whole from their request may be longer' },
           // the four labels of the sieve, each the agent's own to give: none is filled in for it (`ledger.set_out`)
@@ -338,7 +340,7 @@ export const SCHEMA = {
             properties: {
               how: { enum: ['seen', 'command', 'person', 'untouched', 'contract'] },
               words: { type: 'string', description: 'for a person, one question to them as "you" that has yes for an ' +
-                'answer, of at most 100 characters, ending on its one question mark; none needed for any other, which ' +
+                'answer, ending on its one question mark; none needed for any other, which ' +
                 'takes its item\'s own' },
               command: { type: 'string', description: 'for a command or a contract: one line, run as the person from the top ' +
                 'of the project as the turn that finished its step ends. It fails where its item is not so, which for ' +

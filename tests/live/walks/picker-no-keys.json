@@ -5,7 +5,7 @@
    "do": [
     ["type", "/frame-loop on"],
     ["hold"],
-    ["session", [{"propose": "two-tasks"}, "The plan is in the picker."]],
+    ["session", [{"propose": "two-choices"}, "The plan is in the picker."]],
     ["type", "Keep the notes in the order they came, and let me export them."],
     ["write", "And one more"],
     ["go"]

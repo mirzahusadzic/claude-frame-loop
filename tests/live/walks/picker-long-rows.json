@@ -1,0 +1,26 @@
+{
+ "what": "A plan whose rows are longer than the picker",
+ "start": {
+  "size": [100, 30]
+ },
+ "cases": [
+  {"case": "it is kept and waits in the picker, at the first send",
+   "do": [
+    ["type", "/frame-loop on"],
+    ["session", [{"propose": "long-rows"}, "The plan is in the picker."]],
+    ["type", "Keep each part of a note."]
+   ],
+   "see": ["The plan is in the picker.", "frame-loop · a plan waits"],
+   "not": ["not kept"]},
+  {"case": "the page keys go up to the beginning of the task",
+   "do": [["type", "/frame-loop"], ["until", "OK, build it"], ["pause", 1], ["press", "PageUp"], ["pause", 0.6], ["press", "PageUp"], ["pause", 0.6], ["press", "PageUp"], ["pause", 0.6], ["press", "PageUp"]],
+   "see": ["1 Notes keep each part they were written with", "pgup pgdn: a page"]},
+  {"case": "and turn its pages, so its middle is read",
+   "do": [["press", "PageDown"]],
+   "see": ["part 40 of it"],
+   "not": ["1 Notes keep each part they were written with"]},
+  {"case": "one enter on OK builds it, since it asks nothing",
+   "do": [["session", ["I will begin."]], ["pause", 1], ["press", "o"]],
+   "see": ["I approved the plan: 1 task", "I will begin."]}
+ ]
+}

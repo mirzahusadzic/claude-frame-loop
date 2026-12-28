@@ -491,7 +491,6 @@ lines with path, from and to; item with id; or external with words
 a file's path from the root
 two line numbers from 1, in order
 the id of another item
-at most 100 characters
 a question with yes for an answer, ending on «?»
 an item reference to a declared commitment
 a declared commitment rests on no proposed work
@@ -929,7 +928,7 @@ waiting:
 frame-loop · nothing of it approved → build nothing toward it; a message answering it → propose it again with that change; one that drops it → withdraw it
 closed · nothing written
 not shown here
-Withdraw the proposal open in frame-loop’s picker, at the person’s word: only while their change to it, sent from the picker or typed at the prompt, stands unanswered, or in the turn of a message they sent with the picker closed, and only where they asked to drop it altogether. Nothing of it is approved or written. Otherwise propose it again with their change.
+Withdraw the proposal open in frame-loop’s picker, only where the person’s newest message asks to drop it altogether. Give that message whole, as they typed it, as `words`, and `asks_to_drop` as true only where it asks for that, and not to change the proposal, keep it or put it off. Any other message is no leave to: propose it again with their change, or leave it open. One that came before another of theirs, or before they answered in the picker, counts no more; where you cannot tell, or theirs holds a paste, ask them in a line. Nothing of it is approved or written.
 the id of the proposal to withdraw, as the picker holds it
 Change what checks one or more rows of an approved plan, each to a command. Use it where a command of the plan is itself at fault, or where a command shows a row better than a review of the change does, never to get past a check the work does not meet. frame-loop rebuilds the plan around the changes and opens it in the picker, with a question for each; only the person approves it.
 
@@ -938,7 +937,7 @@ Each change names its `target`, the new `command` and the `reason`, and says wha
 - Where a review reads the row, `ends_review`: true. That review of the row then ends for good. Send it only where you mean to end one, never to mend a command.
 
 A change that does not fit its target is sent back with nothing kept. Every other row keeps its review and its answers, and the new command runs at the next turn’s end where the step is done.
-refused · no change of the person’s stands to proposal
+refused · only at the person’s newest message, whole, with no answer of theirs after it · proposal
 This ledger has a reason, so it is laid out under the request its plan was approved under; a new plan carries no reason.
 frame-loop: look · approvals and switch not put back
 Bring the person’s request to them as a plan in frame-loop’s picker, where they approve it. Call this before the first edit when they ask for work that no approved plan covers, however small, and again, with a `reason`, when approved work turns out wrong or is to change. Don’t call it for a question, or for work an approved plan already covers.
@@ -970,10 +969,10 @@ Example
 `{"title":"Count the notes","items":[{"id":"T1","words":"The list says how many notes there are.","layer":"user_posture","role":"commitment","provenance":"declared","status":"established"},{"id":"W1","words":"The count follows each note added or removed.","layer":"implementation","role":"implementation","provenance":"proposed","status":"proposed","rests":[{"kind":"item","id":"T1"}],"check":{"how":"seen"}},{"id":"W2","words":"The tests of the count pass.","layer":"evidence","role":"evidence","provenance":"proposed","status":"proposed","rests":[{"kind":"item","id":"T1"}],"check":{"how":"command","command":"python3 -m unittest tests.test_count"}}],"order":[{"words":"The list counts its notes","carries":["W1","W2"]}]}`
 the matrix the sieve gives: one entry for each thing they asked for, each you read into it, each you propose or found, and each you cannot know yet
 its id, such as T1: a letter, then letters, digits, dots, dashes or underscores
-what the person reads in the picker and the review is asked: one plain sentence about the software, of at most 100 characters and best about 80, never about "the person". It begins with what they get or see, never a path, a flag or an id, and has none of frame-loop's own words for a plan, as ledger, item, claim or provenance. Words copied whole from their request may be longer
+what the person reads in the picker and the review is asked: one plain sentence about the software, best about 80 characters, never about "the person". It begins with what they get or see, never a path, a flag or an id, and has none of frame-loop's own words for a plan, as ledger, item, claim or provenance. Words copied whole from their request may be longer
 what it rests on: { kind: "item", id } for another item, { kind: "lines", path, from, to } for lines of a file of the project, { kind: "external", words } for anything else; empty for nothing. Work rests on the task it serves, and a task on none of the work
 how it is checked; null for what you found, and for a task that passes with the work under it. An `untouched` one gives the `paths` that stay as they are, and a `contract` a command failing while the work of one step and the steps using it do not fit. What nothing here can show, as how it runs on another system or a limit they accept, is an unknown with no check. The person takes it as they approve, and nothing is done for it
-for a person, one question to them as "you" that has yes for an answer, of at most 100 characters, ending on its one question mark; none needed for any other, which takes its item's own
+for a person, one question to them as "you" that has yes for an answer, ending on its one question mark; none needed for any other, which takes its item's own
 for a command or a contract: one line, run as the person from the top of the project as the turn that finished its step ends. It fails where its item is not so, which for something new is until the work is done. It ends within 30 seconds, and all of a plan together within 60, time for the real tests of the work. What takes longer you run yourself before the step is done, and tell the person its result. Leave `.frame/`, where frame-loop writes the plan, out of a check of every file, as a formatter's
 for a contract: the words of the step whose work the others use
 for a contract: the words of the steps that use it

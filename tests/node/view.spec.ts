@@ -9,7 +9,7 @@ import { answersTold, paneKey, step } from '../../hooks/band/picker'
 import { closingOf, filesIn, fit, footerText, footPieces, groupRows, heightOf, pathIn, helpLines, isOffered, MAX_WIDTH, pageTo, paneScreen, plain, rowsOf, screen, shown, stopsOf, withAsk } from '../../hooks/band/view'
 import type { Screen } from '../../hooks/band/view'
 import type { Open } from '../../types'
-import { AMEND_FILE, opened, PIECES_FILE, proposed, QUIET_FILE, run, WORDED_FILE } from './fixtures'
+import { AMEND_FILE, opened, PIECES_FILE, proposed, QUIET_FILE, run, UNASKED_FILE, WORDED_FILE } from './fixtures'
 
 const at = (o: Open, ...events: Parameters<typeof step>[1][]) => {
   const s = run(events, { open: o, waiting: [], told: [], ever: true, closing: '' }).state.open
@@ -219,8 +219,8 @@ test('the keys tell n on a row, and y on a row marked no, within 81 columns, and
   assert.ok(LABELS.help.some(line => line.startsWith('n  no: ')))
 })
 
-test('every task asks a review where the session worded it, and stands where it quotes the request', () => {
-  const o = opened(WORDED_FILE, 'off')
+test('every task asks a review where the plan answers no message of theirs, and OK alone approves it where one does', () => {
+  const o = opened(UNASKED_FILE, 'off')
   assert.equal(o.group, 'decide') // something to answer: Decide first, no bare OK
   const tasks = groupRows(o, 'decide').filter(r => /^c\d+$/.test(r.id))
   assert.equal(tasks.length, 2)
@@ -228,9 +228,9 @@ test('every task asks a review where the session worded it, and stands where it 
     assert.equal(r.status, 'Review')
     assert.ok(r.text.trimEnd().endsWith(LABELS.isOk), r.text)
   }
-  const quoted = opened({ ...WORDED_FILE, ledger: { asked: 'add takes one or more --tag options. delete removes a note by its number.', items: [] } }, 'off')
-  assert.deepEqual(groupRows(quoted, 'decide').filter(r => /^c\d+$/.test(r.id)), []) // the person's own words stand
-  assert.deepEqual([quoted.group, quoted.cursor], ['work', 'ok'])
+  const worded = opened(WORDED_FILE, 'off')
+  assert.deepEqual(groupRows(worded, 'decide'), [])
+  assert.deepEqual([worded.group, worded.cursor], ['work', 'ok'])
 })
 
 test('the footer names Enter when Enter on OK builds the plan', () => {

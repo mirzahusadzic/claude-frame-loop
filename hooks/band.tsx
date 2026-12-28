@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
 import { cells } from './band/cells'
-import { againOf, argvOf, goneOf, countedOf, digestsOf, isAsk, waitFor, droppedOf, letBe, lockedOf, lostOf, faultLine, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, retiredOf, saidOf, sameDigests, sentNow, switchOf, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
+import { againOf, argvOf, goneOf, countedOf, digestsOf, isAsk, waitFor, droppedOf, letBe, lockedOf, lostOf, markOf, faultLine, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, retiredOf, saidOf, sameDigests, sentNow, switchOf, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
 import type { Proposed, Ran, Word } from './band/frameloop'
 import { AMEND_SCHEMA, LABELS, SCHEMA } from './band/labels'
 import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, completions, hung, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restTail, waitingRows, type Line } from './band/line'
@@ -111,7 +111,7 @@ const pressesOk = (e: Event, o: Open | null) => e.type === 'approve' || (e.type 
 let heldOnce = false
 let listed = false
 let room = { width: 0, rows: 0 }
-let top = { id: '', at: 0 }
+let top = { id: '', at: 0, paged: '' } // the window's first line, and the row taller than it whose pages they turn
 let order: string[] = []
 let ring = ''
 let band = 0
@@ -158,7 +158,7 @@ const arrived = async ($: $) => {
   if (was && was.root === at.root && (was.folder === at.folder || !at.folder)) return
   if (was && was.folder !== at.folder) {
     if (paneFor) paneFor = ELSEWHERE
-    top = { id: '', at: 0 }
+    top = { id: '', at: 0, paged: '' }
     onNext = false
     reask = false
     lastLive = ASK_AGAIN
@@ -558,6 +558,12 @@ const carry = async ($: $, fx: Effect, drawnAt: number, mine: Place, wrote?: () 
     if (told.length) await dispatch($, { type: 'told' })
     if (entered(await $.prompt.submit(sentNow([fx.text, ...told].join('\n'))))) await taken($) // its hook takes the switch
   }
+  if (fx.kind === 'withdrawn') {
+    $.ui.log(answered(closedTold(fx.id)))
+    await update($, fresh, () => true) // the plan finished, and their next line starts afresh
+    await update($, laid, held => ({ ...held, given: [] })) // a request of its own, to be sorted by the prompt anew
+    return [closedTold(fx.id)]
+  }
   if (fx.kind === 'decline') {
     if (fx.unfiltered) await handed($, 'filters', 'off', undefined, mine)
     await sendDeclined($, fx.text, mine)
@@ -718,6 +724,7 @@ const sendChange = async ($: $, typed: string) => {
   if (isAsk(o.proposal)) await requested($, typed) // a message of theirs like any other, which a plan may answer
   const told = changeTold(o)
   await dispatch($, { type: 'submit', text: typed })
+  await dispatch($, { type: 'spoke', mark: await markOf(typed) }, at)
   const now = pickerTold(await read($, picker))
   if (now.length) await dispatch($, { type: 'told' })
   pendingChange = { text: typed, told: [...told, ...now] } // taken by the classic prompt event of this text, once
@@ -725,6 +732,7 @@ const sendChange = async ($: $, typed: string) => {
   if ('drop' in done) {
     pendingChange = null // it never entered: nothing to tell
     await dispatch($, { type: 'reopen' }, at)
+    await dispatch($, { type: 'spoke', mark: '' }, at)
   } else await taken($)
 }
 // The request gathers each line of theirs since the last plan finished, approved or withdrawn, oldest first and word for
@@ -757,9 +765,10 @@ const paged = async ($: $, by: 1 | -1) => {
   const o = s.open
   if (!o || !room.rows) return
   const sc = paneScreen(o, room.width, room.rows, project, unapprovedOf(s, await read($, live)), await read($, drafted), true, onNext)
-  const to = pageTo(sc, room.rows, by)
-  if (!to.stop || to.stop === o.cursor) return
-  top = { id: o.id, at: Math.max(0, (top.id === o.id ? top.at : 0) + to.lines) }
+  const from = top.id === o.id ? top.at : 0
+  const to = pageTo(sc, room.rows, by, from)
+  if (!to.stop || (to.stop === o.cursor && !to.lines)) return
+  top = { id: o.id, at: Math.max(0, from + to.lines), paged: to.stop === o.cursor ? to.stop : '' }
   await dispatch($, { type: 'go', stop: to.stop })
 }
 // Files changed while one of this picker's proposals waited, with nothing of it approved: the hooks' sentence for it.
@@ -957,7 +966,7 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     paneFor = '' // a session's own pane is opened by its own picker
     paneRows = 0
-    top = { id: '', at: 0 }
+    top = { id: '', at: 0, paged: '' }
     order = []
     ring = ''
     draws = 0
@@ -967,7 +976,7 @@ export const register: Register = on => {
     // Before the prompt, so a prompt given at launch never meets a missing tool. The description is the band's own words
     // alone: the host hands the model its first 4,096 characters and cuts the rest, so nothing is added to it here.
     await $.tool.register({ name: 'propose', description: LABELS.tool, inputSchema: SCHEMA, isDeferred: false }).catch(() => undefined)
-    const withdrawSchema = { type: 'object', properties: { id: { type: 'string', description: LABELS.withdrawId } }, required: ['id'] } as const
+    const withdrawSchema = { type: 'object', properties: { id: { type: 'string', description: LABELS.withdrawId }, words: { type: 'string' }, asks_to_drop: { type: 'boolean' } }, required: ['id', 'words', 'asks_to_drop'] } as const
     await $.tool.register({ name: 'withdraw', description: LABELS.withdrawTool, inputSchema: withdrawSchema, isDeferred: false }).catch(() => undefined)
     await $.tool.register({ name: 'amend', description: LABELS.amendTool, inputSchema: AMEND_SCHEMA, isDeferred: false }).catch(() => undefined)
     // at once in mid-turn too: held back to the turn's end, it came too late to take back an OK or to stop that check
@@ -1104,18 +1113,21 @@ export const register: Register = on => {
     return next(e)
   }).catch(($, e, next) => next(e))
 
-  // The session's withdrawal of the open proposal: only while a change of the person's to it stands unanswered, which
-  // only their own line sets, so the session cannot close a picker of its own accord.
+  // The session's withdrawal of the open proposal: only at the newest message the person typed since it opened, which it
+  // gives whole and says asks for that (`withdrawable`), so it closes none of its own accord. Whether it left is settled
+  // as the picker takes it, in the project it was asked in, and all that follows goes with its leaving (`carry`).
   on('tool.call', { tool: WITHDRAW }, async ($, e) => {
     await here($) // the picker of the project it is in: two projects number their proposals alike
     const id = String((e as unknown as { id?: unknown }).id ?? '')
-    const o = (await read($, picker)).open
-    if (!o || !withdrawable(o) || (id && id !== o.id)) return { deny: faultLine('withdraw', `${LABELS.withdrawRefused} ${o?.id ?? id}`) }
-    await dispatch($, { type: 'withdrawn' })
-    await update($, fresh, () => true) // withdrawn at their word: the plan finished, and their next line starts afresh
-    await update($, laid, held => ({ ...held, given: [] })) // a request of its own, to be sorted by the prompt anew
+    const { words = '', asks_to_drop: asks } = e as unknown as { words?: unknown; asks_to_drop?: unknown }
+    const at = placeNow(), mark = asks === true ? await markOf(String(words)) : ''
+    const done = mark ? await dispatch($, { type: 'withdrawn', id, mark }, at) : []
+    if (!done.includes(closedTold(id))) {
+      const o = pickerOf(await read($, picker), at).open
+      return { deny: faultLine('withdraw', `${LABELS.withdrawRefused} ${o?.id ?? id}`) }
+    }
     const after = pickerLine(await read($, picker)) // nothing where the picker holds no other
-    return { result: [`${LABELS.name} · ${LABELS.pickerHolds} ${o.id}: ${LABELS.closedUnwritten}`, ...(after ? [`${LABELS.pickerNow} ${after}`] : [])].join('\n') }
+    return { result: [closedTold(id), ...(after ? [`${LABELS.pickerNow} ${after}`] : [])].join('\n') }
   }).catch(() => ({ deny: faultLine('withdraw', LABELS.cannotRun) }))
 
   // Tab after /frame-loop: the words that fit the letters typed join the rows of the plugins beneath.
@@ -1221,6 +1233,7 @@ export const register: Register = on => {
         await requested($, e.text)
         if (s.closing) await dispatch($, { type: 'prompted' })
       }
+      await dispatch($, { type: 'spoke', mark: await markOf(e.text) }) // as they typed it, so an OK or an answer after it is the newer
     }
     const found = await look($)
     const held = await read($, witnessed)
@@ -1232,10 +1245,8 @@ export const register: Register = on => {
     const context = [...change, ...(say ? [say] : []), ...told]
     const done = await next(context.length ? { ...e, context: [...(e.context ?? []), ...context] } : e)
     if (change.length && 'drop' in done) await dispatch($, { type: 'reopen' }) // their line never entered: no answer comes
-    if (entered(done)) {
-      await taken($) // its hook takes the switch
-      if (!change.length && e.origin?.kind === 'composer') await dispatch($, { type: 'spoke' }) // one closed by esc may be dropped at it
-    }
+    if (e.origin?.kind === 'composer' && 'drop' in done) await dispatch($, { type: 'spoke', mark: '' })
+    if (entered(done)) await taken($) // its hook takes the switch
     return done
   }).catch(($, e, next) => next(e))
 
@@ -1316,8 +1327,9 @@ export const register: Register = on => {
     const rows = Math.max(4, e.props.scroll.bodyRows)
     room = { width: e.props.bodyColumns, rows }
     const sc = paneScreen(o, e.props.bodyColumns, rows, project, unapprovedOf(s, l), typed, e.props.isFocused, onNext)
-    const win = fit(sc, rows, top.id === o.id ? top.at : 0)
-    top = { id: o.id, at: win.top }
+    const paged = top.id === o.id && !!sc.cursor && top.paged === sc.cursor
+    const win = fit(sc, rows, top.id === o.id ? top.at : 0, paged)
+    top = { id: o.id, at: win.top, paged: paged ? sc.cursor : '' }
     const send = (event: Event) => () => void dispatch($, event)
     const drawn: RenderChildren[] = []
     const keys: string[] = []

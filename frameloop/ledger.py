@@ -64,10 +64,6 @@ PIECE_KEYS = ("step", "rests")  # what a piece's own row keeps: its step's numbe
 PART_KEYS = ("id", "words", "layer", "role", "provenance", "status", "rests", "check")  # and each of its parts
 OPENS, RISK, EXTRA = "opening", "risk", "extra"  # what a row asks where the picker words the question itself
 MAKER = "ledger"  # the maker's name a piece's step keeps: code, from the ledger, never a model
-# A row's words are what the person reads in the picker, so the fields ask for about 80 characters, and the form refuses
-# one past this many. How it is worded else is theirs to judge in the picker. Words that stand whole in their request
-# are their own, and are spared.
-ROW_CHARS = 100
 ID = re.compile(r"[A-Za-z][A-Za-z0-9_.-]{0,31}")
 AMENDED = re.compile(r"\.amend\d+$")  # what ends the id of a command an amend put in the place of a check
 ANSWERED = ".asked"  # and stands before it where the person had answered that check's row
@@ -140,9 +136,8 @@ def form_faults(ledger, where: str = "ledger") -> list:
     ids = [item["id"] for item in items]
     _told_apart(found, items, where)
     for n, item in enumerate(items):
-        _readable(found, item["words"], f"{where}.items[{n}].words", asked)
         if (item["check"] or {}).get("how") == "person":
-            _readable(found, item["check"]["words"], f"{where}.items[{n}].check.words", asked, question=True)
+            _question(found, item["check"]["words"], f"{where}.items[{n}].check.words", asked)
         for k, ref in enumerate(item["rests"]):
             if ref["kind"] == "item":
                 at = f"{where}.items[{n}].rests[{k}].id"
@@ -156,14 +151,12 @@ def form_faults(ledger, where: str = "ledger") -> list:
     return found
 
 
-def _readable(found: list, said: str, where: str, asked: str, question: bool = False) -> None:
-    """Each fault of words the person reads as a row, kept in `found`: longer than ROW_CHARS, or a question that does
-    not end on its question mark. Words that stand whole in the person's request are theirs and pass."""
-    if _plain(said) in _plain(asked):
-        return
-    if question:
+def _question(found: list, said: str, where: str, asked: str) -> None:
+    """The fault of a question the person answers that does not end on its question mark, kept in `found`. Words that
+    stand whole in the person's request are theirs and pass. A row and a question may be of any length: the picker
+    wraps each whole."""
+    if _plain(said) not in _plain(asked):
         _told(found, claims.need, said.rstrip().endswith("?"), where, "row-question", said)
-    _told(found, claims.need, len(said.strip()) <= ROW_CHARS, where, "row-long", said)
 
 
 def _plain(said: str) -> str:
@@ -517,9 +510,6 @@ def _order(ledger: dict, where: str, found: list) -> None:
         shaped = len(found)
     if any(not isinstance(step, dict) or set(step) != set(STEP_KEYS) for step in order):
         return  # what follows reads every step whole
-    for k, step in enumerate(order):
-        if isinstance(step["words"], str):
-            _readable(found, step["words"], f"{where}.order[{k}].words", ledger["asked"])
     # every step in the words of an earlier step, a task or an item it does not carry, named at once
     taken = [k for k, step in enumerate(order) if step["words"] in step_words(order[:k]) or others_words(step, items)]
     if taken:

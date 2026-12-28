@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { held, pickerTold } from '../../hooks/band/picker'
 import type { Picker } from '../../types'
-import { PIECES_FILE, proposed, run } from './fixtures'
+import { dropped, PIECES_FILE, proposed, run } from './fixtures'
 
 const step = (words: string) => ({
   words, of: 'Notes stay in order.', narrows: null, owner: 'work', step: { maker: 'ledger', lines: [words] }, predicts: 'fulfilled',
@@ -51,6 +51,6 @@ test('ten steps and more start their words in one column', () => {
 test('a plan that came in front opens alone, and the answers wait for no plan behind them', () => {
   const front = at(run([proposed(ask('4', KEEPS))]).state, YES, proposed({ ...PIECES_FILE, id: '6' }))
   assert.deepEqual(held(front.state), ['6'])
-  const back = at(front.state, { type: 'changed', text: 'drop it' }, { type: 'withdrawn' }, proposed(ask('4', KEEPS)), OK, saved('4', SAID))
+  const back = at(front.state, ...dropped(front.state.open!.id), proposed(ask('4', KEEPS)), OK, saved('4', SAID))
   assert.deepEqual(back.effects.at(-1), { kind: 'submit', text: SAID })
 })

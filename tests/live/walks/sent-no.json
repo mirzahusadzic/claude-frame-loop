@@ -4,7 +4,7 @@
   {"case": "the picker opens while Claude works on",
    "do": [
     ["type", "/frame-loop on"],
-    ["session", [{"propose": "two-tasks"}, {"run": "sleep 4"}, {"run": "sleep 3"}, {"run": "sleep 3"}, "I am finished."]],
+    ["session", [{"propose": "two-choices"}, {"run": "sleep 4"}, {"run": "sleep 3"}, {"run": "sleep 3"}, "I am finished."]],
     ["type", "Keep the notes in the order they came, and let me export them."],
     ["until", "OK, build it"],
     ["hold"],

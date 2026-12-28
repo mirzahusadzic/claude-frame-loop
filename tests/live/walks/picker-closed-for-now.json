@@ -1,14 +1,14 @@
 {
- "what": "A plan closed for now, and one Claude may not take back",
+ "what": "A plan closed for now, and when Claude may take one back",
  "cases": [
   {"case": "Claude may not withdraw a plan nobody asked it to drop",
    "do": [
     ["type", "/frame-loop on"],
-    ["session", [{"propose": "one-task"}, {"call": "mcp__frame-loop__withdraw", "with": {"id": "1"}}, "It is still there."]],
+    ["session", [{"propose": "one-task"}, {"call": "mcp__frame-loop__withdraw", "with": {"id": "1", "words": "drop it", "asks_to_drop": true}}, "It is still there."]],
     ["type", "The list says how many notes there are."]
    ],
    "see": ["It is still there."],
-   "told": ["refused · no change of the person’s stands to proposal"],
+   "told": ["refused · only at the person’s newest message, whole, with no answer of theirs after it · proposal 1"],
    "seconds": 30},
   {"case": "closed by esc, the next message tells Claude so",
    "do": [
@@ -20,6 +20,22 @@
    ],
    "see": ["It waits for you.", "/frame-loop opens it"],
    "told": ["closed for now by the person"],
+   "seconds": 30},
+  {"case": "a part of their message drops nothing",
+   "do": [
+    ["session", [{"call": "mcp__frame-loop__withdraw", "with": {"id": "1", "words": "drop it", "asks_to_drop": true}}, "I leave it there."]],
+    ["type", "Do not drop it yet."]
+   ],
+   "see": ["I leave it there.", "/frame-loop opens it"],
+   "told": ["refused · only at the person’s newest message, whole, with no answer of theirs after it · proposal 1"],
+   "seconds": 30},
+  {"case": "at their own message it is dropped, and they read so",
+   "do": [
+    ["session", [{"call": "mcp__frame-loop__withdraw", "with": {"id": "1", "words": "Drop that plan.", "asks_to_drop": true}}, "It is gone."]],
+    ["type", "Drop that plan."]
+   ],
+   "see": ["frame-loop · proposal 1: closed · nothing written", "It is gone."],
+   "not": ["/frame-loop opens it"],
    "seconds": 30}
  ]
 }

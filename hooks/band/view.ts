@@ -4,7 +4,7 @@
 // and glyphs alone; a tone only repeats them (`plain` is the screen with every tone taken away).
 import type { Change, Found, Group, Hold, Item, Lens, Open, Proposal } from '../../types'
 import { cells, cellsOf, chars, padTo, tailIn } from './cells'
-import { DOCUMENTS, isAsk, lensesOn, SCOPE } from './frameloop'
+import { DOCUMENTS, isAsk, lensesOn, plainOf, SCOPE } from './frameloop'
 import { LABELS, many } from './labels'
 
 // A text from a file, made harmless: one row whatever it holds. A line break is shown as a mark in
@@ -62,8 +62,7 @@ const LEAVES = 4 // the rows left out that stand under their question; past them
 const isOn = (o: Open) => o.check === 'on'
 // Whether a task's words stand whole in the person's request, compared as typed: in any case, spaces run together,
 // with no stop at the end, as the ledger spares their own words (`ledger._plain`).
-const plainOf = (x: string) => x.toLowerCase().split(/\s+/).filter(Boolean).join(' ').replace(/\.$/, '')
-export const quotes = (asked: string, words: string): boolean => !!plainOf(words) && plainOf(asked).includes(plainOf(words))
+const quotes = (asked: string, words: string): boolean => !!plainOf(words) && plainOf(asked).includes(plainOf(words))
 // Whether a thing found is the person's own words: said by them, and whole in their request where the plan keeps it.
 const theirs = (p: Proposal, f: Found) => f.declared && (p.asked === undefined || quotes(p.asked, f.words))
 // The rows the person said no to, with n: none in a state from before n was a key.
@@ -163,9 +162,9 @@ export const rowsOf = (o: Open): RowView[] => {
     const mine = (piecesByTask.get(it.lid) ?? []).filter(e => !drawn.has(e.n))
     piecesByTask.delete(it.lid)
     const notes = it.ask ? [shown(it.ask)] : []
-    // a task in the session's own words asks the person, «… OK?»; one that quotes their request stands as theirs, and so
-    // does every task of a proposal that carries no request to hold it to, as one saved before the request was kept
-    const asks = p.kind === 'piece' && !notes.length && p.asked !== undefined && !quotes(p.asked, it.words)
+    // OK alone approves a task, in whoever's words it stands, as each is on screen above it (`onward`). Only a plan that
+    // answers no message of theirs asks about each, «… OK?», since none of its tasks was asked for
+    const asks = p.kind === 'piece' && !notes.length && p.asked === ''
     rows.push({ ...row(`c${n}`, `${k}  ${asks ? withAsk(shown(it.words), LABELS.isOk) : shown(it.words)}`, notes, [], asks), own: shown(it.words) })
     for (const e of mine) {
       drawn.add(e.n)
@@ -791,10 +790,10 @@ export const paneScreen = (o: Open, width: number, rows: number, project: string
 
 // What the pane draws of a screen taller than its body: the header always, then as many lines of the rest as fit,
 // the window moved from `top` only as far as keeps the cursor's block (its row, its question, its details and their
-// change's line) wholly in view, or, where it is taller than the window, its top, and with a line open the field typed
-// in; then, in place of the blank line, what is out of view above and below, counted; then the last line. Gives the
+// change's line) wholly in view, or, where it is taller than the window, its top, or the page of it they turned to
+// (`paged`), and with a line open the field typed in; then, in place of the blank line, what is out of view above and below, counted; then the last line. Gives the
 // lines and the window's top.
-export const fit = (sc: Screen, rows: number, top: number): { lines: ScreenLine[]; top: number } => {
+export const fit = (sc: Screen, rows: number, top: number, paged = false): { lines: ScreenLine[]; top: number } => {
   const tail = sc.lines.at(-1)?.kind === 'blank' ? 1 : 0
   const head = sc.lines.slice(0, sc.head)
   const body = sc.lines.slice(sc.head, sc.lines.length - tail)
@@ -812,7 +811,8 @@ export const fit = (sc: Screen, rows: number, top: number): { lines: ScreenLine[
     const last = block[block.length - 1]!
     if (sc.cursor === sc.stops[0] && last < size) at = 0 // on the first stop, all that stands above it
     else if (last - first + 1 > size && body[last]!.kind === 'input') at = last - size + 1
-    else if (last - first + 1 > size || first < at) at = first
+    else if (last - first + 1 > size) at = paged ? Math.max(first, Math.min(at, last - size + 1)) : first
+    else if (first < at) at = first
     else if (last >= at + size) at = last - size + 1
   }
   at = Math.max(0, Math.min(at, most))
@@ -823,12 +823,18 @@ export const fit = (sc: Screen, rows: number, top: number): { lines: ScreenLine[
   return { lines, top: at }
 }
 // Where page down or page up takes the cursor: to the furthest stop whose first line is within the window's room for
-// the list, at least the next stop, and no further than the first or the last; and how many lines it moved.
-export const pageTo = (sc: Screen, rows: number, by: 1 | -1): { stop: string; lines: number } => {
+// the list, at least the next stop, and no further than the first or the last; and how many lines it moved. A row taller
+// than that room, whose window begins at `top`, is turned a page at a time first, the cursor on it, so all of it is read.
+export const pageTo = (sc: Screen, rows: number, by: 1 | -1, top = 0): { stop: string; lines: number } => {
   const room = bodyRoom(sc, rows)
   const firsts = sc.stops.map(stop => sc.lines.findIndex(l => l.stop === stop))
   const at = sc.stops.indexOf(sc.cursor)
   if (at < 0) return { stop: sc.stops[0] ?? '', lines: 0 }
+  const block = sc.lines.slice(sc.head).flatMap((line, i) => (line.stop === sc.cursor ? [i] : []))
+  if (block.length && block.at(-1)! - block[0]! + 1 > room) {
+    const to = Math.max(block[0]!, Math.min(top + by * room, block.at(-1)! - room + 1))
+    if ((to - top) * by > 0) return { stop: sc.cursor, lines: to - top }
+  }
   const from = firsts[at]!
   const reach = sc.stops.map((stop, i) => ({ stop, i, line: firsts[i]! }))
     .filter(x => (by > 0 ? x.i > at && x.line - from <= room : x.i < at && from - x.line <= room))

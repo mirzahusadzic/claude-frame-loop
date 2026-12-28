@@ -109,8 +109,9 @@ export type Open = {
   again?: boolean
   // the rows the person said no to with n: OK then sends them back as their change, and builds nothing
   declined?: string[]
-  // the person sent a line of their own while it was closed by esc: the session may withdraw it at their word
-  spoken?: boolean
+  // the digest of the newest message the person sent since it opened, and since they last did anything in it: the
+  // session may withdraw it at that one alone. Empty for one that holds a paste
+  said?: string
 }
 // What a proposal is about, which one that takes its place shares: its kind and place, the plan it brings back, the
 // checks an amend changes, and the rows a close names.
