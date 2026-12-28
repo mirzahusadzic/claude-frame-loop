@@ -202,18 +202,22 @@ export const elsewhere = (s: Picker): string => {
 // The line closed, nothing sent: the cursor back on the stop it opened under.
 const shut = (o: Open): Partial<Open> => ({ changing: '', typed: '', cursor: o.changing || o.cursor })
 
+// Whether the writer has the plan: at their OK, or at one kept that is asked again, which takes none of their keys.
+export const isWriting = (o: Open): boolean => o.writing || !!o.again
+const askedOnce = ({ again: _, ...o }: Open): Open => o // that try answered
+
 export const step = (s: Picker, e: Event): Step => {
   const same_: Step = { state: s, effects: [] }
   const o = s.open
   if (e.type === 'proposed') {
     if (o?.id === e.id || (o && s.waiting.some(w => w.id === e.id))) return same_
     const about = aboutOf(e.proposal), asks = isAsk(about), over = !!o && isAsk(o.proposal)
-    if (o && over && !asks && !o.writing && !o.given) { // a plan comes in front of the steps asked about, which wait with their answers
+    if (o && over && !asks && !isWriting(o) && !o.given) { // a plan comes in front of the steps asked about, which wait with their answers
       const waiting = [{ id: o.id, ...aboutOf(o.proposal), was: { ...o, changed: '' } }, ...s.waiting]
       return { state: { ...s, open: opened(e), waiting, ever: true, closing: '' }, effects: [{ kind: 'focus' }] }
     }
-    if (o && over && asks && !o.writing) return { state: { ...s, open: askedAnew(e, o) }, effects: [{ kind: 'focus' }] }
-    if (o && !asks && !o.writing && (o.changed ? !apart(about, aboutOf(o.proposal)) : takes(about, aboutOf(o.proposal)))) {
+    if (o && over && asks && !isWriting(o)) return { state: { ...s, open: askedAnew(e, o) }, effects: [{ kind: 'focus' }] }
+    if (o && !asks && !isWriting(o) && (o.changed ? !apart(about, aboutOf(o.proposal)) : takes(about, aboutOf(o.proposal)))) {
       // one about the same plan, or the session's answer to their change, takes the open one's place, which is dropped
       // unwritten; a row whose words and question stand unchanged keeps their yes
       return { state: { ...s, open: opened(e, o), ever: true, closing: '' }, effects: [{ kind: 'replaced', id: o.id, by: e.id }, { kind: 'focus' }] }
@@ -232,11 +236,16 @@ export const step = (s: Picker, e: Event): Step => {
     return { state: { ...s, open: left ? askedAnew(e, left) : opened(e), waiting, told, ever: true, closing: '' }, effects: [] }
   }
   // closed the first time, so a line they type next is a message, no change; open again, it stays as they have it
-  if (e.type === 'waits') return o?.id === e.id ? { state: { ...s, open: { ...o, writing: false, failed: '', given: true, aside: o.aside || !o.given } }, effects: [] } : same_
+  // an OK asked again that they took back meanwhile stays taken back
+  if (e.type === 'waits') {
+    if (o?.id !== e.id) return same_
+    if (o.again) return { state: { ...s, open: askedOnce(o) }, effects: [] }
+    return { state: { ...s, open: { ...o, writing: false, failed: '', given: true, aside: o.aside || !o.given } }, effects: [] }
+  }
   if (e.type === 'again') {
-    if (!o?.given || o.writing) return same_
+    if (!o?.given || isWriting(o)) return same_
     if (!isOffered(o) || noesOf(o).length) return { state: { ...s, open: { ...o, given: false, aside: false } }, effects: [] } // it asks something new
-    return { state: { ...s, open: { ...o, writing: true } }, effects: [{ kind: 'approve', id: o.id, args: approveArgs(o) }] }
+    return { state: { ...s, open: { ...o, again: true } }, effects: [{ kind: 'approve', id: o.id, args: approveArgs(o) }] }
   }
   if (e.type === 'told') return { state: { ...s, told: [] }, effects: [] }
   if (e.type === 'prompted') return { state: { ...s, closing: '' }, effects: [] }
@@ -244,13 +253,13 @@ export const step = (s: Picker, e: Event): Step => {
   if (e.type === 'turned') return { state: turned(s), effects: [] }
   if (e.type === 'arrived') return { state: arrived(s, e.at), effects: [] }
   if (e.type === 'lost') { // told as one closed with nothing written, never dropped in silence
-    if (o?.id === e.id) return o.writing ? same_ : after(s, [], true, e.why)
+    if (o?.id === e.id) return isWriting(o) ? same_ : after(s, [], true, e.why)
     const asks = s.waiting.some(w => w.id === e.id && isAsk(w)) // no proposal of the session's
     const left = { ...s, waiting: s.waiting.filter(w => w.id !== e.id), told: asks ? s.told : [...s.told, closedTold(e.id, e.why)] }
     return o ? { state: left, effects: [] } : after(left, [], false)
   }
   if (e.type === 'unasked') {
-    if (o?.id === e.id) return o.writing ? same_ : after(s, [], false)
+    if (o?.id === e.id) return isWriting(o) ? same_ : after(s, [], false)
     return { state: { ...s, waiting: s.waiting.filter(w => w.id !== e.id) }, effects: [] }
   }
   if (!o) return same_
@@ -258,7 +267,7 @@ export const step = (s: Picker, e: Event): Step => {
   const cursorIn = (x: Open, at: string) => (stopsOf(x).includes(at) ? at : firstCursor(x))
   switch (e.type) {
     case 'reshown': {
-      if (e.id !== o.id || o.writing) return same_ // under the writer nothing changes: the write tells what it found
+      if (e.id !== o.id || isWriting(o)) return same_ // under the writer nothing changes: the write tells what it found
       const other = e.shown !== o.shown || ((!!o.proposal.amend || !!e.proposal.amend) && !sameAmend(o.proposal, e.proposal))
       // an OK that waits is for the bytes it was pressed on: asked for by those alone, the writer refuses it and says why
       if (o.given && other) return set({ writing: true }, [{ kind: 'approve', id: o.id, args: approveArgs(o) }])
@@ -287,7 +296,9 @@ export const step = (s: Picker, e: Event): Step => {
         return { state: done.state, effects: [...done.effects, { kind: 'submit', text }] }
       }
     case 'unwritten':
-      return e.id === o.id ? set({ writing: false, failed: e.text, ...(o.given ? { given: false, aside: false } : {}) }) : same_ // an OK kept opens it again
+      if (e.id !== o.id) return same_
+      if (o.again && !o.given) return { state: { ...s, open: askedOnce(o) }, effects: [] } // of an OK they took back meanwhile
+      return { state: { ...s, open: { ...askedOnce(o), writing: false, failed: e.text, ...(o.given ? { given: false, aside: false } : {}) } }, effects: [] } // an OK kept opens it again
     case 'aside':
       return set({ aside: true, changing: '', typed: '' })
     case 'closed': // esc backs out one thing: the line, the key list, the details, then the pane itself

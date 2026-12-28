@@ -3210,6 +3210,29 @@ test('an OK taken back while an attempt is under way is asked for no more, and h
   expect(gates).toHaveLength(2)
 })
 
+test('a no pressed while an attempt is still out takes the OK back, whatever that attempt answers', async ($, on) => {
+  heardEnding(on)
+  const { gates, settled, approve } = attempts()
+  const { propose, clock } = await world($, on, { check: 'off', approve })
+  await propose(QUIET)
+  const press = pressed($, 'key-o')
+  await settled(1)
+  gates[0]!(REFUSED)
+  await press
+  const first = callEnds($)
+  await settled(2) // the writer has it, and gives no answer yet
+  await $.command.run(typed(''))
+  await pressed($, 'group-work', 'key-n')
+  expect((await look($)).text).toContain(LABELS.okDecline)
+  gates[1]!(REFUSED)
+  await first
+  await clock.settle()
+  expect((await look($)).text).toContain(LABELS.okDecline)
+  await callEnds($)
+  await clock.advance(6000)
+  expect(gates).toHaveLength(2)
+})
+
 test('an attempt that breaks or comes late lets go of its own call, and of no other', async ($, on) => {
   heardEnding(on)
   const { gates, settled, approve } = attempts()

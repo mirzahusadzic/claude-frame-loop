@@ -105,6 +105,8 @@ export type Open = {
   // the person gave their OK while a tool call was out, so it could not be written yet: kept, and asked again until it is;
   // not `waits`, which an older band kept with no OK given
   given?: boolean
+  // that OK is being asked again right now: they may still take it back
+  again?: boolean
   // the rows the person said no to with n: OK then sends them back as their change, and builds nothing
   declined?: string[]
   // the person sent a line of their own while it was closed by esc: the session may withdraw it at their word

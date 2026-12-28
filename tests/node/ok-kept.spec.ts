@@ -2,7 +2,9 @@
 // command or a step asked about that changed meanwhile opens the picker again and is approved by a new OK alone.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { paneKey } from '../../hooks/band/picker'
 import type { Event } from '../../hooks/band/picker'
+import { plain, screen } from '../../hooks/band/view'
 import type { Picker } from '../../types'
 import { proposed, QUIET_FILE, run } from './fixtures'
 
@@ -45,6 +47,27 @@ test('one that changed while it was being written opens again the same way', () 
   assert.deepEqual(at(during, asShown(OTHER, 'other')), { state: during, effects: [] }) // one write at a time
   const back = at(during, { type: 'unwritten', id: 'p3', text: WHY }, asShown(OTHER, 'other')).state
   assert.deepEqual([back.open?.given, back.open?.aside, at(back, AGAIN).effects], [false, false, []])
+})
+
+test('while it is asked for again, each key of theirs is taken, and a no then takes it back for good', () => {
+  const open = at(kept, { type: 'resume' }).state, asked = at(open, AGAIN).state // the writer has it, for as long as it takes
+  const drawn = (s: Picker) => plain(screen(s.open!, 78, 'notes', '', false, true)).join('\n')
+  assert.equal(drawn(asked), drawn(open)) // nothing on screen moves with each try
+  for (const [key, event] of [['2', { type: 'group', to: 'work' }], ['n', { type: 'no' }]] as const) assert.deepEqual(paneKey(asked, key), event)
+  const no = at(asked, { type: 'group', to: 'work' }, { type: 'go', stop: 'c0' }, { type: 'no' }).state
+  assert.deepEqual([no.open?.given, no.open?.declined], [false, ['c0']])
+  for (const answer of [{ type: 'waits', id: 'p3' }, { type: 'unwritten', id: 'p3', text: WHY }] as Event[]) {
+    const back = at(no, answer).state // what was asked before the no answers nothing any more
+    assert.deepEqual([back.open?.given, back.open?.declined, back.open?.failed, back.open?.aside], [false, ['c0'], '', false])
+    assert.deepEqual(at(back, AGAIN).effects, [])
+  }
+  const said = at(asked, { type: 'changed', text: 'Keep the notes by day.' }, { type: 'waits', id: 'p3' }).state // nor does it outlive a change
+  assert.deepEqual([said.open?.given, said.open?.changed], [false, 'Keep the notes by day.'])
+  const anew = at(no, { type: 'yes' }, OK) // a new OK while the old one is still out is an OK of its own
+  assert.deepEqual([askedFor(anew.effects), anew.state.open?.writing], [['shown-p3'], true])
+  const late = at(anew.state, { type: 'waits', id: 'p3' }).state
+  assert.deepEqual([late.open?.writing, late.open?.given], [true, false])
+  assert.deepEqual([at(late, { type: 'waits', id: 'p3' }).state.open?.given], [true])
 })
 
 test('a plan shown again as it was keeps the OK, however often it is asked for', () => {

@@ -6,7 +6,7 @@ import { againOf, argvOf, goneOf, countedOf, digestsOf, isAsk, waitFor, droppedO
 import type { Proposed, Ran, Word } from './band/frameloop'
 import { AMEND_SCHEMA, LABELS, SCHEMA } from './band/labels'
 import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, completions, hung, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restTail, waitingRows, type Line } from './band/line'
-import { askHeld, changeTold, closedTold, elsewhere, EMPTY, held, INPUT, paneKey, pickerLine, pickerOf, pickerTold, replacedTold, stepOf, withdrawable } from './band/picker'
+import { askHeld, changeTold, closedTold, elsewhere, EMPTY, held, INPUT, isWriting, paneKey, pickerLine, pickerOf, pickerTold, replacedTold, stepOf, withdrawable } from './band/picker'
 import type { Effect, Event } from './band/picker'
 import { across, listed as listOpen, nowOf, pressed, refusedOf, renewed, savedOf, saves, settingsOf, settingsRows, settingsScreen, UNASKED, verbFor, waited, waitsIn } from './band/settings'
 import type { Line as SettingsLine, Press } from './band/settings'
@@ -299,7 +299,7 @@ const switchedTo = async ($: $, ran: Ran) => {
 // A picker open read again, as after the person's own hand moved what it tells beside the plan, never under the writer.
 const shownAgain = async ($: $, drawn = false) => {
   const { open: o, at } = await read($, picker)
-  if (o && !o.changed && !o.writing) await refresh($, o, drawn, at)
+  if (o && !o.changed && !isWriting(o)) await refresh($, o, drawn, at)
 }
 // The settings pane as it is to be drawn: what they picked, and what each reviewer saved and not written yet waits for.
 const settingsNow = async ($: $) => waitsIn(await read($, settings), await read($, answers))
@@ -838,7 +838,7 @@ const tick = async ($: $) => {
     askedAt = await seconds($)
     const full = await read($, picker) // a turn ended: the plan theirs waits for may have ended with it
     // and a check an amend changes may have answered since, which they are to read before they say yes
-    if ((full.open?.full || full.open?.proposal.amend) && !full.open.writing && !full.open.changed) await refresh($, full.open, false, full.at)
+    if ((full.open?.full || full.open?.proposal.amend) && !isWriting(full.open) && !full.open.changed) await refresh($, full.open, false, full.at)
     const kept = answersKept
     const drawn = held ? lineOfRan(await run($, 'line', [id], 15000)) : ''
     if (drawn !== (await read($, live))) await update($, live, () => drawn)
@@ -854,7 +854,7 @@ const tick = async ($: $) => {
   }
   await seatNow($)
   await paneNow($, true)
-  if (!open || open.writing) return
+  if (!open || isWriting(open)) return
   const kept = await text($, pathOf(at?.folder ?? folder, 'proposals', `${open.id}.json`))
   if (kept === null || (await shownNow(kept)) === open.shown) return
   const got = await show($, open.id, at)
@@ -1255,7 +1255,7 @@ export const register: Register = on => {
     if (e.agentId === undefined && reask) { // a prompt took the switch the person turned on: the header as `show` reads it now
       reask = false
       const o = (await read($, picker)).open
-      if (o && o.check === 'off' && !o.changed && !o.writing) await refresh($, o)
+      if (o && o.check === 'off' && !o.changed && !isWriting(o)) await refresh($, o)
     }
     if (e.agentId === undefined && folder) await looked($)
     if (e.agentId === undefined) { // the turn's end hook wrote last: its line asked again, whatever the file's text
