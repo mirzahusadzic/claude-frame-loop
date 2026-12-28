@@ -134,6 +134,8 @@ Your approvals and the record of each check, apart from the project.
   work's words, and with any other setting nothing is kept.
 - **Who reads that history.** frame-loop never does; Crossings may, to recall how past checks went (see
   [setup](setup.md#the-history-for-crossings)).
+- **A line about a finished plan** is Claude's to write, and lies with Crossings, never here (see [when it is
+  asked for](setup.md#a-line-in-crossings-for-a-finished-plan)).
 - **A review counts only as frame-loop's own hook wrote it.** A review another program writes or changes, well formed or
   not, is left in place but passes nothing.
 - **A folder that could travel.** A project that holds its own machine folder, as a repository at your home would, is

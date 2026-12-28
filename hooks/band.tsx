@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
 import { cells } from './band/cells'
-import { againOf, argvOf, goneOf, countedOf, digestsOf, isAsk, waitFor, droppedOf, letBe, lockedOf, lostOf, markOf, faultLine, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, retiredOf, saidOf, sameDigests, sentNow, switchOf, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
+import { againOf, argvOf, keepsAt, parsed, goneOf, countedOf, digestsOf, isAsk, waitFor, droppedOf, letBe, lockedOf, lostOf, markOf, faultLine, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, retiredOf, saidOf, sameDigests, sentNow, switchOf, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
 import type { Proposed, Ran, Word } from './band/frameloop'
 import { AMEND_SCHEMA, LABELS, SCHEMA } from './band/labels'
 import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, completions, hung, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restTail, waitingRows, type Line } from './band/line'
@@ -800,6 +800,10 @@ const ENDED = 'frame_loop_ended' // as hooks.ENDED
 const ROOT = 'frame_loop_root' // as hooks.ROOT
 const RUNNING = 'frame_loop_running' // as hooks.RUNNING
 const AUTOMATIC = 'frame_loop_automatic' // as hooks.AUTOMATIC
+const DOOR = 'plugin:crossings:door' // the server of the plugin Crossings, as /mcp lists it
+const MARK = 'mcp__plugin_crossings_door__mark' // its tool that keeps a line, as Claude is offered it
+const DOOR_MS = 2000 // how long the message after a plan finished may wait for its answer
+let keptAt = 0 // when the hook left the last such request, so none is passed on twice
 // Where a message a person sent comes from: the keyboard, a phone, the program that runs the session, a chat it is
 // joined to. Any other, as a background task's ending, a schedule or another session, begins no new count of repairs.
 const BY_HAND = new Set(['composer', 'bridge', 'sdk', 'channel', 'slack-ping', 'auto-continuation'])
@@ -830,6 +834,26 @@ const rooted = async <E,>($: $, e: E): Promise<E> => ({ ...e, [ROOT]: await $.se
 // The same for one that lets go what a turn left out: when that turn ended, where one has, and which agents run on.
 const over = async <E,>($: $, e: E, at?: number | null): Promise<E> =>
   ({ ...(await rooted($, e)), ...(await agentsOn($)), ...(at ? { [ENDED]: at / 1000 } : {}) })
+// The request that a line about a finished plan be kept in Crossings, where a message's hook just left one in the live
+// file, as it does once a plan; for every other message nothing more is done than to look there. It is passed on only
+// where Crossings keeps what is said in this project, by the one thing its door says of that to anyone: the home shared
+// by a person's projects is answered for only where Crossings is on. No door, a refusal, a fault or no answer in time is
+// no, and the request is let go. What the door answers is not kept. The words are taken before the door is asked, as
+// that call has hooks of ours run around it, which write the live file anew without them.
+const keepsOf = async ($: $): Promise<string[]> => {
+  if (!(await where($))) return []
+  const id = await $.session.id()
+  const at = keepsAt(isPlain(id, windowsNow()) ? await $.fs.read(pathOf(folder, 'live', `${id}.json`)) : '')
+  if (!at || at === keptAt) return []
+  keptAt = at
+  const asked = async () => {
+    if (!(await $.tool.list()).some(tool => tool.name === MARK)) return []
+    const said = parsed(await run($, 'line', [id], DOOR_MS))?.keeps
+    if (typeof said !== 'string') return []
+    return (await $.mcp.call(DOOR, 'status', { home: 'ours' })).isError === false ? [said] : []
+  }
+  return Promise.race([asked(), $.clock.sleep(DOOR_MS).then(() => [])])
+}
 const WAIT_SHOWN_MS = 700 // how long a message may be on its way before the line is asked whether it waits
 const ASK_AGAIN = '\u0000' // no live file's text, so the next tick asks `line` again
 let answersKept = 0 // the answers on steps asked about that were written, so a line asked before one asks nothing anew
@@ -1179,12 +1203,12 @@ export const register: Register = on => {
     void $.clock.sleep(WAIT_SHOWN_MS).then(() => { if (waits) lastLive = ASK_AGAIN }).catch(() => undefined)
     const by = byItself.indexOf(String((e as { prompt?: unknown }).prompt))
     if (by >= 0) byItself = byItself.filter((_, n) => n !== by)
-    const passed = await over($, e, at)
-    const done = await next(by >= 0 ? { ...passed, [AUTOMATIC]: true } as typeof passed : passed).finally(() => { waits = false })
-    const mine = pendingChange
-    if (!mine || (e as { prompt?: unknown }).prompt !== mine.text) return done
-    pendingChange = null
-    return { ...done, additionalContext: [...(done.additionalContext ?? []), ...mine.told] }
+    const passed = { ...(await over($, e, at)), ...(by >= 0 ? { [AUTOMATIC]: true } : {}) }
+    const done = await next(passed as typeof e).finally(() => { waits = false })
+    const keeps = await keepsOf($).catch(() => [])
+    const mine = pendingChange && (e as { prompt?: unknown }).prompt === pendingChange.text ? pendingChange.told : null
+    if (mine) pendingChange = null
+    return mine || keeps.length ? { ...done, additionalContext: [...(done.additionalContext ?? []), ...(mine ?? []), ...keeps] } : done
   }).catch(($, e, next) => next(e))
 
   // As a session starts and before each turn's end hook: the band looks first, so the hooks read the person's word.

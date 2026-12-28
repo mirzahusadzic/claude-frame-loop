@@ -1228,6 +1228,7 @@ def line(session: str) -> int:
             "reviewers": _reviewers_told(where),
             "check": _check_said(where, held["tension"]),
             "reports": reports,
+            **({"keeps": held["keeps"]} if isinstance(held.get("keeps"), str) else {}),  # only as a prompt left it
         },
         0,
     )

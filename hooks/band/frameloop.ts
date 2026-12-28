@@ -216,6 +216,13 @@ export const lineOfRan = (ran: Ran): string => {
     : ''
 }
 
+// When a message's hook left the request that a line about a finished plan be kept in Crossings, as the live file's
+// text has it; naught where it left none.
+export const keepsAt = (text: string): number => {
+  const held = parsed({ exitCode: 0, stdout: text, stderr: '' })
+  return typeof held?.keeps === 'string' && typeof held.at === 'number' ? held.at : 0
+}
+
 // A line of the band's in the one shape of a fault: frame-loop, the thing it is about, and the reason.
 export const faultLine = (thing: string, reason: string) => `${LABELS.name}: ${thing} · ${reason}` // one colon a line
 // A verb's own sentence, as the switch's or the one it refused with, already in its shape; or that it could not run.

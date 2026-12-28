@@ -14,6 +14,8 @@ from typing import Optional
 from frameloop import claims, hooks, machine, piece, watch, work
 
 KEYS = {"plan", "on", "rows", "steps"}
+NOTED = "finished"  # the log's row of the plans one event noted as finished, with that event's session
+BROUGHT = "brought-up"  # the row of those a prompt has brought up since
 
 
 def taken(where: Path, tree: claims.Tree, on: bool) -> claims.Tree:
@@ -25,28 +27,80 @@ def taken(where: Path, tree: claims.Tree, on: bool) -> claims.Tree:
     return claims.Tree(tree.frames, tree.faults, over) if over else tree
 
 
-def note(seen: hooks.Seen) -> None:
+def note(seen: hooks.Seen, session: str) -> dict:
     """Notes each plan that finished since, as it stands in `seen`, and lets go of those that left the frame. One is not
     kept while a session has a step of it in hand, or may still mend one, nor while a review of it is owed; and one is
     let go where a lens the person sent there once more found something, as that is to be mended. Where the watch's
-    lock cannot be had, the next event keeps it."""
+    lock cannot be had, the next event keeps it. Gives each plan it noted, with its tasks as they ended (`_tasks`)."""
     over = set(seen.tree.over)
     new = hooks.finished(seen) - over
     again = over and over & _looked_at(seen, hooks._recorded(seen.where))
     if not again and (not new or not _settled(seen, new)):
-        return
+        return {}
+    ended: dict = {}  # filled under the lock, and logged there
 
     def write() -> None:
         root = seen.tree.frames[""]
         stay = set(claims.plans(root)) - _looked_at(seen, hooks._recorded(seen.where))
         found = {plan: held for plan, held in _read(seen.where).items() if plan in stay}
-        found.update({plan: _as_it_stands(seen, root, plan) for plan in _settled(seen, new)})  # asked under the lock
+        ended.update({plan: _tasks(seen, root, plan) for plan in _settled(seen, new)})  # asked under the lock
+        found.update({plan: _as_it_stands(seen, root, plan) for plan in ended})
         machine.keep_json(seen.where / machine.FINISHED, {"version": 1, "plans": found})
 
     try:
-        watch.kept(seen.where, (machine.FINISHED,), write, optional=True)
+        row = {"event": NOTED, "session": session, "plans": ended}
+        return ended if watch.kept(seen.where, (machine.FINISHED,), write, (row,), optional=True) else {}
     except (OSError, machine.Linked, machine.Locked):
-        pass
+        return {}
+
+
+def brought_up(seen: hooks.Seen, session: str, rows: list, noted: dict) -> list[list]:
+    """The tasks of each plan that finished and that no prompt has brought up, from the log's `rows` and what this
+    event `noted`: this session's, and those of a session that has ended. Each is brought up once, at the first
+    prompt since, whatever is then told of it, so nobody is asked later about one that finished while Crossings kept
+    nothing. One that is open again waits until it finishes. What another session's prompt took since `rows` was read
+    is looked for again under the lock that notes it, and nothing is brought up that cannot be noted."""
+    others = watch.still_open(seen.where) - {session}
+    ended = [row["plans"] for row in rows if row.get("event") == NOTED and row["session"] not in others]
+    found = {plan: tasks for plans in (*ended, noted) for plan, tasks in plans.items()}
+    found = {plan: tasks for plan, tasks in found.items() if plan not in _before(rows)}
+    if not found:
+        return []
+    held = claims.plans(seen.tree.frames.get("") or {})
+    closed = taken(seen.where, claims.Tree(seen.tree.frames, seen.tree.faults), seen.on).over
+    mine: list = []  # filled under the lock, and logged there
+
+    def write() -> None:
+        before = _before(hooks._recorded(seen.where))
+        mine.extend(each for each in found if each not in before and (each in closed or each not in held))
+        if not mine:
+            raise _Taken
+
+    try:
+        row = {"event": BROUGHT, "session": session, "plans": mine}
+        kept = watch.kept(seen.where, (), write, (row,), optional=True)
+    except (OSError, machine.Linked, _Taken):
+        return []
+    return [found[plan] for plan in mine if found[plan]] if kept else []
+
+
+class _Taken(Exception):
+    """Nothing is left to bring up, so nothing is logged."""
+
+
+def _before(rows: list) -> set:
+    """The plans some prompt has brought up."""
+    return {plan for row in rows if row.get("event") == BROUGHT for plan in row["plans"]}
+
+
+def _tasks(seen: hooks.Seen, root: dict, plan: str) -> list:
+    """The person's tasks of a finished plan as they ended, each its words and its state as the block names it. One
+    that stands open there was finished with the check off, so it was skipped."""
+    mine = {claim["words"]: claims.row_id("", claim) for claim in root["claims"] if claims.plan_of(claim) == plan}
+    said = [each for _, _, each in piece.numbered(seen.tree)[0] if each in mine]
+    states = {"fulfilled": "rests", "open": "skipped"}
+    now = {each: seen.shown[("", mine[each])].tension for each in said}
+    return [[each, states.get(now[each], now[each])] for each in said]
 
 
 def _as_it_stands(seen: hooks.Seen, root: dict, plan: str) -> dict:

@@ -131,4 +131,5 @@ Its records, and the parts of it that write them.
 - **A hook, and the module.** The two ways Claude Code runs frame-loop. Hooks run at set moments, as a turn's end, and
   the module draws the picker and the band ([its own conduct](trust.md#its-own-conduct)).
 - **Crossings.** Another Claude Code plugin, which keeps what was said in a project past each cut of the context.
-  frame-loop can keep a short history for it ([the history](setup.md#the-history-for-crossings)).
+  frame-loop can keep a short history for it ([the history](setup.md#the-history-for-crossings)), and asks Claude for a
+  line there about each finished plan ([the line](setup.md#a-line-in-crossings-for-a-finished-plan)).

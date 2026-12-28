@@ -133,6 +133,7 @@ def facts() -> dict:
             f"takes at most {router.OUTPUT_TOKENS:,} tokens where you pick no limit",
             f"at most {recipes.CAPPED.reads:,} input tokens and {recipes.CAPPED.writes:,} output tokens",
             "Two calls at most for one model",
+            f"gives no answer within {WORDS[band('band.tsx', 'DOOR_MS') // 1000]} seconds",
             "it has two calls as well",
         ],
         "docs/trust.md": [

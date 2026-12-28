@@ -125,6 +125,9 @@ def missing(desk: Desk, case: dict) -> list:
     if case.get("told"):  # what no screen shows, as it stands in what the session was sent
         sent = flat("\n".join(told_claude(desk.api.sent)))
         lacks += [f"not told to Claude: {want}" for want in case["told"] if flat(want) not in sent]
+    if case.get("untold"):  # and what it was never sent
+        sent = flat("\n".join(told_claude(desk.api.sent)))
+        lacks += [f"told to Claude: {each}" for each in case["untold"] if flat(each) in sent]
     return lacks + [f"there: {each}" for each in case.get("not", ()) if any(flat(each) in part for part in said)]
 
 
@@ -260,7 +263,7 @@ def begun(walk: dict) -> Desk:
     width, height = start.get("size", (165, 50))
     more = {
         key: start[key]
-        for key in ("theme", "mode", "env", "git", "router", "lacks", "inside", "folders")
+        for key in ("theme", "mode", "env", "git", "router", "lacks", "inside", "folders", "beside")
         if key in start
     }
     files = {path: _file(text) for path, text in {**FILES, **start.get("files", {})}.items()}

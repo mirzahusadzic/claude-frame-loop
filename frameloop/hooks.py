@@ -301,6 +301,7 @@ def answer(event: dict) -> dict:
             checked,
             more[1] if more[1:] else AS_WAS,
             more[2] if more[2:] else AS_WAS,
+            more[3] if more[3:] else None,
         )
     except machine.Linked:  # a machine folder that is a link: no line is written through it, and the event answers
         pass
@@ -650,8 +651,11 @@ def prompt(event: dict, project: Path) -> tuple:
     if begins is None:
         return out, AS_WAS, None, _anchor(closed or looked), filtered if refused or not mine else Aside(filtered)
     seen = see(project, now, _trust(closed or looked, where))
-    if _pieced(seen):  # one the person's own hand finished since, or a turn's end could not keep
-        finish.note(seen)
+    # one the person's own hand finished since, or a turn's end could not keep
+    noted = finish.note(seen, session) if _pieced(seen) else {}
+    ended = finish.brought_up(seen, session, rows, noted)  # each once, whether or not a line of it is then asked for
+    # for the band, which passes it on to the session only where Crossings answers that it keeps what is said here
+    keeps = "\n".join(map(words.plan_ended, ended)) if ended and _began_here(project) else None
     started = steps.start(project, where, seen.tree, seen.ticks, commit or work.head(where) or "")
     untold = {*started, *steps.untold(project, where, rows, session, commit)}  # whichever session's prompt found it
     if steps.approved_since(where, rows, session):  # a plan brought back keeps the words of steps told long before
@@ -677,7 +681,8 @@ def prompt(event: dict, project: Path) -> tuple:
         named_now = _fitted(words.handles_now(pairs).split("\n"), room) if pairs else []
         text = "\n".join(filter(None, [*before, *named_now, *after]))
         out = {**out, **_context("UserPromptSubmit", text)}
-    return out, AS_WAS, seen, _anchor(closed or looked), _alert(_persons([*lines, *late]))
+    alert = _alert(_persons([*lines, *late]))
+    return out, AS_WAS, seen, _anchor(closed or looked), alert, AS_WAS, AS_WAS, AS_WAS, keeps
 
 
 def _ended_since(where: Path, rows: list, last: Optional[int], session: str) -> tuple[list, set]:
@@ -1496,7 +1501,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
         if told_:  # kept as told once the turn's row holds it, so one cut before then is told by the next
             once.told(where, told_)
     if recorded and not owe and _pieced(seen):  # a plan whose last step passed now is finished for good
-        finish.note(seen)
+        finish.note(seen, session)
     # The person reads the check as a small block, a line a row; the session is told the full sentences at its next
     # prompt, from the turn's row, a channel the person never sees.
     text = text_of(late)
@@ -3120,13 +3125,14 @@ def _band(
     checked: bool = False,
     asks=AS_WAS,
     tasks=AS_WAS,
+    keeps: Optional[str] = None,
 ) -> None:
     """The band's line: what the event said, the tension with what needs the person's eye, counted anew where the
     event saw the frame and otherwise as the last line had them, and the alert the band shows in their place, a
     failure or another hand's change: None for none, AS_WAS for the one the last line had. Work done while a proposal
     waited stays, AS_WAS, while the band's newest look names one of its proposals as still in the picker, and what the
     last turn's end left to ask the person, `asks`, stays until the next. `tasks`, the open ones where a marker moved
-    them, stand in place of the last line's."""
+    them, stand in place of the last line's. `keeps` is this event's alone."""
     where = machine.folder(project)
     held = machine.live(where, session)
     if unapproved is AS_WAS:
@@ -3157,7 +3163,7 @@ def _band(
         alert = held.get("alert") if isinstance(held.get("alert"), str) else None
     alert = None if isinstance(alert, Aside) else alert
     asks = held.get("asks") if asks is AS_WAS else asks
-    told = (anchor, flags, alert, unapproved, parts, faults, tasks, checked, asks)
+    told = (anchor, flags, alert, unapproved, parts, faults, tasks, checked, asks, keeps)
     machine.set_live(where, session, line, tension, time.time(), *told)
 
 
@@ -3417,6 +3423,12 @@ def _host_project(event: dict) -> Optional[Path]:
     except work.GitMissing:
         return None
     return top if top is not None and not machine.held_by(top) else None
+
+
+def _began_here(project: Path) -> bool:
+    """Whether the session began in this very project, as the host goes on naming the folder it did. The door of
+    Crossings stands there whatever project the session moved to, so no line of one goes into another's home."""
+    return _host_project({}) == project
 
 
 def _tool(event: dict) -> str:

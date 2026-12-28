@@ -65,7 +65,6 @@ DRIFT_ROW = "  {mark} · {words}"
 DRIFT_MARKS = {"went": "gone", "came": "new", "changed": "changed"}  # what another hand did to a row
 DRIFT_MORE = "  and {n} more"
 HOLD_GONE = "frame-loop: {file} · approved command or rule missing · still held «{words}» ({detail})"
-LAST_FAILED = "frame-loop: {check} «{words}» · {result} at its last run · open"
 # What the tool says is made of words from closed lists: who did a thing (WHO) and what it found (FOUND), joined as
 # SAID, and what the record holds of it (a size, a file, a code, a name) in DATA's parentheses. A name built from them
 # is in COMPOSED and is no sentence of its own: the page tells the lists, and the bound counts them.
@@ -273,7 +272,6 @@ FAULTS = (
     UNLIKE,
     APPROVED_APART,
     HOLD_GONE,
-    LAST_FAILED,
 )
 
 # At a turn's end, for the person, and for the session at its next prompt: one line, its pieces joined by SEP.
@@ -638,6 +636,14 @@ FAULTS += (NO_REQUEST,)
 
 # As a prompt is sent: what turn ends told since the session's last prompt, each line after this one.
 LANDED = "frame-loop · last turn's end, its report shown to the person:"
+# And once for each plan that finished, where Crossings keeps what is said in this project: that a line of it be kept.
+# The plan is named by its first task, and its tasks are counted as the block counts them (`plan_ended`).
+PLAN_ENDED = (
+    "frame-loop · finished, the plan of «{words}» · {tasks} · beside what this message asks, keep one line about it "
+    "with `mark` of Crossings, what it was for and how it ended, in your own words · tell tasks passed, closed by the "
+    "person and not reviewed apart · rest it on the ids of the messages that say so, as its `find` gives them, and "
+    "with none found write no line · no code, key or private detail goes into it"
+)
 
 # At any event, where a file the tool decides by changed by a hand the tool did not record: each is told at the
 # event that finds it, and to the session after the call where the event cannot tell it. A change to what is the
@@ -1148,7 +1154,7 @@ TOLD = (
         "As a session starts, and as the person asks for the status",
         (HEAD, NOT_GIT, NO_GIT, MACHINE_INSIDE, TICKS_UNREADABLE, SWITCH_UNREADABLE)
         + (MINE_NOT_PLAIN, NO_FRAME, PLACE, ROOT, CLAIM, PROJECTS_HERE, CLAIM_CLOSED, MISMATCH, HOLD_COMMAND)
-        + (HOLD_PATH, UNTOUCHED, UNLIKE, APPROVED_APART, HOLD_GONE, LAST_FAILED)
+        + (HOLD_PATH, UNTOUCHED, UNLIKE, APPROVED_APART, HOLD_GONE)
         + (
             RESULT_UNKNOWN,
             DRIFT_ROW,
@@ -1298,7 +1304,7 @@ TOLD = (
         ),
     ),
     ("Names: why a marker is not read", (*MARKER_WHY.values(), KNOWN_HANDLES, NO_HANDLES)),
-    ("As a prompt is sent, before the lines it carries", (LANDED,)),
+    ("As a prompt is sent, before the lines it carries, and as a plan finished", (LANDED, PLAN_ENDED)),
     (
         "At any event, where a file the tool decides by changed by a hand it did not record",
         (FOREIGN, HAND_IN_CALL, HAND_LATER, WATCHED_FRAME)
@@ -1692,11 +1698,12 @@ CHECK_KINDS = {"path": "path rule"}  # any other is a check, as a command or a c
 
 
 def last_failed(result: str, name: str, kind: str = "") -> str:
-    """A check that did not hold at its last run, as the status tells it: a path rule named so, as it ran nothing."""
-    return LAST_FAILED.format(check=CHECK_KINDS.get(kind, "check"), words=name, result=result_said(result))
+    """A check that did not hold at its last run, as the status tells it, where it keeps its step open."""
+    return SEP.join((still_failed(result, name, kind), OPEN))
 
 
 def still_failed(result: str, name: str, kind: str = "") -> str:
+    """A check that did not hold at its last run: a path rule named so, as it ran nothing."""
     return STILL_FAILED.format(check=CHECK_KINDS.get(kind, "check"), words=name, result=result_said(result))
 
 
@@ -1802,6 +1809,14 @@ def to_session(text: str) -> str:
 
 def landed(lines: list[str]) -> str:
     return "\n".join([LANDED, *lines])
+
+
+def plan_ended(tasks: list) -> str:
+    """That a line be kept in Crossings about a finished plan: its `tasks`, each its words and its state."""
+    counted = _tasks_head([(None, False, said, state, None, []) for said, state in tasks])
+    first = inert(tasks[0][0])  # enough to know the plan by: it stands whole in the plan, and cut it crowds out nothing
+    named = first if cells.cells(first) <= GOT_CELLS else GOT_CUT.format(shown=cells.head_in(first, GOT_CELLS))
+    return PLAN_ENDED.format(words=named, tasks=to_session(counted))
 
 
 def when(at: str, tool: str) -> str:

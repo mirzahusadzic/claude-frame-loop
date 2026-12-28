@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 WORK = ROOT / "tests" / ".work"
 PLUGIN = (".claude-plugin/plugin.json", "frameloop/*.py", "hooks/*", "hooks/band/*", "types/*")  # what a session loads
 FAKES = ROOT / "tests" / "bin"  # the reviewer's stand-in, first on the session's PATH
+FAKE_PLUGINS = ROOT / "tests" / "live"  # the stand-in of each other plugin, a folder by its name
 MARK = ".made-by-the-suite"  # machine.SUITE_MARK
 KEY = "stand-in-for-the-api-in-a-live-run"
 OWN = ("CLAUDE", "ANTHROPIC", "FRAME_LOOP", "GIT_", "TMUX", "CODEX", "OPENROUTER")  # nothing of who runs this
@@ -53,6 +54,7 @@ class Desk:
         lacks=(),
         inside=False,
         folders=(),
+        beside=(),
         code=ROOT,
     ):
         self.folder = Path(tempfile.mkdtemp(prefix="live-")).resolve()
@@ -62,6 +64,7 @@ class Desk:
         self.home = self.plugin / "tests" / ".work" / "home-live"
         self.project = self.home if inside else self.project  # a project that holds the tool's own folder
         self.folders = [str(self.folder / name) for name in folders]  # folders a session may work in too
+        self.plugins = [shutil.copytree(FAKE_PLUGINS / name, self.folder / name) for name in beside]  # loaded with ours
         for each in (self.home, self.project, self.settings, *map(Path, self.folders)):
             each.mkdir(parents=True, exist_ok=True)
         for each in (each for pattern in PLUGIN for each in Path(code).glob(pattern) if each.is_file()):
@@ -253,8 +256,7 @@ class Desk:
         quiet = json.dumps({"theme": self.theme, "spinnerTipsEnabled": False})
         run = [
             shutil.which("claude"),
-            "--plugin-dir",
-            str(self.plugin),
+            *(word for each in (self.plugin, *self.plugins) for word in ("--plugin-dir", str(each))),
             "--setting-sources",
             "project",
             "--settings",

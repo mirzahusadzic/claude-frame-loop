@@ -658,6 +658,7 @@ def set_live(
     tasks: Optional[list] = None,
     checked: bool = False,
     asks: Optional[str] = None,
+    keeps: Optional[str] = None,
 ) -> None:
     """The band's line for a session: the last sentence a hook said, the tension, what needs the person's eye counted
     (`flags`), the alert the band shows in their place, `checked` where a turn's end set it, files changed while a
@@ -680,6 +681,7 @@ def set_live(
         **({"faults": faults} if faults else {}),  # each standing fault's line, for /frame-loop while it stands
         **({"tasks": tasks} if tasks else {}),  # each open task of the person's, [number, words], for /frame-loop
         **({"asks": asks} if asks else {}),  # what the picker asks them by itself, the id of its proposal
+        **({"keeps": keeps} if keeps else {}),  # the ask for a line in Crossings, this one event's alone
         "at": at,
         **({"watch": anchor} if isinstance(anchor, dict) else {}),
     }

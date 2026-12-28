@@ -243,7 +243,6 @@ class WordsTests(unittest.TestCase):
 PERSON = (
     "HEAD",
     "PROJECTS_HERE",
-    "LAST_FAILED",
     "READY",
     "UNCOVERED_HERE",
     "FULFILLED",

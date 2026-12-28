@@ -27,7 +27,6 @@ untouched: {paths}
 frame-loop: {file} · not as approved · open
 frame-loop: {file} · {plans} approved elsewhere · waiting · not checked here
 frame-loop: {file} · approved command or rule missing · still held «{words}» ({detail})
-frame-loop: {check} «{words}» · {result} at its last run · open
 unknown · record changed by another hand
   {mark} · {words}
   and {n} more
@@ -356,10 +355,11 @@ handles {handles}
 no plan there
 ````
 
-### As a prompt is sent, before the lines it carries
+### As a prompt is sent, before the lines it carries, and as a plan finished
 
 ````text
 frame-loop · last turn's end, its report shown to the person:
+frame-loop · finished, the plan of «{words}» · {tasks} · beside what this message asks, keep one line about it with `mark` of Crossings, what it was for and how it ended, in your own words · tell tasks passed, closed by the person and not reviewed apart · rest it on the ids of the messages that say so, as its `find` gives them, and with none found write no line · no code, key or private detail goes into it
 ````
 
 ### At any event, where a file the tool decides by changed by a hand it did not record

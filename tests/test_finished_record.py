@@ -20,7 +20,9 @@ class RecordTests(unittest.TestCase):
     finished, stands = closed.FinishedTests.finished, closed.FinishedTests.stands
 
     def test_a_step_taken_up_again_before_the_plan_was_kept_stays_to_be_done(self):
-        with mock.patch.object(finish, "note"):  # as where the watch's lock could not be had at that turn's end
+        with mock.patch.object(
+            finish, "note", return_value={}
+        ):  # as where the watch's lock could not be had at that turn's end
             scene = self.finished()
         self.assertEqual(held(scene), {})
         scene.declare("", FINDS)  # in a turn no prompt began
@@ -30,7 +32,7 @@ class RecordTests(unittest.TestCase):
         self.assertEqual(states(scene)[FINDS], "opened")
 
     def test_a_plan_finished_before_this_release_is_kept_as_the_next_prompt_finds_it(self):
-        with mock.patch.object(finish, "note"):
+        with mock.patch.object(finish, "note", return_value={}):
             scene = self.finished()
         scene.hook("UserPromptSubmit", prompt="Go on.")
         self.assertEqual(len(held(scene)), 1)
@@ -85,13 +87,13 @@ class RecordTests(unittest.TestCase):
                 self.assertEqual(hooks.see(scene.project).tree.over, {})
 
     def test_a_record_that_cannot_be_written_leaves_the_plan_to_the_next_event(self):
-        with mock.patch.object(finish, "note"):
+        with mock.patch.object(finish, "note", return_value={}):
             scene = self.finished()
         seen = hooks.see(scene.project)
         for raised in (OSError(28, "No space left on device"), machine.Locked()):
             with self.subTest(raised=type(raised).__name__):
                 with mock.patch.object(finish.watch, "kept", side_effect=raised):
-                    finish.note(seen)
+                    finish.note(seen, scene.session)
                 self.assertEqual(held(scene), {})
         scene.hook("UserPromptSubmit", prompt="Go on.")
         self.assertEqual(len(held(scene)), 1)

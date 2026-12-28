@@ -21,7 +21,6 @@ UNTOUCHED · test_faults.TurnFaultTests
 UNLIKE · test_faults.TurnFaultTests
 APPROVED_APART · test_elsewhere.ToldOnceTests
 HOLD_GONE · test_approval.ApprovalTests
-LAST_FAILED · test_hooks.StopTests
 RESULT_UNKNOWN · unassigned
 DRIFT_ROW · test_approval.ApprovalTests
 DRIFT_MORE · unassigned
@@ -191,6 +190,7 @@ its call not watched, send it again · test_passage.CauseTests
 beside another command, send it by itself · test_passage.CauseTests
 KNOWN_HANDLES · test_passage.CauseTests
 NO_HANDLES · test_passage.CauseTests
+PLAN_ENDED · unassigned
 FOREIGN · test_band.DrawnTests
 HAND_IN_CALL · test_hooks.WatchTests
 HAND_LATER · test_hooks.TrustTests

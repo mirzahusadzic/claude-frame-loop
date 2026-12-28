@@ -29,7 +29,6 @@ claude · start-check-taken-out · UNTOUCHED
 screen · not-as-approved · UNLIKE
 screen · start-with-plan · APPROVED_APART
 claude · frame-changed-by-hand · HOLD_GONE
-claude · report-checks · LAST_FAILED
 screen · start-result-unknown · RESULT_UNKNOWN
 screen · not-as-approved · DRIFT_ROW
 screen · picker-narrow · DRIFT_MORE
@@ -238,6 +237,7 @@ claude · markers · beside another command, send it by itself
 claude · markers · KNOWN_HANDLES
 claude · markers-no-plan · NO_HANDLES
 claude · frame-changed-by-hand · LANDED
+claude · crossings-line · PLAN_ENDED
 screen · off-by-another · FOREIGN
 none · race; tests/test_hooks.py · HAND_IN_CALL
 claude · report-while-it-runs · HAND_LATER

@@ -240,7 +240,7 @@ def shop(scene, holds=(), approve=True, on=True):
 def never_finished(test) -> None:
     """No plan of this test counts as finished, though each step of it is done: it holds how a step stands while a
     step of its plan is still to come. How a finished plan stands is in `test_finished_stays_closed`."""
-    noted = mock.patch.object(finish, "note")
+    noted = mock.patch.object(finish, "note", return_value={})
     noted.start()
     test.addCleanup(noted.stop)
 

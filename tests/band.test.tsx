@@ -73,6 +73,7 @@ type Given = {
   root?: () => string // the session's project root now, which the host's /cd moves; `where` answers a folder for each
   newer?: 'on' | 'off' // the person's newer answer, from another window, which one that waited finds
   agents?: () => unknown // what the host answers of the agents of the session, else one of each state
+  door?: () => unknown // what the door of the plugin Crossings answers, whose tools the session has only with it
   left?: Record<string, unknown> // the answers that waited as the band's module was reloaded
   picked?: unknown // the picker as it stood then
   looks?: () => Promise<void> | undefined // what a look waits for before it answers
@@ -112,7 +113,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
     order: [] as string[], looks: [] as (string | undefined)[], forged: [] as string[], check: given.check ?? 'on',
     lookArgs: [] as string[][], refused: 0, opened: [] as any[], closed: 0, up: false, placed: false, holding: true, narrow: given.narrow ?? false,
     paneChecks: 0,
-    stops: [] as Record<string, unknown>[], prompts: [] as Record<string, unknown>[], spawned: [] as { argv: readonly string[]; input?: string }[], logs: [] as string[], rows: [] as string[],
+    stops: [] as Record<string, unknown>[], prompts: [] as Record<string, unknown>[], asked: [] as unknown[], spawned: [] as { argv: readonly string[]; input?: string }[], logs: [] as string[], rows: [] as string[],
     next: undefined as Record<string, unknown> | undefined, // what the Python side builds from the ledger sent now
     refusing: given.refusing ?? '', // the sentence `propose` refuses with now, none where it keeps the ledger
     names: '', // the digest a kept plan names its request by
@@ -170,10 +171,10 @@ const world = async ($: any, on: any, given: Given = {}) => {
       const text = seen.files[`${at}/live/${args[0]}.json`]
       if (text === undefined && given.fresh) return ok({ flags: {}, faults: [], tasks: [], ...given.fresh })
       if (text === undefined || seen.forged.includes(text)) return ok({ line: null })
-      const { line, tension, flags, alert, now, spent, units, unapproved, faults, tasks, parts, asks, reports } = JSON.parse(text) // spend as `line` says it
+      const { line, tension, flags, alert, now, spent, units, unapproved, faults, tasks, parts, asks, reports, keeps } = JSON.parse(text) // spend as `line` says it
       const switched = seen.check === 'on' && flags?.off ? { ...flags, off: 0 } : flags // as `line` lets the off flag go once on
       return ok({ line, tension, flags: switched ?? {}, alert: alert ?? null, now: now ?? null, spent: spent ?? '', units: units ?? UNITS, unapproved: unapproved ?? null, faults: faults ?? [], tasks: tasks ?? [], parts: parts ?? null, asks: asks ?? null, reviewers: toldOf(seen),
-        reports: (reports ?? []).filter((each: any) => each.at > seen.drawn) })
+        reports: (reports ?? []).filter((each: any) => each.at > seen.drawn), ...(keeps ? { keeps } : {}) })
     }
     if (verb === 'show') { // the proposal and its examination as the files hold them, with the digests they are shown by
       const now = given.moved?.[args[0] ?? ''] ?? args[0]
@@ -264,6 +265,14 @@ const world = async ($: any, on: any, given: Given = {}) => {
   on('turn.start', (_: unknown, e: { turnId: string }) => ({ turnId: e.turnId }) as any)
   on('agent.list', () => given.agents?.() ?? ({ value: [['runs', 'running'], ['waits', 'waiting'], ['done', 'completed'], ['broke', 'failed'], ['stopped', 'killed']]
     .map(([id, status]) => ({ id, status })) as any }))
+  on('tool.list', () => ({ value: [{ name: 'Bash' }, ...(given.door ? [{ name: 'mcp__plugin_crossings_door__mark' }] : [])] as any }))
+  on('mcp.call', (_: unknown, e: unknown) => {
+    seen.asked.push(e)
+    // the host runs our hooks around a call of the band's own too, and each writes the live file as that event has it
+    const at = `${FOLDER}/live/s1.json`, { keeps, ...rest } = JSON.parse(seen.files[at] ?? '{}')
+    seen.files[at] = JSON.stringify({ ...rest, at: (rest.at ?? 0) + 0.1 })
+    return given.door?.() as any
+  })
   if (given.left) { // what the host kept of them over the reload, until the band writes them again
     let kept: unknown = { shape: 'answers-1', value: given.left }
     on('state.get', { plugin: 'frame-loop', key: 'answers' }, () => ({ value: { value: kept, version: 1 } }))
@@ -3070,6 +3079,51 @@ test('a message nobody sent by hand is named so to its hook, once, and one of th
   expect(await marked('Pressed in a pane.', { kind: 'plugin', name: 'other', asUser: true })).toBeUndefined()
   await $.classic.UserPromptSubmit({ ...PROMPT, prompt: 'A made-up peer.' } as any) // the same words typed by the person
   expect(seen.prompts.at(-1)?.frame_loop_automatic).toBeUndefined()
+})
+
+const KEEPS = 'frame-loop · finished, the plan of «Notes stay in order.»'
+// A message's hook that leaves the request about a finished plan in the live file, as `line` then answers it.
+const leaves = (seen: any, at: number, keeps: string | null = KEEPS) => {
+  seen.files[`${FOLDER}/live/s1.json`] = JSON.stringify({ line: '', tension: {}, at, ...(keeps ? { keeps } : {}) })
+}
+const door = (text: string, isError = false) => () => ({ value: { content: [{ type: 'text', text }], isError } })
+
+test('the request about a finished plan reaches Claude once, and only where the door of Crossings answers', async ($, on) => {
+  let answer: () => unknown = () => undefined
+  const { seen, clock } = await world($, on, { door: () => answer() })
+  const told = async (at: number, answers: () => unknown, wait = 0) => {
+    answer = answers
+    leaves(seen, at)
+    const sent = $.classic.UserPromptSubmit(PROMPT as any)
+    await pause(20)
+    if (wait) await clock.advance(wait)
+    return (await sent)?.additionalContext ?? []
+  }
+  expect(await told(1, door('The store holds 12 messages.'))).toEqual([KEEPS]) // and nothing of what it holds
+  expect(seen.asked.map((e: any) => [e.server, e.tool, e.args])).toEqual([['plugin:crossings:door', 'status', { home: 'ours' }]])
+  expect(await told(1, door('The store holds 12 messages.'))).toEqual([]) // the same one, as where the next hook failed
+  expect(seen.asked).toHaveLength(1)
+  expect(await told(2, door('Crossings is not switched on for this project.', true))).toEqual([])
+  expect(await told(2, door('The store holds 12 messages.'))).toEqual([]) // let go, not kept for a later message
+  expect(await told(3, () => ({ deny: 'no such server' }))).toEqual([])
+  expect(await told(4, () => new Promise(() => undefined), 2000)).toEqual([]) // no answer: the message goes on
+  expect(seen.asked).toHaveLength(4)
+})
+
+test('a message with nothing to ask of Crossings runs no program for it and never comes to its door', async ($, on) => {
+  const { seen, clock } = await world($, on, { door: door('The store holds 12 messages.') })
+  leaves(seen, 1, null)
+  await looks(clock)
+  const ran = seen.ran.length
+  expect((await $.classic.UserPromptSubmit(PROMPT as any))?.additionalContext ?? []).toEqual([])
+  expect([seen.asked, seen.ran.length - ran]).toEqual([[], 0])
+})
+
+test('where Claude has no tool of Crossings the request is let go, and its door is not asked', async ($, on) => {
+  const { seen } = await world($, on)
+  leaves(seen, 1)
+  expect((await $.classic.UserPromptSubmit(PROMPT as any))?.additionalContext ?? []).toEqual([])
+  expect(seen.asked).toEqual([])
 })
 
 test('/frame-loop off while a check runs behind the prompt stops that check first, then switches as the person', async ($, on) => {

@@ -19,9 +19,23 @@ sys.path.append(str(LIVE))  # last, as the suite has a run.py of its own
 import texts  # noqa: E402  (tests/live/texts.py)
 
 run = texts.run
-START = {"approved", "asked", "before", "check", "env", "files", "folders", "git", "inside", "keys", "lacks", "mode"}
+START = {
+    "approved",
+    "asked",
+    "before",
+    "beside",
+    "check",
+    "env",
+    "files",
+    "folders",
+    "git",
+    "inside",
+    "keys",
+    "lacks",
+    "mode",
+}
 START |= {"router", "size", "theme"}  # what a walk may say of how it starts
-CASE = {"case", "do", "see", "not", "times", "told", "shows", "seconds", "brief", "other"}
+CASE = {"case", "do", "see", "not", "times", "told", "untold", "shows", "seconds", "brief", "other"}
 VERBS = set(re.findall(r'verb == "(\w+)"', (LIVE / "run.py").read_text("utf-8")))  # what `run.act` does
 
 
@@ -125,6 +139,8 @@ class Judged(unittest.TestCase):
         sent = [{"messages": [{"content": [{"text": "frame-loop: marker · not read"}]}]}]
         self.assertEqual(run.missing(desk("", sent=sent), {"told": ["marker · not read"]}), [])
         self.assertEqual(run.missing(desk("", sent=sent), {"told": ["check on"]}), ["not told to Claude: check on"])
+        self.assertEqual(run.missing(desk("", sent=sent), {"untold": ["check on"]}), [])
+        self.assertEqual(run.missing(desk("", sent=sent), {"untold": ["not read"]}), ["told to Claude: not read"])
         self.assertEqual(run.missing(desk("one, one"), {"times": {"one": 1}}), ["there 2 times: one"])
 
 

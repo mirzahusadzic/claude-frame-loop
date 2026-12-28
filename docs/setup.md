@@ -280,6 +280,24 @@ keeps nothing, and leaves what was kept before.
 
 ---
 
+### A line in Crossings for a finished plan
+
+Where Crossings is on in your project, Claude is asked once to keep a line there about each finished plan. It says what
+the plan was for and how it ended, so a later session knows. The ask goes with your first message after the plan finished.
+
+- **Only where Crossings is on.** frame-loop asks Crossings itself, with that message, whether it is on for the project.
+  Where it is off, is not installed or gives no answer within two seconds, nothing is said, and no later message asks.
+- **What the line tells.** Tasks that passed, that you closed and that were not reviewed are told apart. It rests on your
+  own messages about the plan, and Claude writes none where it finds none.
+- **What frame-loop does not do.** It reads none of your conversations, passes on nothing Crossings answers, and never
+  switches it on or off.
+- **Nothing waits for the line.** The plan closes as ever, no turn starts for it, and the ask itself is never on your
+  screen.
+- **Which session is asked.** The one that finished the plan, or the next one in the project once that has ended. A
+  session you began in another project is asked nothing.
+
+---
+
 ### Your own hand, from a terminal
 
 The plugin's `hooks/hand.sh` is frame-loop's command line, and you can run it yourself. Stay in your project's folder
