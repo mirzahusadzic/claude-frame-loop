@@ -643,6 +643,8 @@ What you can do meanwhile, and what the check brings as it ends.
 - **It leaves you the prompt.** The check of a turn's end runs behind the prompt, the band saying what runs and how far
   it is. A message you send meanwhile stops your commands and goes in a moment later, never waiting for a review, and a
   new plan opens in the picker at once.
+- **Another session's commands run on.** Where your session's check waits behind the command of another session, your
+  message goes in all the same. That command is not stopped, and your own steps' commands run at the next turn's end.
 - **A session closed while a check runs.** The check is cut, and each review it had finished is kept. The next turn's
   end in the project makes the rest.
 - **Plugins reloaded while a check runs.** The check goes on, and its report is shown once the plugin is back.

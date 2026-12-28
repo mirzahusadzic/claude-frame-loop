@@ -126,9 +126,13 @@ def gives_way() -> bool:
     run = _RUN
     if run is None:
         return False
-    if not run.gave_way:
-        run.gave_way = machine.marked(run.where, machine.GIVE_WAY, str(os.getpid()), PAST_DEADLINE + GIVEN_SECONDS)
+    run.gave_way = run.gave_way or waited_for(run.where)
     return run.gave_way
+
+
+def waited_for(where: Path) -> bool:
+    """Whether something of the person's waits for this process now, in a run or before one."""
+    return machine.marked(where, machine.GIVE_WAY, str(os.getpid()), PAST_DEADLINE + GIVEN_SECONDS)
 
 
 def commands_stop() -> bool:

@@ -989,7 +989,7 @@ def _stop(
     where, session = machine.folder(project), _session(event)
     deadline = time.monotonic() + STOP_SECONDS  # from the hook's start, so the snapshot's time counts too
     started = time.time()  # the band tells each run of this turn's end from here, one clock for the person
-    settled = [] if owe else unfinished.settle(project, where, session, deadline - 60)
+    settled = [] if owe else unfinished.settle(project, where, session)
     looked, lines = _look(where, project, event)
     lines = [*settled, *lines]
     now, out = left_at or work.snapshot(project, where), watch.elsewhere(where, session, EDITS)
@@ -999,6 +999,7 @@ def _stop(
     stopped = False  # the person switched the check off while it ran: no failure either
     forged = False  # another hand's off stopped it: what it stopped is owed
     block, person = {"rows": []}, None  # what the person reads of the check, where it ran
+    held_now: dict = {}  # the commands that held in this turn's end, for its row where the turn is not committed
     done_checks: list = []  # the commands a done piece ran in this turn's end, none where it ended before them
     took = running.Spent(0, 0, 0)  # what the reviews spent: nothing where none ran
     unapproved = AS_WAS  # work done while the band's picker holds a proposal, none of it approved
@@ -1147,8 +1148,9 @@ def _stop(
             resumed = piece.resumed(project, where, seen.tree, held, now, owners, finished, seen.sets)
             rerun |= {claims.digest("checked", key, *at) for key, at in piece.gave_way(held)}
             again = {**{cid: at for cid, at in resumed.items() if cid not in mended}, **again}
-            kept = piece.kept(held)
-            due = hold.due(seen.tree, {**mended, **again, **addresses}, kept - rerun, seen.sets)
+            there, same = _held_unkept(rows, now)
+            kept = piece.kept(held) | there
+            due = hold.due(seen.tree, {**mended, **again, **addresses}, kept - rerun | same, seen.sets)
             # and those of a step finished before, whose files this turn changed, wait for that, but one that did not
             # hold when it last ran or gave way to the person
             urgent = {*machine.lasts(where), *(key for key, _ in piece.gave_way(held))}
@@ -1163,21 +1165,35 @@ def _stop(
             return digest in trust.ticks and digest in approval.approved(where)
 
         # a done piece's commands run once, before its turn is committed, so what they gave is kept with the turn
-        with contextlib.ExitStack() as one:  # one turn's end at a time runs commands and commits its turn
-            until = _commanding(one, where, deadline) if left_at is None else deadline  # held by who settles it
+        with contextlib.ExitStack() as one:  # one turn's end at a time runs commands, and one commits its turn
+            until, later = _commanding(one, where, deadline) if left_at is None else (deadline, True)
             if until:  # decide again from what the turn before us kept, not what stood before we waited
                 held = work.chain(project, where)
                 owners, strayed, addresses, again, due, put_off, mended, tested, changed = commands_at(held)
             runs = hold.to_run(due) if until else 0  # where any will run, the band says how far it is while they do
-            later = left_at is not None  # none runs for a session that ended, as a message may wait
             told = running.running(where, session, words.now_command(1, runs), deadline, started, later)
             with told if runs else contextlib.nullcontext():
                 done_checks, results, gave_way = hold.done(due, seen.ticks, project, until, ticked)
+            did_hold = {each[3] for each in due if each[5]} | {key for key, what in results.items() if what == "held"}
+            ran, alone = runs and not later, left_at is not None or _committing(one, where)
+            newer, known = work.chain(project, where), {snap.commit for snap in held.snaps}
+            ends = [snap for snap in newer.snaps if snap.kind == "turn" and snap.commit not in known]
+            once_more = []  # what ran here and is to run once more at the next turn's end, as its plan ended meanwhile
+            if ends:  # a turn was committed while the commands ran: go on from there, or its lines were changed here,
+                # and a file changed before the newest message was written by the commands
+                had, held, now = [(each[2], each[4]) for each in due], newer, newer.snaps[-1].tree if ran else now
+                owners, strayed, addresses, again, due, put_off, mended, tested, changed = commands_at(held)
+                # a command due by that turn alone never ran here: it is the next turn's end's
+                gave_way = [*gave_way, *((each[2], each[4]) for each in due if (each[2], each[4]) not in had)]
+                theirs = {cid for snap in ends for cid in snap.done} - {cid for _, cid in finished}
+                theirs = {key for key in piece.of(seen.tree, seen.sets) if key[1] in theirs}
+                last = piece.ending(project, where, seen.tree, held, now, owners, theirs, (), seen.sets, addresses)
+                once_more = [(key, there) for key, there in had if {*there} & {*last.values()}]
             aside = [*aside, *words.failed_tails(hold.TAILS)]  # what a failed check printed, the agent's alone
             # what the commands wrote is theirs: the turn is kept as they left the work, each line they changed no
             # piece's, and told once here, never as work no piece carried at the next turn's end
-            ran = runs and not later
             wrote, kept_at, kept_owners = _commands_wrote(project, where, now, owners) if ran else ([], now, owners)
+            held_now = {"held": sorted(did_hold), "held_at": kept_at} if did_hold else {}
             # what they wrote never opens a piece: each one at its done as they began keeps the address they left
             left = (
                 piece.left_by_commands(
@@ -1201,7 +1217,9 @@ def _stop(
             ruled, rules_moved, rules_broke = _ruled(project, where, held, rows, event, seen, now, found)
             waits = frozenset(key for key, _ in gave_way)
             # one put off counts as it held at its piece's done, until its plan ends
-            results = {**dict.fromkeys(put_off.keys() - piece.kept(held), "held"), **results}
+            # and so does one that held in a turn's end that could not be committed, which the history knows from now on
+            known = {*put_off, *(each[3] for each in due if each[5])} - piece.kept(held)
+            results = {**dict.fromkeys(known, "held"), **results}
             judge, unjudged = piece.judged(
                 seen.tree, {**mended, **addresses}, done_checks, seen.sets, waits, frozenset(put_off.values())
             )  # judged once, where its checks held; a piece whose mended command now held, as at its done
@@ -1222,7 +1240,8 @@ def _stop(
                 adopted=None if owners is None else owners.adopted,
                 taken=None if kept_owners is None else piece.stored_cuts(project, kept_owners, seen.tree, seen.sets),
                 rules=hold.last_rules(held) if ruled is None else ruled,
-                later=gave_way,
+                later=[*gave_way, *once_more],
+                alone=alone,
             )
         held = work.chain(project, where)
         # a step no history says is done is read by no review, nor is one owed before: the next turn's end finds each
@@ -1513,7 +1532,8 @@ def _stop(
                 **({"asks": asks} if asks else {}),
                 **({"lensed": lensed} if (lensed := _lensed(seen, block)) else {}),
                 **({"ended": True} if ended else {}),  # where it began is logged before it: no turn starts here
-                **({} if recorded else {machine.UNKEPT: True}),  # its turn goes on, by the history and the log alike
+                # its turn goes on, by the history and the log alike, and no command that held in it runs again there
+                **({} if recorded else {machine.UNKEPT: True, **held_now}),
             }
 
         closed, late = _close(where, project, event, row)
@@ -1645,15 +1665,40 @@ def _close(where: Path, project: Path, event: dict, row) -> tuple[Optional[watch
     return closed, late
 
 
-def _commanding(stack: contextlib.ExitStack, where: Path, deadline: float) -> float:
+class _Deferred(Exception):
+    """A message waits for a check that waits for another's commands."""
+
+
+def _commanding(stack: contextlib.ExitStack, where: Path, deadline: float) -> tuple[float, bool]:
     """The commands' own lock, held on `stack` through a turn's end's commands and the commit of its turn, so two
-    turn ends at once never both run a command the other ran: the deadline the commands run under, or none where
-    another turn's end held the lock past the time, each command due then spent, to run at the next done."""
+    turn ends at once never both run a command the other ran. Gives the deadline the commands run under, none where
+    another turn's end held the lock past the time, each command due then spent, to run at the next done; and whether
+    they are left to the next turn's end, as a message waits for this check while another's commands run. Those run
+    on, as one stopped would begin again, and do twice whatever it had done."""
+
+    def waiting() -> None:
+        running.waiting()
+        if running.waited_for(where):
+            raise _Deferred()
+
     try:
-        stack.enter_context(machine.waited(where, machine.COMMANDS_LOCK, deadline - 60, running.waiting))
+        stack.enter_context(machine.waited(where, machine.COMMANDS_LOCK, deadline - 60, waiting))
     except machine.Locked:
-        return 0.0
-    return deadline
+        return 0.0, False
+    except _Deferred:
+        return deadline, True
+    return deadline, False
+
+
+def _committing(stack: contextlib.ExitStack, where: Path) -> bool:
+    """The turns' own lock, held on `stack` while a turn's end reads the history, tells whose each line is and commits
+    its turn, so no turn is committed in between that it knows nothing of. False where another held it past the time:
+    this turn is not committed then, and the next turn's end finds it as it was declared."""
+    try:
+        stack.enter_context(machine.waited(where, machine.TURN_LOCK, time.monotonic() + TURN_SECONDS))
+    except machine.Locked:
+        return False
+    return True
 
 
 def _anchor(looked: Optional[watch.Looked]) -> Optional[dict]:
@@ -3062,6 +3107,16 @@ def _recorded(where: Path) -> list[dict]:
     return [row for row in machine.tail(where) if claims.digest("row", row) in known]
 
 
+def _held_unkept(rows: list, now: str) -> tuple[set, set]:
+    """Each command that held in a turn's end that could not be committed, by the digest of its tick and the address, as
+    the row of that turn keeps it: the history has none of it, and run again it would do twice whatever it does. And
+    apart, those of the newest turn's end of all where the work stands as they left it: run once more there as a plan
+    ended, they are not for that same end."""
+    newest = next((row for row in reversed(rows) if machine.ends_turn(row)), {})
+    same = newest.get("held", ()) if newest.get(machine.UNKEPT) and newest.get("held_at") == now else ()
+    return {key for row in rows if row.get(machine.UNKEPT) for key in row.get("held", ())}, {*same}
+
+
 def _base(held: work.Chain, began: Optional[str]) -> Optional[str]:
     """The tree the last turn's end saw, of any session, so work that landed between turns counts too; before any,
     where this session's turn `began`: from the chain of the hooks' own snapshots, never from a log row."""
@@ -3087,6 +3142,7 @@ def _began(held: work.Chain, session: str):
 
 
 BROKE_STEPS = 12  # how much of the way to where a hook broke its row keeps: its last steps, as one may call itself
+TURN_SECONDS = 30  # how long a turn's end waits for another's to commit its turn, which takes a moment
 MARK_SECONDS = 5  # how long a commit waits for another's: a commit takes a moment, a prompt's hook 30 s in all
 MARK_TRIES = 5  # how many times one passed by another's is made again after it
 
@@ -3108,13 +3164,17 @@ def _mark(
     checked: Optional[dict] = None,
     owners: Optional[dict] = None,
     left: Optional[dict] = None,
+    alone: bool = True,
     **more,
 ) -> Optional[str]:
     """A snapshot committed to the chain, and the chain's head written to name it, as the hooks' own write: one commit
     at a time, the head read and written under a lock of their own, so a prompt's and a turn's end's at once never
     leave one out of the chain. Held past MARK_SECONDS by another, it commits all the same, after any that became the
     newest meanwhile. None where the watch's lock cannot be had: a head no hook recorded would be told as another
-    hand's, and the history before it read as none, so the head stays as it was."""
+    hand's, and the history before it read as none, so the head stays as it was. Nor is a turn committed that did not
+    have its lock `alone`."""
+    if not alone:
+        return None
 
     def write() -> None:
         if work.head(where) != newest:

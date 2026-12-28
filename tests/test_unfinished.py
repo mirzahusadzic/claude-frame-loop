@@ -137,11 +137,12 @@ class SettledTests(unittest.TestCase):
         self.assertIn("another hand", desk.prompt(SECOND).get("systemMessage", ""))
         self.assertEqual([row["session"] for row in rows(desk, "turn")], [FIRST])
 
-    def test_the_commands_of_another_check_give_way_to_the_message_that_settles_it(self):
+    def test_the_message_that_settles_it_waits_for_no_command_of_another_check_and_stops_none(self):
         for session in (SECOND, FIRST):  # another one, and the same one taken up again
             with self.subTest(session), tempfile.TemporaryDirectory() as folder:
                 began, fast = Path(folder, "began"), Path(folder, "fast")
-                slow = f"touch {shlex.quote(str(began))}; test -f {shlex.quote(str(fast))} || sleep {LONG}"
+                wait = f"for i in $(seq {LONG * 10}); do test -f {shlex.quote(str(fast))} && break; sleep 0.1; done"
+                slow = f"echo began >> {shlex.quote(str(began))}; {wait}"
                 desk = Desk(self, (FIRST, THIRD), command=slow)
                 desk.carry(FIRST, KEEPS)
                 desk.write(FIRST, "keep.py", KEPT)
@@ -156,8 +157,9 @@ class SettledTests(unittest.TestCase):
                 desk.prompt(session)
                 self.assertLess(time.monotonic() - sent, LONG / 4)
                 self.assertEqual([row["session"] for row in rows(desk, "turn")][-1:], [FIRST])
-                check.wait(LONG / 2)
+                self.assertEqual((check.poll(), began.read_text("utf-8").count("began")), (None, 1))
                 fast.touch()
+                self.assertEqual((check.wait(LONG), began.read_text("utf-8").count("began")), (0, 1))
                 desk.done(session, KEEPS)
                 self.assertIn("weren’t linked to a task", desk.ends(session))
                 self.assertEqual(sorted(desk.sent("kept", "found", "by_hand")), [["found"], ["kept"]])
@@ -189,7 +191,7 @@ class SettledTests(unittest.TestCase):
         closed(desk, FIRST)
         with mock.patch.object(hooks, "_stop", side_effect=ValueError("made up")):
             desk.prompt(SECOND)
-        lock = machine.waited(desk.scene.where, machine.COMMANDS_LOCK, time.monotonic())
+        lock = machine.waited(desk.scene.where, machine.TURN_LOCK, time.monotonic())
         with lock, mock.patch.object(unfinished, "SETTLE_SECONDS", 0.2):  # and so does one that finds no moment for it
             desk.prompt(SECOND)
         self.assertEqual(rows(desk, "turn"), [])

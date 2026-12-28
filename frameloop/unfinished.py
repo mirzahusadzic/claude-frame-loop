@@ -14,7 +14,7 @@ from frameloop import beside, hooks, host, machine, steps, watch, work
 
 LEFT = "left"  # the row of a session that ended, or was stopped, in the middle of its turn: the work as it left it
 HOST_PROCESS = "CLAUDE_PID"  # the host's own name for the process its session runs in, no setting
-SETTLE_SECONDS = 10.0  # how long a message waits for another turn's end, whose commands give way to it
+SETTLE_SECONDS = 10.0  # how long an event waits to settle a turn, as another's commit takes a moment
 
 
 def leave(project: Path, where: Path, session: str) -> None:
@@ -32,32 +32,28 @@ def leave(project: Path, where: Path, session: str) -> None:
         return
 
 
-def settle(project: Path, where: Path, but: str = "", by: Optional[float] = None) -> list[str]:
+def settle(project: Path, where: Path, but: str = "") -> list[str]:
     """The unfinished turn of each session that ended, all but the session `but`, settled as its own turn's end would
     have done: what it changed until then is the step's it carried, and what it declared done is done. No command runs
-    here and nothing is reviewed, as a message may wait: the next turn's end does both. Another turn's end that runs its
-    commands is waited for until `by` (time.monotonic). With none given a message waits, so those commands give way to
-    it. Past that time the turn is left to the next event. Gives what the watch told meanwhile, for the event that
-    settles it to tell."""
+    here and nothing is reviewed, as a message may wait: the next turn's end does both. So another check's commands run
+    on beside it. Gives what the watch told meanwhile, for the event that settles it to tell."""
     told: list = []
-    asked: Optional[set] = set() if by is None else None  # the processes asked to stop their commands for a message
-    by = time.monotonic() + SETTLE_SECONDS if by is None else by
     for session in sorted(filter(None, beside.at_work(hooks._recorded(where)))):
         if session != but and _until(where, session) is not None:
-            _settled(project, where, session, told, by, asked)
+            _settled(project, where, session, told)
     return told
 
 
-def _settled(project: Path, where: Path, session: str, told: list, by: float, asked: Optional[set]) -> None:
-    """One turn settled, by one event at a time: another that waited for it finds it done. The commands' lock is held
-    for it, as no two turns are committed at once. Whatever it meets, the event that settles it goes on, and the next
-    one tries again."""
+def _settled(project: Path, where: Path, session: str, told: list) -> None:
+    """One turn settled, by one event at a time: another that waited for it finds it done. The turns' lock is held for
+    it before anything is read, so one that cannot be committed is left as it was. Whatever it meets, the event that
+    settles it goes on, and the next one tries again."""
     event = {"hook_event_name": watch.SETTLED, "session_id": session, "cwd": str(project)}
-    waiting = None if asked is None else lambda: watch.give_way(where, asked)
     try:
+        by = time.monotonic() + SETTLE_SECONDS
         with contextlib.ExitStack() as held:
-            held.enter_context(machine.waited(where, machine.COMMANDS_LOCK, by, waiting))
             held.enter_context(machine.waited(where / machine.BEHIND, f"{hooks._plain(session)}.lock", by))
+            held.enter_context(machine.waited(where, machine.TURN_LOCK, by))
             until = _until(where, session)
             if until is None:
                 return

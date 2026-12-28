@@ -667,15 +667,11 @@ def started(where: Path, session: str) -> Optional[int]:
 
 def out(where: Path) -> list[str]:
     """The tools of the calls out on this machine, of any session: the person's own hand writes nothing while one is."""
-    return [str(each.get("tool") or "") for each in _calls_out(where)]
-
-
-def _calls_out(where: Path) -> list[dict]:
     held, how = _read(where)
     if how != "ok":
         return []
     _age(held)
-    return list(held["calls"].values())
+    return [str(each.get("tool") or "") for each in held["calls"].values()]
 
 
 GIVE_SECONDS = 10.0  # how long the person's own hand waits for the commands that run to give way to it
@@ -688,19 +684,16 @@ def cleared(where: Path) -> list[str]:
     out too, that is waited for first, and no command is stopped for nothing."""
     until, asked = time.monotonic() + GIVE_SECONDS, set()
     while True:
-        calls = _calls_out(where)
+        held, how = _read(where)
+        if how == "ok":
+            _age(held)
+        calls = list(held["calls"].values()) if how == "ok" else []
         if not calls or any(each.get("tool") != COMMAND for each in calls) or time.monotonic() >= until:
             return [str(each.get("tool") or "") for each in calls]
-        give_way(where, asked)
+        for pid in {each["pid"] for each in calls if type(each.get("pid")) is int} - asked:
+            machine.mark(where, machine.GIVE_WAY, str(pid), pid)
+            asked.add(pid)
         time.sleep(GIVE_POLL)
-
-
-def give_way(where: Path, asked: set) -> None:
-    """Asks each process that runs a check's command to stop it and to start no other, as something of the person's
-    waits. `asked` holds those asked before, each of them once."""
-    for pid in {each["pid"] for each in _calls_out(where) if type(each.get("pid")) is int} - asked:
-        machine.mark(where, machine.GIVE_WAY, str(pid), pid)
-        asked.add(pid)
 
 
 def end(where: Path, session: str) -> None:

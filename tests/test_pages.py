@@ -631,6 +631,12 @@ class PagesTests(unittest.TestCase):
         self.assertIn(named, (f"beta {version}", f"pre-release beta {version}"))  # after its release, and before
         self.assertEqual(drawn, named.replace("-", "--").replace(" ", "%20") + "-e5a50a")
 
+    def test_the_checking_page_tells_that_another_sessions_command_runs_on(self):
+        page = " ".join((ROOT / "docs" / "checking.md").read_text("utf-8").split())
+        part = page[page.index("#### While a check runs") : page.index("#### At rest")]
+        for said in ("Another session's commands run on", "is not stopped", "run at the next turn's end"):
+            self.assertIn(said, part)
+
     def test_the_working_page_tells_what_becomes_of_a_turn_its_session_never_finished(self):
         page = " ".join((DOCS / "working.md").read_text("utf-8").split())
         part = page.split("#### A session that ends in mid-turn", 1)[1].split(" --- ", 1)[0]

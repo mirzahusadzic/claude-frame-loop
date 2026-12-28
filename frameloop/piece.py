@@ -864,11 +864,13 @@ def ending(
     finished,
     stands,
     sets: Optional[dict] = None,
+    here: Optional[dict] = None,
 ) -> dict:
     """Each step done in an earlier turn of a plan whose last step this turn declared done, by claim id with its last
     done's address: every other step of that plan stands done, as those of `stands` do, or was closed. Their commands
-    run once more now, as each turn's end since ran those of its own steps alone."""
-    plans, built = {}, {}
+    run once more now, as each turn's end since ran those of its own steps alone. `here` holds the address of each
+    step whose done is not in the chain yet."""
+    plans, built, here = {}, {}, here or {}
     for (place, cid), each in sorted(unfinished(tree, sets).items()):
         plans.setdefault((place, claims.plan_of(each["rows"][0])), []).append((cid, each))
     found = {}
@@ -876,7 +878,7 @@ def ending(
         if not any((place, cid) in finished for cid, _ in mine):
             continue
         earlier = {
-            cid: (each, last_done(held, cid))
+            cid: (each, (0, here[cid]) if cid in here else last_done(held, cid))
             for cid, each in mine
             if (place, cid) not in finished and not closed(tree, place, each, built)
         }
@@ -884,6 +886,7 @@ def ending(
             done is not None
             and (
                 cid in stands
+                or cid in here
                 or done[1]
                 == address_now(project, where, held, now, place, each, footprint(project, where, held, cid), owners)
             )
@@ -1798,8 +1801,10 @@ def resumed(
 
 
 def to_come(tree: claims.Tree, held: work.Chain) -> set:
-    """The rows of each piece whose check is still to come, as a command of it gave way, by (place, row id)."""
-    waits = {address for _, at in gave_way(held) for address in at}
+    """The rows of each piece whose check is still to come, as a command of it gave way, by (place, row id).
+    One that ran in that very turn, and runs once more as its plan ended meanwhile, counts as it held there."""
+    ran = {key for key, _ in next((snap.checked for snap in reversed(held.snaps) if snap.kind == "turn"), ())}
+    waits = {at for key, there in gave_way(held) if claims.digest("checked", key, *there) not in ran for at in there}
     return {
         (place, claims.row_id(place, row))
         for (place, cid), each in (unfinished(tree).items() if waits else ())

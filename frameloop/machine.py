@@ -1211,6 +1211,7 @@ def _restrict(path: Path, private: bool, owner: Path) -> None:
 
 READING_LOCK = "reading.lock"  # held while a turn's end reviews its steps, so two never ask one twice
 MARK_LOCK = "mark.lock"  # held while a snapshot is committed and the chain's head written, so none is left out
+TURN_LOCK = "turn.lock"  # held while a turn's end tells whose each line is and commits its turn, one at a time
 COMMANDS_LOCK = "commands.lock"  # held while a turn's end runs commands and commits its turn, so none runs twice
 
 
