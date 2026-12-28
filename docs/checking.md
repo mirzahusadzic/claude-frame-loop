@@ -127,9 +127,9 @@ A command shows what only a run can show.
 - **Safe to start over.** A command runs at each done of its piece, unless it held there already at the same content of
   its files. One cut short may run once more after the others, so each command you approve must be safe to start over
   from what a stopped run left behind.
-- **What it writes.** A file a command writes is the commands' own and no piece's work, so it opens no piece, even where
-  it rewrites lines the piece wrote. The turn's end tells it once, as «commands wrote 1 file · not read», and never as a
-  change with no piece carried.
+- **What changes while it runs.** Nobody can tell what a command wrote from an edit made meanwhile, so the turn's end
+  tells each such file once, as «1 file changed during commands · not read». It is no piece's work and opens none,
+  and what another session's own edit changed is told by that session.
 - **What may outlive it.** If it ended but left something it started still holding its output, frame-loop
   stops it with its group as best it can, and tells what is left running. Something that closes its output or leaves
   its group may keep running.

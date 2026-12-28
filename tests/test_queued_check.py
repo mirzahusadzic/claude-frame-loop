@@ -81,7 +81,7 @@ class QueuedTests(unittest.TestCase):
         self.goes_on(other)
         self.assertEqual((desk.sent("kept", "found"), desk.stand()), ([["found"]], ("unread", PASSED)))
         told = [row.get("said") or "" for row in rows(desk, "turn")]
-        self.assertEqual([said.count("wrote") for said in told], [0, 1])  # by the one whose command wrote it
+        self.assertEqual([said.count("during commands") for said in told], [0, 1])  # by the one whose command wrote it
         said = desk.ends(FIRST)  # its command runs now, and the other's once more, as their plan ended meanwhile
         self.assertEqual((self.told("began"), self.told("ended")), (3, 3))
         self.assertEqual((desk.sent("kept", "found"), desk.stand()), ([["found"], ["kept"]], (PASSED, PASSED)))

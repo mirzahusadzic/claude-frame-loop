@@ -72,6 +72,15 @@ def _claim(project: Path, where: Path, row: dict) -> tuple[dict, dict]:
     return {path: sides[0].get(path) for path in paths}, {path: sides[1].get(path) for path in paths}
 
 
+def theirs_alone(project: Path, where: Path, rows: list, was: str, now: str, paths: list[str]) -> set[str]:
+    """Those of the `paths` that stand otherwise at the snapshot `now` than at `was` by the calls of `rows` alone: each
+    call changed the path as the one before left it, and the last left it as it stands now."""
+    stood, there = work.entries(project, where, was, paths), work.entries(project, where, now, paths)
+    for _, before, left in ((row, *_claim(project, where, row)) for row in rows if paths):
+        stood.update({path: left[path] for path in left if before[path] == stood.get(path)})
+    return {path for path in paths if stood.get(path) == there.get(path)}
+
+
 class Parted(NamedTuple):
     """A turn's rows, each tree of them with what only other sessions changed as it stands now, so no stretch of the
     turn's holds it as a change."""

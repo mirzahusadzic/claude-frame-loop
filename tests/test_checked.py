@@ -181,7 +181,7 @@ class CheckedOnceTests(unittest.TestCase):
         scene.write("keep.py", "notes = [1]\n")
         scene.done(KEEPS)
         _, shown = ends(scene)
-        self.assertIn("commands wrote 1 file", shown)
+        self.assertIn(words.commands_wrote(1).partition(" · ")[2], shown)
         self.assertNotIn(words.STATE_OPEN_AGAIN, shown)
         self.assertIn("1 of 1 task passed", shown)
 

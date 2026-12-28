@@ -418,6 +418,16 @@ These keep [a turn's end short](docs/checking.md#commands) however much was buil
 - **Once more as the plan ends.** As a turn declares the last step of a plan done, the commands of its earlier ones run again (`piece.ending`), but where the work and that done are as they were. One a person's close ends runs none.
 - **Till then as it was.** One put off counts as it held at its step's done, at the address of one taken as done again too (`piece.judged`), and is in no count of the turn's checks. One that did not hold, never ran there or gave way is never put off.
 
+#### What changes while commands run
+
+These keep [what changes while a command runs](docs/checking.md#commands) told once, by one check, and out of every step.
+
+- **From the first command on.** What changed is read from the work as it stood right before the first command (`hooks._stands_now`). What a hand changed while the check waited for another's is left out of the turn, so the next turn's end tells it like any change between turns, and it opens the step whose lines it touched.
+- **A hand's edit meanwhile** counts with what they wrote, as nothing says who wrote it. Another session's own call does say so, and a path those calls alone changed is told there (`beside.theirs_alone`).
+- **Once across sessions.** The turn's commit names the paths under `wrote`, and a turn's end that overlapped it tells none that stands as that commit has it (`hooks._still_as_told`). It goes by content, so a file changed again since is told.
+- **Taken on by the next commit.** A turn that ended before those files stood so, and is saved after them, is kept with them as that check left them (`hooks._commands_wrote`). Else the next turn's end would take them for new.
+- **What git hides of it** stays known as hidden in the work kept so (`work.joined`), as for a turn its session never finished. Without that list a review would be sent such a file once its rule was gone.
+
 #### Commands that give way
 
 These keep [the person first](docs/checking.md#commands): no command of a check holds up an OK, an answer or a message of theirs.

@@ -9,7 +9,7 @@
     ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
     ["type", "Go on."]
    ],
-   "see": ["1 of 2 tasks passed", "commands wrote 1 file · not read"],
+   "see": ["1 of 2 tasks passed", "1 file changed during commands · not read"],
    "seconds": 40}
  ]
 }

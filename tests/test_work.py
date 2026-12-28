@@ -353,6 +353,19 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual((held.cut, held.lost, last.kind, last.session), (False, False, "turn", "s1"))
         self.assertNotIn("notices", last._fields)  # what it said of a notice is read by nothing
 
+    def test_files_told_as_changed_during_commands_are_read_only_as_a_list_of_names(self):
+        scene = Scene(self)
+        scene.write("shop.py", "made up\n")
+        scene.hook("UserPromptSubmit", prompt="Made up.")
+        tree, first = work.snapshot(scene.project, scene.where), work.head(scene.where)
+        for wrote, read in ((5, ()), ("early.txt", ()), ({"early.txt": 1}, ()), ([3, "early.txt"], ("early.txt",))):
+            with self.subTest(wrote):
+                said = {"kind": "turn", "session": "s1", "began": None, "carries": [], "wrote": wrote}
+                more = work.store(scene.project, scene.where)
+                kept = work.git(scene.project, "commit-tree", tree, "-p", first, "-m", json.dumps(said), more=more)
+                machine.write_whole(scene.where / machine.SNAPSHOTS, kept.strip() + "\n")
+                self.assertEqual(work.chain(scene.project, scene.where).snaps[-1].wrote, read)
+
     def test_a_chain_with_no_later_snapshot_has_no_change(self):
         scene = Scene(self)
         scene.write("shop.py", "made up\n")

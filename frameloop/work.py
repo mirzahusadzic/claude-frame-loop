@@ -1373,6 +1373,7 @@ class Snap(NamedTuple):
     taken: tuple = ()  # by path, each stretch a piece's window took out, as a Cut
     rules: dict = {}  # by the key of each path rule of the person's, each file broken, with what it should stand as
     later: tuple = ()  # each command that gave way to the person, as (its tick, the addresses it was to run at)
+    wrote: tuple = ()  # each path that changed while its commands ran, told as such at that turn's end
 
     @property
     def owners(self) -> Optional[tuple]:
@@ -1462,6 +1463,7 @@ def mark(
     adopted: Optional[dict] = None,
     rules: Optional[dict] = None,
     later: list = (),
+    wrote: list = (),
 ) -> str:
     """A snapshot committed into the tool's own store, the chain's head its parent: what the work was at a prompt or a
     turn's end, for whose session, and for a turn's end where that session's turn began, what it declared, the pieces
@@ -1469,8 +1471,8 @@ def mark(
     each line the pieces changed, with what else those owners hold (`piece.Owners`), each piece whose address the
     commands' write moved, with the address they left it at (`piece.left_by_commands`), each that took in work of an
     earlier turn, with the commit that work began at (`piece.turn_owners`), each path rule of the person's with its
-    broken files (`hold.broken`), and each command left for the next turn's end (`hold.GAVE_WAY`). Gives the commit;
-    the hooks write it as the head, as their own write."""
+    broken files (`hold.broken`), each command left for the next turn's end (`hold.GAVE_WAY`), and each path that
+    changed while its commands ran. Gives the commit; the hooks write it as the head, as their own write."""
     parent, held = _head(where)
     parent = parent if held else None
     objects = {**store(project, where), **_STAMP}
@@ -1494,6 +1496,7 @@ def mark(
             **({"adopted": dict(sorted(adopted.items()))} if adopted else {}),
             **({"rules": rules} if rules else {}),
             **({"later": [[key, *at] for key, at in later]} if later else {}),
+            **({"wrote": sorted(wrote)} if wrote else {}),
             **({"lost": True} if lost else {}),
         },
         sort_keys=True,
@@ -1727,6 +1730,7 @@ def _parsed(listed: str) -> tuple:
         checked = said.get("checked") if isinstance(said.get("checked"), dict) else {}
         adopted = said.get("adopted") if isinstance(said.get("adopted"), dict) else {}
         left = said.get("left") if isinstance(said.get("left"), dict) else {}
+        wrote = said.get("wrote") if isinstance(said.get("wrote"), list) else []
         snaps.append(
             Snap(
                 commit,
@@ -1746,6 +1750,7 @@ def _parsed(listed: str) -> tuple:
                 _taken(said.get("taken")),
                 _path_rules(said.get("rules")),
                 _later(said.get("later")),
+                tuple(each for each in wrote if isinstance(each, str)),
             )
         )
     cut = len(snaps) > CHAIN_COMMITS

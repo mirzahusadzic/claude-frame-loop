@@ -232,7 +232,7 @@ frame-loop: «{words}» · to change its check, amend target {handle}
 frame-loop: step «{words}» · {state} · {why}
 frame-loop: steps {pieces} · each changed {files}
 frame-loop · {n} {files} replaced · {m} passed {pieces} not read again
-frame-loop · commands wrote {n} {files} · not read
+frame-loop · {n} {files} changed during commands · not read
 ````
 
 ### At a turn's end, what the person reads: a small block, a line a row

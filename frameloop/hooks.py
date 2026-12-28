@@ -1191,6 +1191,7 @@ def _stop(
                 held = work.chain(project, where)
                 owners, strayed, addresses, again, due, put_off, mended, tested, changed = commands_at(held)
             runs = hold.to_run(due) if until else 0  # where any will run, the band says how far it is while they do
+            stands = _stands_now(project, where, now) if runs and not later else None
             told = running.running(where, session, words.now_command(1, runs), deadline, started, later)
             with told if runs else contextlib.nullcontext():
                 done_checks, results, gave_way = hold.done(due, seen.ticks, project, until, ticked)
@@ -1210,9 +1211,12 @@ def _stop(
                 last = piece.ending(project, where, seen.tree, held, now, owners, theirs, (), seen.sets, addresses)
                 once_more = [(key, there) for key, there in had if {*there} & {*last.values()}]
             aside = [*aside, *words.failed_tails(hold.TAILS)]  # what a failed check printed, the agent's alone
-            # what the commands wrote is theirs: the turn is kept as they left the work, each line they changed no
-            # piece's, and told once here, never as work no piece carried at the next turn's end
-            wrote, kept_at, kept_owners = _commands_wrote(project, where, now, owners) if ran else ([], now, owners)
+            # what changed while the commands ran is told once, here, as nobody can tell their writing from a hand's:
+            # the turn is kept with it, each such line no piece's, and never told as work no piece carried
+            elsewhere = _told_elsewhere(held, began)
+            wrote, kept_at, kept_owners = _commands_wrote(
+                project, where, session, rows, now, stands if ran else None, elsewhere, owners
+            )
             held_now = {"held": sorted(did_hold), "held_at": kept_at} if did_hold else {}
             # what they wrote never opens a piece: each one at its done as they began keeps the address they left
             left = (
@@ -1269,6 +1273,7 @@ def _stop(
                 ),
                 rules=hold.last_rules(held) if ruled is None else ruled,
                 later=[*gave_way, *once_more],
+                wrote=wrote,
                 alone=alone,
             )
         held = work.chain(project, where)
@@ -1288,7 +1293,9 @@ def _stop(
         # with its session before its own row is written
         # the turn's own change, and one before it
         ours, prior = _turned(project, where, held, began, now, changed, found)
-        theirs = getattr(owners, "beside", frozenset())  # what only other sessions at work changed, theirs to tell
+        # what only other sessions at work changed is theirs to tell, and what changed while a check's commands ran
+        # was told by that check, while it stands as it did then
+        theirs = getattr(owners, "beside", frozenset()) | _still_as_told(project, where, elsewhere, kept_at)
         undeclared = _undeclared(seen, ours, mine, finished, strayed, theirs)
         prior = [path for path in prior if path not in theirs] if _pieced(seen) and not _all_apart(seen) else []
         since = next((n for n in range(len(rows), 0, -1) if rows[n - 1].get("tree") == base), len(rows))
@@ -2652,18 +2659,61 @@ def _held_back(seen: Seen, row: dict, state: Optional[tuple], now) -> Optional[s
     return cause if cause in review.MENDABLE else None
 
 
-def _commands_wrote(project: Path, where: Path, now: str, owners: Optional[dict]) -> tuple:
-    """What a turn's end's commands wrote: the paths that differ after them from the work as the turn left it, the tree
-    the turn is kept at, and the owners followed to it, each line they changed no piece's (`piece.follow`). Where the
-    work cannot be taken again, the turn is kept as it stood before them."""
+def _stands_now(project: Path, where: Path, now: str) -> str:
+    """The work as it stands, or as the snapshot `now` has it where it cannot be taken again."""
     try:
-        after = work.snapshot(project, where)
+        return work.snapshot(project, where)
     except (work.Filters, work.GitFailed, OSError):
+        return now
+
+
+def _told_elsewhere(held: work.Chain, began: Optional[str]) -> list:
+    """Each turn's end of another session since this turn began that told what changed while its commands ran."""
+    at = held.index(began)
+    return [] if at is None else [snap for snap in held.snaps[at + 1 :] if snap.wrote]
+
+
+def _still_as_told(project: Path, where: Path, elsewhere: list, tree: str) -> set:
+    """The paths each such turn's end told that stand in a snapshot as it left them: told by content, so one changed
+    again since is news."""
+    found = set()
+    for snap in elsewhere:
+        left, there = (work.entries(project, where, each, list(snap.wrote)) for each in (snap.tree, tree))
+        found |= {path for path in snap.wrote if left.get(path) == there.get(path)}
+    return found
+
+
+def _commands_wrote(
+    project: Path,
+    where: Path,
+    session: str,
+    rows: list,
+    now: str,
+    before: Optional[str],
+    elsewhere: list,
+    owners: Optional[dict],
+) -> tuple:
+    """What changed while a turn's end's commands ran, from the work as it stood `before` the first of them, None where
+    none ran: the paths, but those another session's calls alone changed, as that one tells them; the tree the turn is
+    kept at; and the owners followed to it, each line that changed no piece's (`piece.follow`). The turn is kept at the
+    work as it left it, `now`, with these and with what a turn's end `elsewhere` told meanwhile. Any other change since
+    is no turn's, a hand's while the commands waited for another check, and is the next turn's end's to tell. Where the
+    work cannot be taken again, the turn is kept as it stood before them."""
+    known = {row["commit"] for row in rows if isinstance(row.get("commit"), str)}
+    meanwhile = [snap for snap in elsewhere if snap.commit not in known]
+    if before is None and not meanwhile:
         return [], now, owners
-    if after == now:
-        return [], now, owners
-    wrote = work.changed(project, where, now, after)
-    return wrote, after, None if owners is None else piece.follow(project, where, owners, now, after)
+    after = _stands_now(project, where, now)
+    moved = set(work.changed(project, where, now, after))
+    wrote = sorted(moved.intersection(work.changed(project, where, before, after))) if before else []
+    since = [row for row in _recorded(where) if row.get("session") != session and row not in rows] if wrote else []
+    theirs = beside.theirs_alone(project, where, since, before, after, wrote) if since else ()
+    wrote = [path for path in wrote if path not in theirs]
+    told = _still_as_told(project, where, meanwhile, after)
+    paths = [*wrote, *sorted(moved & told - {*wrote})]
+    there = work.entries(project, where, after, paths)
+    kept = work.joined(project, where, now, {path: there.get(path) for path in paths}, after)
+    return wrote, kept, owners if owners is None or kept == now else piece.follow(project, where, owners, now, kept)
 
 
 def _replaced(seen: Seen, held: work.Chain, changed: list[str]) -> list[str]:
