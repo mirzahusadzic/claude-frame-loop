@@ -1087,7 +1087,7 @@ What the picker does with each key the pane hears, and when OK builds.
 - **Its keys in every state.** The band's `ui.key` hook takes each of the picker's keys while the pane holds them and no change line is open (`picker.paneKey`). So one pressed while no Button draws it never hands the keys to the host's prompt.
 - **An OK not meant** builds nothing: an o within `TYPING_MS` of another letter, as in a word begun by mistake, and any OK within `SEEN_MS` of a plan drawn in another's place, as one meant for that other. The same holds of a picker that opened again as an OK that waited was dropped.
 - **An OK is kept** where `approve` answered `busy`, as a call was out or the lock held (`Open.given`). The picker closes, so a line typed next is a message and no change, and the line above the prompt says so (`LABELS.okGiven`).
-- **A kept OK taken back.** A no, a tick or words of theirs in the picker opened again drop it, as does a plan in its place, and during a try too (`Open.again`), or a no went unheard and the plan was approved. One refused for good, or that asks something new, opens the picker again.
+- **A kept OK taken back.** A no, a tick, words of theirs or a plan in its place drop it, during a try too (`Open.again`), up to the moment the writer starts (`picker.stands`), or a no goes unheard and the plan is approved. What the writer then writes stands, told as it was given, and an OK refused for good, or that asks something new, opens the picker again.
 
 #### Formats kept on disk
 

@@ -2,7 +2,7 @@
 // command or a step asked about that changed meanwhile opens the picker again and is approved by a new OK alone.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { paneKey } from '../../hooks/band/picker'
+import { paneKey, stands } from '../../hooks/band/picker'
 import type { Event } from '../../hooks/band/picker'
 import { plain, screen } from '../../hooks/band/view'
 import type { Picker } from '../../types'
@@ -68,6 +68,19 @@ test('while it is asked for again, each key of theirs is taken, and a no then ta
   const late = at(anew.state, { type: 'waits', id: 'p3' }).state
   assert.deepEqual([late.open?.writing, late.open?.given], [true, false])
   assert.deepEqual([at(late, { type: 'waits', id: 'p3' }).state.open?.given], [true])
+})
+
+test('an attempt goes to the writer only while the OK it was made for stands', () => {
+  const open = at(kept, { type: 'resume' }).state, tried = at(open, AGAIN), late = { id: 'p3', again: true } as const
+  assert.deepEqual(tried.effects.map(fx => fx.kind === 'approve' && fx.again), [true])
+  assert.equal(stands(tried.state.open, late), true)
+  const no = at(tried.state, { type: 'group', to: 'work' }, { type: 'go', stop: 'c0' }, { type: 'no' }).state
+  assert.equal(stands(no.open, late), false)
+  const anew = at(no, { type: 'yes' }, OK) // their new OK is an attempt of its own, and brings the old one back to nothing
+  assert.deepEqual([stands(anew.state.open, late), stands(anew.state.open, { id: 'p3' }), stands(null, late)], [false, true, false])
+  const after = at(anew.state, { type: 'unsent', id: 'p3' }).state
+  assert.deepEqual([after.open?.writing, after.open?.given], [true, false])
+  assert.deepEqual(at(no, { type: 'unsent', id: 'p3' }).state.open?.given, false)
 })
 
 test('a plan shown again as it was keeps the OK, however often it is asked for', () => {

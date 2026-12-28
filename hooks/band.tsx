@@ -6,7 +6,7 @@ import { againOf, argvOf, goneOf, countedOf, digestsOf, isAsk, waitFor, droppedO
 import type { Proposed, Ran, Word } from './band/frameloop'
 import { AMEND_SCHEMA, LABELS, SCHEMA } from './band/labels'
 import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, completions, hung, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restTail, waitingRows, type Line } from './band/line'
-import { askHeld, changeTold, closedTold, elsewhere, EMPTY, held, INPUT, isWriting, paneKey, pickerLine, pickerOf, pickerTold, replacedTold, stepOf, withdrawable } from './band/picker'
+import { askHeld, changeTold, closedTold, elsewhere, EMPTY, held, INPUT, isWriting, paneKey, pickerLine, pickerOf, pickerTold, replacedTold, stands, stepOf, withdrawable } from './band/picker'
 import type { Effect, Event } from './band/picker'
 import { across, listed as listOpen, nowOf, pressed, refusedOf, renewed, savedOf, saves, settingsOf, settingsRows, settingsScreen, UNASKED, verbFor, waited, waitsIn } from './band/settings'
 import type { Line as SettingsLine, Press } from './band/settings'
@@ -117,11 +117,14 @@ let ring = ''
 let band = 0
 let draws = 0
 
-const run = async ($: $, verb: string, args: string[] = [], timeoutMs = 60000, stdin?: string, root?: string): Promise<Ran> => {
+// `still` is asked right before the program starts: LET_GO, with nothing started, where it says no.
+const LET_GO: Ran = { exitCode: 1, stdout: '', stderr: '' }
+const run = async ($: $, verb: string, args: string[] = [], timeoutMs = 60000, stdin?: string, root?: string, still?: () => Promise<boolean>): Promise<Ran> => {
   const began = await $.clock.now()
   try {
     const env = await $.process.hookEnv()
     const init = { cwd: root || (await $.session.root()), env, timeoutMs, ...(stdin === undefined ? {} : { stdin }) }
+    if (still && !(await still())) return LET_GO
     return await $.process.run(argvOf($.plugin.root, verb, args), init)
   } catch (err) {
     return lostOf(err, (await $.clock.now()) - began, timeoutMs)
@@ -560,10 +563,11 @@ const carry = async ($: $, fx: Effect, drawnAt: number, mine: Place, wrote?: () 
     await sendDeclined($, fx.text, mine)
   }
   if (fx.kind === 'approve') {
-    const held = pickerOf(await read($, picker), mine).open // the plan they pressed OK on, in its own project
+    let held = null as Open | null // the plan as the writer is given it, in its own project: what they press after is no part of it
+    const still = async () => stands(held = pickerOf(await read($, picker), mine).open, fx)
     const ran = await inTurn(async () => {
       if (mine.folder) await tellFound($, await lookNow($, mine)) // first, so nothing another hand wrote since the last look goes into the word with it
-      const wrote = await run($, 'approve', fx.args, 60000, undefined, mine.root)
+      const wrote = await run($, 'approve', fx.args, 60000, undefined, mine.root, still)
       if (wrote.exitCode === 0 && fx.args.includes('--filters')) { // a no that waits is let go
         answeredBy(keyOf('filters', mine))
         await update($, answers, all => without(all, 'filters', mine))
@@ -571,6 +575,7 @@ const carry = async ($: $, fx: Effect, drawnAt: number, mine: Place, wrote?: () 
       await keep($, wrote, mine.folder)
       return wrote
     })
+    if (ran === LET_GO) return dispatch($, { type: 'unsent', id: fx.id }, mine) // taken back before the writer started
     if (ran.exitCode === 0) wrote?.() // one refused ends with its dispatch, so the next finds it settled
     const again = againOf(ran), anew = again ? await show($, again, mine) : null // its plan moved: shown as built on it now
     const gone = goneOf(ran) // or nothing of what it names is left
@@ -588,7 +593,7 @@ const carry = async ($: $, fx: Effect, drawnAt: number, mine: Place, wrote?: () 
     if (done.type === 'written' && held && isAsk(held.proposal)) { // their answers on the steps asked about: no plan finished
       answersKept++
       lastLive = ASK_AGAIN
-      return dispatch($, { ...done, closing: '' }, mine)
+      return dispatch($, { ...done, closing: '', sent: held }, mine)
     }
     if (done.type === 'written') { // the plan finished: their next line starts afresh, and the request it was laid out
       await update($, fresh, () => true) // under is kept to bring it back, none where no message of theirs asked for it
@@ -601,7 +606,7 @@ const carry = async ($: $, fx: Effect, drawnAt: number, mine: Place, wrote?: () 
     if (done.type === 'written' && closing) { // drawn its time, then gone: the transcript keeps the approval
       void $.clock.sleep(CLOSING_SECONDS * 1000).then(() => dispatch($, { type: 'faded', closing }, mine)).catch(() => undefined)
     }
-    return dispatch($, done.type === 'written' && held ? { ...done, closing } : done, mine)
+    return dispatch($, done.type === 'written' && held ? { ...done, closing, sent: held } : done, mine)
   }
   if (fx.kind === 'load') { // read again where a read fails, as one cut at its time does, before it counts as gone
     let { got, gone } = await shownNowOr($, fx.id, mine)

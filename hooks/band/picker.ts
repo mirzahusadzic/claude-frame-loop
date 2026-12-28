@@ -49,8 +49,9 @@ export type Event =
   | { type: 'resume' } // /frame-loop: the picker again
   | { type: 'unasked'; id: string } // nothing is left to ask of the steps it asked about
   | { type: 'checked' } // the check of the turn that took their words on such a step has ended
-  | { type: 'written'; id: string; said: string; closing: string }
+  | { type: 'written'; id: string; said: string; closing: string; sent?: Open } // `sent` the plan as the writer was given it
   | { type: 'unwritten'; id: string; text: string }
+  | { type: 'unsent'; id: string } // a try of an OK they took back before the writer started: nothing was asked of it
   | { type: 'prompted' } // the person sent a prompt of their own with no picker open
   | { type: 'faded'; closing: string } // an approval's confirmation drawn its time: gone, where it is still the one drawn
   | { type: 'waits'; id: string } // a call was out as OK was to be written: the OK is kept, and the picker closed
@@ -59,7 +60,7 @@ export type Event =
   | { type: 'arrived'; at: Place } // the session is in this project now
 
 export type Effect =
-  | { kind: 'approve'; id: string; args: string[] }
+  | { kind: 'approve'; id: string; args: string[]; again?: true } // `again` where an OK that waits is asked for again
   | { kind: 'load'; id: string }
   | { kind: 'submit'; text: string }
   | { kind: 'decline'; text: string; unfiltered?: true } // OK with rows marked no: they go back as the person's change, nothing
@@ -205,6 +206,10 @@ const shut = (o: Open): Partial<Open> => ({ changing: '', typed: '', cursor: o.c
 // Whether the writer has the plan: at their OK, or at one kept that is asked again, which takes none of their keys.
 export const isWriting = (o: Open): boolean => o.writing || !!o.again
 const askedOnce = ({ again: _, ...o }: Open): Open => o // that try answered
+// Whether the OK an approval was sent for stands as the writer is about to start: a try of one kept only while that OK is
+// kept, so one taken back meanwhile writes nothing, whatever new OK follows it.
+export const stands = (o: Open | null, fx: { id: string; again?: true }): o is Open =>
+  o?.id === fx.id && (fx.again ? !!o.given && !!o.again : o.writing)
 
 export const step = (s: Picker, e: Event): Step => {
   const same_: Step = { state: s, effects: [] }
@@ -245,8 +250,9 @@ export const step = (s: Picker, e: Event): Step => {
   if (e.type === 'again') {
     if (!o?.given || isWriting(o)) return same_
     if (!isOffered(o) || noesOf(o).length) return { state: { ...s, open: { ...o, given: false, aside: false } }, effects: [] } // it asks something new
-    return { state: { ...s, open: { ...o, again: true } }, effects: [{ kind: 'approve', id: o.id, args: approveArgs(o) }] }
+    return { state: { ...s, open: { ...o, again: true } }, effects: [{ kind: 'approve', id: o.id, args: approveArgs(o), again: true }] }
   }
+  if (e.type === 'unsent') return o?.id === e.id && o.again ? { state: { ...s, open: askedOnce(o) }, effects: [] } : same_
   if (e.type === 'told') return { state: { ...s, told: [] }, effects: [] }
   if (e.type === 'prompted') return { state: { ...s, closing: '' }, effects: [] }
   if (e.type === 'faded') return { state: s.closing === e.closing ? { ...s, closing: '' } : s, effects: [] }
@@ -292,7 +298,7 @@ export const step = (s: Picker, e: Event): Step => {
       if (e.id !== o.id) return same_
       { // the next that waits opens first, so the sentence submitted carries the picker as it then stands
         const done = after({ ...s, closing: e.closing }, [], false)
-        const text = isAsk(o.proposal) ? inOneColumn(e.said) : approvedText(o, e.said) // their answers go at once too
+        const text = isAsk(o.proposal) ? inOneColumn(e.said) : approvedText(e.sent ?? o, e.said) // their answers go at once too
         return { state: done.state, effects: [...done.effects, { kind: 'submit', text }] }
       }
     case 'unwritten':

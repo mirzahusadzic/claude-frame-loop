@@ -440,13 +440,23 @@ test('an OK the hand refused as a command ran is kept, and the picker closes', (
 
 test('it is asked for again until it is written, by no press', () => {
   const again = run([{ type: 'again' }], kept)
-  assert.deepEqual(again.effects, APPROVE)
+  assert.deepEqual(again.effects, APPROVE.map(fx => ({ ...fx, again: true })))
   assert.deepEqual(run([{ type: 'again' }], again.state).effects, []) // one write at a time
   const refused = run([{ type: 'waits', id: '4' }], again.state).state
   assert.deepEqual(refused, kept)
   assert.equal(run([{ type: 'written', id: '4', said: 'I approved it.', closing: '' }], again.state).state.open, null)
   assert.deepEqual(run([{ type: 'again' }], answeredAll).effects, []) // with none given, nothing is approved
   assert.deepEqual(run([{ type: 'again' }], EMPTY).effects, [])
+})
+
+test('an approval written tells what the writer was given, not what they changed after', () => {
+  const tried = run([{ type: 'resume' }, { type: 'again' }], kept).state
+  const told = (state: Picker, sent?: typeof tried.open) =>
+    run([{ type: 'written', id: '4', said: 'I approved it.', closing: '', ...(sent ? { sent } : {}) }], state).effects
+  const no = run([{ type: 'go', stop: tried.open!.answered[0]! }, { type: 'no' }], tried).state
+  assert.deepEqual(no.open?.given, false)
+  assert.deepEqual(told(no, tried.open), told(tried))
+  assert.notEqual(JSON.stringify(told(no)), JSON.stringify(told(tried))) // as it stands now the picker would say less than was approved
 })
 
 test('opened again it says the OK is given, and a second press does nothing', () => {

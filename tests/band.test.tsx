@@ -75,6 +75,7 @@ type Given = {
   agents?: () => unknown // what the host answers of the agents of the session, else one of each state
   left?: Record<string, unknown> // the answers that waited as the band's module was reloaded
   picked?: unknown // the picker as it stood then
+  looks?: () => Promise<void> | undefined // what a look waits for before it answers
   hangs?: () => boolean // a look now runs until it is cut at its time, as on a computer too busy to start it
   locked?: number // this many looks with a word are refused, as a hook's write holds the watch's lock a moment
   router?: string // why the person’s router offers no model, nothing where it does
@@ -234,6 +235,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
       const sent = e.init?.stdin ?? ''
       seen.looks.push(sent)
       seen.lookArgs.push(args)
+      await given.looks?.()
       if (given.hangs?.()) {
         await clock.advance((e.init as any).timeoutMs)
         return { deny: 'frame-loop: $.process.run(hand.sh) aborted: still running' }
@@ -3208,6 +3210,90 @@ test('an OK taken back while an attempt is under way is asked for no more, and h
   await callEnds($)
   await clock.advance(6000)
   expect(gates).toHaveLength(2)
+})
+
+// An attempt looks at their word first: held there, it has not reached the writer.
+const heldLook = () => {
+  const held: (() => void)[] = []
+  const state = { holds: false }
+  const reached = async (n: number) => {
+    while (held.length < n) await pause(5)
+  }
+  return { state, held, reached, looks: () => (state.holds ? new Promise<void>(done => { held.push(done) }) : undefined) }
+}
+
+test('an OK taken back before the attempt reaches the writer writes nothing, then or later', async ($, on) => {
+  heardEnding(on)
+  const { gates, settled, approve } = attempts()
+  const { state, held, reached, looks } = heldLook()
+  const { propose, clock } = await world($, on, { check: 'off', approve, looks })
+  await propose(QUIET)
+  const press = pressed($, 'key-o')
+  await settled(1)
+  gates[0]!(REFUSED)
+  await press
+  await $.command.run(typed(''))
+  state.holds = true
+  const again = clock.advance(2000) // the next attempt, which stops at the look
+  await reached(1)
+  await pressed($, 'group-work', 'key-n')
+  state.holds = false
+  held[0]!()
+  await again
+  await clock.advance(6000)
+  expect(gates).toHaveLength(1)
+  expect((await look($)).text).toContain(LABELS.okDecline)
+})
+
+test('an OK given anew after a no is written by its own attempt, never by the one before it', async ($, on) => {
+  heardEnding(on)
+  const { gates, settled, approve } = attempts()
+  const { state, held, reached, looks } = heldLook()
+  const { seen, propose, clock } = await world($, on, { check: 'off', approve, looks })
+  await propose(QUIET)
+  const press = pressed($, 'key-o')
+  await settled(1)
+  gates[0]!(REFUSED)
+  await press
+  await $.command.run(typed(''))
+  state.holds = true
+  const again = clock.advance(2000)
+  await reached(1)
+  await pressed($, 'group-work', 'key-n')
+  await pressed($, 'key-y')
+  const anew = pressed($, 'key-o')
+  state.holds = false
+  held[0]!()
+  await settled(2)
+  await pause(30)
+  expect(gates).toHaveLength(2) // the one held at the look asked the writer nothing
+  gates[1]!(WRITTEN)
+  await anew
+  await again
+  await pause(30)
+  expect(asksFor(seen)).toBe(2)
+  expect((await peek($)).text).toContain(LABELS.approved)
+})
+
+test('a no pressed once the writer has the plan leaves the approval as it was written, and Claude is told that', async ($, on) => {
+  heardEnding(on)
+  const { gates, settled, approve } = attempts()
+  const { seen, propose } = await world($, on, { check: 'off', approve })
+  await propose(QUIET)
+  const press = pressed($, 'key-o')
+  await settled(1)
+  gates[0]!(REFUSED)
+  await press
+  const first = callEnds($)
+  await settled(2)
+  await $.command.run(typed(''))
+  await pressed($, 'group-work', 'key-n')
+  gates[1]!(WRITTEN)
+  await first
+  await pause(30)
+  expect(seen.submitted).toHaveLength(1)
+  expect(seen.submitted[0]).toContain('I approved 2 rows.')
+  expect((await peek($)).text).toContain(LABELS.approved)
 })
 
 test('a no pressed while an attempt is still out takes the OK back, whatever that attempt answers', async ($, on) => {
