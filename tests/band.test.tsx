@@ -3,7 +3,7 @@ import { expect, mock, test } from 'claude-code/testing'
 import { shownNow } from '../hooks/band/frameloop'
 import { LABELS, many } from '../hooks/band/labels'
 import { answered, CLOSING_SECONDS, STALE_SECONDS } from '../hooks/band/line'
-import { closedTold, INPUT } from '../hooks/band/picker'
+import { approvedTold, closedTold, INPUT } from '../hooks/band/picker'
 import { barLine, rowLines } from './drawn'
 import { begun } from './node/pane'
 
@@ -3273,24 +3273,115 @@ const attempts = () => {
   return { gates, settled, approve: () => new Promise<Ran>(done => { gates.push(done) }) }
 }
 
-test('a plan their OK is being written for is not withdrawn meanwhile, whatever they typed after it', async ($, on) => {
+// A plan whose OK waits for a call, their message to drop it sent since, and Claude's withdrawal at it asked while that
+// OK is being written; another plan waits behind it.
+const droppedInAWrite = async ($: any, on: any) => {
   heardEnding(on)
   const { gates, settled, approve } = attempts()
-  const { propose } = await world($, on, { check: 'off', approve })
-  await propose(QUIET)
+  const made = await world($, on, { check: 'off', approve })
+  await made.propose(QUIET)
+  await made.propose({ ...PLAN, place: 'web' })
   const press = pressed($, 'key-o')
   await settled(1)
   gates[0]!(REFUSED)
   await press
-  await $.prompt.submit(said('drop it')) // newer than their OK, which waits
-  const first = callEnds($)
+  await $.prompt.submit(said('drop it'))
+  const tried = callEnds($)
   await settled(2)
-  expect(await dropping($, 'p1', 'drop it')).toEqual({ deny: `frame-loop: withdraw · ${LABELS.withdrawRefused} p1` })
-  gates[1]!(REFUSED)
-  await first
-  expect((await dropping($, 'p1', 'drop it')).deny).toBeUndefined()
+  let answer: any
+  const call = dropping($, 'p1', 'drop it').then(got => (answer = got))
+  await pause(20)
+  expect(answer).toBeUndefined() // the call waits for the write
+  return { ...made, gates, settled, end: gates[1]!, tried, call }
+}
+const APPROVED_TOLD = 'I approved 2 rows.'
+const NEXT_PLAN = 'notes → web'
+const UNREAD = 'a Bash call is out'
+
+test('a plan withdrawn while its OK is being written is closed once that write was refused, and asked for no more', async ($, on) => {
+  const { gates, end, tried, call, seen, clock } = await droppedInAWrite($, on)
+  end(REFUSED)
+  await tried
+  expect(await call).toEqual({ result: `${closedTold('p1')}\n${holds('p2')}` }) // and what the picker holds by now
   await callEnds($)
-  expect(gates).toHaveLength(2) // and the OK went with the plan
+  await clock.advance(6000)
+  expect(gates).toHaveLength(2)
+  expect(seen.logs.filter((each: string) => each === answered(closedTold('p1')))).toHaveLength(1)
+  const { text } = await look($)
+  expect(text).toContain(NEXT_PLAN) // the plan behind it, as it was proposed
+  expect(text).not.toContain(UNREAD)
+})
+
+test('a plan withdrawn while its OK is being written is told as approved where that write came through', async ($, on) => {
+  const { gates, end, tried, call, seen, clock } = await droppedInAWrite($, on)
+  end(WRITTEN)
+  await tried
+  expect(await call).toEqual({ deny: approvedTold('p1') })
+  await clock.advance(6000)
+  expect(gates).toHaveLength(2)
+  expect(seen.submitted.filter((each: string) => each.includes(APPROVED_TOLD))).toHaveLength(1)
+  expect(seen.logs).not.toContain(answered(closedTold('p1')))
+  expect((await look($)).text).toContain(NEXT_PLAN)
+})
+
+test('a withdrawal that comes once the plan was written is told so, and leaves the next plan as it is', async ($, on) => {
+  const { propose, seen } = await world($, on, { check: 'off', approve: () => WRITTEN })
+  await propose(QUIET)
+  await propose({ ...PLAN, place: 'web' })
+  await pressed($, 'key-o')
+  await $.prompt.submit(said('drop it'))
+  expect(await dropping($, 'p1', 'drop it')).toEqual({ deny: approvedTold('p1') })
+  expect(seen.logs).not.toContain(answered(closedTold('p2')))
+  await $.turn.complete(ended) // the picker their line closed, as any line does, opens again
+  expect((await look($)).text).toContain(NEXT_PLAN)
+})
+
+test('a message sent while their first OK is being written waits for it, and drops the plan where it was refused', async ($, on) => {
+  heardEnding(on)
+  const { gates, settled, approve } = attempts()
+  const { propose, clock } = await world($, on, { check: 'off', approve })
+  await propose(QUIET)
+  const press = pressed($, 'key-o')
+  await settled(1)
+  let sent = false
+  const message = $.prompt.submit(said('drop it')).then(() => (sent = true))
+  await pause(20)
+  expect(sent).toBe(false)
+  gates[0]!(REFUSED)
+  await Promise.all([press, message])
+  expect((await dropping($, 'p1', 'drop it')).result).toContain(closedTold('p1'))
+  await callEnds($)
+  await clock.advance(6000)
+  expect(gates).toHaveLength(1)
+})
+
+test('a plan withdrawn while its OK is being written stays where they sent a newer message meanwhile', async ($, on) => {
+  const { gates, settled, end, tried, call } = await droppedInAWrite($, on)
+  const message = $.prompt.submit(said('No, keep it.'))
+  await pause(20)
+  end(REFUSED)
+  await tried
+  expect(await call).toEqual({ deny: `frame-loop: withdraw · ${LABELS.withdrawRefused} p1` })
+  await message
+  void callEnds($)
+  await settled(3) // and its OK is asked for again
+  gates[2]!(WRITTEN)
+})
+
+test('a plan withdrawn while its OK is being written opens none built again of it', async ($, on) => {
+  const { end, tried, call, seen } = await droppedInAWrite($, on)
+  end({ exitCode: 1, stdout: JSON.stringify({ id: 'p9', path: 'p9.json', faults: [], said: 'built again' }), stderr: '' })
+  await tried
+  expect((await call).result).toContain(closedTold('p1'))
+  await pause(30)
+  expect(seen.ran.filter((ran: string[]) => ran[1] === 'approve' && ran[2] === 'p9')).toEqual([])
+  expect((await look($)).text).toContain(NEXT_PLAN)
+})
+
+test('a withdrawal whose write never tells how it ended says so, and holds the call no longer', async ($, on) => {
+  const { call, clock } = await droppedInAWrite($, on)
+  await clock.advance(90000)
+  expect(await call).toEqual({ deny: `frame-loop: withdraw · ${LABELS.noAnswer.replace('{n}', '90')}` })
 })
 
 test('a call that ends while another attempt is under way asks for itself, and is let go by its own write alone', async ($, on) => {

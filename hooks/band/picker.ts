@@ -62,6 +62,8 @@ export type Event =
 export type Effect =
   | { kind: 'approve'; id: string; args: string[]; again?: true } // `again` where an OK that waits is asked for again
   | { kind: 'withdrawn'; id: string } // it left at their word: told, and their next line starts afresh
+  | { kind: 'dropping'; id: string } // its withdrawal waits for the write under way
+  | { kind: 'undropped'; id: string } // which kept it: written by then, or their message asks for it no more
   | { kind: 'load'; id: string }
   | { kind: 'submit'; text: string }
   | { kind: 'decline'; text: string; unfiltered?: true } // OK with rows marked no: they go back as the person's change, nothing
@@ -79,6 +81,8 @@ type Step = { state: Picker; effects: Effect[] }
 // A closed proposal, as the session is told at its next prompt.
 export const closedTold = (id: string, why = '') =>
   [`${LABELS.name} · ${LABELS.pickerHolds} ${id}: ${LABELS.closedUnwritten}`, why].filter(Boolean).join(' · ')
+// One written before it could be withdrawn, as the session's call is told.
+export const approvedTold = (id: string) => `${LABELS.name} · ${LABELS.pickerHolds} ${id}: ${LABELS.approved}`
 // The one a re-proposal took the place of, as the tool's answer and the session's next prompt say it.
 export const replacedTold = (id: string) => `${LABELS.replaced} ${id}${LABELS.replacedTail}`
 
@@ -207,14 +211,27 @@ const shut = (o: Open): Partial<Open> => ({ changing: '', typed: '', cursor: o.c
 export const isWriting = (o: Open): boolean => o.writing || !!o.again
 const askedOnce = ({ again: _, ...o }: Open): Open => o // that try answered
 // Whether the OK an approval was sent for stands as the writer is about to start: a try of one kept only while that OK is
-// kept, so one taken back meanwhile writes nothing, whatever new OK follows it.
-export const stands = (o: Open | null, fx: { id: string; again?: true }): o is Open =>
-  o?.id === fx.id && (fx.again ? !!o.given && !!o.again : o.writing)
+// kept, so one taken back meanwhile writes nothing, whatever new OK follows it. Nor does one of a plan withdrawn since,
+// or one whose ticks and answers are others by now.
+export const stands = (o: Open | null, fx: { id: string; args?: string[]; again?: true }): o is Open =>
+  o?.id === fx.id && (fx.again ? !!o.given && !!o.again : o.writing) && !(o.drop && withdrawable(o, o.drop)) &&
+  (!fx.args || fx.args.join('\n') === approveArgs(o).join('\n'))
+// The writer asked at their OK, and where they stood as they pressed it.
+const writing = (o: Open): Partial<Open> => ({ writing: true, from: { group: groupOf(o), cursor: o.cursor } })
 
 // What they do in the picker is newer than a message they sent before it, which is leave to withdraw nothing then.
 const ACTS = ['yes', 'no', 'tick', 'approve', 'resume', 'submit', 'changed'] // a line of theirs too, until its `spoke`
 export const step = (s: Picker, e: Event): Step =>
-  stepped(ACTS.includes(e.type) && s.open?.said ? { ...s, open: { ...s.open, said: '' } } : s, e)
+  dropped(stepped(ACTS.includes(e.type) && s.open?.said ? { ...s, open: { ...s.open, said: '' } } : s, e))
+// A withdrawal that came while the writer had the plan, settled in the very step that ends the write, so no new attempt
+// comes between: the plan leaves unwritten where their newest message still asks for it, else it stays.
+const dropped = (now: Step): Step => {
+  const o = now.state.open
+  if (!o?.drop || isWriting(o)) return now
+  const { drop, ...open } = o, state = { ...now.state, open }
+  if (!withdrawable(open, drop)) return { state, effects: [...now.effects, { kind: 'undropped', id: o.id }] }
+  return after(state, [...now.effects, { kind: 'withdrawn', id: o.id }], true)
+}
 const stepped = (s: Picker, e: Event): Step => {
   const same_: Step = { state: s, effects: [] }
   const o = s.open
@@ -249,6 +266,7 @@ const stepped = (s: Picker, e: Event): Step => {
   if (e.type === 'waits') {
     if (o?.id !== e.id) return same_
     if (o.again) return { state: { ...s, open: askedOnce(o) }, effects: [] }
+    if (!o.writing) return same_ // of an OK they took back since
     return { state: { ...s, open: { ...o, writing: false, failed: '', given: true, aside: o.aside || !o.given } }, effects: [] }
   }
   if (e.type === 'again') {
@@ -256,7 +274,7 @@ const stepped = (s: Picker, e: Event): Step => {
     if (!isOffered(o) || noesOf(o).length) return { state: { ...s, open: { ...o, given: false, aside: false } }, effects: [] } // it asks something new
     return { state: { ...s, open: { ...o, again: true } }, effects: [{ kind: 'approve', id: o.id, args: approveArgs(o), again: true }] }
   }
-  if (e.type === 'unsent') return o?.id === e.id && o.again ? { state: { ...s, open: askedOnce(o) }, effects: [] } : same_
+  if (e.type === 'unsent') return o?.id === e.id && isWriting(o) ? { state: { ...s, open: o.again ? askedOnce(o) : { ...o, writing: false } }, effects: [] } : same_
   if (e.type === 'told') return { state: { ...s, told: [] }, effects: [] }
   if (e.type === 'prompted') return { state: { ...s, closing: '' }, effects: [] }
   if (e.type === 'faded') return { state: s.closing === e.closing ? { ...s, closing: '' } : s, effects: [] }
@@ -280,7 +298,7 @@ const stepped = (s: Picker, e: Event): Step => {
       if (e.id !== o.id || isWriting(o)) return same_ // under the writer nothing changes: the write tells what it found
       const other = e.shown !== o.shown || ((!!o.proposal.amend || !!e.proposal.amend) && !sameAmend(o.proposal, e.proposal))
       // an OK that waits is for the bytes it was pressed on: asked for by those alone, the writer refuses it and says why
-      if (o.given && other) return set({ writing: true }, [{ kind: 'approve', id: o.id, args: approveArgs(o) }])
+      if (o.given && other) return set(writing(o), [{ kind: 'approve', id: o.id, args: approveArgs(o) }])
       // `show` answers what the plan revises, so none given is none: what was shown before is dropped, never kept stale
       const next: Open = { ...o, proposal: e.proposal, shown: e.shown, check: e.check, settled: e.settled ?? o.settled, leaves: e.leaves ?? o.leaves, full: e.full ?? o.full, filters: e.filters ?? o.filters, lenses: e.lenses ? ticksKept(e.lenses, o.lenses) : o.lenses, ticked: e.ticked ?? o.ticked, revision: e.revision }
       if (other) {
@@ -303,11 +321,13 @@ const stepped = (s: Picker, e: Event): Step => {
       { // the next that waits opens first, so the sentence submitted carries the picker as it then stands
         const done = after({ ...s, closing: e.closing }, [], false)
         const text = isAsk(o.proposal) ? inOneColumn(e.said) : approvedText(e.sent ?? o, e.said) // their answers go at once too
-        return { state: done.state, effects: [...done.effects, { kind: 'submit', text }] }
+        const late: Effect[] = o.drop ? [{ kind: 'undropped', id: o.id }] : []
+        return { state: done.state, effects: [...late, ...done.effects, { kind: 'submit', text }] }
       }
     case 'unwritten':
       if (e.id !== o.id) return same_
       if (o.again && !o.given) return { state: { ...s, open: askedOnce(o) }, effects: [] } // of an OK they took back meanwhile
+      if (!isWriting(o) && !o.given) return same_ // or before the one that ended last
       return { state: { ...s, open: { ...askedOnce(o), writing: false, failed: e.text, ...(o.given ? { given: false, aside: false } : {}) } }, effects: [] } // an OK kept opens it again
     case 'aside':
       return set({ aside: true, changing: '', typed: '' })
@@ -342,9 +362,14 @@ const stepped = (s: Picker, e: Event): Step => {
     case 'spoke':
       return isAsk(o.proposal) ? same_ : set({ said: e.mark })
     case 'withdrawn':
-      return e.id === o.id && withdrawable(o, e.mark) ? after(s, [{ kind: 'withdrawn', id: o.id }], true) : same_
+      if (e.id !== o.id || !withdrawable(o, e.mark)) return same_
+      return isWriting(o) ? set({ drop: e.mark }, [{ kind: 'dropping', id: o.id }]) : after(s, [{ kind: 'withdrawn', id: o.id }], true)
   }
-  if (o.writing || o.changed) return same_ // nothing changes under the writer or their change
+  if (o.writing && e.type === 'no' && !o.changed) { // right after their OK: a no where they stood, and that OK taken back
+    const back = stepped({ ...s, open: { ...o, ...o.from, writing: false, again: true } }, e)
+    return back.effects.length ? back : same_
+  }
+  if (o.writing || o.changed) return same_ // nothing else changes under the writer or their change
   const stops = stopsOf(o)
   const rows = rowsOf(o)
   const row = rows.find(r => r.id === o.cursor) ?? groupRows(o).find(r => r.id === o.cursor) // a check's row too
@@ -414,7 +439,7 @@ const stepped = (s: Picker, e: Event): Step => {
       if (o.changing && o.typed.trim()) return same_
       if (o.given) return same_ // given already, and asked again until it is written
       if (noesOf(o).length) return { state: s, effects: [{ kind: 'decline', text: declineText(o), ...(o.filters?.length && declinedOf(o).includes('g0') ? { unfiltered: true as const } : {}) }] } // nothing built
-      return isOffered(o) ? { state: { ...s, open: { ...o, writing: true, failed: '', group: 'decide', cursor: 'ok', details: '', changing: '', typed: '' } }, effects: [{ kind: 'approve', id: o.id, args: approveArgs(o) }] } : same_
+      return isOffered(o) ? { state: { ...s, open: { ...o, ...writing(o), failed: '', group: 'decide', cursor: 'ok', details: '', changing: '', typed: '' } }, effects: [{ kind: 'approve', id: o.id, args: approveArgs(o) }] } : same_
   }
   return same_
 }
@@ -423,7 +448,7 @@ const stepped = (s: Picker, e: Event): Step => {
 // opened, and they did nothing in it since. So no part of a message is leave to drop it, nor one from before another of
 // theirs, their OK or an answer; and never the steps asked about, which are no plan of its own. What the message means
 // no code can tell: that it asks for this is the session's own word (`asks_to_drop`).
-export const withdrawable = (o: Open, mark: string): boolean => !isAsk(o.proposal) && !isWriting(o) && !!o.said && o.said === mark
+export const withdrawable = (o: Open, mark: string): boolean => !isAsk(o.proposal) && !!o.said && o.said === mark
 
 // The event a key typed in the pane is, heard before any Button: each key of the picker's is taken wherever it holds
 // the keys, also where it does nothing, so none falls through to the host's prompt, every key after it with
@@ -439,7 +464,7 @@ export const paneKey = (s: Picker, key: string, since = Infinity): Event | null 
   const at = digit ? groupsOf(o)[Number(k) - 1] : undefined
   const space = (k === ' ' || k === 'space') && groupOf(o) === 'lenses' // elsewhere it starts a line at the prompt
   if (!(k in KEYS) && !digit && !space) return null
-  if (o.writing || (o.help && k !== 'h') || (k === 'o' && since < TYPING_MS)) return { type: 'none' }
+  if ((o.writing && k !== 'n') || (o.help && k !== 'h') || (k === 'o' && since < TYPING_MS)) return { type: 'none' }
   return KEYS[k] ?? (space ? { type: 'tick' } : at ? { type: 'group', to: at } : { type: 'none' })
 }
 

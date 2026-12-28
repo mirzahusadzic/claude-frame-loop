@@ -6,7 +6,7 @@ import { againOf, argvOf, keepsAt, parsed, goneOf, countedOf, digestsOf, isAsk, 
 import type { Proposed, Ran, Word } from './band/frameloop'
 import { AMEND_SCHEMA, LABELS, SCHEMA } from './band/labels'
 import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, completions, hung, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restTail, waitingRows, type Line } from './band/line'
-import { askHeld, changeTold, closedTold, elsewhere, EMPTY, held, INPUT, isWriting, paneKey, pickerLine, pickerOf, pickerTold, replacedTold, stands, stepOf, withdrawable } from './band/picker'
+import { approvedTold, askHeld, changeTold, closedTold, elsewhere, EMPTY, held, INPUT, isWriting, paneKey, pickerLine, pickerOf, pickerTold, replacedTold, stands, stepOf, withdrawable } from './band/picker'
 import type { Effect, Event } from './band/picker'
 import { across, listed as listOpen, nowOf, pressed, refusedOf, renewed, savedOf, saves, settingsOf, settingsRows, settingsScreen, UNASKED, verbFor, waited, waitsIn } from './band/settings'
 import type { Line as SettingsLine, Press } from './band/settings'
@@ -513,6 +513,8 @@ const dispatch = async ($: $, event: Event, of?: Place, wrote?: () => void): Pro
   if (alone) overAt = await $.clock.now()
   const notes: string[] = []
   for (const fx of effects) notes.push(...(await carry($, fx, at, mine ?? placeNow(), wrote)))
+  const left = effects.find(fx => fx.kind === 'withdrawn') // told once the next plan is open
+  if (left) dropEnds(mine ?? placeNow(), left.id, notes, pickerLine(pickerOf(await read($, picker), mine)))
   await paneNow($).catch(() => undefined)
   return notes
 }
@@ -548,8 +550,21 @@ const placed = async ($: $, verb: string, got: Extract<Proposed, { kind: 'stored
   if (held(now).includes(got.id)) return { result: [got.said, ...notes, `${LABELS.pickerNow} ${pickerLine(now)}`, LABELS.pickerActs].filter(Boolean).join('\n') }
   return { deny: [got.said, ...notes, faultLine('picker', LABELS.unplaced)].filter(Boolean).join('\n') }
 }
+// The withdrawals that wait for a write under way, each by its project and plan, told how that write left the plan, and
+// `now` what the picker holds by then: a call reads its state as it stood when the call came.
+type Dropping = { of: string; end: (told: string[], now?: string) => void }
+const WAITS_FOR_WRITE = 'dropping' // what a withdrawal comes to at first, where the writer has the plan
+const DROP_MS = 90000 // how long it waits at most: more than the writer may take, as a reload may let that write go
+const droppings = new Set<Dropping>()
+const builtHere = new Set<string>() // each plan an OK wrote since this module was loaded: none is withdrawn any more
+const dropOf = (at: Place, id: string) => `${at.folder} ${id}`
+const dropEnds = (at: Place, id: string, told: string[], now?: string) => {
+  for (const one of droppings) if (one.of === dropOf(at, id)) one.end(told, now)
+}
 const carry = async ($: $, fx: Effect, drawnAt: number, mine: Place, wrote?: () => void): Promise<string[]> => {
   if (fx.kind === 'replaced') return [replacedTold(fx.id)]
+  if (fx.kind === 'dropping') return [WAITS_FOR_WRITE]
+  if (fx.kind === 'undropped') dropEnds(mine, fx.id, [])
   if (fx.kind === 'focus' && paneFor) void ringTo($, fx.key, drawnAt).catch(() => undefined)
   if (fx.kind === 'regain') afterDraw($, () => regain($))
   if (fx.kind === 'submit') { // the band's own submit passes no hook of its own, and takes no context: its text
@@ -582,11 +597,13 @@ const carry = async ($: $, fx: Effect, drawnAt: number, mine: Place, wrote?: () 
       return wrote
     })
     if (ran === LET_GO) return dispatch($, { type: 'unsent', id: fx.id }, mine) // taken back before the writer started
+    if (ran.exitCode === 0 && held && !isAsk(held.proposal)) builtHere.add(dropOf(mine, fx.id))
     if (ran.exitCode === 0) wrote?.() // one refused ends with its dispatch, so the next finds it settled
     const again = againOf(ran), anew = again ? await show($, again, mine) : null // its plan moved: shown as built on it now
     const gone = goneOf(ran) // or nothing of what it names is left
     if (anew || gone) {
-      await dispatch($, { type: 'unwritten', id: fx.id, text: '' }, mine)
+      const told = await dispatch($, { type: 'unwritten', id: fx.id, text: '' }, mine)
+      if (told.includes(closedTold(fx.id))) return told // withdrawn meanwhile, and so is the one built again of it
       return remade($, fx.id, anew, gone, mine)
     }
     const done = writtenOf(fx.id, ran)
@@ -1139,18 +1156,27 @@ export const register: Register = on => {
 
   // The session's withdrawal of the open proposal: only at the newest message the person typed since it opened, which it
   // gives whole and says asks for that (`withdrawable`), so it closes none of its own accord. Whether it left is settled
-  // as the picker takes it, in the project it was asked in, and all that follows goes with its leaving (`carry`).
+  // as the picker takes it, in the project it was asked in, and all that follows goes with its leaving (`carry`). While
+  // the writer has the plan the call alone waits for that write, and says how it left the plan.
   on('tool.call', { tool: WITHDRAW }, async ($, e) => {
     await here($) // the picker of the project it is in: two projects number their proposals alike
     const id = String((e as unknown as { id?: unknown }).id ?? '')
     const { words = '', asks_to_drop: asks } = e as unknown as { words?: unknown; asks_to_drop?: unknown }
     const at = placeNow(), mark = asks === true ? await markOf(String(words)) : ''
-    const done = mark ? await dispatch($, { type: 'withdrawn', id, mark }, at) : []
+    const wait: Dropping = { of: dropOf(at, id), end: () => undefined }
+    let after = '' // nothing where the picker holds no other
+    const ended = new Promise<string[]>(end => { wait.end = (told, now = '') => { after = now; end(told) } })
+    droppings.add(wait) // before it is asked for, so no write ends unheard
+    let done = mark ? await dispatch($, { type: 'withdrawn', id, mark }, at) : []
+    const lost = faultLine('withdraw', LABELS.noAnswer.replace('{n}', String(DROP_MS / 1000)))
+    if (done.includes(WAITS_FOR_WRITE)) done = await Promise.race([ended, $.clock.sleep(DROP_MS).then(() => [lost])])
+    droppings.delete(wait)
+    if (builtHere.has(dropOf(at, id))) return { deny: approvedTold(id) }
+    if (done.includes(lost)) return { deny: lost }
     if (!done.includes(closedTold(id))) {
       const o = pickerOf(await read($, picker), at).open
       return { deny: faultLine('withdraw', `${LABELS.withdrawRefused} ${o?.id ?? id}`) }
     }
-    const after = pickerLine(await read($, picker)) // nothing where the picker holds no other
     return { result: [closedTold(id), ...(after ? [`${LABELS.pickerNow} ${after}`] : [])].join('\n') }
   }).catch(() => ({ deny: faultLine('withdraw', LABELS.cannotRun) }))
 

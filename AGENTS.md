@@ -198,7 +198,7 @@ These keep [only what you ticked is run](docs/checking.md#n14): the watch decide
 
 #### An answer that waits
 
-These keep [an on or off typed while a call is out](docs/checking.md#n25), and [an OK given then](docs/proposing.md#approving-it), until it can be written, and only where and while it is the person's newest.
+These keep [an on or off typed while a call is out](docs/checking.md#n25), and [an OK given then](docs/proposing.md#an-ok-that-waits), until it can be written, and only where and while it is the person's newest.
 
 - **An answer that waits.** Refused for a call out or the lock alone, `switch`, `filters`, `reviewer` and `again` answer `busy` with `waits`, what it waits for (`__main__._by_hand`). The band keeps the newest by each verb, and by the lens or the attempt it names, and asks again every `WAIT_AGAIN_MS` until it is written (`waits.ts`, `band.tsx`'s `handed`), and at a terminal the verb waits itself.
 - **An OK is kept in the picker,** not among the answers (`Open.given`), as it is of the very bytes shown. The band asks `approve` again every `WAIT_AGAIN_MS` until it is written (`band.tsx`'s `okLater`), over a reload too.
@@ -1089,7 +1089,9 @@ How proposals wait, how one closes, and what the session and the band's line say
 
 These keep [withdrawn only at your word](docs/proposing.md#changing-it): the session's `withdraw` closes the open plan at a message that asks for that, and takes nothing else.
 
-- **At the newest message, whole.** The call gives the message as the person typed it, and `withdrawable` holds its digest to the one `Open.said` keeps of their newest since the plan opened (`frameloop.markOf`). A part of one, an older one, or one they acted after in the picker is refused, and so is any while an OK of theirs is being written.
+- **At the newest message, whole.** The call gives the message as the person typed it, and `withdrawable` holds its digest to the one `Open.said` keeps of their newest since the plan opened (`frameloop.markOf`). A part of one, an older one, or one they acted after in the picker is refused.
+- **While their OK is being written** the call waits for that write, and nothing else does (`Open.drop`). The very step that ends the write closes a plan it left unwritten, before its OK is asked for again (`picker.dropped`), and of a written one the session is told that it is approved (`band.tsx`'s `builtHere`).
+- **What ends such a drop** is a newer message or answer of theirs, which leaves the plan as it stands, or `DROP_MS` with no answer of the write. A plan built again meanwhile of the one they dropped is never opened.
 - **What code cannot tell** is what a message asks for. The session says so itself, as `asks_to_drop`, and no list of words stands in for its reading.
 - **Nothing of theirs is kept.** `Open.said` is a digest, and none of a message that holds a paste, which withdraws nothing.
 - **Settled where the plan is.** The reducer looks at the plan's id and the message in the project the call was made in (`picker.ts`'s `withdrawn`). The line in the transcript, the answer to the session and the new request follow only from what it let go, so a late call takes no other plan and starts no request afresh.
@@ -1120,8 +1122,13 @@ What the picker does with each key the pane hears, and when OK builds.
 - **An early OK** builds nothing while rows are still to answer, and OK says from the start how many are left, dim until none is (`LABELS.okLeft`).
 - **Its keys in every state.** The band's `ui.key` hook takes each of the picker's keys while the pane holds them and no change line is open (`picker.paneKey`). So one pressed while no Button draws it never hands the keys to the host's prompt.
 - **An OK not meant** builds nothing: an o within `TYPING_MS` of another letter, as in a word begun by mistake, and any OK within `SEEN_MS` of a plan drawn in another's place, as one meant for that other. The same holds of a picker that opened again as an OK that waited was dropped.
+#### An OK kept or taken back
+
+These keep [an OK that waits](docs/proposing.md#an-ok-that-waits) theirs until it is written: what comes after it, up to that moment, counts.
+
 - **An OK is kept** where `approve` answered `busy`, as a call was out or the lock held (`Open.given`). The picker closes, so a line typed next is a message and no change, and the line above the prompt says so (`LABELS.okGiven`).
 - **A kept OK taken back.** A no, a tick, words of theirs or a plan in its place drop it, during a try too (`Open.again`), up to the moment the writer starts (`picker.stands`), or a no goes unheard and the plan is approved. What the writer then writes stands, told as it was given, and an OK refused for good, or that asks something new, opens the picker again.
+- **An n right after OK** is a no to the row they stood on as they pressed it, though Decide is drawn by then, and takes that OK back as one kept is (`Open.from`). No other key acts while the plan is written, and with no such row the OK stands.
 
 #### Formats kept on disk
 
@@ -1283,7 +1290,7 @@ What is easy to get wrong, and what breaks when it is.
 | The name `on` | The host reads the module by itself and refuses one that gives `on` another meaning, as a `const on` inside a function. `tsc` says nothing of it; `claude plugin validate` and a live reload do. |
 | The band's own calls of a tool | The host runs our hooks around a call the band makes to a server too, before it and after. So each writes the live file anew, and `keepsOf` reads what it needs there before it asks the door. The kit runs no such hooks: its stand-in for `mcp.call` in `tests/band.test.tsx` takes `keeps` out by hand. |
 | The band's clock | The `beat` atom moves only while a run goes on, so nothing is drawn again at rest. |
-| The host's kit | It raises no `ui.close` of the person's and lands no `$.ui.focus`, so its tests stand a pane gone from `ui.panes` for a close, hold `autoFocus` drawn, and take `{ plugin: '*' }` for the host's move. |
+| The host's kit | It raises no `ui.key`, so what a key comes to with no Button drawn for it is held by the plain tests and a live run. It raises no `ui.close` of the person's and lands no `$.ui.focus`, so its tests stand a pane gone from `ui.panes` for a close, hold `autoFocus` drawn, and take `{ plugin: '*' }` for the host's move. |
 
 ---
 

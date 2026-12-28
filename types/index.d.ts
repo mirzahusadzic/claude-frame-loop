@@ -105,13 +105,18 @@ export type Open = {
   // the person gave their OK while a tool call was out, so it could not be written yet: kept, and asked again until it is;
   // not `waits`, which an older band kept with no OK given
   given?: boolean
-  // that OK is being asked again right now: they may still take it back
+  // that OK is being asked again right now, or they took it back while it was written: they may still take it back
   again?: boolean
+  // where they stood as they pressed OK, for an n right after it to act there
+  from?: { group: Group; cursor: string }
   // the rows the person said no to with n: OK then sends them back as their change, and builds nothing
   declined?: string[]
   // the digest of the newest message the person sent since it opened, and since they last did anything in it: the
   // session may withdraw it at that one alone. Empty for one that holds a paste
   said?: string
+  // the session's withdrawal that came while the writer had the plan, by the digest of the message it goes by: settled
+  // as that write ends
+  drop?: string
 }
 // What a proposal is about, which one that takes its place shares: its kind and place, the plan it brings back, the
 // checks an amend changes, and the rows a close names.

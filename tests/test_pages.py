@@ -742,6 +742,19 @@ class ShortTests(unittest.TestCase):
                 self.assertNotIn("\n\n", bullet)
                 self.assertEqual(sentence_count(re.sub(r"^- \*\*[^*]+\.\*\* ", "", bullet)), 1)
 
+    def test_the_proposing_page_tells_what_an_n_and_a_drop_do_while_an_ok_is_written(self):
+        page = " ".join((DOCS / "proposing.md").read_text("utf-8").split())
+        part = page.split("#### An OK that waits", 1)[1].split("####", 1)[0]
+        for said in (
+            "press `n` right after OK, while the picker still says «writing…»",
+            "a plan already written by then, which stays approved",
+            "The plan is closed if nothing was written, and else the agent is told that it is approved",
+            "by then your OK may have gone through",
+        ):
+            with self.subTest(said=said):
+                self.assertIn(said, part)
+        self.assertIn("writing: 'writing…'", (ROOT / "hooks" / "band" / "labels.ts").read_text("utf-8"))
+
     def test_the_work_page_tells_what_a_step_with_no_lines_reads(self):
         page = " ".join((DOCS / "working.md").read_text("utf-8").split())
         (told,) = re.findall(r"- \*\*A piece that owns no line\*\*.*?(?= - \*\*)", page)

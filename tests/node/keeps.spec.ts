@@ -74,7 +74,7 @@ test('no key of the picker falls through to the prompt, drawn there or not', () 
   assert.equal(paneKey(quiet, 'x'), null) // any other key starts a line at the prompt, as ever
 })
 
-test('under the list of keys only h acts, and while the plan is written nothing does', () => {
+test('under the list of keys only h acts, and while the plan is written none of these does', () => {
   const quiet = run([proposed(QUIET_FILE)]).state
   const help = step(quiet, { type: 'help' }).state
   assert.deepEqual(['y', 'n', 'd', 'o', '1', 'h'].map(key => paneKey(help, key)?.type), ['none', 'none', 'none', 'none', 'none', 'help'])
