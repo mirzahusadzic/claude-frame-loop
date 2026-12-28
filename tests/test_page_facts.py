@@ -185,6 +185,40 @@ class NumberTests(unittest.TestCase):
         self.assertEqual(told, {event: limit(event) for event in events()})
 
 
+class SecretTests(unittest.TestCase):
+    """What the trust page says of the keys held back, each form it names tried on the screen."""
+
+    KEY = "q7Zx9Kp2Lm4Vt8" + "Rw3Ny6Bd1Hs5"
+    HELD = {
+        "after `=`": 'api_key = "{}"',
+        "`:`": "apiKey: '{}'",
+        "`:=`": 'apiKey := "{}"',
+        "`=>`": "'api_key' => '{}'",
+        "or a type, as in `apiKey: string =`": 'const apiKey: string = "{}"',
+        "in backticks": "apiKey = `{}`",
+        "in a call as `String::from(…)`": 'client_secret = String::from("{}")',
+        "on the line under its name": '@@ -1 +1,2 @@\n+token =\n+    "{}"\n',
+        "in brackets, as in `environ['API_KEY'] =`": "environ['API_KEY'] = \"{}\"",
+        "before a default, as in `getenv('API_KEY', …)`": "getenv('API_KEY', '{}')",
+    }
+    SENT = {
+        "under a name it does not know": 'credential = "{}"',
+        "keys in web addresses": "https://user:{}@example.com",
+        "or bearer headers": "'Authorization': 'Bearer {}'",
+        "split across lines": "token = 'q7Zx9Kp2Lm4Vt8' +\n  'Rw3Ny6Bd1Hs5'",
+        "percent-encoded": "token%3D{}",
+        "reads as a name or a path made of words": "key = 'reports/by-country-2024'",
+    }
+
+    def test_each_form_the_trust_page_names_is_held_back_or_sent_as_it_says(self):
+        trust = re.sub(r"\s+", " ", written("docs/trust.md"))
+        for forms, held_back in ((self.HELD, True), (self.SENT, False)):
+            for said, line in forms.items():
+                with self.subTest(said=said):
+                    self.assertIn(said, trust)
+                    self.assertEqual(screen.secret_in(line.format(self.KEY)) is not None, held_back)
+
+
 class KeyTests(unittest.TestCase):
     def table(self) -> set[str]:
         (rows,) = re.findall(r"^\| Key \| Does \|\n\|[-| ]+\|\n((?:\|.*\n)+)", written("docs/proposing.md"), re.M)

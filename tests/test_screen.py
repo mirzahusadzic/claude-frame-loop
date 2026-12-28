@@ -104,6 +104,30 @@ class KindTests(unittest.TestCase):
             with self.subTest(line=line):
                 self.assertIsNone(screen.secret_in(line))
 
+    def test_a_value_counts_as_a_key_from_twenty_characters_on(self):
+        for value in (BODY, HEX, SYMBOL_LADEN):
+            for name in ("to" + "ken", "client" + "_secret", "DB_PASS" + "WORD", "api" + "Key"):
+                with self.subTest(name=name, value=value[:8]):
+                    self.assertEqual(screen.secret_in(f'{name} = "{value[:20]}"'), "assigned-key")
+                    self.assertIsNone(screen.secret_in(f'{name} = "{value[:19]}"'))
+
+    def test_an_ordinary_value_of_that_length_is_still_sent(self):
+        for line in (
+            'cache_key = "orders_2024_by_customer"',
+            'key: "users/2024/by-country",',
+            'key = "users/123/avatar-large.png"',
+            'S3_KEY = "logs/app/2024/01/errors.txt"',
+            "sort_key = 'created_at_then_id_2'",
+            'sessionKey = "chatSummaryVersion2"',
+            "key = settings.cache_key_for_page_2",
+            "token = tokens_by_name[number_of_token_2]",
+            "password = read_password_from_file(2)",
+            f'description = "{BODY[:24]}"',
+            f"commit = '{HEX[:20]}'",
+        ):
+            with self.subTest(line=line):
+                self.assertIsNone(screen.secret_in(line))
+
     def test_a_random_key_rarely_reads_as_a_name(self):
         drawn = random.Random(11)
         for alphabet in (string.ascii_letters + string.digits, "0123456789abcdef"):
@@ -112,6 +136,14 @@ class KindTests(unittest.TestCase):
             for name in ("Client" + "Key", "client" + "_secret", "access" + "Token"):
                 passed = [k for k in keys if screen.secret_in(f'{name} = "{k}"') is None]
                 self.assertLessEqual(len(passed), len(keys) // 100, (name, passed[:3]))
+
+    def test_a_short_random_key_rarely_reads_as_a_name(self):
+        drawn = random.Random(12)
+        for alphabet, most in ((string.ascii_lowercase, 0), (string.ascii_letters, 40), ("abcdef", 0)):
+            keys = ["".join(drawn.choice(alphabet + string.digits) for _ in range(20)) for _ in range(1000)]
+            passed = [k for k in keys if any(c.isdigit() for c in k) and screen.secret_in(f'token = "{k}"') is None]
+            with self.subTest(alphabet=alphabet):
+                self.assertLessEqual(len(passed), most, passed[:3])
 
     def test_a_long_run_of_letters_or_digits_is_searched_at_once(self):
         """Each was tried in every way it can be split, without end, so a check of a step that held one never ended."""

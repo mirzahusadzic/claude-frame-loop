@@ -226,14 +226,17 @@ What is cut out or held back before anything goes, and what slips through.
 - <a id="n36"></a>**What looks like a secret is cut out before anything leaves.** Before the reviewer sees anything,
   frame-loop screens it for what looks like a secret, and cuts out whole the stretch of a change that holds one. So a
   key and the secret written beside it go together.
-- **What it cannot see.** The screening goes by known forms, so a password under 32 characters, or a secret under a name
-  it does not know, is not recognised. Neither is a key split across lines or percent-encoded, nor an `sk-` key with no
-  digit, and such a secret is sent with the change.
+- **What it cannot see.** The screening goes by known forms, so a password under 20 characters, or a secret under a name
+  it does not know, is not recognised. Such a secret is sent, and so are keys in web addresses or bearer headers, split
+  across lines or percent-encoded, and `sk-` keys with no digit.
 - **Keys it knows by their form.** Keys that begin with `sk-`, AWS access keys, secrets and session tokens, Google keys,
   Stripe secret keys and restricted ones, private keys and JSON web tokens. Then the tokens of GitHub, GitLab, npm,
   Slack, DigitalOcean and Shopify, and Twilio's keys.
-- **Keys it knows by their name.** A key, secret, token or password given a value of 32 characters or more that holds a
-  digit.
+- **Keys it knows by their name.** A key, secret, token or password given a value of 20 characters or more that holds a
+  digit. A value that reads as a name or a path made of words is sent, and a random key seldom reads so.
+- **However the code gives it.** The value may stand after `=`, `:`, `:=`, `=>` or a type, as in `apiKey: string =`, in
+  backticks, in a call as `String::from(…)`, or on the line under its name. The name may stand in brackets, as in
+  `environ['API_KEY'] =`, or before a default, as in `getenv('API_KEY', …)`.
 - **A file held back.** Where a file still holds a secret after the cut, that file is not sent and the others are. Your
   block names each file kept back, whole or in part, and its piece passes on what was read (see [your
   block](checking.md#your-block)).

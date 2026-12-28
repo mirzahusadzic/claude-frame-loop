@@ -45,6 +45,7 @@ KEYS = {  # made-up secrets, one of each kind, as a walk names them: whole in no
     "<STRIPE>": "sk_" + "live_" + BODY[:24],
     "<WEB-TOKEN>": ".".join(("ey" + "J" + BODY[:20], "ey" + "J" + BODY[:20], BODY[:20])),
     "<ASSIGNED>": "client" + '_secret = "' + BODY[:40] + '"',
+    "<RANDOM>": "q7Rk2ZpX9vLm" + "4TnB8wYc3HsD",  # the value alone, for the ways a language gives it to a name
 }
 AT_ONCE = 6  # sessions at a time: each is a Claude Code of its own
 SECONDS = 25  # how long a case waits for what it expects
