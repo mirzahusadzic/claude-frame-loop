@@ -177,12 +177,15 @@ def keyed(text: str) -> str:
 
 
 def _amended(asked: dict, sent: list) -> tuple:
-    """An amend of a check named by its words, its handle read from what the session was last told."""
-    told = re.search(
-        rf"«{re.escape(asked['target'])}» · to check it by a command, amend target (\w+)",
-        json.dumps(sent[-1], ensure_ascii=False),
-    )
-    return "mcp__frame-loop__amend", {**asked, "target": told[1] if told else asked["target"]}
+    """An amend whose checks are named by the words of their rows, each by its handle where the session was last told
+    one, and else by those words, as a session may."""
+    last = json.dumps(sent[-1], ensure_ascii=False)
+
+    def by_handle(change: dict) -> dict:
+        told = re.search(rf"«{re.escape(change['target'])}» · to change its check, amend target (\w+)", last)
+        return {**change, "target": told[1] if told else change["target"]}
+
+    return "mcp__frame-loop__amend", {"changes": [by_handle(each) for each in asked["changes"]]}
 
 
 def act(desk: Desk, verb: str, *given) -> None:

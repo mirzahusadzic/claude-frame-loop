@@ -2,7 +2,7 @@
 // row, each stop's lines as one Button of the host's, which its ring walks; where the whole is taller than the pane's
 // body, `fit` keeps the header and the last line and windows the rest around the cursor. Every state is told by words
 // and glyphs alone; a tone only repeats them (`plain` is the screen with every tone taken away).
-import type { Found, Group, Hold, Item, Lens, Open, Proposal } from '../../types'
+import type { Change, Found, Group, Hold, Item, Lens, Open, Proposal } from '../../types'
 import { cells, cellsOf, chars, padTo, tailIn } from './cells'
 import { DOCUMENTS, isAsk, lensesOn, SCOPE } from './frameloop'
 import { LABELS, many } from './labels'
@@ -54,6 +54,7 @@ export type RowView = {
   lens?: string // the lens this row ticks, by its name
   of?: string // the words of the row a question of the session's own is about: two may be asked in the same words
   told?: string[] // what keeps a step the picker asks about by itself from passing, above its question: a no answers it
+  stood?: string[] // of a check an amend changes, what it gave, the command in its place and why, above its question
   atEnd?: true // a row nothing can check, asked about by itself once all else of its plan is settled
 }
 
@@ -70,6 +71,8 @@ export const declinedOf = (o: Open): string[] => o.declined ?? []
 // Those OK sends back as their change: every no but the one to Git filters or to a lens asked once in a plan approved
 // elsewhere, each of which is their answer and builds the plan, or to a step the picker asks about by itself.
 export const noesOf = (o: Open): string[] => (isAsk(o.proposal) ? [] : declinedOf(o).filter(id => id !== 'g0' && id !== 'e0'))
+// The checks an amend changes: none in a state from before one could hold several, which its next look draws anew.
+export const changesOf = (p: Proposal): Change[] => p.amend?.changes ?? []
 // Whether a no to the row is an answer, which the approval carries out and the session is not told.
 export const isAnswer = (r: RowView) => !!r.filters || !!r.elsewhere || !!r.told
 
@@ -88,11 +91,13 @@ export const rowsOf = (o: Open): RowView[] => {
     const lead = cells(/^\s*(?:\d+[a-z]?\s+)?/.exec(text)?.[0] ?? '') // a row's number, or a piece's indent
     return { id, text, status, notes, details, hang: label >= 0 && label < 24 ? label + 2 : Math.max(2, lead), ...(before ? { before } : {}) }
   }
-  // an amend: one row, the row checked by a command in place of the review, with the command under it, so a changed
-  // command is another answer (`answerKey`) and asks yes again
+  // an amend: a row a check it changes, by the words of the row checked, and under it what that check gave, the command
+  // that takes its place and why, then its own question; so anything of it changed is another answer (`answerKey`)
   if (p.amend) {
-    const notes = [`${LABELS.detailCommand}${shown(p.amend.command)}`]
-    return [row('amend', `${LABELS.amendRow}${withAsk(shown(p.amend.words), LABELS.isOk)}`, notes, [], true)]
+    return changesOf(p).map((c, n) => ({
+      ...row(`c${n}`, `${n + 1}  ${shown(c.words)}`, [shown(c.ask)], []), own: shown(c.words),
+      stood: [...c.was, `${LABELS.detailCommand}${c.command}`, c.why].map(shown),
+    }))
   }
   // each part in its words, which are what its review is asked, never the ledger's labels
   const linesOf = (it: Item): string[] => [
@@ -237,7 +242,7 @@ const beforeOf = (o: Open, h: Hold): string[] => {
 // A row as an answer is kept by: its words and its one question, so a yes stands where both stand unchanged, and the
 // row a question of the session's own is about; for the rows left out, the plans open already and the Git filters,
 // every one of them; and for a step the picker asks about by itself, what keeps it from passing.
-export const answerKey = (r: RowView) => [r.text, ...(r.told ?? []), ...(r.leave ?? r.filters ?? [r.notes[0] ?? '', ...(r.of ? [r.of] : [])])].join('\n')
+export const answerKey = (r: RowView) => [r.text, ...(r.told ?? r.stood ?? []), ...(r.leave ?? r.filters ?? [r.notes[0] ?? '', ...(r.of ? [r.of] : [])])].join('\n')
 // A row's words as they were given, without the number the picker drew before them, as only a task, an extra and the
 // questions under one have: a number the words themselves begin with stays.
 export const bare = (r: RowView): string => (r.id.startsWith('c') ? r.text.replace(/^\s*\d+[a-z]?\s{2}/, '') : r.text).trim()
@@ -262,7 +267,7 @@ export const firstGroup = (o: Open): Group => (groupRows(o, 'decide').some(r => 
 // asks, in a column each.
 export const groupRows = (o: Open, g: Group = groupOf(o)): RowView[] => {
   const p = o.proposal
-  if ((p.amend || isAsk(p)) && g !== 'decide') return [] // an amend is its one row in Decide, and so is each step asked about
+  if ((p.amend || isAsk(p)) && g !== 'decide') return [] // an amend is its rows in Decide, and so is each step asked about
   if (g === 'decide') {
     const asks = rowsOf(o).filter(r => r.status !== '')
     return DECIDE.flatMap(heading => asks.filter(r => headingOf(r) === heading))
@@ -584,7 +589,7 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
   const apart = () => { if (lines.at(-1) !== GAP) lines.push(GAP) }
   const heading = (said: string): ScreenLine => ({ kind: 'heading', segs: [{ text: ` ${said}`, tone: 'bold' }] })
   // why it is back, under its heading, with what it changed at the heading's right or, with no room there, under it
-  if (p.reason) {
+  if (p.reason && !p.amend) { // an amend says why under each check it changes
     const head = heading(p.kind === 'take' ? LABELS.takenOn : LABELS.again)
     const counts = countsOf(o)
     const gap = w - 1 - wide(head.segs) - cells(counts)
@@ -644,8 +649,9 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
       for (const said of o.details === r.id ? r.details : []) beneath(said, 'detail')
       continue
     }
-    // what keeps a step asked about from passing, then its one question, whole, on lines of its own
-    for (const said of r.told ?? []) {
+    // what keeps a step asked about from passing, or what a check an amend changes gave, then the one question, whole, on
+    // lines of its own
+    for (const said of r.told ?? r.stood ?? []) {
       for (const piece of wrapped([{ text: '    ' }], said)) lines.push({ kind: 'note', ...on(r.id), segs: cell(piece) })
     }
     for (const note of r.notes) {

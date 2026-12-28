@@ -90,7 +90,7 @@ frame-loop · next acts
   failed, «what the reviewer said» → mend the work by that sentence and declare the step done again; where something the person asked for since makes the row untrue, undo nothing and leave the step, as the picker asks the person; where the work is right and no line of its change can show it, `amend` its check to a command; where the sentence is wrong about the work, propose the reason alone, to close it
   open again, files changed after done → read the step as it stands: where it still holds, declare it done again; where it does not, mend it and declare it done; where something the person asked for since makes it untrue, undo nothing and leave it, as the picker asks the person
   not done, or no review kept → declare the step done
-  command failed, exit <code> → run the command yourself; then fix the work, or propose the plan again where the command is at fault
+  command failed, exit <code> → run the command yourself; then fix the work, or `amend` the check where the command is at fault
   failed, touched: <files> → put those files back as they were; where the work needs the change, change nothing more of them and tell the person why, as the person decides
   no step carried → name the step: its marker takes in what this session edited since the one before
   done, check still to come, or next turn's end → nothing: its check comes by itself, as a turn ends
@@ -229,7 +229,7 @@ frame-loop · {n} {files} changed outside a task
 frame-loop · {n} {files} changes weren’t linked to a task
 file{s}
 frame-loop: «{words}» · {state}
-frame-loop: «{words}» · to check it by a command, amend target {handle}
+frame-loop: «{words}» · to change its check, amend target {handle}
 frame-loop: step «{words}» · {state} · {why}
 frame-loop: steps {pieces} · each changed {files}
 frame-loop · {n} {files} replaced · {m} passed {pieces} not read again
@@ -436,8 +436,7 @@ frame-loop: propose · not kept
 frame-loop: propose · mended «{words}» · {now}
 {id} · id taken by «{words}»
 All the work in this plan is done.
-`target` · no check here, read in the work of an open row of a plan approved here, has it
-`target` · the proposal its plan was approved from is no longer kept · propose the plan again
+`{field}` · the proposal its plan was approved from is no longer kept · propose the plan again
 ````
 
 ### Names: the rules a proposal's field keeps
@@ -451,7 +450,14 @@ an empty object
 {shown}…
 words on one line, with no line break, control or separator
 words on one line, with no line break or control
-"command"
+a check of an open row of a plan approved here, by its handle or by words that row alone has
+a check no other change here names
+a check of the plan of the first change
+the command that checks that row now, whole, as the status gives it
+left out, as a review reads that row and no command
+true, as a review reads that row and ends with this change
+left out, as a command checks that row and no review
+another command than the one there now
 a list of one or more lines of words
 a list
 a list of one or more
@@ -554,6 +560,17 @@ left open
 asked at the end
 ````
 
+### Names: how a check stood that another takes the place of
+
+````text
+{when} read by the review
+{when} answered at the approval and read by the review
+{when} checked by {command}
+now
+before,
+why: {reason}
+````
+
 ### The writer, the switch and filter trust: the person's own hand, which the band calls
 
 ````text
@@ -566,6 +583,8 @@ taken as a risk at approval, since nothing here could settle it
 The check found: {words}. Keep this row as it stands, closed by you?
 Keep this row as it stands, closed by you?
 Accept this step as it stands, without a review?
+End the review of this row, and check it by the command alone?
+Run this command in place of the one there now?
 accepted without a review
 I answered in the picker:
 accepted without a review, {words}
@@ -912,8 +931,13 @@ closed · nothing written
 not shown here
 Withdraw the proposal open in frame-loop’s picker, at the person’s word: only while their change to it, sent from the picker or typed at the prompt, stands unanswered, or in the turn of a message they sent with the picker closed, and only where they asked to drop it altogether. Nothing of it is approved or written. Otherwise propose it again with their change.
 the id of the proposal to withdraw, as the picker holds it
-Check one row of an approved plan by a command instead of the review: `target`, the handle frame-loop gave for that check, `reason`, why the command shows the same row, and `check`, { how: "command", command }. frame-loop rebuilds the plan around that one change and opens it in the picker; only the person approves it. Once approved, the row’s step opens again and needs its done again.
-Checked by a command now: 
+Change what checks one or more rows of an approved plan, each to a command. Use it where a command of the plan is itself at fault, or where a command shows a row better than a review of the change does, never to get past a check the work does not meet. frame-loop rebuilds the plan around the changes and opens it in the picker, with a question for each; only the person approves it.
+
+Each change names its `target`, the new `command` and the `reason`, and says what gives way:
+- Where a command checks the row now, `now`: that command, whole, as the status gives it.
+- Where a review reads the row, `ends_review`: true. That review of the row then ends for good. Send it only where you mean to end one, never to mend a command.
+
+A change that does not fit its target is sent back with nothing kept. Every other row keeps its review and its answers, and the new command runs at the next turn’s end where the step is done.
 refused · no change of the person’s stands to proposal
 This ledger has a reason, so it is laid out under the request its plan was approved under; a new plan carries no reason.
 frame-loop: look · approvals and switch not put back

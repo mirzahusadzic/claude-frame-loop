@@ -22,7 +22,8 @@ const TOOL = 'mcp__frame-loop__propose'
 const WITHDRAW = 'mcp__frame-loop__withdraw'
 // matched as a pattern: the host types a tool's name only once it has loaded the tool, so a new one types as any
 const AMEND = /^mcp__frame-loop__amend$/
-const AMEND_FIELDS = ['target', 'reason', 'check'] as const
+// What an amend may be sent with: its changes, or one of them by itself, each passed on as it came for `amend` to judge.
+const AMEND_FIELDS = ['changes', 'target', 'now', 'ends_review', 'command', 'reason', 'check'] as const
 const FIELDS = ['title', 'items', 'order', 'reason'] // the ledger, as the session answers the prompt with it
 // The picker's pane: one, by this id, opened with the keyboard asked for, closed by esc as the person's own close.
 const PANE = 'picker'
@@ -836,7 +837,8 @@ const tick = async ($: $) => {
     lastLive = held
     askedAt = await seconds($)
     const full = await read($, picker) // a turn ended: the plan theirs waits for may have ended with it
-    if (full.open?.full && !full.open.writing && !full.open.changed) await refresh($, full.open, false, full.at)
+    // and a check an amend changes may have answered since, which they are to read before they say yes
+    if ((full.open?.full || full.open?.proposal.amend) && !full.open.writing && !full.open.changed) await refresh($, full.open, false, full.at)
     const kept = answersKept
     const drawn = held ? lineOfRan(await run($, 'line', [id], 15000)) : ''
     if (drawn !== (await read($, live))) await update($, live, () => drawn)
@@ -995,8 +997,8 @@ export const register: Register = on => {
     return placed($, 'propose', got, at)
   }).catch(() => ({ deny: faultLine('propose', LABELS.cannotRun) }))
 
-  // The amend call: one check of an approved plan, read in the work, kept as that plan with a command in its place,
-  // and opened in the picker as one row, as a proposal is; the plan's own request is the command line's to find.
+  // The amend call: checks of an approved plan, kept as that plan with a command in the place of each, and opened in the
+  // picker with a row each, as a proposal is; the plan's own request is the command line's to find.
   on('tool.call', { tool: AMEND }, async ($, e) => {
     if (!(await where($))) return { deny: whyNot }
     const at = placeNow()
@@ -1265,14 +1267,15 @@ export const register: Register = on => {
 
   // The propose call is one quiet line in the transcript, and its result none: the picker is the one place. Where it
   // says it is, before the title, so a cut at the end takes only the session's words: laid out, as a title alone keeps
-  // nothing; proposing until it is answered; sent back where nothing was kept; else in the picker. An amend's names its command.
+  // nothing; proposing until it is answered; sent back where nothing was kept; else in the picker. An amend's names its commands.
   on('ui.render', { component: 'ToolUse' }, async ($, e, next) => {
     const amends = AMEND.test(e.props.tool)
     if ((e.props.tool !== TOOL && !amends) || e.props.isExpanded || e.props.isInterrupted) return next(e)
     const { Text } = $.ui.resolve(e)
     const ended = !e.props.isRunning && (e.props.isErrored || e.props.output !== undefined) // it stands there before its hooks answered
-    const input = (e.props.input ?? {}) as { title?: unknown; check?: { command?: unknown } | null }
-    const command = `${LABELS.detailCommand}${String(input.check?.command ?? '')}`
+    const input = (e.props.input ?? {}) as { title?: unknown; changes?: unknown; command?: unknown }
+    const changes = Array.isArray(input.changes) ? input.changes as ({ command?: unknown } | null)[] : [input]
+    const command = `${LABELS.detailCommand}${changes.map(c => String(c?.command ?? '')).join(' · ')}`
     const what = !amends && Object.entries(input).every(([key, given]) => key === 'title' || given == null) ? LABELS.layingOut
       : !ended ? LABELS.proposing
         : `${e.props.isErrored ? LABELS.sentBack : LABELS.inPicker} · ${LABELS.proposed}`

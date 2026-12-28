@@ -122,8 +122,8 @@ def _named_by(frame: dict):
     handles = steps.handles(tree)
     for claim in frame["claims"]:
         name(handles.get(("", claims.row_id("", claim))), claim["words"])
-    for handle, (_, part) in steps.check_handles(tree).items():
-        name(handle, part["words"])
+    for handle, check in steps.check_handles(tree).items():
+        name(handle, check.words if check.hold is None else check.row["words"])
     for scope in [frame, *(claims.only(frame, plan) for plan in sorted(claims.plans(frame)))]:
         for n, _, said in piece.numbered(claims.Tree(frames={"": scope}))[0]:
             name(str(n), said)
@@ -448,23 +448,39 @@ def _rule(project: Path, sent, said: str, told: list):
     return path
 
 
-def amended(held, said: str) -> tuple[dict, list[str]]:
-    """An amend with its reason on one line and its check read by the command it holds, whatever kind it names, and
-    the line that tells each, by `said`, the words of the row it changes. What is no object is left as it was sent."""
+CHANGE = ("target", "now", "ends_review", "command", "reason")  # what one change of an amend may hold
+
+
+def amended(held, said_of) -> tuple[dict, list[str], bool]:
+    """An amend as a list of changes, each with its reason on one line and its command by itself, and the line that
+    tells each mend, by `said_of`, which gives the words of the row a change names. One change sent by itself, as a
+    release before took it with a check of whatever kind that holds a command, is a list of one, and the last of the
+    answer says so. That a review ends is no slip to mend: no field is read as saying it but the one that does. What
+    is no object is left as it was sent, and so is a field beside the list, which would be a change lost."""
     told: list = []
     if not isinstance(held, dict):
-        return held, told
-    held = _fields(held, ("target", "reason", "check"), said, told)
+        return held, told, False
+    alone = "changes" not in held
+    sent = [held] if alone else held["changes"]
+    if not isinstance(sent, list):
+        return held, told, alone
+    changes = [_change(each, said_of(each), told) if isinstance(each, dict) else each for each in sent]
+    return {**({} if alone else held), "changes": changes}, told, alone
+
+
+def _change(held: dict, said: str, told: list) -> dict:
+    """One change of an amend: its command out of the check it was sent in, and its reason on one line."""
+    check = held.get("check")
+    if isinstance(check, dict) and "command" in check and "command" not in held:
+        held = {**{key: value for key, value in held.items() if key != "check"}, "command": check["command"]}
+        if check.get("how", "command") != "command":
+            told.append(words.mended(said, "how", how="command"))
+        _fields(check, ("how", "command"), said, told, "unused")
+    held = _fields(held, CHANGE, said, told)
     if claims.is_text(held.get("reason")) and claims.UNSHOWN.search(held["reason"]):
         held["reason"] = _line(held["reason"])
         told.append(words.mended(said, "line"))
-    check = held.get("check")
-    if isinstance(check, dict) and "command" in check:
-        if check.get("how") != "command":
-            check = {**check, "how": "command"}
-            told.append(words.mended(said, "how", how="command"))
-        held["check"] = _fields(check, ("how", "command"), said, told, "unused")
-    return held, told
+    return held
 
 
 def _inside(project: Path, path: str) -> Optional[str]:

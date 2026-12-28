@@ -18,6 +18,14 @@
   {"case": "it is approved beside the first",
    "do": [["pause", 2], ["session", ["I will count."]], ["type", "/frame-loop"], ["pause", 1.5], ["press", "o"]],
    "see": ["I will count."]},
+  {"case": "one call changes the checks of one plan alone",
+   "do": [
+    ["session", [{"amend": {"changes": [{"target": "A new note goes after the last one.", "ends_review": true, "reason": "A search shows it.", "command": "test -f pass"}, {"target": "The count follows each note added.", "ends_review": true, "reason": "A search shows it.", "command": "test -f pass"}]}}, "They are of two plans."]],
+    ["type", "Check both by a command."]
+   ],
+   "see": ["They are of two plans."],
+   "told": ["a check of the plan of the first change"],
+   "not": ["OK, build it"]},
   {"case": "the one it replaced, approved at a terminal, is refused",
    "do": [
     ["terminal", "\"$PLUGIN/hooks/hand.sh\" approve 2 $(\"$PLUGIN/hooks/hand.sh\" show 2 | python3 way.py)"]

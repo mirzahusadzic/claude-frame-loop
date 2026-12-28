@@ -119,7 +119,8 @@ class AmendInPartsTests(unittest.TestCase):
         (scene.where / machine.PROPOSALS / "1.json").write_text("{}\n", "utf-8")  # the one that holds the second task
         code, said = amending(scene, said=NEWER)
         self.assertEqual(code, 1, said)
-        self.assertEqual(said["faults"], [words.PROPOSAL_FAULT.format(reason=words.AMEND_UNBOUND)])
+        why = words.AMEND_UNBOUND.format(field="target")
+        self.assertEqual(said["faults"], [words.PROPOSAL_FAULT.format(reason=why)])
 
 
 if __name__ == "__main__":

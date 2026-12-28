@@ -69,6 +69,12 @@
     "2c Risk: The export opens in older editors too.",
     "Left out: Notes can be shared with a friend.",
     "Begun."
-   ]}
+   ]},
+  {"case": "a row answered at the approval can be checked by a command, and says what that ends",
+   "do": [
+    ["session", [{"amend": {"changes": [{"target": "The export holds every note in one file.", "ends_review": true, "reason": "A test counts the files.", "command": "test -f pass"}]}}, "I asked for it."]],
+    ["type", "Check that by a command."]
+   ],
+   "see": ["The export holds every note in one file.", "now answered at the approval and read by the review", "command: test -f pass", "↳ End the review of this row, and check it by the command alone?"]}
  ]
 }

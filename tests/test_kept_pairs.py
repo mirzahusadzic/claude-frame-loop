@@ -134,8 +134,8 @@ class SavedPlanTests(unittest.TestCase):
         held = proposal.approved_of(scene.where, root, plan, ident)
         self.assertEqual([part["words"] for part in parts_of(held["items"])], [SORTED, LISTED])
         handles = steps.check_handles(claims.load(scene.project)).items()
-        target = next(handle for handle, (_, part) in handles if part["words"] == SORTED)
-        given = {"target": target, "reason": "A run shows it.", "check": {"how": "command", "command": "true"}}
+        target = next(handle for handle, check in handles if check.words == SORTED)
+        given = {"target": target, "ends_review": True, "reason": "A run shows it.", "command": "true"}
         (scene.outside / "amend.json").write_text(json.dumps(given), "utf-8")
         code, said = scene.by_hand("amend", str(scene.outside / "amend.json"))
         self.assertEqual(code, 0, said)

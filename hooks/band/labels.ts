@@ -217,14 +217,18 @@ export const LABELS = {
     'picker closed, and only where they asked to drop it altogether. ' +
     'Nothing of it is approved or written. Otherwise propose it again with their change.',
   withdrawId: 'the id of the proposal to withdraw, as the picker holds it',
-  // The amend tool: one check of an approved plan, seen by the review, checked by a command instead, through the picker.
+  // The amend tool: checks of an approved plan, each changed to a command, through the picker.
   amendTool:
-    'Check one row of an approved plan by a command instead of the review: `target`, the handle frame-loop gave ' +
-    'for that check, `reason`, why the command shows the same row, and `check`, { how: "command", command }. ' +
-    'frame-loop rebuilds the plan around that one change and opens it in the picker; only the person approves it. ' +
-    'Once approved, the row’s step opens again and needs its done again.',
-  // An amend in the picker: one row, the row checked by a command in place of the review, asked yes like a risk.
-  amendRow: 'Checked by a command now: ',
+    'Change what checks one or more rows of an approved plan, each to a command. Use it where a command of the plan ' +
+    'is itself at fault, or where a command shows a row better than a review of the change does, never to get past a ' +
+    'check the work does not meet. frame-loop rebuilds the plan around the changes and opens it in the picker, with ' +
+    'a question for each; only the person approves it.\n\n' +
+    'Each change names its `target`, the new `command` and the `reason`, and says what gives way:\n' +
+    '- Where a command checks the row now, `now`: that command, whole, as the status gives it.\n' +
+    '- Where a review reads the row, `ends_review`: true. That review of the row then ends for good. Send it only ' +
+    'where you mean to end one, never to mend a command.\n\n' +
+    'A change that does not fit its target is sent back with nothing kept. Every other row keeps its review and its ' +
+    'answers, and the new command runs at the next turn’s end where the step is done.',
   withdrawRefused: 'refused · no change of the person’s stands to proposal',
   // Beside the prompt that lays a ledger out, where the band laid it under the request its plan was approved under.
   laidUnderApproved:
@@ -379,13 +383,24 @@ export const SCHEMA = {
   required: ['title'],
 } as const
 
-// The amend tool's input: the check by its handle, why, and the command, and nothing else, as `amend` refuses more.
+// The amend tool's input: each check it changes, and nothing else, as `amend` refuses more.
 export const AMEND_SCHEMA = {
   type: 'object',
   properties: {
-    target: text,
-    reason: text,
-    check: { type: 'object', properties: { how: { enum: ['command'] }, command: text }, required: ['how', 'command'] },
+    changes: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          target: { type: 'string', description: 'the handle frame-loop gave for the check, or the whole words of its row' },
+          now: { type: 'string', description: 'where a command checks the row now, that command, whole' },
+          ends_review: { type: 'boolean', description: 'true where a review reads the row and is to end' },
+          command: { type: 'string', description: 'the new command, on one line, ending within 30 seconds' },
+          reason: { type: 'string', description: 'why the new command shows the same row, in one sentence' },
+        },
+        required: ['target', 'command', 'reason'],
+      },
+    },
   },
-  required: ['target', 'reason', 'check'],
+  required: ['changes'],
 } as const

@@ -30,6 +30,16 @@ def planned(test, steps=PLAN, tasks=(ONE, TWO), on=True, command="true", rule=()
     scene = Scene(test)
     for path, text in {"README.md": "A list of notes.\n", **(files or {})}.items():
         scene.write(path, text)
+    approve_plan(scene, steps, tasks, command, rule)
+    machine.set_switch(scene.where, on)
+    scene.fakes(claude={"reviews": ["yes"]})
+    scene.hook("UserPromptSubmit", prompt="Made up.")
+    return scene
+
+
+def approve_plan(scene, steps=PLAN, tasks=(ONE, TWO), command="true", rule=(), finished=()):
+    """The plan of `planned` kept and approved in a scene, as a plan of its own; each plan of `finished`, by its id,
+    leaves the frame with that approval."""
     items = [declared(f"T{n}", said) for n, said in enumerate(tasks, 1)]
     items += [entry("U", RULE, by_paths(RULE, rule))] if rule else []
     order = []
@@ -42,11 +52,7 @@ def planned(test, steps=PLAN, tasks=(ONE, TWO), on=True, command="true", rule=()
         order.append((said, [each["id"] for each in mine]))
     plan = ledger.proposal_of(lay(items, order))
     ident, path = proposal.keep(scene.where, plan)
-    scene.ticked(ident, range(len(plan["items"])), proposal.shown(path.read_bytes()))
-    machine.set_switch(scene.where, on)
-    scene.fakes(claude={"reviews": ["yes"]})
-    scene.hook("UserPromptSubmit", prompt="Made up.")
-    return scene
+    scene.ticked(ident, range(len(plan["items"])), proposal.shown(path.read_bytes()), finished=finished)
 
 
 def answers(scene, *said):

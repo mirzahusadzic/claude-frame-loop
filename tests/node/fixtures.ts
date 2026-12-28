@@ -66,10 +66,26 @@ export const WORDED_FILE = { ...QUIET_FILE, id: 'p5', ledger: { asked: 'can you 
 export const ELSEWHERE = { ...PIECES_FILE, id: 'p2', place: 'web' }
 export const THIRD = { ...PIECES_FILE, id: 'p4', place: 'docs' }
 
-// An amend of the plan: its seen check of the tags' order given way to a command, as `amend` keeps it beside the plan.
+// An amend of the plan: its review of the tags' order given way to a command, as `amend` keeps it beside the plan; and
+// one that changes a command that was at fault too.
+export const ENDS = 'End the review of this row, and check it by the command alone?'
+export const SWAPS = 'Run this command in place of the one there now?'
 const AMENDED = { ...labels('IM1.amend1'), words: 'add keeps every tag in order.', check: { how: 'command', words: 'add lists the tags in the order they were given.', command: "grep -Fxq 'tags in order' notes.md" }, replaces: 'IM1' }
 export const AMEND_FILE = {
   ...PIECES_FILE, id: 'a1', reason: { words: 'The page now states it · a line check shows it.', about: 'add stores the tags given.' },
-  amend: { target: 'abc123', replaces: 'IM1', by: 'IM1.amend1', piece: 'add stores the tags given.', base: 'b'.repeat(64) },
+  amend: { base: 'b'.repeat(64), changes: [{
+    target: 'abc123', replaces: 'IM1', by: 'IM1.amend1', piece: 'add stores the tags given.', how: 'seen', now: null as string | null,
+    was: ['now read by the review · failed · «The tags are sorted.»'], before: ['before, read by the review · failed · «The tags are sorted.»'],
+    reason: 'The page now states it · a line check shows it.', why: 'why: The page now states it - a line check shows it.', ask: ENDS,
+  }] },
   ledger: { items: [AMENDED] },
+}
+const RUNS = { ...labels('CM1.amend1'), words: 'The tests of the tags pass.', check: { how: 'command', words: 'The tests of the tags pass.', command: 'npm test -- tags' }, replaces: 'CM1' }
+export const AMEND_TWO = {
+  ...AMEND_FILE, id: 'a2', ledger: { items: [AMENDED, RUNS] },
+  amend: { ...AMEND_FILE.amend, changes: [...AMEND_FILE.amend.changes, {
+    target: 'def456', replaces: 'CM1', by: 'CM1.amend1', piece: 'add stores the tags given.', how: 'command', now: 'npm test tags',
+    was: ['now checked by npm test tags · failed'], before: ['before, checked by npm test tags · failed'],
+    reason: 'It ran no test.', why: 'why: It ran no test.', ask: SWAPS,
+  }] },
 }

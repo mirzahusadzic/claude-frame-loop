@@ -34,12 +34,16 @@ export type Proposal = {
   asked?: string
   // the step too large to review that this plan's smaller steps take the place of, by its words
   split?: string
-  // an amend: the row it checks by a command, and the command
-  amend?: { target: string; base: string; replaces: string; piece: string; words: string; command: string }
+  // an amend: what it rests on, and each check it changes
+  amend?: { base: string; changes: Change[] }
   // what the picker asks by itself, of steps nobody but the person can settle: for each item, a line each, what keeps
   // the step from passing, and the task it serves
   asks?: { told: string[]; of: string; atEnd?: true }[]
 }
+
+// One check an amend changes: its handle and its id, the step it stands under, the words of the row, what checked the
+// row and what that gave, a line each, the command that takes its place, why, and the one question it asks.
+export type Change = { target: string; replaces: string; piece: string; words: string; was: string[]; command: string; why: string; ask: string }
 
 // The one open proposal, as the picker in its pane holds it, and the ids stored while it was open, which wait their
 // turn. `shown` is the digest `show` gave of the proposal as drawn, which the writer is held to; `check` the switch
@@ -107,8 +111,8 @@ export type Open = {
   spoken?: boolean
 }
 // What a proposal is about, which one that takes its place shares: its kind and place, the plan it brings back, the
-// one check an amend changes, and the rows a close names.
-export type About = { kind: string; place: string; plan?: string; check?: string; rows?: string[] }
+// checks an amend changes, and the rows a close names.
+export type About = { kind: string; place: string; plan?: string; checks?: string[]; rows?: string[] }
 // A proposal stored while another was open, by its id, with what it is about; `was`, for the steps the picker asks about
 // by itself, how the person left them as a plan came in front.
 export type Waiting = { id: string; was?: Open } & About

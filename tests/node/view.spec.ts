@@ -1110,6 +1110,7 @@ test('a take-on asks nothing of an extra the other tool kept, and is headed by i
 test('a reason draws the line separator as a dash, never as a piece of the line', () => {
   const lines = drawn(opened(AMEND_FILE))
   assert.ok(lines.some(line => line.includes('The page now states it - a line check shows it.')), lines.join('\n'))
+  assert.equal(lines.filter(line => line.includes('The page now states it')).length, 1) // under its row alone, once
   assert.ok(!lines.some(line => line.includes('states it · a line')), lines.join('\n'))
 })
 

@@ -5,9 +5,9 @@ import { test } from 'node:test'
 import { LABELS } from '../../hooks/band/labels'
 import { answersTold, changeTold, closedTold, declineText, EMPTY, held, INPUT, paneKey, pickerLine, pickerTold, replacedTold, step } from '../../hooks/band/picker'
 import type { Event } from '../../hooks/band/picker'
-import { groupRows, groupsOf, plain, rowsOf, screen, stopsOf } from '../../hooks/band/view'
+import { groupRows, groupsOf, isOffered, plain, rowsOf, screen, stopsOf } from '../../hooks/band/view'
 import type { Picker } from '../../types'
-import { AMEND_FILE, ELSEWHERE, PIECES_FILE, proposed, QUIET_FILE, read, run, THIRD, WORDED_FILE } from './fixtures'
+import { AMEND_FILE, AMEND_TWO, ELSEWHERE, ENDS, PIECES_FILE, proposed, QUIET_FILE, read, run, SWAPS, THIRD, WORDED_FILE } from './fixtures'
 
 // The plan with its three questions under review: 1a, 1b and 3, as c2p0, c2p2 and c4.
 const PLAN = { ...PIECES_FILE, id: '4' }
@@ -485,18 +485,42 @@ test('one that cannot be written, or that asks something new, opens the picker a
   assert.deepEqual([opened.effects, opened.state.open?.given, opened.state.open?.aside], [[], false, false])
 })
 
-test('an amend is one row in Decide: its command under it, OK once it is answered', () => {
+test('an amend is a row in Decide: what is lost, its command and why under it, OK once it is answered', () => {
   const o = run([proposed(AMEND_FILE)]).state.open!
   assert.deepEqual(groupsOf(o), ['decide']) // nothing else of the plan changes, so nothing else is shown
   const rows = groupRows(o, 'decide')
   assert.equal(rows.length, 1)
   assert.equal(rows[0]!.status, 'Review')
-  assert.ok(rows[0]!.text.startsWith(LABELS.amendRow), rows[0]!.text)
-  assert.deepEqual(rows[0]!.notes, [`${LABELS.detailCommand}grep -Fxq 'tags in order' notes.md`])
-  assert.equal(o.cursor, 'amend')
+  assert.equal(rows[0]!.text, '1  add keeps every tag in order.')
+  assert.deepEqual(rows[0]!.stood, ['now read by the review · failed · «The tags are sorted.»',
+    `${LABELS.detailCommand}grep -Fxq 'tags in order' notes.md`, 'why: The page now states it - a line check shows it.'])
+  assert.deepEqual(rows[0]!.notes, [ENDS])
+  assert.equal(o.cursor, 'c0')
   const yes = run([{ type: 'yes' }], run([proposed(AMEND_FILE)]).state)
   assert.ok(stopsOf(yes.state.open!).includes('ok'))
   assert.deepEqual(run([{ type: 'approve' }], yes.state).effects.map(e => e.kind), ['approve'])
+})
+
+test('an amend of two checks asks each by itself, and a no to one builds neither and names it', () => {
+  const both = run([proposed(AMEND_TWO)]).state
+  assert.deepEqual(groupRows(both.open!, 'decide').map(r => [r.text, r.notes[0]]),
+    [['1  add keeps every tag in order.', ENDS], ['2  The tests of the tags pass.', SWAPS]])
+  const half = run([{ type: 'yes' }, { type: 'approve' }], both)
+  assert.deepEqual([half.effects.filter(e => e.kind === 'approve'), isOffered(half.state.open!)], [[], false]) // one yes is no yes to both
+  const no = run([{ type: 'yes' }, { type: 'focus', stop: 'c1' }, { type: 'no' }, { type: 'approve' }], both).effects
+  assert.deepEqual(no.filter(e => e.kind === 'approve'), [])
+  assert.deepEqual(no.flatMap(e => (e.kind === 'decline' ? [e.text] : [])), [`${LABELS.noTo}\n«The tests of the tags pass.»`])
+  const yes = run([{ type: 'yes' }, { type: 'yes' }, { type: 'approve' }], both).effects
+  assert.equal(yes.filter(e => e.kind === 'approve').length, 1)
+})
+
+test('a check that answered since asks for a fresh yes, with what it gave now', () => {
+  const yes = run([proposed(AMEND_TWO), { type: 'yes' }, { type: 'yes' }]).state
+  const raw = structuredClone({ ...AMEND_TWO, id: 'a5' })
+  raw.amend.changes[1]!.was = ['now checked by npm test tags · passed']
+  const now = run([{ ...proposed(raw), was: 'a2' } as Event], yes).state.open!
+  assert.deepEqual([now.id, now.answered, rowsOf(now).map(r => r.status)], ['a5', [], ['Review', 'Review']])
+  assert.equal(rowsOf(now)[1]!.stood![0], 'now checked by npm test tags · passed')
 })
 
 test('a changed command in an amend asks a fresh yes, though the row reads the same', () => {
@@ -514,7 +538,7 @@ test('a changed command in an amend asks a fresh yes, though the row reads the s
 test('an amend keeps yes only from the immediately preceding identical check', () => {
   const yes = run([proposed(AMEND_FILE), { type: 'yes' }]).state
   const another = (key: string, value: string) => ({
-    ...AMEND_FILE, id: 'b', amend: { ...AMEND_FILE.amend, [key]: value },
+    ...AMEND_FILE, id: 'b', amend: { ...AMEND_FILE.amend, changes: [{ ...AMEND_FILE.amend.changes[0]!, [key]: value }] },
   })
   const changed = structuredClone({ ...AMEND_FILE, id: 'b' })
   changed.ledger.items[0]!.check.command = 'test -s notes.md'
@@ -522,7 +546,8 @@ test('an amend keeps yes only from the immediately preceding identical check', (
   for (const events of [
     [proposed(changed), original],
     [proposed(another('target', 'fedcba'))],
-    [proposed(another('base', 'c'.repeat(64)))],
+    [proposed({ ...AMEND_FILE, id: 'b', amend: { ...AMEND_FILE.amend, base: 'c'.repeat(64) } })],
+    [proposed(another('ask', SWAPS))],
     [proposed(another('piece', 'A different piece.'))],
     [proposed(PIECES_FILE), original],
   ]) {
@@ -531,9 +556,9 @@ test('an amend keeps yes only from the immediately preceding identical check', (
     assert.deepEqual(run([{ type: 'approve' }], next).effects.filter(e => e.kind === 'approve'), [])
   }
   const beside = run([proposed(another('replaces', 'IM9'))], yes).state // of another check: it waits, and the yes stands
-  assert.deepEqual([held(beside), beside.open!.answered], [['a1', 'b'], ['amend']])
+  assert.deepEqual([held(beside), beside.open!.answered], [['a1', 'b'], ['c0']])
   const same = run([proposed({ ...AMEND_FILE, id: 'a2' })], yes).state
-  assert.deepEqual(same.open!.answered, ['amend'])
+  assert.deepEqual(same.open!.answered, ['c0'])
   const refreshed = run([{ type: 'reshown', id: 'a2', proposal: same.open!.proposal, shown: 'changed', check: 'on' }], same).state
   assert.deepEqual(refreshed.open!.answered, [])
 })

@@ -41,6 +41,7 @@ REASONS = {  # why no walk shows a text, each beside the test that holds its wor
     "root": "a file only the computer's administrator can make",
     "kept": "written in a file of the tool's or the project's, and drawn nowhere",
     "unoffered": "a lens the picker does not offer",
+    "large": "a frame file at its size limit, which no plan of a walk comes near",
 }
 
 

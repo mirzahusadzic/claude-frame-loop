@@ -352,7 +352,6 @@ export const proposalOf = (raw: unknown, id: string): Proposal | null => {
   // each found item a row, part or check of the plan rests on, through what else was found too: a thing found about it
   // is no work for it (`ledger.put_off`)
   const a = p.amend === null || typeof p.amend !== 'object' ? null : obj(p.amend)
-  const by = a ? ledger.get(str(a.by)) : undefined // the new command's item, which names the check it replaces
   const rested = new Set([...list(p.items).map(obj).flatMap(i => [...resting(obj(i.ledger).rests), ...list(obj(i.ledger).parts).flatMap(part => resting(obj(part).rests))]),
     ...list(p.holds).flatMap(h => resting(obj(obj(h).ledger).rests))])
   const under = new Map(found.map(f => [str(f.id), resting(f.rests)]))
@@ -369,9 +368,10 @@ export const proposalOf = (raw: unknown, id: string): Proposal | null => {
       paths: [...new Set(list(f.rests).map(obj).filter(r => r.kind === 'lines').map(r => str(r.path)))],
     })),
     ...(isAsk({ kind: str(p.kind) }) ? { asks: list(p.items).map((each, n) => ({ told: list(obj(list(p.asks)[n]).told).map(str), of: str(obj(each).of), ...(obj(each).narrows ? { atEnd: true as const } : {}) })) } : {}),
-    ...(a && by ? { amend: {
-      target: str(a.target), base: str(a.base), replaces: str(a.replaces), piece: str(a.piece),
-      words: str(by.words), command: str(obj(by.check).command),
-    } } : {}),
+    // each check changed, its row and its new command those of the item that takes its place
+    ...(a ? { amend: { base: str(a.base), changes: list(a.changes).map(obj).map(c => ({
+      target: str(c.target), replaces: str(c.replaces), piece: str(c.piece), words: str(ledger.get(str(c.by))?.words),
+      was: list(c.was).map(str), command: str(obj(ledger.get(str(c.by))?.check).command), why: str(c.why), ask: str(c.ask),
+    })) } } : {}),
   }
 }

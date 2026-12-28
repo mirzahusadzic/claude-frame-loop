@@ -382,8 +382,8 @@ The picker shows one plan at a time.
 
 - **One open, the rest wait.** A plan kept while another is open waits behind it, and opens once that one is approved or
   withdrawn.
-- **What takes a place.** Only a plan about the same thing takes a place: the same plan brought back, or one check
-  amended anew. A new plan takes the place of another new one too, as neither changes a plan you have.
+- **What takes a place.** Only a plan about the same thing takes a place: the same plan brought back, or the same
+  checks changed anew. A new plan takes the place of another new one too, as neither changes a plan you have.
 - **What gives way is told.** The older one is dropped with nothing written, and the agent is told so at once. A plan
   closed with nothing written is told to it at your next prompt.
 - **What waits keeps up.** Where the plan you approve takes out a row that a waiting close names, the close opens about
@@ -407,12 +407,17 @@ reason says what the check found, and the row or part it is about, and the picke
 - **Reframed, or kept.** A plan proposed again keeps the task exactly as it stands, or reframes it, which lays its rows
   out anew. A reframe replaces what it lays out again, and leaves the rest of the plan as it stands.
 - **A step laid out again without its task** stands under that task as you approved it.
-- **A review given way to a command.** Where a command can show a row the review answers for, the agent sends `amend`,
-  naming that check, a reason and the command. frame-loop rebuilds the plan around that one change, and the picker asks
-  it as one row in Decide, with the command under it.
-- **Once you approve that command,** the row's step needs its done again, as its answer was the review's until then.
+- **A check changed for a command.** Where a command of the plan is at fault, or a command can show a row the review
+  answers for, the agent sends `amend`. It names each check, a reason and the new command, for one row or for several.
+- **What you are asked.** Each change is a row in Decide with a question of its own. Under it stand how the row is
+  checked now and what that gave, the reason, and the new command.
+- **A review ends only where the change says so.** A command sent for a row the review answers for, without that word,
+  goes back to the agent before any picker opens. Where it says so, your question names it: «End the review of this
+  row, and check it by the command alone?»
+- **Once you approve,** the row's step stays done where it was reviewed, and its other rows keep their answers. The new
+  command runs at the next turn's end, and a step with no review kept needs its done again.
 - **Where its plan changed meanwhile.** OK then writes nothing: the change is built again on the plan as it stands, and
-  the picker asks you anew.
+  the picker asks you anew. Where one of its checks is not the one you were shown, the whole change is dropped and told.
 
 #### Where you think the reviewer is wrong
 
@@ -421,8 +426,8 @@ brings the plan back for your yes.
 
 - **To take the work as it is,** ask for the row to be closed, as «close the export row as it stands». The picker asks
   you once, and it is counted as closed by you.
-- **To have it shown by a run,** ask for a command in place of the review, as «show that row by a command». You approve
-  the command, and the row passes where it ends well.
+- **To have it shown by a run,** ask for a command in place of the review, as «show that row by a command». Your yes
+  ends the review of that row, which then passes where the command ends well.
 - **To ask it another way,** ask for the row in other words. It is a new row then, and is reviewed at its piece's next
   done.
 - **Asking again changes nothing.** An answer stands for as long as the piece's work does. So another reviewer you pick

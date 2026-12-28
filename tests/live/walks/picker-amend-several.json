@@ -1,0 +1,61 @@
+{
+ "what": "A command at fault and a review, changed in one picker",
+ "start": {"approved": "two-tasks"},
+ "cases": [
+  {"case": "the command fails, and the review is not made",
+   "do": [
+    ["hand", "rm -f pass"],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done.", "The command looks for a file of no use."]],
+    ["type", "Go on."]
+   ],
+   "see": ["✗ failed The list keeps its order.", "The command looks for a file of no use."],
+   "seconds": 40},
+  {"case": "a call that does not say what gives way opens no picker, and each fault is told at once",
+   "do": [
+    ["session", [{"amend": {"changes": [
+     {"target": "A new note goes after the last one.", "now": "test -f pass", "reason": "A search shows it.", "command": "grep -q append notes.py"},
+     {"target": "The list keeps its order.", "now": "test -f done", "ends_review": true, "reason": "It looks for a file of no use.", "command": "test -f pass"},
+     {"target": "The list keeps its order.", "now": "test -f pass", "reason": "It looks for a file of no use.", "command": "test -f notes.py"}]}}, "I will name what each has now."]],
+    ["type", "Change both."]
+   ],
+   "see": ["I will name what each has now."],
+   "told": ["true, as a review reads that row and ends with this change", "left out, as a review reads that row and no command", "the command that checks that row now, whole, as the status gives it", "left out, as a command checks that row and no review", "another command than the one there now", "a check no other change here names"],
+   "not": ["OK, build it"]},
+  {"case": "each change is a row with a question of its own",
+   "do": [
+    ["session", [{"amend": {"changes": [{"target": "The list keeps its order.", "now": "test -f pass", "reason": "It looks for a file of no use.", "command": "test -f notes.py"}, {"target": "A new note goes after the last one.", "ends_review": true, "reason": "A search shows it.", "command": "grep -q append notes.py"}]}}, "I asked for both."]],
+    ["type", "Change what checks it."]
+   ],
+   "see": ["1 The list keeps its order.", "now checked by test -f pass · failed", "command: test -f notes.py", "↳ Run this command in place of the one there now?", "2 A new note goes after the last one.", "now read by the review · no review kept", "command: grep -q append notes.py", "↳ End the review of this row, and check it by the command alone?", "OK, build it · 2 left to answer"]},
+  {"case": "one yes builds nothing",
+   "do": [
+    ["pause", 1],
+    ["press", "y"],
+    ["pause", 1],
+    ["press", "o"]
+   ],
+   "see": ["OK, build it · 1 left to answer", "↳ End the review of this row, and check it by the command alone?"],
+   "not": ["I approved the plan"]},
+  {"case": "a no to one sends it back, and neither is changed",
+   "do": [
+    ["session", ["I will send the command alone."]],
+    ["press", "n"],
+    ["pause", 1],
+    ["press", "o"]
+   ],
+   "see": ["«A new note goes after the last one.»", "I will send the command alone."],
+   "not": ["I approved the plan"]},
+  {"case": "the command alone is changed, and the review stays",
+   "do": [
+    ["session", [{"amend": {"changes": [{"target": "The list keeps its order.", "now": "test -f pass", "reason": "It looks for a file of no use.", "command": "test -f notes.py"}]}}, "Only the command now."]],
+    ["type", "Yes, only that."],
+    ["pause", 2],
+    ["press", "y"],
+    ["pause", 1],
+    ["session", ["The new command holds."]],
+    ["press", "o"]
+   ],
+   "see": ["I approved the plan", "The list keeps its order. · command: test -f notes.py", "The new command holds.", "1 of 2 tasks passed", "1 model call"],
+   "seconds": 45}
+ ]
+}

@@ -1,7 +1,6 @@
-"""Amend: one call turns one check of an approved plan, read in the work, into a command checking the same row. The
-plan is rebuilt by code from the ledger it was approved from, under its approved request, and kept as a proposal of
-that plan; only the person's press approves it. Its plan's own rows are its base, so another plan's approval leaves
-it standing, and once approved its piece opens again until a fresh done."""
+"""Amend: one call changes a check of an approved plan, or several, each to a command checking the same row. The plan is
+rebuilt by code from the ledger it was approved from, under its approved request, and kept as a proposal of that plan;
+only the person's press approves it. Its plan's own rows are its base, so another plan's approval leaves it standing."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
@@ -19,16 +18,33 @@ from frameloop import proposal as writer
 def handle_of(scene, said: str) -> str:
     """The handle `amend` takes for the check of these words."""
     found = steps.check_handles(claims.load(scene.project)).items()
-    return next(handle for handle, (_, part) in found if part["words"] == said)
+    return next(handle for handle, check in found if check.words == said)
 
 
-def amending(scene, said: str = R, command: str = "true", reason: str = "The page now states it.", **payload):
-    """`amend` as the band runs it, on the check of words `said`: its exit code and answer."""
-    held = {"target": handle_of(scene, said), "reason": reason, "check": {"how": "command", "command": command}}
-    held.update(payload)
+def change(scene, said: str = R, command: str = "true", reason: str = "The page now states it.", **payload) -> dict:
+    """One change of the check of words `said`, in its form: the command that stands there, or that its review ends."""
+    handle = handle_of(scene, said)
+    check = steps.check_handles(claims.load(scene.project))[handle]
+    says = {"ends_review": True} if check.command is None else {"now": check.command}
+    held = {"target": handle, "command": command, "reason": reason, **says, **payload}
+    return {key: value for key, value in held.items() if value is not None}
+
+
+def sent(scene, held):
+    """`amend` as the band runs it, of what a session gave it: its exit code and answer."""
     file = scene.outside / "amend.json"
-    file.write_text(json.dumps({key: value for key, value in held.items() if value is not None}), "utf-8")
+    file.write_text(json.dumps(held), "utf-8")
     return scene.by_hand("amend", str(file))
+
+
+def amending(scene, *given, **payload):
+    """`amend` of one check, sent as a change by itself."""
+    return sent(scene, change(scene, *given, **payload))
+
+
+def refused(field: str, rule: str, got: str) -> str:
+    """The fault of one field of an amend."""
+    return words.unformed(claims.Unformed(field, rule, got))
 
 
 def kept(scene, ident: str) -> dict:
@@ -39,6 +55,12 @@ def approved(scene, ident: str):
     """The person's press on a kept proposal, every row of it ticked: its exit code and answer."""
     count = len(kept(scene, ident)["items"])
     return scene.approving(ident, "--ticked", ",".join(str(n) for n in range(count)))
+
+
+def pressed(scene, ident: str, shown: str):
+    """The person's press on a proposal as they were shown it, whatever moved since: its exit code and answer."""
+    count = ",".join(str(n) for n in range(len(kept(scene, ident)["items"])))
+    return scene.by_hand("approve", ident, "--ticked", count, "--shown", shown)
 
 
 def proposals(scene) -> list:
@@ -60,7 +82,7 @@ class AmendTests(unittest.TestCase):
         self.assertEqual(len(proposals(scene)), len(before) + 1)
         held = kept(scene, said["id"])
         self.assertEqual(held["plan"], plan_of(scene, TASK))
-        self.assertEqual(held[writer.AMEND]["replaces"], "R")
+        self.assertEqual([each["replaces"] for each in held[writer.AMEND][writer.CHANGES]], ["R"])
         piece = next(row for row in held["items"] if row["words"] == P)
         self.assertEqual([part["words"] for part in piece["ledger"]["parts"]], [S])  # the reading given way
         self.assertIn((R, "true"), [(hold["words"], hold.get("command")) for hold in held["holds"]])
@@ -95,26 +117,25 @@ class AmendTests(unittest.TestCase):
         self.assertEqual(code, 1, said)
         self.assertEqual(len(said["faults"]), 2, said)
         self.assertTrue(any("target" in fault for fault in said["faults"]), said)
-        self.assertTrue(any("`check.command`" in fault for fault in said["faults"]), said)
+        self.assertTrue(any("`command`" in fault for fault in said["faults"]), said)
         self.assertEqual(proposals(scene), before)
         code, said = amending(scene, reason="", command="")  # each field its own fault, the target found
         self.assertEqual((code, len(said["faults"])), (1, 2), said)
-        code, said = amending(scene, reason="", check={"how": "seen", "command": "true\nfalse"})
+        code, said = amending(scene, reason="", command=None, check={"how": "seen", "command": "true\nfalse"})
         expected = [words.EXPECTED["reason-line"], words.EXPECTED["line"]]  # a command over two lines is never joined
         self.assertEqual((code, len(said["faults"])), (1, 2), said)
         self.assertTrue(all(any(rule in fault for fault in said["faults"]) for rule in expected), said)
 
     def test_an_amend_that_holds_a_command_is_read_as_a_command(self):
         scene, _ = tasked(self)
-        told = [words.mended(R, "line"), words.mended(R, "how", how="command")]
-        told.append(words.mended(R, "unused", names="words"))
+        told = [words.mended(R, "how", how="command"), words.mended(R, "unused", names="words")]
+        told.append(words.mended(R, "line"))
         for _ in range(2):  # and told so again as the proposal it made is given back
-            code, said = amending(
-                scene, reason="Two\nlines.", check={"how": "seen", "words": "Run it.", "command": "true"}
-            )
+            check = {"how": "seen", "words": "Run it.", "command": "true"}
+            code, said = amending(scene, reason="Two\nlines.", command=None, check=check)
             self.assertEqual((code, said["said"].split("\n")), (0, [words.proposed(said["id"]), *told]), said)
         self.assertEqual(kept(scene, said["id"])["reason"]["words"], "Two lines.")
-        code, said = amending(scene, check={"how": "seen", "words": "Run it."})  # with no command it goes back
+        code, said = amending(scene, command=None, check={"how": "seen", "words": "Run it."})  # with none it goes back
         self.assertEqual((code, said["id"]), (1, None), said)
 
     def test_an_amend_file_that_cannot_be_read_or_lies_outside_a_repository_is_refused(self):
@@ -130,7 +151,13 @@ class AmendTests(unittest.TestCase):
     def test_each_field_an_amend_lacks_or_holds_out_of_form_is_one_fault(self):
         scene, _ = tasked(self)
         file = scene.outside / "amend.json"
-        for held, count in (([], 1), ({}, 1), ({"check": "x"}, 2), ({"check": {}}, 2)):
+        lists = (
+            ({"changes": []}, 1),
+            ({"changes": "x"}, 1),
+            ({"changes": ["x"]}, 1),
+            ({"changes": [{}], "target": "x"}, 1),
+        )
+        for held, count in (([], 1), ({}, 1), ({"check": "x"}, 1), ({"check": {}}, 1), *lists):
             with self.subTest(held=held):
                 file.write_text(json.dumps(held), "utf-8")
                 code, said = scene.by_hand("amend", str(file))
@@ -142,11 +169,8 @@ class AmendTests(unittest.TestCase):
         close = {"title": "Close", "items": [], "order": [], "reason": {"words": "Kept as it is.", "about": R}}
         ident = scene.propose(lay([], [], title="Close", reason=close["reason"]))["id"]
         self.assertEqual(approved(scene, ident)[0], 0)
-        file = scene.outside / "amend.json"
-        held = {"target": handle, "reason": "Why.", "check": {"how": "command", "command": "true"}}
-        file.write_text(json.dumps(held), "utf-8")
-        code, said = scene.by_hand("amend", str(file))
-        self.assertEqual((code, said["faults"]), (1, [words.PROPOSAL_FAULT.format(reason=words.AMEND_TARGET)]))
+        code, said = sent(scene, {"target": handle, "reason": "Why.", "command": "true", "ends_review": True})
+        self.assertEqual((code, said["faults"]), (1, [refused("target", "amend-target", handle)]))
 
     def test_a_check_whose_id_cannot_take_the_mark_is_refused_uncut(self):
         scene = Scene(self)
@@ -176,18 +200,17 @@ class AmendTests(unittest.TestCase):
         (scene.where / machine.PROPOSALS / f"{ident}.json").write_text("{}\n", "utf-8")  # another hand's, unreadable
         code, said = amending(scene)
         self.assertEqual(code, 1, said)
-        self.assertEqual(said["faults"], [words.PROPOSAL_FAULT.format(reason=words.AMEND_UNBOUND)])
+        why = words.AMEND_UNBOUND.format(field="target")
+        self.assertEqual(said["faults"], [words.PROPOSAL_FAULT.format(reason=why)])
 
     def test_a_handle_from_another_project_is_refused_unnamed(self):
         scene, _ = tasked(self)
         other = Scene(self)
         other.write("README.md", "Another project.\n")
-        file = other.outside / "amend.json"
-        held = {"target": handle_of(scene, R), "reason": "Why.", "check": {"how": "command", "command": "true"}}
-        file.write_text(json.dumps(held), "utf-8")
-        code, said = other.by_hand("amend", str(file))
+        held = change(scene)
+        code, said = sent(other, held)
         self.assertEqual(code, 1, said)
-        self.assertEqual(said["faults"], [words.PROPOSAL_FAULT.format(reason=words.AMEND_TARGET)])
+        self.assertEqual(said["faults"], [refused("target", "amend-target", held["target"])])
         self.assertNotIn(R, json.dumps(said, ensure_ascii=False))
 
     def test_a_reason_may_hold_the_line_separator(self):
@@ -242,23 +265,27 @@ class AmendTests(unittest.TestCase):
     def test_an_amend_whose_plan_changed_writes_nothing_until_shown_again(self):
         scene, _ = tasked(self)
         first = amending(scene)[1]
-        second = amending(scene, said=S)[1]
-        self.assertEqual(approved(scene, second["id"])[0], 0)  # its plan changed by another amend of it
-        code, said = approved(scene, first["id"])
+        shown = scene.by_hand("show", first["id"])[1]["shown"]
+        self.assertEqual(approved(scene, amending(scene, S)[1]["id"])[0], 0)  # its plan changed by another amend of it
+        code, said = pressed(scene, first["id"], shown)
         self.assertEqual((code, said["id"] not in (None, first["id"])), (1, True), said)
         self.assertNotIn(R, [hold["words"] for hold in holds(scene)])
+        again = scene.by_hand("show", first["id"])[1]["proposal"]  # and opened from the queue, it comes as it is now
+        self.assertEqual(again["id"], said["id"])
+        self.assertIn((S, "true"), [(hold["words"], hold["command"]) for hold in again["holds"]])
 
     def test_an_amend_approved_once_writes_nothing_again(self):
         scene, _ = tasked(self)
         said = amending(scene)[1]
+        shown = scene.by_hand("show", said["id"])[1]["shown"]
         self.assertEqual(approved(scene, said["id"])[0], 0)
         before = claims.load(scene.project).frames[""]
-        code, again = approved(scene, said["id"])
+        code, again = pressed(scene, said["id"], shown)
         self.assertEqual((code, again["said"]), (1, words.AMEND_STALE))
         self.assertEqual(again["gone"], words.APPROVE_WHY["amended"])  # so the picker lets it go
         self.assertEqual(claims.load(scene.project).frames[""], before)
 
-    def test_an_approved_amend_opens_its_work_again_until_done(self):
+    def test_the_new_command_runs_at_the_next_turns_end_with_nothing_declared_again(self):
         scene, handle = tasked(self)
         self.assertNotIn("decision", done_turn(scene, handle))  # P done, every check passing
         key = (
@@ -267,20 +294,22 @@ class AmendTests(unittest.TestCase):
         )
         self.assertFalse(hooks.see(scene.project).pieces[key].moved)
         ran = scene.outside / "ran"
+        calls = len(scene.calls())
         said = amending(scene, command=f"touch {ran}")[1]
         self.assertEqual(approved(scene, said["id"])[0], 0)
         now = hooks.see(scene.project).pieces[key]
-        self.assertTrue(now.done and now.moved)  # its done no longer stands
+        self.assertTrue(now.done and not now.moved)  # its work is as it was, so its done stands
         self.assertFalse(ran.exists())
-        scene.hook("UserPromptSubmit", prompt="Again.")
-        scene.shell(f": frame-loop done {handle_for(scene, P)}", call="again")
+        scene.hook("UserPromptSubmit", prompt="Go on.")
         scene.hook("Stop", stop_hook_active=False)
-        self.assertTrue(ran.exists())  # run at the fresh done
-        self.assertFalse(hooks.see(scene.project).pieces[key].moved)
+        self.assertTrue(ran.exists())
+        self.assertEqual(len(scene.calls()), calls)  # the answers of its other rows stay, with none asked again
+        self.assertEqual(hooks.see(scene.project).shown[key].tension, "fulfilled")
 
-    def test_the_agent_is_told_to_declare_the_work_done_again(self):
-        scene, handle = tasked(self)
-        done_turn(scene, handle)
+    def test_where_no_review_was_kept_the_agent_is_told_to_declare_the_work_done_again(self):
+        scene, handle = tasked(self, passes=False)
+        done_turn(scene, handle)  # its command failed, so nothing of it was reviewed
+        (scene.outside / "pass").write_text("yes\n", "utf-8")
         said = amending(scene)[1]
         self.assertEqual(approved(scene, said["id"])[0], 0)
         told = scene.hook("UserPromptSubmit", prompt="I approved the plan.")

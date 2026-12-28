@@ -34,7 +34,7 @@ class _Later:
 hold, ledger, piece, recoil = (_Later(name) for name in ("hold", "ledger", "piece", "recoil"))
 proposal, review, steps, once = _Later("proposal"), _Later("review"), _Later("steps"), _Later("once")
 settle, running, beside = _Later("settle"), _Later("now"), _Later("beside")  # `now` is a snapshot's tree id here
-finish = _Later("finish")
+finish, amends = _Later("finish"), _Later("amends")
 
 BEHIND = "frame_loop_behind"  # set by the band on the turn's end it passes on, as its check then runs behind the prompt
 # Set by the band on a prompt, a turn's end and watch.STOPPED: when the last turn ended, in seconds, and the ids of the
@@ -82,7 +82,6 @@ TENSION = ("open", "fulfilled", "rest", "unreviewed", "skipped")
 OVER = ("fulfilled", "rest", "documents")  # how a row stands that nothing is left to do for
 # What the band counts beside them: pieces waiting on the switch, rows opened, files outside the plan, commands and
 # rules that did not hold, frame files left out, and files not as approved; the last three stand until mended.
-AMENDED = re.compile(r"\.amend\d+$")  # the id an amend gives the command that takes a check's place
 FLAGS = ("off", "opened", "outside", "unplanned", "failing", "leftout", "unlike", "unlinked")
 AS_WAS = object()  # an event with nothing for the band to show: its line or alert stays as it was
 
@@ -1784,15 +1783,15 @@ def _tasks(seen: Seen) -> tuple[list, dict]:
     return piece.numbered(seen.tree)
 
 
-def _amend_ways(seen: Seen, parts: Optional[dict]) -> list[str]:
-    """For the session alone: each row the review said no to now, with the handle `amend` takes to check it by a
-    command instead."""
-    handles = {(row["words"], part["words"]): handle for handle, (row, part) in steps.check_handles(seen.tree).items()}
+def _amend_ways(seen: Seen, parts: Optional[dict], holds: list = ()) -> list[str]:
+    """For the session alone: each check that did not pass now, a row the review said no to or a command of `holds`
+    that did not hold, with the handle `amend` takes to change it."""
+    missed = {(step, said) for step, read in (parts or {}).items() for said, outcome, _ in read if outcome == "gap"}
+    down = {said for said, result, *_ in holds if result != "held"}
     return [
-        words.amend_way(said, handles[(piece_, said)])
-        for piece_, read in (parts or {}).items()
-        for said, outcome, _ in read
-        if outcome == "gap" and (piece_, said) in handles
+        words.amend_way(check.words, handle)
+        for handle, check in steps.check_handles(seen.tree).items()
+        if (check.words in down if check.hold is not None else (check.row["words"], check.words) in missed)
     ]
 
 
@@ -1816,7 +1815,9 @@ def _amended(seen: Seen) -> dict:
     if root is None:
         return {}
     named = {cid: handle for (_, cid), handle in steps.handles(seen.tree).items()}
-    amended = {hold.get("piece") for hold in root["holds"] if AMENDED.search((hold.get("ledger") or {}).get("id", ""))}
+    amended = {
+        hold.get("piece") for hold in root["holds"] if ledger.AMENDED.search((hold.get("ledger") or {}).get("id", ""))
+    }
     found = {}
     for row in root["claims"]:
         cid = claims.row_id("", row)
@@ -2115,7 +2116,7 @@ def _pieces_block(
         for n, _, said, state, detail, _ in found
         if ((state == "failed" and not held_open) or detail == words.BLOCK_NO_PIECE) and (listed is None or n in listed)
     ]
-    settled += _amend_ways(seen, parts)
+    settled += _amend_ways(seen, parts, holds)
     settled += [] if held_open else [*words.lens_told(looked), *words.told_back(back)]
     read = bool(parts or rows or any(words.lens_read(said) or "why" in said for _, said in looked))
     # spent for none: no step reviewed passed, and no row of one either, as a step takes its worst row's
@@ -2815,7 +2816,9 @@ def _place_told(seen: Seen, place: str, handles: dict, attempts: dict) -> list[s
         lines += attempts.get(key, [])
     if unticked:
         lines.append(words.projects_here(unticked, claims.file_of(place)))
-    lines += [Spare(words.hold(each, approval.hold_is_persons(seen.ticks, place, each))) for each in frame["holds"]]
+    for each in frame["holds"]:  # each check, and under one an amend put there what those before it gave
+        lines.append(Spare(words.hold(each, approval.hold_is_persons(seen.ticks, place, each))))
+        lines += [Spare(words.under(said)) for said in amends.before(seen.where, claims.plan_of(each), each)]
     lines += _drift_told(seen, place)
     here = [each for each in seen.lasts.values() if each["place"] == place]
     lines += [words.last_failed(each["result"], each["name"], each["kind"]) for each in here]

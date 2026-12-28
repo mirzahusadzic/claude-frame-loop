@@ -251,16 +251,22 @@ def address_now(
 
 
 def _less_since(where: Path, held: work.Chain, place: str, piece: dict, address: str) -> bool:
-    """Whether a piece only lost rows since its done at this address, as a plan laid out again took them out: the
-    review kept there was asked every row it has now, and each command it has held there. So what is left keeps the
-    answers it had. One an amend gave a command in a row's place has that command still to run."""
+    """Whether a piece only lost rows since its done at this address, as a plan laid out again took them out or an amend
+    gave them to a command: the review kept there was asked every row it has now, and each other command it has held
+    there. So what is left keeps the answers it had. The command an amend put there has its own result, once it ran
+    (`mended`)."""
     from frameloop import review  # it reads the pieces, so it is reached only when asked
 
     said = review.kept(where, claims.plan_of(piece["rows"][0]), address)
     rows = {part["words"] for row in piece["rows"] for part in (row.get("ledger") or {}).get("parts") or []}
     asked = {row["words"] for row in said["rows"]} if said is not None else set()
     ran = kept(held)
-    return bool(asked) and rows <= asked and all(checked_at(place, hold, address) in ran for hold in piece["holds"])
+    held_there = (checked_at(place, hold, address) in ran or _amended(hold) for hold in piece["holds"])
+    return bool(asked) and rows <= asked and all(held_there)
+
+
+def _amended(hold: dict) -> bool:
+    return ledger.AMENDED.search((hold.get("ledger") or {}).get("id") or "") is not None
 
 
 def left_by_commands(

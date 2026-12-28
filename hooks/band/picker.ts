@@ -15,7 +15,7 @@
 import type { About, Group, Lens, Open, Picker, Place, Proposal } from '../../types'
 import { approveArgs, isAsk, lensesOn } from './frameloop'
 import { LABELS } from './labels'
-import { answerKey, bare, declinedOf, firstCursor, firstGroup, groupOf, groupRows, groupsOf, INPUT, isAnswer, isOffered, noesOf, openCursor, rowsOf, shown, stopsOf, toReview } from './view'
+import { answerKey, bare, changesOf, declinedOf, firstCursor, firstGroup, groupOf, groupRows, groupsOf, INPUT, isAnswer, isOffered, noesOf, openCursor, rowsOf, shown, stopsOf, toReview } from './view'
 import type { RowView } from './view'
 
 type Shown = { id: string; proposal: Proposal; shown: string; check: 'on' | 'off'; settled?: string[]; leaves?: string[]; full?: string; filters?: string[]; lenses?: Lens[]; ticked?: Open['ticked']; revision?: Open['revision'] }
@@ -88,15 +88,16 @@ const after = (s: Picker, effects: Effect[], unwritten: boolean, why = ''): Step
 }
 // What a proposal is about, kept of one that waits.
 const aboutOf = (p: Proposal): About => ({
-  kind: p.kind, place: p.place, ...(p.plan ? { plan: p.plan } : {}), ...(p.amend ? { check: p.amend.replaces } : {}),
+  kind: p.kind, place: p.place, ...(p.plan ? { plan: p.plan } : {}), ...(p.amend ? { checks: changesOf(p).map(c => c.replaces) } : {}),
   ...(p.kind === 'close' ? { rows: [p.reason?.about ?? []].flat() } : {}),
 })
 // Whether a proposal takes the place of an older one: of its kind and place, about the same plan of the frame, or a new
-// plan as it is. An amend takes only one of the same check, a close one that names a row it names too; any other stays,
-// so a plan brought back never drops one that waits beside it.
+// plan as it is. An amend takes only one each of whose checks it changes too, or a change of that one would be lost
+// without a word; a close one that names a row it names too; any other stays, so a plan brought back never drops one
+// that waits beside it.
 const takes = (now: About, was: About): boolean =>
   now.kind === was.kind && now.place === was.place && (now.plan ?? '') === (was.plan ?? '') &&
-  (now.check === undefined || now.check === was.check) && (now.rows === undefined || now.rows.some(row => was.rows?.includes(row)))
+  (now.checks === undefined || (!!was.checks && was.checks.every(id => now.checks!.includes(id)))) && (now.rows === undefined || now.rows.some(row => was.rows?.includes(row)))
 // Whether two proposals are plans apart: the session's answer to a change of one is never the other.
 const apart = (now: About, was: About): boolean => now.kind === 'piece' && was.kind === 'piece' && (now.plan ?? '') !== (was.plan ?? '')
 // The lenses offered now, each ticked as the person left it on screen: the ticks are theirs, whatever plan comes in the
@@ -112,8 +113,7 @@ const opened = (e: Shown, previous?: Open): Open => {
     id: e.id, proposal: e.proposal, shown: e.shown, check: e.check, settled: e.settled ?? [], leaves: e.leaves ?? [], ...(e.full ? { full: e.full } : {}), ...(e.filters?.length ? { filters: e.filters } : {}), ...(e.lenses?.length ? { lenses: ticksKept(e.lenses, previous?.lenses), ticked: e.ticked ?? {} } : {}), ...(e.revision ? { revision: e.revision } : {}), cursor: '', answered: [], kept,
     changing: '', typed: '', changed: '', details: '', help: false, aside: false, writing: false, failed: '',
   }
-  const answered = previous && previous.answered.includes('amend') && sameAmend(previous.proposal, o.proposal)
-    ? ['amend'] : keptAnswers(o)
+  const answered = previous && sameAmend(previous.proposal, o.proposal) ? previous.answered : keptAnswers(o)
   const said = { ...o, answered, ...(previous ? { declined: keptNoes(previous, o) } : {}) }
   const group = firstGroup(said)
   return { ...said, group, cursor: openCursor({ ...said, group }) }
@@ -126,13 +126,10 @@ const askedAnew = (e: Shown, was: Open): Open => {
 }
 const told = (r: RowView): string => answerKey({ ...r, text: bare(r) })
 // Only the immediately previous amend can supply a yes. A command restored after an intervening change
-// needs a fresh answer too. Compare the original values, never the text laid out for the terminal.
-const sameAmend = (from: Proposal, to: Proposal): boolean => {
-  const a = from.amend, b = to.amend
-  return !!a && !!b && !!a.target && !!a.base && !!a.replaces &&
-    a.target === b.target && a.base === b.base && a.replaces === b.replaces && a.piece === b.piece &&
-    a.words === b.words && a.command === b.command
-}
+// needs a fresh answer too. Compare the original values, never the text laid out for the terminal: every check it
+// changes, in every field, so one that asks anything new asks all of it anew.
+const sameAmend = (from: Proposal, to: Proposal): boolean =>
+  changesOf(from).length > 0 && !!from.amend!.base && JSON.stringify(from.amend) === JSON.stringify(to.amend)
 // Each row as a kept answer is known, by its id: its words and its question, without the picker's number; and where
 // several say the same, its place among them and how many they are, so an answer is one row's alone, and none is kept
 // where one of them came or went.
@@ -435,11 +432,11 @@ const numbered = (line: string) => line.replace(/^ {2}(\d+[a-z]?) +/, '$1 ')
 const yesLines = (o: Open): string[] => {
   const told = o.proposal.kind === 'close' ? numberedClosed : numberedYes // a close asks each task the same question
   return rowsOf(o).filter(r => r.status === 'Yes' && !isAnswer(r))
-    .flatMap(r => (r.leave ? r.leave.map(each => `      ${LABELS.leftOut}${each}`) : [amendedYes(o) ?? told(r)]))
+    .flatMap(r => (r.leave ? r.leave.map(each => `      ${LABELS.leftOut}${each}`) : [r.stood ? amendedYes(o, r) : told(r)]))
 }
-// One check changed: the row it checks, then the command that checks it now.
-const amendedYes = ({ proposal: { amend } }: Open): string | undefined =>
-  amend && `      ${shown(amend.words)} · ${LABELS.detailCommand}${shown(amend.command)}`
+// A check changed: the row it checks, then the command that checks it now.
+const amendedYes = (o: Open, r: RowView): string =>
+  `      ${r.own} · ${LABELS.detailCommand}${shown(changesOf(o.proposal)[Number(r.id.slice(1))]!.command)}`
 // What an approval sends: its own sentence, where a task the person closed says so in its one line, then each other
 // thing they said yes to.
 export const approvedText = (o: Open, said: string): string => {

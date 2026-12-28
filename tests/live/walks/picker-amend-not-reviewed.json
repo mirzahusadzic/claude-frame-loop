@@ -1,0 +1,31 @@
+{
+ "what": "A review ended before it was ever made",
+ "start": {"approved": "two-tasks"},
+ "cases": [
+  {"case": "the command fails, so nothing is reviewed",
+   "do": [
+    ["hand", "rm -f pass"],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done.", "I will look."]],
+    ["type", "Go on."]
+   ],
+   "see": ["✗ failed The list keeps its order.", "I will look."],
+   "seconds": 40},
+  {"case": "the picker says that no review is lost by it",
+   "do": [
+    ["hand", "touch pass"],
+    ["session", [{"amend": {"changes": [{"target": "A new note goes after the last one.", "ends_review": true, "reason": "A search shows it.", "command": "grep -q append notes.py"}]}}, "I asked for it."]],
+    ["type", "Check it by a command."]
+   ],
+   "see": ["now read by the review · no review kept", "↳ End the review of this row, and check it by the command alone?"]},
+  {"case": "once approved, Claude is told to declare the step done again",
+   "do": [
+    ["pause", 1],
+    ["press", "y"],
+    ["pause", 1],
+    ["session", ["I declare it done again."]],
+    ["press", "o"]
+   ],
+   "see": ["I approved the plan", "I declare it done again."],
+   "told": ["«The list keeps the order notes came in» · its check amended · not done, handle"]}
+ ]
+}

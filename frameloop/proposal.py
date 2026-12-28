@@ -36,8 +36,14 @@ LEDGER = "ledger"  # an item's labels from the ledger it was built from, in a pr
 PIECE_KEYS = ("found", "ledger")  # a proposal of pieces keeps the items found and the ledger it was built from
 NAMED = re.compile(r"(\d+)\.json")  # a proposal's own name
 PROPOSAL_BYTES = 1 << 20  # a proposal is read up to this, and none past it
-AMEND = "amend"  # what an amend of one check keeps beside the plan it rebuilds: whose it is and what it rests on
-AMEND_KEYS = ("target", "replaces", "by", "piece", "base")
+AMEND = "amend"  # what an amend keeps beside the plan it rebuilds: what it rests on, and each check it changes
+CHANGES = "changes"
+# Of each change: the check it names by its handle and by its id, the new command's id, the words of the step both stand
+# under, how the row was checked and by which command, if any, what that check and those before it gave, as the person
+# reads it now and as it is told from then on, why it changes, as the session gave it and as they read it, and its
+# question.
+CHANGE_KEYS = ("target", "replaces", "by", "piece", "how", "now", "was", "before", "reason", "why", "ask")
+AMEND_KEYS = ("target", "replaces", "by", "piece", "base")  # as a release before kept its one change
 SPLIT = "split"  # a plan laid out again to split one step too large to review: that step's words, and it alone leaves
 
 
@@ -116,6 +122,25 @@ def read(where: Path, ref: str) -> Optional[tuple[dict, bytes]]:
     except (OSError, ValueError, RecursionError, claims.NotPlain, claims.TooLarge):
         return None
     return (held, raw) if not faults(held) and held.get("id") == ref else None
+
+
+def changes_of(held: dict) -> list[dict]:
+    """The checks an amend changes, each as `CHANGE_KEYS`; the one a release before kept with its plan's own reason,
+    and no word of how its check stood. None where the proposal is no amend."""
+    mark = held.get(AMEND) or {CHANGES: []}
+    if CHANGES in mark:
+        return mark[CHANGES]
+    kept = {key: mark[key] for key in ("target", "replaces", "by", "piece")}
+    none = {"how": "seen", "now": None, "was": [], "before": []}
+    return [{**kept, **none, "reason": held["reason"]["words"], "why": "", ASK: ""}]
+
+
+def changed(where: Path, plan: str) -> list[tuple[dict, str]]:
+    """Each change of a check of a plan that a kept amend holds, the newest amend first, with the command it gives."""
+    found = [read(where, str(number)) for number in _numbers(where)]
+    amends = [held for held, _ in filter(None, found) if AMEND in held and held["plan"] == plan]
+    commands = [{each["id"]: (each["check"] or {}).get("command") for each in held[LEDGER]["items"]} for held in amends]
+    return [(change, given[change["by"]]) for held, given in zip(amends, commands) for change in changes_of(held)]
 
 
 def amend_base(root: Optional[dict], plan: str, ticks) -> str:
@@ -1693,16 +1718,39 @@ def _form(proposal) -> None:
         raise claims.Unformed("reason", "keys", proposal["reason"], (("words", "about"), ("kept",)))
     if built:
         _piece(proposal)
-    if AMEND in proposal:  # an amend: the check it rebuilds, the plan it is laid out again under, and that plan's base
-        claims.keys_of(proposal[AMEND], AMEND, AMEND_KEYS)
-        for key in AMEND_KEYS:
-            claims.one_line(proposal[AMEND][key], f"{AMEND}.{key}")
+    if AMEND in proposal:  # an amend: the checks it changes, the plan it is laid out again under, and that plan's base
+        _amend_form(proposal[AMEND])
         claims.need("plan" in proposal, "plan", "line", proposal.get("plan"))
     if SPLIT in proposal:  # the one step its reason is about, which its new steps take the place of
         claims.one_line(proposal[SPLIT], SPLIT)
         claims.need(
             "plan" in proposal and abouts(proposal["reason"]) == [proposal[SPLIT]], SPLIT, "line", proposal[SPLIT]
         )
+
+
+def _amend_form(mark) -> None:
+    """What an amend keeps, in this release's form or, of its one change, in that of the release before."""
+    if isinstance(mark, dict) and CHANGES not in mark:
+        claims.keys_of(mark, AMEND, AMEND_KEYS)
+        for key in AMEND_KEYS:
+            claims.one_line(mark[key], f"{AMEND}.{key}")
+        return
+    claims.keys_of(mark, AMEND, ("base", CHANGES))
+    claims.one_line(mark["base"], f"{AMEND}.base")
+    held = mark[CHANGES]
+    claims.need(isinstance(held, list) and len(held) > 0, f"{AMEND}.{CHANGES}", "claims", held)
+    for n, change in enumerate(mark[CHANGES]):
+        at = f"{AMEND}.{CHANGES}[{n}]"
+        claims.keys_of(change, at, CHANGE_KEYS)
+        for key in ("target", "replaces", "by", "piece", "how", ASK):
+            claims.one_line(change[key], f"{at}.{key}")
+        claims.need(change["now"] is None or claims.is_text(change["now"]), f"{at}.now", "line", change["now"])
+        for key in ("reason", "why"):
+            claims.reason_line(change[key], f"{at}.{key}")
+        for key in ("was", "before"):
+            claims.need(isinstance(change[key], list), f"{at}.{key}", "list", change[key])
+            for said in change[key]:
+                claims.reason_line(said, f"{at}.{key}")
 
 
 def _close_form(proposal: dict) -> None:

@@ -62,20 +62,40 @@ def known_handles(tree: claims.Tree) -> list[str]:
     return [short[key] for key in keys if key in short]
 
 
+class Check(NamedTuple):
+    """The check of one row of a step, as `amend` may change it: the step's row, the id and the words of the row it
+    checks, how it is checked, and, where a command checks it, that command with its hold."""
+
+    row: dict
+    ident: str
+    words: str
+    how: str
+    command: Optional[str] = None
+    hold: Optional[dict] = None
+
+
 def check_handles(tree: claims.Tree) -> dict:
-    """A short handle for each check of a piece's row read in the work, as `amend` takes it: by its handle, (its
-    piece's row, the check), made as a piece's handle is, from the check's own id, its place, words and plan, so it is
-    bound to that plan and that check alone. The fewest hex digits, at least six, no other row's or check's id begins
-    with."""
-    checks = [
-        (row, part, claims.claim_id("", part["words"], claims.plan_of(row)))
-        for row in (tree.frames.get("") or {"claims": []})["claims"]
-        for part in (row.get("ledger") or {}).get("parts") or []
-        if (part.get("check") or {}).get("how") == "seen"
-    ]
+    """A short handle for each check of a step's row, read in the work or a command, as `amend` takes it, never a path
+    rule nor a contract. It is made as a step's handle is, from the check's own id: its place, words and plan, and for a
+    command its step and that command too. So it is bound to that plan and that check alone, and to a command as it
+    stands. The fewest hex digits, at least six, no other row's or check's id begins with."""
+    root = tree.frames.get("") or {"claims": [], "holds": []}
+    checks = {}
+    for row in root["claims"]:
+        for part in (row.get("ledger") or {}).get("parts") or []:
+            how = (part.get("check") or {}).get("how")
+            if how in ledger.READ:
+                cid = claims.claim_id("", part["words"], claims.plan_of(row))
+                checks[cid] = Check(row, part["id"], part["words"], how)
+    steps_ = {(claims.plan_of(row), row["words"]): row for row in root["claims"] if row["narrows"] is None}
+    for hold in root["holds"]:
+        row = steps_.get((claims.plan_of(hold), hold.get("piece")))
+        if row is not None and "command" in hold and "id" in (hold.get("ledger") or {}):
+            cid = claims.digest("check", claims.plan_of(hold), hold["piece"], hold["words"], hold["command"])
+            checks[cid] = Check(row, hold["ledger"]["id"], hold["words"], "command", hold["command"], hold)
     rows = {claims.row_id(place, each) for place, frame in tree.frames.items() for each in frame["claims"]}
-    short = _shortest(rows | {cid for _, _, cid in checks})
-    return {short[cid]: (row, part) for row, part, cid in checks}
+    short = _shortest(rows | checks.keys())
+    return {short[cid]: check for cid, check in checks.items()}
 
 
 def _shortest(ids: set) -> dict:

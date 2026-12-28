@@ -69,6 +69,8 @@ MAKER = "ledger"  # the maker's name a piece's step keeps: code, from the ledger
 # are their own, and are spared.
 ROW_CHARS = 100
 ID = re.compile(r"[A-Za-z][A-Za-z0-9_.-]{0,31}")
+AMENDED = re.compile(r"\.amend\d+$")  # what ends the id of a command an amend put in the place of a check
+ANSWERED = ".asked"  # and stands before it where the person had answered that check's row
 LINES_BYTES = 1 << 24  # a file a reference names is read up to this to count its lines, and none past it
 
 
@@ -1279,16 +1281,14 @@ def rested_on(by_id: dict, ident: str) -> list:
 def settled(frame: dict) -> dict:
     """In a frame of pieces, by item id, the words of each meaning the person settled that the item rests on at any
     depth, nearest first, its own left out: a part checked by the person, which they answered in the picker as they
-    approved. They are part of the step its rows are known by."""
+    approved, one a command checks since among them. They are part of the step its rows are known by."""
     by_id = _items(frame)
-    return {
-        ident: [
-            by_id[at]["words"]
-            for at in rested_on(by_id, ident)
-            if (by_id[at].get("check") or {}).get("how") == "person"
-        ]
-        for ident in by_id
-    }
+    said = {ident: each["words"] for ident, each in by_id.items() if (each.get("check") or {}).get("how") == "person"}
+    for hold in frame["holds"]:  # their answer stands, whatever checks the row now
+        ident = (hold.get("ledger") or {}).get("id") or ""
+        if AMENDED.search(ident) and AMENDED.sub("", ident).endswith(ANSWERED):
+            said[ident] = hold["words"]
+    return {ident: [said[at] for at in rested_on(by_id, ident) if at in said] for ident in by_id}
 
 
 def adopted(frame: dict, draft: dict) -> dict:

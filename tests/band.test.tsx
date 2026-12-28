@@ -535,10 +535,12 @@ test('the lenses are ticked in a tab of their own, and go with the approval', as
   expect(ran.slice(-2)).toEqual(['--lenses', 'scope,security'])
 })
 
+const ENDS_REVIEW = 'End the review of this row, and check it by the command alone?'
 // An amend of the plan: its one seen check given way to a command, as `amend` keeps it beside the plan it rebuilds.
 const AMEND = {
   ...PLAN, reason: { words: 'A line check shows it.', about: 'add saves the note it is given' },
-  amend: { target: 'abc123', replaces: 'IM1', by: 'IM1.amend1', piece: 'add saves the note it is given', base: 'b'.repeat(64) },
+  amend: { base: 'b'.repeat(64), changes: [{ target: 'abc123', replaces: 'IM1', by: 'IM1.amend1', piece: 'add saves the note it is given', how: 'seen', now: null,
+    was: ['now read by the review · failed · «The note is lost.»'], before: [], reason: 'A line check shows it.', why: 'why: A line check shows it.', ask: ENDS_REVIEW }] },
   ledger: { items: [{ id: 'IM1.amend1', layer: 'implementation', role: 'implementation', provenance: 'proposed', status: 'proposed', rests: [],
     words: 'add saves the note it is given.', check: { how: 'command', words: 'add writes the note to notes.md.', command: 'grep -q note notes.md' }, replaces: 'IM1' }] },
 }
@@ -694,7 +696,7 @@ test('a changed check whose plan moved is shown again, built on the plan as it s
   const press = async (...keys: string[]) => {
     for (const key of keys) {
       const { ui, lines } = await pane($)
-      expect(lines.join('\n')).toContain(LABELS.amendRow)
+      expect(lines.join('\n')).toContain('End the review of this row')
       await ui.press({ key })
       await clock.settle()
       await ui.unmount()
@@ -703,12 +705,34 @@ test('a changed check whose plan moved is shown again, built on the plan as it s
   await press('key-y', 'key-o')
   expect(seen.submitted).toEqual([]) // nothing approved, and nothing said to be
   const { ui, lines } = await pane($)
-  expect(lines.some((l: string) => l.includes(LABELS.amendRow) && l.includes(LABELS.review))).toBe(true) // asked anew
+  expect(lines.some((l: string) => l.includes('add saves the note it is given.') && l.includes(LABELS.review))).toBe(true) // asked anew
   await ui.unmount()
   await clock.advance(1000) // the one built anew has stood long enough to be read
   await press('key-y', 'key-o')
   expect(seen.ran.filter((argv: string[]) => argv.includes('approve')).map((argv: string[]) => argv[2])).toEqual(['p1', 'a2'])
   expect(seen.submitted.some((said: string) => said.includes('I approved 2 rows.'))).toBe(true)
+})
+
+// A check may answer while its change waits in the picker: what it gave then is what the person reads before they say yes.
+test('a changed check that answered as a turn ended is shown with that answer, and asked anew', async ($, on) => {
+  const given: Given = {}
+  const { seen, propose, clock } = await world($, on, given)
+  await propose(AMEND)
+  const first = await pane($)
+  await first.ui.press({ key: 'key-y' })
+  await clock.settle()
+  await first.ui.unmount()
+  const [change] = AMEND.amend.changes
+  seen.files[`${FOLDER}/proposals/a2.json`] = JSON.stringify({ ...AMEND, id: 'a2', amend: { ...AMEND.amend, changes: [{ ...change, was: ['now read by the review · passed'] }] } })
+  given.moved = { p1: 'a2' } // `show` answers the one built again
+  seen.files[`${FOLDER}/live/s1.json`] = JSON.stringify({ line: 'frame-loop · checked', tension: { open: 1, fulfilled: 1, rest: 0 }, at: 9 })
+  await clock.advance(1000)
+  await clock.settle()
+  const { ui, lines } = await pane($)
+  await ui.unmount()
+  expect(lines.join('\n')).toContain('now read by the review · passed')
+  expect(lines.some((l: string) => l.includes('add saves the note it is given.') && l.includes(LABELS.review))).toBe(true)
+  expect(verbs(seen)).not.toContain('approve')
 })
 
 // «At most two plans are open at any time», also where the second was approved elsewhere while this one stood open.
@@ -1050,13 +1074,16 @@ test('a close, and a plan sent with no order, stand in the picker and are never 
   expect(await quiet($, TOOL, { title: 'notes', items: [] }, { isInterrupted: true })).toEqual(['engine']) // the host's own row says so
 })
 
-test('the amend call is one quiet line that names its command, and its result none', async ($, on) => {
+test('the amend call is one quiet line that names its commands, and its result none', async ($, on) => {
   await world($, on)
-  const input = { target: 'abc123', reason: 'A run shows it.', check: { how: 'command', command: 'test -f pass' } }
+  const one = { target: 'abc123', ends_review: true, reason: 'A run shows it.', command: 'test -f pass' }
+  const input = { changes: [one] }
   const amend = 'mcp__frame-loop__amend'
   expect(await quiet($, amend, input)).toEqual([`${LABELS.name} · ${LABELS.inPicker} · ${LABELS.proposed} ${LABELS.detailCommand}test -f pass`])
   expect(await quiet($, amend, input, { isErrored: true })).toEqual([`${LABELS.name} · ${LABELS.sentBack} · ${LABELS.proposed} ${LABELS.detailCommand}test -f pass`])
   expect(await quiet($, amend, input, { isRunning: true })).toEqual([`${LABELS.name} · ${LABELS.proposing} ${LABELS.detailCommand}test -f pass`])
+  const both = { changes: [one, { target: 'def456', now: 'true', reason: 'It tested nothing.', command: 'npm test' }] }
+  expect(await quiet($, amend, both)).toEqual([`${LABELS.name} · ${LABELS.inPicker} · ${LABELS.proposed} ${LABELS.detailCommand}test -f pass · npm test`])
   const result = await $.ui.mount({ plugin: 'frame-loop', component: 'ToolResult', requestId: 'call-q', surface: 'terminal',
     props: { tool_use_id: 'call-q', tool: amend, output: 'Stored as p1.', isErrored: false } })
   expect(await result.findAll({ type: 'Text' })).toEqual([])
@@ -2795,7 +2822,7 @@ test('a turn ends at once: every hook beneath runs, each told the check is the b
 
 for (const [name, tool, sent] of [
   ['a plan', TOOL, QUIET],
-  ['an amend', 'mcp__frame-loop__amend', { target: 'abc123', reason: 'A line check shows it.', check: { how: 'command', command: 'true' } }],
+  ['an amend', 'mcp__frame-loop__amend', { changes: [{ target: 'abc123', ends_review: true, reason: 'A line check shows it.', command: 'true' }] }],
 ] as const) {
   test(`${name} sent while the last turn's check runs opens in the picker at once`, async ($, on) => {
     const gate = gated()
@@ -2804,7 +2831,7 @@ for (const [name, tool, sent] of [
     await looks(clock)
     expect((await $.tool.call({ tool, ...sent } as any)).deny).toBeUndefined()
     const { ui, lines } = await pane($)
-    expect(lines.join('\n')).toContain(tool === TOOL ? 'add saves the note it is given' : LABELS.amendRow)
+    expect(lines.join('\n')).toContain(tool === TOOL ? 'add saves the note it is given' : 'End the review of this row')
     await ui.unmount()
     expect(seen.rows).toEqual([]) // the check still runs
     gate.open()

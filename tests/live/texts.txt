@@ -8,6 +8,7 @@
 # root: a file only the computer's administrator can make
 # kept: written in a file of the tool's or the project's, and drawn nowhere
 # unoffered: a lens the picker does not offer
+# large: a frame file at its size limit, which no plan of a walk comes near
 screen · hand-at-a-terminal · HEAD
 screen · start-no-git · NOT_GIT
 screen · start-no-git-program · NO_GIT
@@ -44,12 +45,12 @@ claude · start-with-plan · NEXT_ACT
 claude · report-changed-by-done ·   failed, «what the reviewer said» → mend the work by that sentence and declare the step done again; where something the person asked for since makes the row untrue, undo nothing and leave the step, as the picker asks the person; where the work is right and no line of its change can show it, `amend` its check to a command; where the sentence is wrong about the work, propose the reason alone, to close it
 claude · report-open-again ·   open again, files changed after done → read the step as it stands: where it still holds, declare it done again; where it does not, mend it and declare it done; where something the person asked for since makes it untrue, undo nothing and leave it, as the picker asks the person
 claude · report-while-it-runs ·   not done, or no review kept → declare the step done
-claude · once-waits ·   command failed, exit <code> → run the command yourself; then fix the work, or propose the plan again where the command is at fault
+claude · once-waits ·   command failed, exit <code> → run the command yourself; then fix the work, or `amend` the check where the command is at fault
 claude · report-checks ·   failed, touched: <files> → put those files back as they were; where the work needs the change, change nothing more of them and tell the person why, as the person decides
 claude · merge-still-open ·   no step carried → name the step: its marker takes in what this session edited since the one before
 claude · report-command-timed-out ·   done, check still to come, or next turn's end → nothing: its check comes by itself, as a turn ends
 claude · asks-secret ·   not reviewed, line held back (<kind>) → take it out of the lines named, never writing it again, and declare the step done again; where it is no secret, change nothing and say so
-claude · report-history-gone ·   not reviewed, no lines changed → make its change under its own carry and declare the step done again; where it needs none, say so
+claude · report-no-code ·   not reviewed, no lines changed → make its change under its own carry and declare the step done again; where it needs none, say so
 claude · asks-behind-plan ·   not reviewed, <why>, or open, asked at the end → nothing: the picker asks the person; after a change, its next done is reviewed again
 claude · report-lens ·   ◦ a lens, one more question the person has each review answer, «what it found» → nothing failed: where it is right and its mend small and within what was asked, mend it under that step's carry and declare the step done again; where it is not right, or its mend would take more than was asked, change nothing for it and tell the person why, as the person decides
 claude · report-split ·   open, past the KB limit → propose the plan again, its reason about that step, with the task it serves and smaller steps in its place; once approved, set its edits aside and make each step's under its own carry; where it has no smaller step, as a lockfile, propose the reason alone, to accept it without a review
@@ -62,7 +63,7 @@ claude · approve-past-two-plans · PROPOSE
 screen · again-given · OPEN
 screen · again-given · FULFILLED
 screen · asks-failed · REST
-claude · picker-documents · DOCUMENTS
+screen · picker-documents · DOCUMENTS
 screen · picker-close · SETTLED
 screen · start-records-unread · PROJECTS
 screen · hand-at-a-terminal · PERSONS
@@ -109,8 +110,8 @@ claude · frame-changed-by-hand · STILL
 screen · report-checks · STILL_FAILED
 screen · asks-behind-plan · COUNTED
 none · kept; tests/test_counted_words.py · COUNT
-claude · picker-documents · COUNT_DOCUMENTS
-claude · again-given · NOT_READ_OF
+screen · picker-documents · COUNT_DOCUMENTS
+screen · approve-past-two-plans · NOT_READ_OF
 screen · report-records-linked · CHECK_FAILED
 screen · report-while-it-runs · STOPPED_ALERT
 claude · picker-amend · AGAINST
@@ -134,7 +135,7 @@ screen · close-queued · UNAPPROVED_PROPOSALS
 claude · again-given · READ
 claude · picker-amend · AGAINST_PREDICTION
 screen · report-lock · READING_LOCKED
-screen · markers · CARRIES_IDLE
+claude · report-no-code · CARRIES_IDLE
 screen · report-outside-finished · OUTSIDE_PLAN
 screen · not-as-approved · NOT_LINKED
 screen · again-given · FILE
@@ -180,7 +181,7 @@ screen · again-given · BLOCK_GOES_ON
 claude · approve-past-two-plans · BLOCK_NO_PIECE
 screen · again-given · BLOCK_DUE
 screen · check-still-to-come · BLOCK_TO_RUN
-claude · report-while-it-runs · NO_REVIEW_KEPT
+screen · picker-amend-several · NO_REVIEW_KEPT
 screen · again-given · BLOCK_CHECKS
 claude · not-as-approved · BLOCK_PIECE_FAILED
 screen · report-records-linked · SAID
@@ -191,7 +192,7 @@ screen · command-help · switch
 screen · report-records-linked · records
 screen · start-no-git · git
 screen · again-given · line
-screen · approve-past-two-plans · review
+screen · asks-at-the-end · review
 screen · again-given · claude
 screen · once-waits · router
 screen · report-history-gone · NO_WORK
@@ -225,7 +226,7 @@ claude · report-checks · STRAYED
 screen · asks-behind-plan · NOTHING_BOUGHT
 claude · again-given · HANDLES_PIECES
 screen · hand-at-a-terminal · HANDLE_LINE
-claude · picker-amend · AMEND_DONE_AGAIN
+claude · picker-amend-not-reviewed · AMEND_DONE_AGAIN
 claude · markers · MARKER_REFUSED
 claude · report-shell-elsewhere · SHELL_ELSEWHERE
 claude · markers · no step named {handle} in {project}, {known}
@@ -282,7 +283,6 @@ screen · propose-file-out-of-form · NOT_PROPOSED
 claude · picker-every-row · MENDED
 none · guard; tests/test_rare_lines.py · LEDGER_ID_TAKEN
 screen · propose-slips · WHOLE_STEP
-claude · propose-faults · AMEND_TARGET
 claude · propose-amend-unbound · AMEND_UNBOUND
 screen · propose-file-out-of-form · PROPOSAL_ITSELF
 screen · frame-changed-by-hand · KEYS_EXACTLY
@@ -292,7 +292,14 @@ screen · frame-out-of-form · GOT_EMPTY
 screen · report-long-answer · GOT_CUT
 screen · frame-out-of-form · words on one line, with no line break, control or separator
 screen · propose-file-out-of-form · words on one line, with no line break or control
-screen · frame-out-of-form · "command"
+claude · propose-faults · a check of an open row of a plan approved here, by its handle or by words that row alone has
+claude · picker-amend-several · a check no other change here names
+claude · approve-past-two-plans · a check of the plan of the first change
+claude · picker-amend-several · the command that checks that row now, whole, as the status gives it
+claude · picker-amend-several · left out, as a review reads that row and no command
+claude · picker-amend · true, as a review reads that row and ends with this change
+claude · picker-amend-several · left out, as a command checks that row and no review
+claude · picker-amend-several · another command than the one there now
 screen · frame-changed-by-hand · a list of one or more lines of words
 screen · frame-changed-by-hand · a list
 screen · frame-changed-by-hand · a list of one or more
@@ -383,6 +390,12 @@ claude · picker-every-row · no work serves it, asked of the person whether to 
 screen · asks-closed · closed
 screen · asks-no · left open
 screen · asks-at-the-end · AT_END
+screen · picker-amend · {when} read by the review
+screen · picker-every-row · {when} answered at the approval and read by the review
+screen · picker-amend-several · {when} checked by {command}
+screen · picker-amend · now
+claude · picker-amend · before,
+screen · picker-amend · AMEND_WHY
 screen · again-given · PLAN_APPROVED
 screen · approve-past-two-plans · APPROVE_REFUSED
 screen · two-sessions-three-plans · THIRD_PLAN
@@ -392,6 +405,8 @@ claude · picker-every-row · RISK_TAKEN
 screen · propose-over-plan · RECOIL_DISMISS
 screen · asks-failed · CLOSE_ASK
 screen · asks-behind-plan · ACCEPT_ASK
+screen · picker-amend · AMEND_ENDS
+screen · picker-amend-several · AMEND_SWAPS
 screen · asks-secret · ACCEPTED_WHY
 screen · asks-no · ANSWERED
 none · kept; tests/test_settled_by_you.py · ACCEPTED
@@ -405,7 +420,7 @@ screen · settings-lens · REVIEWER_ROUTED
 screen · hand-at-a-terminal · ON
 screen · hand-at-a-terminal · USAGE
 screen · word-of-older-release · WORD_SET_ASIDE
-screen · approve-past-two-plans · frame full with {open}
+none · large; tests/test_plans.py · frame full with {open}
 screen · hand-at-a-terminal · a plan is approved whole
 screen · hand-at-a-terminal · no proposal {id}
 screen · approve-refused · a folder linked or not writable
@@ -447,7 +462,7 @@ screen · report-lens-limits · needs about {n} tokens, {limit} allowed
 screen · again-given · needs about {n} tokens
 screen · again-given · costs up to {usd}
 screen · lens-past-cost · costs up to {usd}, {left} left of {limit}
-screen · approve-past-two-plans · {left} left
+screen · asks-at-the-end · {left} left
 screen · settings-lens · up to {usd} per call
 screen · lens-no-price · its maximum cost is unknown
 screen · again-given · ${n}
@@ -524,7 +539,7 @@ screen · close-queued · Why it is back
 screen · start-with-plan · Approved elsewhere
 screen · asks-behind-plan · I'd build
 screen · agent-works · Check
-screen · approve-past-two-plans · Review
+screen · asks-at-the-end · Review
 screen · picker-answers · Yes
 screen · picker-answers · No
 screen · approve-past-two-plans · OK, build it
@@ -535,7 +550,7 @@ claude · hand-at-a-terminal · frame-loop · the person’s message is a change
 claude · picker-changes · row
 claude · hand-at-a-terminal · frame-loop · next: propose it again with the change · build nothing until approved · a message not about it → answer it; it opens again unchanged · asked to drop it → withdraw it
 screen · hand-refused · writing…
-screen · approve-past-two-plans ·  · {n} left to answer
+screen · asks-at-the-end ·  · {n} left to answer
 screen · picker-ok-waits · OK given · goes through once the running command ends
 screen · extra-closed · Extra: 
 screen · picker-every-row · Asked at the end: 
@@ -565,7 +580,7 @@ screen · settings-tabs · tab
 screen · again-given · next
 screen · picker-found-under-a-task · pgup pgdn
 screen · picker-found-under-a-task · a page
-screen · approve-past-two-plans · details
+screen · asks-at-the-end · details
 screen · picker-tabs · h
 screen · approve-past-two-plans · help
 screen · picker-tabs · esc
@@ -583,7 +598,7 @@ screen · approve-past-two-plans · Lenses
 screen · picker-every-row · [x]
 screen · picker-documents · model call{s} for each finished step
 screen · picker-every-row · At least one must stay ticked. /frame-loop off stops all reviews.
-screen · approve-past-two-plans · To answer
+screen · asks-at-the-end · To answer
 screen · picker-every-row · Risks you take
 screen · close-queued · Taken out of the plan
 screen · asks-behind-plan · Steps that did not pass
@@ -651,10 +666,9 @@ screen · close-queued · closed · nothing written
 none · race; tests/test_words.py · not shown here
 claude · again-given · Withdraw the proposal open in frame-loop’s picker, at the person’s word: only while their change to it, sent from the picker or typed at the prompt, stands unanswered, or in the turn of a message they sent with the picker closed, and only where they asked to drop it altogether. Nothing of it is approved or written. Otherwise propose it again with their change.
 claude · again-given · the id of the proposal to withdraw, as the picker holds it
-claude · approve-past-two-plans · Check one row of an approved plan by a command instead of the review: `target`, the handle frame-loop gave for that check, `reason`, why the command shows the same row, and `check`, { how: "command", command }. frame-loop rebuilds the plan around that one change and opens it in the picker; only the person approves it. Once approved, the row’s step opens again and needs its done again.
-screen · picker-amend · Checked by a command now: 
+claude · again-given · Change what checks one or more rows of an approved plan, each to a command. Use it where a command of the plan is itself at fault, or where a command shows a row better than a review of the change does, never to get past a check the work does not meet. frame-loop rebuilds the plan around the changes and opens it in the picker, with a question for each; only the person approves it. Each change names its `target`, the new `command` and the `reason`, and says what gives way: - Where a command checks the row now, `now`: that command, whole, as the status gives it. - Where a review reads the row, `ends_review`: true. That review of the row then ends for good. Send it only where you mean to end one, never to mend a command. A change that does not fit its target is sent back with nothing kept. Every other row keeps its review and its answers, and the new command runs at the next turn’s end where the step is done.
 screen · picker-closed-for-now · refused · no change of the person’s stands to proposal
-claude · propose-over-plan · This ledger has a reason, so it is laid out under the request its plan was approved under; a new plan carries no reason.
+none · host; tests/band.test.tsx · This ledger has a reason, so it is laid out under the request its plan was approved under; a new plan carries no reason.
 screen · folder-shut · frame-loop: look · approvals and switch not put back
 claude · approve-past-two-plans · Bring the person’s request to them as a plan in frame-loop’s picker, where they approve it. Call this before the first edit when they ask for work that no approved plan covers, however small, and again, with a `reason`, when approved work turns out wrong or is to change. Don’t call it for a question, or for work an approved plan already covers. You sort the request, and frame-loop builds the plan from that. It takes two calls: 1. A title alone. It keeps nothing, and answers with their request and the sieve, the lists to sort it on. Think the request through with it before you settle on any plan. 2. The matrix that gives: each thing they asked for, each you read into it, propose or found, and each you cannot know yet, as an item with its four labels, what it rests on and how it is checked, and the order of work. frame-loop mends small slips in it, and answers with what to do next or what to put right. What becomes of the items Each item says one thing. Its labels are yours to give: frame-loop makes none up, and sorts the items by them. - A declared commitment becomes a task. Give one for each thing they asked for: what the software does once it is done, in plain words of your own. Leave none out, as the picker asks about one that no work serves. - What you propose becomes the work under the task it rests on. - An unknown with no check becomes a risk, which they take as they approve. - What you found and what you read into their words stand beside the plan, unless they are checked. - Each step of the `order` carries the items its work makes so. How each item is checked With the check on, one review reads each finished step’s code change and answers yes or no for each item checked `seen` or `person`. What that change does not show is looked for in the plan’s other finished steps. - `seen`: something the software does that the changed lines show. Ask which lines would show it. If none would, or only a test’s, use another check. - `command`: something only a run shows, such as tests that pass, an exact number, or old behaviour that stays. It proves only what it tests. - `person`: a choice only they can make, such as what a word of theirs means. The check’s words ask them as they approve. The item says what the software does if they say yes, and the review looks for that in your change. A limit they accept in code you leave as it is shows in no change, so it is an unknown. - `untouched`: files that must stay as they are. - A task with no check passes once all the work under it has. One that no code change shows, as «It comes with a test.», takes the command as its own check, with no work under it for the same. Tests you add unasked need no item. Give each task about what the software does an item checked `seen`, even where commands cover it too. No review reads tests or documents: check those by a command, and never call them verified. Example `{"title":"Count the notes","items":[{"id":"T1","words":"The list says how many notes there are.","layer":"user_posture","role":"commitment","provenance":"declared","status":"established"},{"id":"W1","words":"The count follows each note added or removed.","layer":"implementation","role":"implementation","provenance":"proposed","status":"proposed","rests":[{"kind":"item","id":"T1"}],"check":{"how":"seen"}},{"id":"W2","words":"The tests of the count pass.","layer":"evidence","role":"evidence","provenance":"proposed","status":"proposed","rests":[{"kind":"item","id":"T1"}],"check":{"how":"command","command":"python3 -m unittest tests.test_count"}}],"order":[{"words":"The list counts its notes","carries":["W1","W2"]}]}`
 claude · approve-past-two-plans · the matrix the sieve gives: one entry for each thing they asked for, each you read into it, each you propose or found, and each you cannot know yet

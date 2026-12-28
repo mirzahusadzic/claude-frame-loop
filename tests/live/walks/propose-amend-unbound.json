@@ -13,7 +13,7 @@
   {"case": "Claude is asked for the plan again",
    "do": [
     ["hand", "for d in \"$HOME\"/.frame/loop/claude/shop-*; do rm -f \"$d\"/proposals/*.json; done"],
-    ["session", [{"amend": {"target": "A new note goes after the last one.", "reason": "The order is counted by a test.", "check": {"how": "command", "command": "test -f pass"}}}, "I will propose it again."]],
+    ["session", [{"amend": {"changes": [{"target": "A new note goes after the last one.", "ends_review": true, "reason": "The order is counted by a test.", "command": "test -f pass"}]}}, "I will propose it again."]],
     ["type", "Check it by a command."]
    ],
    "see": ["I will propose it again."],

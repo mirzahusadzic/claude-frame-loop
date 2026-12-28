@@ -84,12 +84,12 @@ class HandlesAgainTests(unittest.TestCase):
         self.approve(lay([], [], title="Close it", reason={"words": "Not wanted now.", "about": TWO}))
         self.assertEqual(self.told(), [KEEPS])
 
-    def test_a_step_whose_check_was_amended_is_told_by_that_line_alone(self):
+    def test_a_done_step_whose_check_was_changed_is_not_to_be_done_again(self):
         self.finish(FINDS)
         code, answer = approved(self.scene, amending(self.scene, HITS, "true")[1]["id"])
         self.assertEqual(code, 0, answer)
         self.assertEqual(self.told(), [KEEPS])
-        self.assertEqual(len([line for line in self.said if FINDS in line and "handle" in line]), 1, self.said)
+        self.assertEqual([line for line in self.said if FINDS in line and "handle" in line], [], self.said)
 
 
 if __name__ == "__main__":

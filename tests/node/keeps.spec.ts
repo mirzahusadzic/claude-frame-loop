@@ -35,12 +35,18 @@ test('a plan sent again takes the place of the one about the same plan, open or 
   assert.deepEqual([ids(open.state), replaced(open.effects)], ['8 3', ['2 by 8']])
 })
 
-test('an amend takes the place of an amend of the same check alone, and a close that of one that names a row it names', () => {
+test('an amend takes the place of one whose every check it changes, and a close that of one that names a row it names', () => {
   const by = 'IM2.amend1'
-  const second = { ...AMEND, id: '6', amend: { ...AMEND.amend, replaces: 'IM2', by }, ledger: { items: [{ ...AMEND.ledger.items[0]!, id: by }] } }
+  const other = { ...AMEND.amend.changes[0]!, replaces: 'IM2', by }
+  const second = { ...AMEND, id: '6', amend: { ...AMEND.amend, changes: [other] }, ledger: { items: [{ ...AMEND.ledger.items[0]!, id: by }] } }
   const { state } = run([proposed(NEW), proposed(BACK), proposed(AMEND), proposed(second), proposed(CLOSE)])
   assert.equal(ids(state), '1 2 4 6 5')
   assert.equal(ids(run([proposed({ ...AMEND, id: '7' })], state).state), '1 2 7 6 5')
+  // one of both takes the place of either; and one of the first alone never that of both, or the second would be lost
+  const both = { ...second, id: '8', amend: { ...AMEND.amend, changes: [AMEND.amend.changes[0]!, other] } }
+  const now = run([proposed(both)], state).state
+  assert.equal(ids(now), '1 2 8 5')
+  assert.equal(ids(run([proposed({ ...AMEND, id: '9' })], now).state), '1 2 8 5 9')
   const close = (about: string | string[]) => proposed({ ...CLOSE, id: '8', reason: { words: 'It is done.', about } })
   assert.equal(ids(run([close('A second.')], state).state), '1 2 4 6 8')
   assert.equal(ids(run([close('A third.')], state).state), '1 2 4 6 5 8')

@@ -12,7 +12,7 @@
    "seconds": 60},
   {"case": "a change of one check names a check there is",
    "do": [
-    ["session", [{"amend": {"target": "nowhere", "reason": "A test counts it.", "check": {"how": "command", "command": "true"}}}, "There is no such check."]],
+    ["session", [{"amend": {"changes": [{"target": "nowhere", "ends_review": true, "reason": "A test counts it.", "command": "true"}]}}, "There is no such check."]],
     ["type", "Check it by a command."]
    ],
    "see": ["There is no such check."],

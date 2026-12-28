@@ -398,8 +398,8 @@ AT_END = "asked at the end"  # beside a row nothing here can check, the person's
 NO_REVIEW_KEPT = "no review kept"
 # The same task as the session is told it, at its next prompt: the way on, and the close by the reason alone.
 CLOSE_WAY = "frame-loop: «{words}» · {state}"
-# A check read in the work that did not pass, with the handle `amend` takes to check it by a command instead.
-AMEND_WAY = "frame-loop: «{words}» · to check it by a command, amend target {handle}"
+# A check that did not pass, one read in the work or a command, with the handle `amend` takes to change it.
+AMEND_WAY = "frame-loop: «{words}» · to change its check, amend target {handle}"
 # What the session does next, by the state or cause it reads: one table. Where the band runs, each row is told with the
 # state it is for (`acts`); where none does, the table is told whole, once, with the markers and the close (`briefing`).
 NEXT_ACTS_HEAD = "frame-loop · next acts"
@@ -422,7 +422,7 @@ NEXT_ACTS = (
     (f"not done, or {NO_REVIEW_KEPT}", "declare the step done"),
     (
         "command failed, exit <code>",
-        "run the command yourself; then fix the work, or propose the plan again where the command is at fault",
+        "run the command yourself; then fix the work, or `amend` the check where the command is at fault",
     ),
     (
         "failed, touched: <files>",
@@ -719,7 +719,14 @@ INSIDE += (PROPOSAL_FAULT,)
 EXPECTED = {
     "line": "words on one line, with no line break, control or separator",
     "reason-line": "words on one line, with no line break or control",
-    "amend-how": '"command"',
+    "amend-target": "a check of an open row of a plan approved here, by its handle or by words that row alone has",
+    "amend-once": "a check no other change here names",
+    "amend-plan": "a check of the plan of the first change",
+    "amend-now": "the command that checks that row now, whole, as the status gives it",
+    "amend-no-now": "left out, as a review reads that row and no command",
+    "amend-ends": "true, as a review reads that row and ends with this change",
+    "amend-no-ends": "left out, as a command checks that row and no review",
+    "amend-other": "another command than the one there now",
     "lines": "a list of one or more lines of words",
     "list": "a list",
     "claims": "a list of one or more",  # a frame file's claims, and a ledger's items
@@ -792,9 +799,17 @@ PROPOSED = "frame-loop · proposal {id}: kept"
 CLOSE_PASSED = "frame-loop: «{words}» · passed · not closed"  # a task a close names
 NOT_PROPOSED = "frame-loop: propose · not kept"
 FAULTS += (NOT_PROPOSED,)
-# `amend`: one check of an approved plan, read in the work, kept as a proposal checking it by a command instead.
-AMEND_TARGET = "`target` · no check here, read in the work of an open row of a plan approved here, has it"
-AMEND_UNBOUND = "`target` · the proposal its plan was approved from is no longer kept · propose the plan again"
+# `amend`: checks of an approved plan, kept as a proposal checking each by a command instead.
+AMEND_UNBOUND = "`{field}` · the proposal its plan was approved from is no longer kept · propose the plan again"
+# What checked the row an amend changes, before its state and why: as it is now for the person to read as they answer,
+# and as it was before in the status from then on.
+AMEND_STOOD = {
+    "seen": "{when} read by the review",
+    "person": "{when} answered at the approval and read by the review",
+    "command": "{when} checked by {command}",
+}
+AMEND_WHEN = {"now": "now", "before": "before,"}
+AMEND_WHY = "why: {reason}"
 # What a draft was mended of before its form was read (`mends`), told the session under the plan's sentence: the row,
 # and what it is now, one of MENDS.
 MENDED = "frame-loop: propose · mended «{words}» · {now}"
@@ -843,7 +858,7 @@ FAULTS += tuple(
 )
 # A plan that would leave its frame out once set into it, said as the frame's own fault would say it.
 FAULTS += tuple(PROPOSAL_FAULT.format(reason=reason) for reason in (PUT_WITH_NONE, CHECK_WITH_NONE, LEDGER_REF_NONE))
-FAULTS += tuple(PROPOSAL_FAULT.format(reason=reason) for reason in (AMEND_TARGET, AMEND_UNBOUND))
+FAULTS += tuple(PROPOSAL_FAULT.format(reason=reason) for reason in (AMEND_UNBOUND,))
 
 # The writer and the switch: the person's own hand, which the band calls. A hook never says these.
 # A proposal of pieces approved, in the person's voice: the plan in one count of its tasks and commands, and each of
@@ -867,6 +882,11 @@ CLOSE_ASK = "Keep this row as it stands, closed by you?"
 # A step whose change is past what a review reads, taken by the person as it stands: its ground, which tells it apart
 # from a row closed, so it is told not reviewed and never closed or passed.
 ACCEPT_ASK = "Accept this step as it stands, without a review?"
+# A check changed by `amend`, by how the row was checked: each its own question, since a review that ends takes with it
+# what it would find later, and a command only gives way to another.
+AMEND_ENDS = "End the review of this row, and check it by the command alone?"
+AMEND_SWAPS = "Run this command in place of the one there now?"
+AMEND_ASKS = {"seen": AMEND_ENDS, "person": AMEND_ENDS, "command": AMEND_SWAPS}
 ACCEPTED_WHY = "accepted without a review"
 # The person's answers about the steps the picker asked about by itself, as the band sends them in the person's voice,
 # and what each came to: closed, or left open, so neither asked about nor sent back until it changed. By whom stands in
@@ -1320,7 +1340,6 @@ TOLD = (
             MENDED,
             LEDGER_ID_TAKEN,
             WHOLE_STEP,
-            AMEND_TARGET,
             AMEND_UNBOUND,
         ),
     ),
@@ -1331,6 +1350,10 @@ TOLD = (
     ("Names: what a mend made of a row", (NO_NAME_STEP, *MENDS.values())),
     ("Names: what became of a step the picker asked about", (*ANSWERS.values(), AT_END)),
     (
+        "Names: how a check stood that another takes the place of",
+        (*AMEND_STOOD.values(), *AMEND_WHEN.values(), AMEND_WHY),
+    ),
+    (
         "The writer, the switch and filter trust: the person's own hand, which the band calls",
         (PLAN_APPROVED, APPROVE_REFUSED, THIRD_PLAN, HAND_REFUSED)
         + (
@@ -1339,6 +1362,8 @@ TOLD = (
             RECOIL_DISMISS,
             CLOSE_ASK,
             ACCEPT_ASK,
+            AMEND_ENDS,
+            AMEND_SWAPS,
             ACCEPTED_WHY,
             ANSWERED,
             ACCEPTED,
@@ -2498,6 +2523,25 @@ def close_way(said: str, state: str) -> str:
 
 def amend_way(said: str, handle: str) -> str:
     return AMEND_WAY.format(words=inert(said), handle=handle)
+
+
+def check_stood(when: str, how: str, outcome: Optional[str], why: Optional[str], command: Optional[str]) -> str:
+    """What a check gave that a change takes the place of: what checked the row, and its last answer or result, with
+    why."""
+    if how == "command":
+        state = FULFILLED if outcome == "held" else STATE_NOT_RUN if outcome is None else result_said(outcome)
+    else:
+        state = BLOCK_STATES.get(outcome, NO_REVIEW_KEPT)
+    said = AMEND_STOOD[how].format(when=AMEND_WHEN[when], command=inert(command or ""))
+    return SEP.join([said, state, *([why] if why else [])])
+
+
+def amend_why(reason: str) -> str:
+    return AMEND_WHY.format(reason=inert(unseparated(reason)))
+
+
+def under(said: str) -> str:
+    return f"  {said}"  # a line of its own under the row it is of, as a handle's
 
 
 def amend_done_again(said: str, handle: str) -> str:

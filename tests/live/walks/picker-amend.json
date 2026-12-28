@@ -1,8 +1,6 @@
 {
- "what": "One check of an approved plan, by a command instead",
- "start": {
-  "approved": "two-tasks"
- },
+ "what": "The review of one row, given way to a command",
+ "start": {"approved": "two-tasks"},
  "cases": [
   {"case": "the review says no, and names no way of its own to the person",
    "do": [
@@ -12,25 +10,31 @@
    ],
    "see": ["✗ failed A new note goes after the last one.", "A command shows it."],
    "seconds": 40},
-  {"case": "the change is one row, its command under it",
+  {"case": "a command sent to it with no word that its review ends opens no picker",
    "do": [
-    ["session", [{"amend": {"target": "A new note goes after the last one.", "reason": "The order is counted by a test.", "check": {"how": "command", "command": "test -f pass"}}}, "I asked for it."]],
+    ["session", [{"amend": {"changes": [{"target": "A new note goes after the last one.", "reason": "The order is counted by a test.", "command": "test -f pass"}]}}, "It names a review, so nothing changed."]],
+    ["type", "Mend the command that is at fault."]
+   ],
+   "see": ["It names a review, so nothing changed."],
+   "told": ["true, as a review reads that row and ends with this change"],
+   "not": ["OK, build it", "End the review of this row"]},
+  {"case": "the change is one row: what is lost, the command, why, and its question",
+   "do": [
+    ["session", [{"amend": {"changes": [{"target": "A new note goes after the last one.", "ends_review": true, "reason": "The order is counted by a test.", "command": "test -f pass"}]}}, "I asked for it."]],
     ["type", "Check it by a command."]
    ],
-   "see": ["The order is counted by a test.", "Checked by a command now:", "test -f pass"]},
-  {"case": "a yes changes that check alone",
-   "do": [["pause", 1], ["press", "y"], ["pause", 2], ["session", ["I will declare it again."]], ["press", "o"]],
-   "see": [
-    "I approved the plan",
-    "A new note goes after the last one. · command: test -f pass",
-    "I will declare it again."
-   ]},
-  {"case": "the step passes by it",
+   "see": ["To answer", "1 A new note goes after the last one.", "now read by the review · failed · «The line changes the work.»", "command: test -f pass", "why: The order is counted by a test.", "↳ End the review of this row, and check it by the command alone?"],
+   "shows": ["now", "AMEND_WHY"],
+   "not": ["Why it is back"]},
+  {"case": "a yes changes that check alone, and the step passes by it with nothing done again",
    "do": [
-    ["session", [{"done": "The list keeps the order notes came in"}, "Done again."]],
-    ["type", "Go on then."]
+    ["pause", 1],
+    ["press", "y"],
+    ["pause", 2],
+    ["session", ["The command checks it now."]],
+    ["press", "o"]
    ],
-   "see": ["1 of 2 tasks passed", "checks 2 of 2"],
+   "see": ["I approved the plan", "A new note goes after the last one. · command: test -f pass", "The command checks it now.", "1 of 2 tasks passed", "checks 2 of 2"],
    "seconds": 40}
  ]
 }
