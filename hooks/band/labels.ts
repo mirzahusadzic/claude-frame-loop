@@ -198,8 +198,7 @@ export const LABELS = {
   pickerActs:
     'frame-loop · next: point to the picker in one sentence and retell none of the plan · say what stands half-built, ' +
     'if anything does · end the turn · the answer is the person’s next message',
-  replaced: 'frame-loop · replaces proposal',
-  replacedTail: ' · about the same plan · dropped, nothing of it written',
+  replaced: 'frame-loop · replaces proposal {id} · about the same plan · dropped, nothing of it written',
   pickerNow: 'frame-loop · picker:',
   pickerHolds: 'proposal',
   pickerAside: 'closed for now by the person',
@@ -208,6 +207,8 @@ export const LABELS = {
   unapprovedTold:
     'frame-loop · nothing of it approved → build nothing toward it; a message answering it → propose it again with ' +
     'that change; one that drops it → withdraw it',
+  unknownTold: // in its place while an OK is being written, or gave no answer in its time
+    'frame-loop · whether it is approved is not known yet → build nothing toward it; the result follows',
   closedUnwritten: 'closed · nothing written',
   unplaced: 'not shown here',
   // The withdraw tool: the session's way to close a proposal at the person's word, and only there.

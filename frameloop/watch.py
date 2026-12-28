@@ -251,10 +251,13 @@ def hand(
     line looked writes nothing either, so the band never keeps a word written in a call. With no `write`, it finishes
     or drops an approval journal it finds; an approval writes with `journal`, beside the entry that seals it. `given`,
     when the person gave an `answer`, by its file, that has waited since: Answered is raised, and nothing written,
-    where they gave a newer one. `of` is the lens an answer is about, where one file holds an answer for each."""
+    where they gave a newer one. `of` is the lens an answer is about, where one file holds an answer for each. Past the
+    time its caller gave it (`no_later`) it writes nothing, as where the lock is held."""
     from frameloop import proposal as writer
 
     with machine._locked(where):
+        if write is not None and _TRY[0] is not None and time.time() >= _TRY[0].until:
+            raise machine.Locked()  # looked at in the lock's hold: who has it past that time knows nothing comes after
         held, how = _read(where)
         if how != "ok":
             held = _empty()  # a new chain, which the hooks find shorter than its anchors, and tell
@@ -320,7 +323,9 @@ def hand(
             "switch": None if done.switch is None else ("on" if done.switch else "off"),
             **({} if done.filters is None else {"filters": "on" if done.filters else "off"}),
             "during": sorted(held["calls"]),
-            **({"journal": cut["id"], "journal-digest": digest} if cut else {}),
+            **(
+                {"journal": cut["id"], "journal-digest": digest} if cut else {"journal": attempt()} if attempt() else {}
+            ),
             "at": cut["at"] if cut else time.time(),
             **({} if given is None else {"given": given}),
             **({} if of is None else {"of": of}),
@@ -335,6 +340,41 @@ def hand(
         if cut:
             writer.drop_journal(where)
         return done.result
+
+
+class Try(NamedTuple):
+    """One attempt of the person's hand to write what they answered: the time it has, and its id."""
+
+    until: float
+    ident: str
+
+
+_TRY: list[Optional[Try]] = [None]
+
+
+@contextmanager
+def no_later(tried: Optional[Try]) -> Iterator[None]:
+    """What the person's own hand writes meanwhile it writes before that attempt's time is over, or not at all, and each
+    entry it leaves names the attempt: whoever asked for it asks what became of it after (`entry_of`)."""
+    _TRY[0] = tried
+    try:
+        yield
+    finally:
+        _TRY[0] = None
+
+
+def attempt() -> str:
+    """The id of the attempt whose writes these are; '' where they are of none."""
+    return _TRY[0].ident if _TRY[0] is not None else ""
+
+
+def entry_of(where: Path, ident: str, name: str, since: float) -> tuple[Optional[dict], bool]:
+    """The entry of the person's hand by which one attempt wrote a file, None where the chain has none; and whether the
+    chain goes back to `since`, so that an attempt begun after it and not there wrote nothing."""
+    held, how = _read(where)
+    chain = held["chain"].values() if how == "ok" else ()
+    own = (each for each in chain if each["by"] == "hand" and each.get("journal") == ident and name in each["wrote"])
+    return next(own, None), any(each["at"] < since for each in chain)
 
 
 def witness(where: Path, word: dict, waiting: Optional[tuple] = None) -> list[str]:

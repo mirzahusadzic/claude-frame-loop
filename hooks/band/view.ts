@@ -356,11 +356,12 @@ export const INPUT = 'input'
 export const stopsOf = (o: Open): string[] => [...groupRows(o).map(r => r.id), ...(okShown(o) ? ['ok'] : [])]
 export const toReview = (o: Open) => rowsOf(o).filter(r => r.status === 'Review')
 // OK is offered once nothing is left to review.
-export const isOffered = (o: Open) => !o.writing && (toReview(o).length === 0 || noesOf(o).length > 0) // or sends the noes
+export const isOffered = (o: Open) => !o.writing && !o.sends && (noesOf(o).length > 0 || (toReview(o).length === 0 && !o.tried?.late)) // or sends the noes
 // Whether OK would be refused as the plans stand: it sends their noes all the same, and is asked again where pressed.
 export const isFull = (o: Open) => !!o.full && noesOf(o).length === 0
 // OK stands in Decide, and under the rows of every group once nothing is left to answer, so enter builds from there.
-export const okShown = (o: Open) => groupOf(o) === 'decide' || isOffered(o)
+// And while what they sent waits for a write to end, or that write gave no answer in its time, as it says so.
+export const okShown = (o: Open) => groupOf(o) === 'decide' || isOffered(o) || !!o.sends || !!o.tried?.late
 // Where the cursor opens in the group shown: on its first row under review, else on its first row, else on OK.
 export const firstCursor = (o: Open): string => {
   const rows = groupRows(o)
@@ -681,9 +682,10 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
   // to end first, which stands under it
   if (okShown(o)) {
     const left = toReview(o).length
-    const okText = o.given ? LABELS.okGiven : o.writing ? LABELS.writing : noesOf(o).length ? LABELS.okDecline
+    const writes = o.writing || !!o.sends || (!!o.tried?.late && !noesOf(o).length) // with no answer in its time, still
+    const okText = writes ? LABELS.writing : o.given ? LABELS.okGiven : noesOf(o).length ? LABELS.okDecline
       : `${isAsk(p) ? LABELS.okSave : LABELS.ok}${left ? LABELS.okLeft.replace('{n}', String(left)) : ''}`
-    const tone = o.writing ? undefined : isOffered(o) && !o.given && !isFull(o) ? 'bold' : 'dim'
+    const tone = writes ? undefined : isOffered(o) && !o.given && !isFull(o) ? 'bold' : 'dim'
     wrap(okText, w - 4).forEach((piece, i) =>
       lines.push({ kind: 'ok', segs: [{ text: ' ' }, ...(i ? [{ text: '  ' }] : gutter('ok')), { text: piece, ...(tone ? { tone } : {}) }], ...on('ok') }))
   }

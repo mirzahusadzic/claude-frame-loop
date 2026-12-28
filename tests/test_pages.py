@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from urllib.parse import unquote
 
-from frameloop import router
+from frameloop import proposal, router
 from frameloop import words as told_words
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -641,6 +641,44 @@ class PagesTests(unittest.TestCase):
         for page in pages():
             with self.subTest(page=page.name):
                 self.assertEqual(claim.findall(page.read_text("utf-8")), [])
+
+    def test_the_proposing_page_tells_what_becomes_of_a_change_while_an_ok_is_written(self):
+        page = " ".join((DOCS / "proposing.md").read_text("utf-8").split())
+        part = page.split("#### An OK that waits", 1)[1].split("####", 1)[0]
+        for said in (
+            "**A No or words sent while the OK is being written** wait for that write to end too",
+            "are your change if nothing was written",
+            "the No is never sent, your words follow the approval as an ordinary message",
+            "and what you had not sent yet moves to the prompt",
+            "**While a line is open under a row,** a kept OK is not tried again",
+            "Once you close it with nothing sent, the OK is tried again within about two seconds",
+        ):
+            with self.subTest(said=said):
+                self.assertIn(said, part)
+        self.assertIn("const WAIT_AGAIN_MS = 2000", (ROOT / "hooks" / "band.tsx").read_text("utf-8"))
+
+    def test_the_proposing_page_tells_what_becomes_of_an_ok_with_no_answer_in_time(self):
+        page = " ".join((DOCS / "proposing.md").read_text("utf-8").split())
+        part = page.split("#### An OK with no answer", 1)[1].split("####", 1)[0]
+        for said in (
+            "Your OK has one minute to be written, and after that it can never be written later",
+            "looks up what was saved and never guesses",
+            "OK keeps showing «writing…»",
+            "The agent is told that you approved the plan, as after any OK. A No you sent meanwhile is not sent",
+            "Your No or your words go to the agent as your change",
+            "**Not known after 30 more seconds.** The agent is told just that, and to build nothing toward the plan",
+            "whole and with that note, while a No still waits",
+            "**Known after all.** The agent is told the result then, once",
+            "is closed only once it is known that nothing was written",
+            "OK stays at «writing…» for the rest of that session",
+        ):
+            with self.subTest(said=said):
+                self.assertIn(said, part)
+        self.assertIn(f"«{told_words.UNWRITTEN_IN_TIME.partition(' · ')[2]}»", part)
+        band = (ROOT / "hooks" / "band.tsx").read_text("utf-8")
+        for said in ("const OK_MS = 60000", "const UNSURE_MS = 30000"):
+            self.assertIn(said, band)
+        self.assertEqual(proposal.OK_SECONDS, 60)
 
 
 class RuleTests(unittest.TestCase):

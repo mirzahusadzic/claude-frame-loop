@@ -918,14 +918,14 @@ model default
 Save {n} change{s}
 ctrl+x tab to use this pane
 frame-loop · next: point to the picker in one sentence and retell none of the plan · say what stands half-built, if anything does · end the turn · the answer is the person’s next message
-frame-loop · replaces proposal
- · about the same plan · dropped, nothing of it written
+frame-loop · replaces proposal {id} · about the same plan · dropped, nothing of it written
 frame-loop · picker:
 proposal
 closed for now by the person
 closed until this turn ends
 waiting:
 frame-loop · nothing of it approved → build nothing toward it; a message answering it → propose it again with that change; one that drops it → withdraw it
+frame-loop · whether it is approved is not known yet → build nothing toward it; the result follows
 closed · nothing written
 not shown here
 Withdraw the proposal open in frame-loop’s picker, only where the person’s newest message asks to drop it altogether. Give that message whole, as they typed it, as `words`, and `asks_to_drop` as true only where it asks for that, and not to change the proposal, keep it or put it off. Any other message is no leave to: propose it again with their change, or leave it open. One that came before another of theirs, or before they answered in the picker, counts no more; where you cannot tell, or theirs holds a paste, ask them in a line. Nothing of it is approved or written.

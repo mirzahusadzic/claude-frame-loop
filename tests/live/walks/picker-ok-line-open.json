@@ -1,0 +1,32 @@
+{
+ "what": "An OK that waits while a line is open under a row",
+ "cases": [
+  {"case": "the OK is kept as a command runs, and a line opened under a task",
+   "do": [
+    ["type", "/frame-loop off"],
+    ["session", [{"propose": "two-tasks"}, {"run": "sleep 16"}, "I waited."]],
+    ["type", "Notes are listed in the order they came. Notes can be exported."],
+    ["until", "OK, build it"],
+    ["pause", 2],
+    ["press", "o"],
+    ["until", "OK given"],
+    ["type", "/frame-loop"],
+    ["until", "2: Work", "OK given"],
+    ["press", "2"],
+    ["until", "The list keeps the order"],
+    ["press", "Enter"]
+   ],
+   "see": ["write your change here", "Running 1 shell command"],
+   "not": ["I approved the plan"]},
+  {"case": "the command ended, and the open line holds the OK back",
+   "do": [["until", "I waited."], ["pause", 6]],
+   "see": ["write your change here"],
+   "not": ["I approved the plan"],
+   "seconds": 40},
+  {"case": "closed with nothing sent, the plan is approved",
+   "do": [["press", "Escape"]],
+   "see": ["I approved the plan: 2 tasks and 1 command."],
+   "not": ["write your change here"],
+   "seconds": 15}
+ ]
+}

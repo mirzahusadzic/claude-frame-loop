@@ -76,6 +76,8 @@ type Given = {
   door?: () => unknown // what the door of the plugin Crossings answers, whose tools the session has only with it
   left?: Record<string, unknown> // the answers that waited as the band's module was reloaded
   picked?: unknown // the picker as it stood then
+  approved?: (word: string) => Ran | undefined // what is found saved of an OK that gave no answer; unknown where nothing is said
+  storeFails?: () => boolean // the host's store cannot be read now
   looks?: () => Promise<void> | undefined // what a look waits for before it answers
   hangs?: () => boolean // a look now runs until it is cut at its time, as on a computer too busy to start it
   locked?: number // this many looks with a word are refused, as a hook's write holds the watch's lock a moment
@@ -84,6 +86,7 @@ type Given = {
   lenses?: Record<string, unknown>[] // what the reviews of a plan may look for, as `show` answers it, and the settings then
 }
 const GONE = 'what it names is no longer in the plan'
+const LATE: Ran = { exitCode: 1, stdout: '', stderr: 'late' } // a run cut at its time
 // Real time, which the host's own clock never moves: a slow runner, or a wait for what is read.
 const pause = (ms: number) => new Promise<void>(done => (globalThis as any).setTimeout(done, ms))
 const ok = (out: unknown, exitCode = 0): { value: Ran } => ({ value: { exitCode, stdout: JSON.stringify(out), stderr: '' } })
@@ -111,7 +114,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
     uiCalls: [] as string[], registered: [] as { name: string; description: string }[],
     copies: { 'approved.json': null, switch: null } as Record<string, string | null>, contexts: [] as (readonly string[] | undefined)[],
     order: [] as string[], looks: [] as (string | undefined)[], forged: [] as string[], check: given.check ?? 'on',
-    lookArgs: [] as string[][], refused: 0, opened: [] as any[], closed: 0, up: false, placed: false, holding: true, narrow: given.narrow ?? false,
+    lookArgs: [] as string[][], untils: [] as [string, number][], refused: 0, opened: [] as any[], closed: 0, up: false, placed: false, holding: true, narrow: given.narrow ?? false,
     paneChecks: 0,
     stops: [] as Record<string, unknown>[], prompts: [] as Record<string, unknown>[], asked: [] as unknown[], spawned: [] as { argv: readonly string[]; input?: string }[], logs: [] as string[], rows: [] as string[],
     next: undefined as Record<string, unknown> | undefined, // what the Python side builds from the ledger sent now
@@ -141,7 +144,9 @@ const world = async ($: any, on: any, given: Given = {}) => {
   })
   on('process.hookEnv', () => ({ value: { CLAUDE_PLUGIN_DATA: DATA, CLAUDE_PROJECT_DIR: ROOT } }))
   on('process.run', async (_: unknown, e: { argv: readonly string[]; init?: { stdin?: string } }) => {
-    const argv = e.argv[0] === 'bash' ? e.argv.slice(1) : e.argv // Git Bash is the Windows wrapper, not the verb
+    const asked = e.argv[0] === 'bash' ? e.argv.slice(1) : e.argv // Git Bash is the Windows wrapper, not the verb
+    const argv = asked.at(-2) === '--until' ? asked.slice(0, -2) : asked // the time an OK has, by the band's clock
+    if (argv !== asked) seen.untils.push([asked[1]!, Number(asked.at(-1))])
     seen.ran.push([...argv])
     seen.inits.push(e.init)
     seen.order.push(argv[1] ?? '')
@@ -188,9 +193,18 @@ const world = async ($: any, on: any, given: Given = {}) => {
       if (given.full) return ok({ written: [], approved: 0, said: `frame-loop: approve · nothing written · ${given.full}` }, 1)
       const yes = args.includes('--filters') ? args[args.indexOf('--filters') + 1] : 'off'
       if (yes !== 'off' && yes !== JSON.stringify(given.filters)) return ok({ written: [], approved: 0, said: 'The proposal changed after it was shown.' }, 1)
-      if (given.approve) return { value: await given.approve() }
+      if (given.approve) {
+        const ran = await given.approve()
+        return ran === LATE ? { deny: 'frame-loop: $.process.run(hand.sh) aborted: still running after 60000ms' } : { value: ran }
+      }
       seen.copies = { ...seen.copies, 'approved.json': `ticks-${seen.ran.length}` } // the writer wrote them
       return ok({ written: ['.frame/frame.json'], approved: 2, counted: '2 tasks', said: 'I approved 2 rows.', word: seen.copies })
+    }
+    if (verb === 'approved') { // what was saved of an OK that gave no answer, asked with the word the band holds
+      const ran = await given.approved?.(e.init?.stdin ?? '')
+      if (ran === LATE) return { deny: 'frame-loop: $.process.run(hand.sh) aborted: still running after 15000ms' }
+      if (ran?.exitCode === 0 && JSON.parse(ran.stdout).word) seen.copies = { ...JSON.parse(ran.stdout).word } // as it stands in the files
+      return ran ? { value: ran } : ok({ written: [], approved: 0, unknown: true }, 1)
     }
     if (verb === 'reviewer') { // who reviews, and who could; or the person's choice, written, refused or waiting
       const waits = args.length ? given.calls?.() : ''
@@ -255,7 +269,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
     return ok({}, 2)
   })
   const stored = new Map<string, unknown>(Object.entries(given.stored ?? {})) // the host's own store, apart from every file
-  on('store.get', (_: unknown, e: { key: string }) => ({ value: stored.get(e.key) }))
+  on('store.get', (_: unknown, e: { key: string }) => (given.storeFails?.() ? { deny: 'EIO' } : { value: stored.get(e.key) }) as any)
   on('store.set', (_: unknown, e: { key: string; value: unknown }) => {
     stored.set(e.key, e.value)
     return { value: undefined }
@@ -2444,7 +2458,7 @@ test('a line they type at the host’s prompt is a change to the whole proposal,
     LABELS.unapprovedTold])
   expect(seen.closed).toBe(1)
   const again = await propose({ ...PLAN, place: 'web', title: 'notes with delete' }) // its answer, whatever its place
-  expect(again.result).toContain(`${LABELS.replaced} p1${LABELS.replacedTail}`)
+  expect(again.result).toContain(LABELS.replaced.replace('{id}', 'p1'))
   await clock.settle()
   const { lines } = await look($)
   expect([lines[0], leftOf(lines)]).toEqual([`${HEAD} · notes → web`, 1])
@@ -2815,7 +2829,7 @@ test('a plan sent again takes the open one’s place, and says it dropped it', a
   const { seen, propose } = await world($, on)
   await propose()
   const again = await propose({ ...PLAN, title: 'notes, said again' })
-  expect(again.result).toBe(`Stored as p2.\n${LABELS.replaced} p1${LABELS.replacedTail}\n${holds('p2')}\n${LABELS.pickerActs}`)
+  expect(again.result).toBe(`Stored as p2.\n${LABELS.replaced.replace('{id}', 'p1')}\n${holds('p2')}\n${LABELS.pickerActs}`)
   expect(seen.closed).toBe(0) // the same pane, holding the new one
 })
 
@@ -3382,6 +3396,372 @@ test('a withdrawal whose write never tells how it ended says so, and holds the c
   const { call, clock } = await droppedInAWrite($, on)
   await clock.advance(90000)
   expect(await call).toEqual({ deny: `frame-loop: withdraw · ${LABELS.noAnswer.replace('{n}', '90')}` })
+})
+
+// An OK that waited for a call is being written again, and the plan is open: what they do now comes while the writer has it.
+const inAWrite = async ($: any, on: any) => {
+  heardEnding(on)
+  const { gates, settled, approve } = attempts()
+  const made = await world($, on, { check: 'off', approve })
+  await made.propose(QUIET)
+  await made.propose({ ...PLAN, place: 'web' })
+  const press = pressed($, 'key-o')
+  await settled(1)
+  gates[0]!(REFUSED)
+  await press
+  await $.command.run(typed(''))
+  const tried = callEnds($)
+  await settled(2)
+  return { ...made, gates, settled, end: gates[1]!, tried }
+}
+// What went to Claude, each message without what the picker adds to it.
+const sentIn = (seen: any): string[] => seen.submitted.map((said: string) => said.split('\n')[0])
+
+for (const [name, end, goes] of [['refused', REFUSED, [LABELS.noTo]], ['written', WRITTEN, [APPROVED_TOLD]]] as const) {
+  test(`a no sent while the plan is being written waits for the write, and Claude is told one thing alone where it is ${name}`, async ($, on) => {
+    const { gates, end: ends, tried, seen, clock } = await inAWrite($, on)
+    await pressed($, 'group-work', 'key-n', 'ok')
+    expect(sentIn(seen)).toEqual([])
+    expect((await look($)).text).toContain(LABELS.writing)
+    ends(end)
+    await tried
+    await clock.advance(1000) // the host takes no message while the end of that call waits for the write
+    expect(sentIn(seen)).toEqual(goes)
+    await callEnds($)
+    await clock.advance(6000)
+    expect(sentIn(seen)).toEqual(goes) // and nothing after it
+    expect(gates).toHaveLength(2)
+  })
+}
+
+const WORDS = 'Sort them by name.'
+// What Claude is told beside a message of theirs that the band sent, as the host raises it for that prompt.
+const besideOf = async ($: any, prompt: string): Promise<string> =>
+  (((await $.classic.UserPromptSubmit({ hook_event_name: 'UserPromptSubmit', prompt })) as any).additionalContext ?? []).join('\n')
+
+test('words sent under a row while the plan is being written go out as its change once the write was refused', async ($, on) => {
+  const { gates, end, tried, seen, clock } = await inAWrite($, on)
+  await pressed($, 'group-work', 'c0')
+  const { ui } = await pane($)
+  await ui.input({ key: INPUT, text: WORDS })
+  await ui.unmount()
+  await pause(30)
+  expect(sentIn(seen)).toEqual([])
+  expect((await peek($)).text).toBe(`${LABELS.name} · ${LABELS.writing}`) // never that they went, while they wait
+  end(REFUSED)
+  await tried
+  await clock.advance(1000)
+  expect(sentIn(seen)).toEqual([WORDS])
+  expect((await peek($)).text).toBe(`${LABELS.name} · ${LABELS.changeSent} · ${LABELS.opensAgain}`)
+  const beside = await besideOf($, WORDS)
+  expect(beside).toContain(`${LABELS.change} p1, ${LABELS.row}`)
+  expect(beside).toContain(LABELS.changeTold)
+  await callEnds($)
+  await clock.advance(6000)
+  expect([sentIn(seen), gates.length]).toEqual([[WORDS], 2])
+})
+
+test('words sent under a row while the plan is being written follow the approval as an ordinary message', async ($, on) => {
+  const { gates, end, tried, seen, clock } = await inAWrite($, on)
+  await pressed($, 'group-work', 'c0')
+  const { ui } = await pane($)
+  await ui.input({ key: INPUT, text: WORDS })
+  await ui.unmount()
+  await pause(30)
+  end(WRITTEN)
+  await tried
+  await clock.advance(1000)
+  expect(sentIn(seen)).toEqual([APPROVED_TOLD, WORDS])
+  expect(seen.origins.at(-1)).toMatchObject({ kind: 'plugin', asUser: true })
+  const beside = await besideOf($, WORDS)
+  expect(beside).not.toContain(LABELS.change)
+  expect(beside).toContain(holds('p2')) // the plan behind it, opened by then and left as it is
+  expect(gates).toHaveLength(2)
+})
+
+for (const [name, ending, change] of [['refused', REFUSED, true], ['written', WRITTEN, false]] as const) {
+  test(`words that wait for a write outlast the end of a turn and a line typed after them, and both reach Claude where it is ${name}`, async ($, on) => {
+    const { end, tried, seen, clock } = await inAWrite($, on)
+    await pressed($, 'group-work', 'c0')
+    const { ui } = await pane($)
+    await ui.input({ key: INPUT, text: WORDS })
+    await ui.unmount()
+    const turn = $.turn.complete(ended) // which waits for the write too, to look at the copies
+    await pause(30)
+    const line = $.prompt.submit(said('And export them.'))
+    await pause(30)
+    expect((await look($)).lines.join('').trim()).toBe('') // closed on their words still: nothing there takes their place
+    end(ending)
+    await Promise.all([tried, turn, line])
+    await clock.advance(1000)
+    const sent = sentIn(seen)
+    expect([sent.filter(each => each === WORDS).length, sent.filter(each => each === 'And export them.').length, sent.includes(APPROVED_TOLD)]).toEqual([1, 1, !change])
+    if (!change) expect(sent.indexOf(WORDS)).toBeGreaterThan(sent.indexOf(APPROVED_TOLD))
+    expect((await besideOf($, WORDS)).includes(`${LABELS.change} p1, ${LABELS.row}`)).toBe(change)
+    await $.turn.complete(ended) // the turn that answered them: the plan open again, or the next one
+    await pause(30)
+    expect((await look($)).text).toContain(LABELS.ok)
+  })
+}
+
+for (const [name, end, change] of [['refused', REFUSED, true], ['written', WRITTEN, false]] as const) {
+  test(`a line typed at the prompt while the plan is being written is ${change ? 'its change' : 'no change of it'} where that write is ${name}`, async ($, on) => {
+    const { end: ends, tried, seen, clock } = await inAWrite($, on)
+    await pressed($, 'group-work', 'key-n') // the OK taken back, so the plan is theirs to change
+    const message = $.prompt.submit(said(WORDS))
+    await pause(30)
+    expect(seen.submitted).toEqual([])
+    ends(end)
+    await tried
+    await message
+    await clock.advance(1000)
+    const beside = (seen.contexts[seen.submitted.indexOf(WORDS)] ?? []).join('\n')
+    expect(beside.includes(`${LABELS.change} p1`)).toBe(change)
+    expect(beside.includes(`${LABELS.pickerHolds} p1`)).toBe(change) // nor is it said to be open still
+    expect(seen.submitted.filter((each: string) => each === WORDS)).toHaveLength(1)
+  })
+}
+
+// A kept OK with the picker open again, and a line open under its first task.
+const lineOverOk = async ($: any, on: any, given: Given = {}) => {
+  heardEnding(on)
+  const now = { running: true }
+  const made = await world($, on, { check: 'off', approve: () => (now.running ? REFUSED : WRITTEN), ...given })
+  await made.propose(QUIET)
+  await pressed($, 'key-o')
+  await $.command.run(typed(''))
+  return { ...made, now }
+}
+
+const lineOpen = async ($: any): Promise<boolean> => {
+  const { ui } = await pane($)
+  const line = await ui.find({ key: INPUT })
+  await ui.unmount()
+  return !!line
+}
+const lineClosed = async ($: any) => { // enter with nothing in it
+  const { ui } = await pane($)
+  await ui.input({ key: INPUT, text: '' })
+  await ui.unmount()
+  expect(await lineOpen($)).toBe(false)
+}
+
+test('while a line is open under a row a kept OK is not asked for, by the clock or as a call ends, and it goes on once that line closes', async ($, on) => {
+  const { seen, clock, now } = await lineOverOk($, on)
+  await pressed($, 'group-work', 'c0')
+  expect(await lineOpen($)).toBe(true)
+  const asked = asksFor(seen)
+  now.running = false // it could be written now
+  await clock.advance(20000)
+  await callEnds($)
+  expect([asksFor(seen), seen.submitted.length]).toEqual([asked, 0])
+  await lineClosed($)
+  await clock.advance(1000)
+  await clock.advance(1100)
+  expect([asksFor(seen), sentIn(seen)]).toEqual([asked + 1, [APPROVED_TOLD]])
+})
+
+test('words sent from that line go to Claude as the change, and the OK is never asked for again', async ($, on) => {
+  const { seen, clock, now } = await lineOverOk($, on)
+  await pressed($, 'group-work', 'c0')
+  const asked = asksFor(seen)
+  now.running = false
+  await clock.advance(6000)
+  const { ui } = await pane($)
+  await ui.input({ key: INPUT, text: WORDS })
+  await ui.unmount()
+  await clock.advance(20000)
+  await callEnds($)
+  expect([asksFor(seen), sentIn(seen)]).toEqual([asked, [WORDS]])
+})
+
+for (const [name, isFilled] of [['stands in the prompt', true], ['is said on screen where the prompt takes none', false]] as const) {
+  test(`what they had typed under a row and not sent as the plan was written ${name}`, async ($, on) => {
+    const filled: string[] = []
+    on('prompt.read', () => ({ value: { text: 'ame.', cursor: 4 } }) as any)
+    on('prompt.fill', (_: unknown, e: { text: string }) => { filled.push(e.text); return { isFilled } as any })
+    const { seen, end, tried } = await inAWrite($, on)
+    await pressed($, 'group-work', 'c0')
+    const { ui } = await pane($)
+    await ui.input({ key: INPUT, text: 'Sort them by n', kind: 'change' })
+    await ui.unmount()
+    end(WRITTEN)
+    await tried
+    await pause(30)
+    expect(filled).toEqual(['Sort them by name.']) // the rest came after the pane had closed
+    expect(sentIn(seen)).toEqual([APPROVED_TOLD])
+    expect(seen.logs.includes('Sort them by n')).toBe(!isFilled)
+  })
+}
+
+test('a line opened as an attempt is about to write stops it, and once it closes the OK is asked for again', async ($, on) => {
+  let hold = false
+  const reached: (() => void)[] = []
+  const { seen, clock, now } = await lineOverOk($, on, { looks: () => (hold ? new Promise<void>(done => { reached.push(done) }) : undefined) })
+  const asked = asksFor(seen)
+  now.running = false
+  hold = true
+  const tried = callEnds($) // the attempt looks at the copies first, before the writer starts
+  while (!reached.length) await pause(5)
+  await pressed($, 'group-work', 'c0')
+  hold = false
+  reached[0]!()
+  await tried
+  await clock.advance(10000)
+  expect([asksFor(seen), seen.submitted.length]).toEqual([asked, 0])
+  await lineClosed($)
+  await clock.advance(1000)
+  await clock.advance(1100)
+  expect([asksFor(seen), sentIn(seen)]).toEqual([asked + 1, [APPROVED_TOLD]])
+})
+
+// An OK whose writer gave no answer in its time, with another plan waiting behind it: nobody knows what became of it until
+// `found` says so, which the band asks again and again. `at`, how long ago the OK was given.
+const lateAfterOk = async ($: any, on: any, given: Given = {}) => {
+  heardEnding(on)
+  const { gates, settled, approve } = attempts()
+  const state = { found: undefined as Ran | undefined, asked: [] as string[] }
+  const made = await world($, on, { check: 'off', approve, approved: word => (state.asked.push(word), state.found), ...given })
+  await made.propose(QUIET)
+  await made.propose({ ...PLAN, place: 'web' })
+  const press = pressed($, 'key-o')
+  await settled(1)
+  await made.clock.advance(60000)
+  gates[0]!(LATE)
+  await press
+  await pause(30)
+  return { ...made, gates, state }
+}
+const NOT_WRITTEN: Ran = { exitCode: 1, stdout: JSON.stringify({ written: [], approved: 0, unwritten: true, said: 'frame-loop: approve · nothing written · timed out' }), stderr: '' }
+const UNKNOWN_FOR_LONG = `frame-loop: approve · ${LABELS.noAnswer.replace('{n}', '90')}`
+
+test('an OK whose answer was given up, found approved after all, is told once, and a no sent meanwhile never goes', async ($, on) => {
+  const { seen, clock, gates, state } = await lateAfterOk($, on)
+  expect((await look($)).text).toContain(LABELS.writing)
+  await pressed($, 'group-work', 'key-n', 'ok')
+  await clock.advance(4000)
+  expect([sentIn(seen), (await look($)).text.includes(LABELS.writing)]).toEqual([[], true])
+  state.found = WRITTEN
+  await clock.advance(2000)
+  expect(sentIn(seen)).toEqual([APPROVED_TOLD])
+  const asked = state.asked.length
+  await clock.advance(60000)
+  expect([sentIn(seen), gates.length, state.asked.length]).toEqual([[APPROVED_TOLD], 1, asked]) // nothing after it, and nothing asked again
+  const [approve, ...lookups] = seen.untils
+  expect(approve).toEqual(['approve', lookups[0]![1]]) // of that very try, by the time it had
+  expect(new Set(lookups.map(([verb, until]: [string, number]) => `${verb} ${until}`)).size).toBe(1)
+  const argsOf = (verb: string) => seen.ran.find((argv: string[]) => argv[1] === verb)!.slice(2)
+  expect(argsOf('approved')).toEqual(argsOf('approve')) // and by all they answered
+})
+
+test('found not written, the no goes then alone, and nothing of it is asked for again', async ($, on) => {
+  const { seen, clock, gates, state } = await lateAfterOk($, on)
+  await pressed($, 'group-work', 'key-n', 'ok')
+  await clock.advance(10000)
+  expect(sentIn(seen)).toEqual([]) // never on a guess
+  state.found = NOT_WRITTEN
+  await clock.advance(4000)
+  expect(sentIn(seen)).toEqual([LABELS.noTo])
+  await clock.advance(60000)
+  expect([sentIn(seen), gates.length]).toEqual([[LABELS.noTo], 1])
+})
+
+test('unknown for 30 seconds more, Claude is told that alone; and then the result, once it is known', async ($, on) => {
+  const { seen, clock, state } = await lateAfterOk($, on)
+  await clock.advance(29000)
+  expect(sentIn(seen)).toEqual([])
+  await clock.advance(2000)
+  expect(seen.submitted).toEqual([[UNKNOWN_FOR_LONG, `${LABELS.pickerNow} ${LABELS.pickerHolds} p1 · ${LABELS.writing} · ${LABELS.pickerWaiting} p2`, LABELS.unknownTold].join('\n')])
+  expect((await look($)).text).toContain(LABELS.writing)
+  await clock.advance(60000)
+  expect(seen.submitted).toHaveLength(1)
+  state.found = NOT_WRITTEN
+  await clock.advance(2000)
+  expect(sentIn(seen)).toEqual([UNKNOWN_FOR_LONG, 'frame-loop: approve · nothing written · timed out'])
+  expect(seen.submitted[1]).toContain(LABELS.unapprovedTold)
+  expect((await look($)).text).toContain('nothing written · timed out')
+})
+
+test('no look touches the word while nobody knows, past the notice too, and a late success keeps it whole and is told once', async ($, on) => {
+  let broken = 0 // look-ups that fail on their way: the store, the run cut at its time, one with no answer
+  const { seen, stored, clock, state } = await lateAfterOk($, on, { storeFails: () => broken === 3 })
+  const word = () => stored.get(`word:${FOLDER}`) as { 'approved.json': string | null }
+  const before = word()?.['approved.json'] ?? null
+  seen.copies = { ...seen.copies, 'approved.json': 'ticks' } // the OK was saved, only its answer was lost
+  const looks = seen.looks.length
+  await clock.advance(32000)
+  expect(sentIn(seen)).toEqual([UNKNOWN_FOR_LONG])
+  await $.prompt.submit(said('How far is it?')) // an ordinary message, whose look would have put the approval back
+  await $.turn.complete(ended)
+  expect([seen.looks.length, seen.copies['approved.json'], word()?.['approved.json'] ?? null]).toEqual([looks, 'ticks', before])
+  expect(seen.contexts.at(-1)).toContain(LABELS.unknownTold)
+  for (broken = 1; broken <= 3; broken++) {
+    state.found = broken === 1 ? LATE : { exitCode: 2, stdout: '', stderr: 'no' }
+    await clock.advance(2000)
+    expect([seen.looks.length, sentIn(seen).filter(said => said === APPROVED_TOLD)]).toEqual([looks, []])
+  }
+  state.found = WRITTEN
+  await clock.advance(2000)
+  expect([word()['approved.json'], seen.copies['approved.json']]).toEqual(['ticks', 'ticks'])
+  expect(seen.looks.slice(looks).map(sent => JSON.parse(sent!)['approved.json'])).toEqual(['ticks']) // by the word as it is now
+  await $.prompt.submit(said('And now?'))
+  await clock.advance(30000)
+  expect(seen.looks.length).toBeGreaterThan(looks + 1) // the looks go on
+  expect(seen.copies['approved.json']).toBe('ticks')
+  expect(sentIn(seen).filter(said => said === APPROVED_TOLD)).toHaveLength(1)
+  expect(seen.contexts.at(-1)?.join('\n')).not.toContain(`${LABELS.pickerHolds} p1`)
+  expect((seen.logs as string[]).filter(line => line.includes('Put back'))).toEqual([])
+})
+
+test('words sent while nobody knows reach Claude whole, with what is known of the plan beside them', async ($, on) => {
+  const { seen, clock, state } = await lateAfterOk($, on)
+  await pressed($, 'group-work', 'c0')
+  const { ui } = await pane($)
+  await ui.input({ key: INPUT, text: WORDS })
+  await ui.unmount()
+  await clock.advance(20000)
+  expect(sentIn(seen)).toEqual([])
+  await clock.advance(12000)
+  expect(seen.submitted).toEqual([WORDS]) // with the note beside them, and no message of its own
+  const beside = await besideOf($, WORDS)
+  for (const told of [`${LABELS.change} p1, ${LABELS.row}`, LABELS.writing, LABELS.unknownTold]) expect(beside).toContain(told)
+  for (const never of [LABELS.changeTold, LABELS.unapprovedTold]) expect(beside).not.toContain(never)
+  await $.prompt.submit(said('Newest first.')) // and a line at the prompt goes at once
+  expect(seen.submitted).toEqual([WORDS, 'Newest first.'])
+  expect(seen.contexts.at(-1)).toContain(LABELS.unknownTold)
+  state.found = WRITTEN
+  await clock.advance(4000)
+  expect(sentIn(seen)).toEqual([WORDS, 'Newest first.', APPROVED_TOLD])
+})
+
+test('an OK the band was reloaded in the middle of is looked up, never asked for a second time', async ($, on) => {
+  const at = { folder: FOLDER, root: ROOT, name: 'notes' }
+  const plan = { kind: 'piece', place: '', title: 'Notes', items: [], holds: [], found: [], reason: null }
+  const args = ['4', '--ticked', '', '--shown', 'shown-4']
+  const open = { id: '4', proposal: plan, shown: 'shown-4', check: 'off', settled: [], leaves: [], kept: [], answered: [], cursor: 'ok', group: 'decide',
+    changing: '', typed: '', changed: '', details: '', help: false, aside: true, writing: false, again: true, failed: '', given: true, tried: { until: 5000, args } }
+  const { seen, clock } = await world($, on, { check: 'off', picked: { open, waiting: [], told: [], ever: true, closing: '', at }, approve: () => WRITTEN, approved: () => WRITTEN })
+  await clock.advance(4000)
+  expect(seen.ran.filter((each: string[]) => each[1] === 'approve' || each[1] === 'approved')).toEqual([])
+  await clock.advance(3000)
+  expect(seen.ran.filter((each: string[]) => each[1] === 'approve' || each[1] === 'approved').map((each: string[]) => each.slice(1))).toEqual([['approved', ...args]])
+  expect(seen.untils).toEqual([['approved', 5]])
+  expect((seen.picker as any).value.open).toBe(null)
+  expect(sentIn(seen)).toEqual([APPROVED_TOLD])
+})
+
+test('a writer that broke on its way is looked up too, and what it said stands under OK where nothing was written', async ($, on) => {
+  heardEnding(on)
+  const broke: Ran = { exitCode: 1, stdout: JSON.stringify({ said: 'frame-loop: command · KeyError', broke: true }), stderr: '' }
+  let found: Ran | undefined
+  const { seen, propose, clock } = await world($, on, { check: 'off', approve: () => broke, approved: () => found })
+  await propose(QUIET)
+  await pressed($, 'key-o')
+  expect((await look($)).text).toContain(LABELS.writing)
+  found = NOT_WRITTEN
+  await clock.advance(62000)
+  expect((await look($)).text).toContain('frame-loop: command · KeyError')
+  expect(sentIn(seen)).toEqual([])
 })
 
 test('a call that ends while another attempt is under way asks for itself, and is let go by its own write alone', async ($, on) => {

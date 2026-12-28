@@ -123,6 +123,8 @@ def facts() -> dict:
             f"Your newest {newest} messages or {size} KB",
             f"A message of more than {folded} lines",
             f"at most {most} KB of a piece's code change",
+            f"tried again within about {WORDS[band('band.tsx', 'WAIT_AGAIN_MS') // 1000]} seconds",
+            f"Not known after {band('band.tsx', 'UNSURE_MS') // 1000} more seconds",
             *(["in the first second after a plan opens"] if band("band.tsx", "SEEN_MS") == 1000 else []),
         ],
         "docs/setup.md": [
@@ -261,7 +263,7 @@ class CommandTests(unittest.TestCase):
         contract = written("AGENTS.md").partition("#### The band's contract")[2].partition("\n#### ")[0]
         rows = re.findall(r"^\| (`.*?) \| ", contract, re.M)
         told = {verb for row in rows for verb in re.findall(r"`([a-z]+)", row)}
-        bands = {"stop", "drawn"}  # the band's alone, which the usage does not offer
+        bands = {"stop", "drawn", "approved"}  # the band's alone, which the usage does not offer
         self.assertEqual(told - bands, taken - bands)
         self.assertLessEqual(bands, told)
 

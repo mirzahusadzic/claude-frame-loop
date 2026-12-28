@@ -547,7 +547,7 @@ UNSERVED = _said("claude", "refused")  # why a Claude model the person named gav
 # The names built from the lists' words (`_said`): no sentence of their own, as the page tells the lists.
 COMPOSED = frozenset(
     {
-        *("FRAME_FULL", "PIECE_WHOLE", "NO_PROPOSAL", "UNWRITTEN", "NOT_SHOWN"),
+        *("FRAME_FULL", "PIECE_WHOLE", "NO_PROPOSAL", "UNWRITTEN", "UNWRITTEN_IN_TIME", "NOT_SHOWN"),
         *("AMEND_STALE", "CLOSE_STALE", "FRAME_MOVED"),
         *("CHANGED_SINCE_SHOWN", "NOT_TAKEN", "UNSERVED", "IN_HOOK", "DURING_CALL", "HAND_LOCKED", "HAND_UNOPENED"),
         *(
@@ -921,6 +921,7 @@ THIRD_PLAN = "{n} plans are open, {names} · finish or close one of them first"
 PIECE_WHOLE = APPROVE_REFUSED.format(why=APPROVE_WHY["whole"])
 NO_PROPOSAL = APPROVE_REFUSED.format(why=APPROVE_WHY["none"])
 UNWRITTEN = APPROVE_REFUSED.format(why=APPROVE_WHY["unwritten"])
+UNWRITTEN_IN_TIME = APPROVE_REFUSED.format(why=WHY_TIMED_OUT)  # one that gave no answer, found not written
 AMEND_STALE = APPROVE_REFUSED.format(why=APPROVE_WHY["amended"])
 CLOSE_STALE = APPROVE_REFUSED.format(why=APPROVE_WHY["closing"])
 FRAME_MOVED = APPROVE_REFUSED.format(why=APPROVE_WHY["moved"])

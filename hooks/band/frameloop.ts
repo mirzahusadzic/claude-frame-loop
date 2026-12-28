@@ -4,13 +4,22 @@ import type { Hold, Item, Lens, Open, Proposal, Revision } from '../../types'
 import { LABELS, many } from './labels'
 import type { Event } from './picker'
 
-// What a run answered; `late` where it was cut at its time, as on a computer too busy to start it.
-export type Ran = { exitCode: number; stdout: string; stderr: string; late?: true }
+// What a run answered; `late` where it was cut at its time, as on a computer too busy to start it, and `unstarted` where
+// the system could not start it.
+export type Ran = { exitCode: number; stdout: string; stderr: string; late?: true; unstarted?: true }
 // A run that gave no answer: one cut at its time says so in plain words, any other what the system said of it.
 export const lostOf = (err: unknown, took: number, limit: number): Ran =>
   took < limit
-    ? { exitCode: 1, stdout: '', stderr: String(err) }
+    ? { exitCode: 1, stdout: '', stderr: String(err), unstarted: true }
     : { exitCode: 1, stdout: '', stderr: LABELS.noAnswer.replace('{n}', String(limit / 1000)), late: true }
+
+// Whether an approval's run leaves nobody knowing if it wrote: one cut at its time, one that broke on its way, or one that
+// ended with no answer of its own. One that never started wrote nothing: the system names why, or, with no Python, nothing
+// is said at all.
+export const isUnsure = (ran: Ran): boolean => {
+  const out = parsed(ran)
+  return ran.late === true || (out ? out.broke === true : !ran.unstarted && (ran.exitCode !== 1 || ran.stderr.trim() !== '' || ran.stdout.trim() !== ''))
+}
 
 // A path the host can hand to either system: one separator, no doubled slash, and a Windows drive kept. A Unix name
 // may hold a backslash, so only a drive or UNC path is rewritten.

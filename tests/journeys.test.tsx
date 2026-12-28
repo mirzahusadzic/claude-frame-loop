@@ -97,7 +97,8 @@ for (const [name, journey] of Object.entries(JOURNEYS as Record<string, Journey>
     on('process.hookEnv', () => ({ value: { CLAUDE_PLUGIN_DATA: DATA, CLAUDE_PROJECT_DIR: ROOT } }))
     on('process.run', (_: unknown, e: { argv: readonly string[]; init?: { stdin?: string } }) => {
       const argv = e.argv[0] === 'bash' ? e.argv.slice(1) : e.argv
-      const [, verb = '', ...args] = argv
+      const [, verb = '', ...asked] = argv
+      const args = asked.at(-2) === '--until' ? asked.slice(0, -2) : asked // the time an OK has, by the band's own clock
       const key = keyOf(verb, args, e.init?.stdin)
       const held = (running >= 0 ? runs[at]![running]! : queues[at]!).get(key) ?? []
       const call = held.length > 1 ? held.shift() : held[0]

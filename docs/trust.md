@@ -80,7 +80,8 @@ What frame-loop watches, what it puts back, and what it cannot guard.
 - <a id="n32"></a>**frame-loop puts your approvals and your switch back where another hand changed them.** It keeps both
   in Claude Code's own store, apart from its own files. Where a copy in your machine folder says otherwise, it puts it
   back and tells you and the agent which.
-- **When it looks.** At each session's start, each prompt, each OK and each turn's end.
+- **When it looks.** At each session's start, each prompt, each OK and each turn's end. It rests only while nobody knows
+  [whether your OK was written](proposing.md#an-ok-with-no-answer), as it could undo that very OK.
 - **What it does not put back.** A choice of who reviews, a lens tick or a trust in Git filters that another hand wrote
   counts for nothing. Yours is not brought back either: the default holds until you give it again.
 - **Where frame-loop cannot guard it.** That store is a file as well, so it guards your word only from a hand that does

@@ -117,6 +117,14 @@ export type Open = {
   // the session's withdrawal that came while the writer had the plan, by the digest of the message it goes by: settled
   // as that write ends
   drop?: string
+  // what they sent while the writer had the plan, which waits for that write to end: their noes, by an OK over rows
+  // marked no, or their words under a row, with what the session is told beside them
+  sends?: 'noes' | { text: string; told: string[] }
+  // the try the writer began: by when it writes or never does, in milliseconds, and what it was asked. `late` once it gave
+  // no answer in that time, so nobody knows whether it wrote; `told` once the session was told so
+  tried?: { until: number; args: string[]; late?: true; told?: true }
+  // the session was told that what becomes of the OK being written follows
+  follows?: true
 }
 // What a proposal is about, which one that takes its place shares: its kind and place, the plan it brings back, the
 // checks an amend changes, and the rows a close names.

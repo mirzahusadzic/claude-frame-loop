@@ -32,6 +32,7 @@ KEYS = ("kind", "place", "title", "items", "holds", "reason")
 ITEM_KEYS = ("words", "of", "narrows", "owner", "step", "predicts")
 ASK = "ask"  # an item's optional question of the session's own, where it says more, less or other than the person
 AGAIN = 3  # how many times an approval reads a frame another hand keeps changing before it writes nothing
+OK_SECONDS = 60  # how long the picker gives an OK to be written, OK_MS of band.tsx
 LEDGER = "ledger"  # an item's labels from the ledger it was built from, in a proposal of pieces
 PIECE_KEYS = ("found", "ledger")  # a proposal of pieces keeps the items found and the ledger it was built from
 NAMED = re.compile(r"(\d+)\.json")  # a proposal's own name
@@ -439,6 +440,8 @@ def _written(
     journal_id: str = "",
 ) -> tuple:
     """The approval written, or Refused with nothing written."""
+    from frameloop import watch
+
     place, tree = proposal["place"], claims.load(project)
     earlier = place == "" and claims.earlier(tree) is not None  # kept beside the plan, never written over
     items = _picked(proposal, ticked)
@@ -490,7 +493,7 @@ def _written(
         ),
     ]
     frame_name, frame_before = written[0].relative_to(project).as_posix(), files[-1]["before"]
-    attempt = claims.digest("approval", journal_id, time.time_ns())
+    attempt = watch.attempt() or claims.digest("approval", journal_id, time.time_ns())
     at = time.time()
     record = {
         "version": 1,
@@ -531,17 +534,6 @@ def _written(
     kept = aside.relative_to(project).as_posix() if aside is not None else None
     retired = sum(1 for each, _, _ in left if each != plan)  # a plan laid out again leaves rows, and retires not
     gave = tuple(sorted(before.ticks & gone))
-    kept_alone = _tasks(tree.frames.get(place) or {"claims": []})  # a piece of a task is no extra of its own
-    tasks = tuple(  # what a close closed: each task, piece or extra it asked of, an extra said so
-        (
-            n,
-            item["owner"] != "parts" and item["narrows"] is None and item["words"] in kept_alone,
-            words.not_reviewed(item["words"]) if item[ASK] == words.ACCEPT_ASK else item["words"],
-            item["narrows"] is not None,
-        )
-        for n, item in enumerate(proposal["items"], 1)
-        if proposal["kind"] == CLOSE and ASK in item
-    )
     done = Ticked(
         [*written, *left_paths],
         len(set(digests) - before.ticks),
@@ -551,9 +543,106 @@ def _written(
         plan=plan,
         unticked=gave,
         kind=proposal["kind"],
-        tasks=tasks,
+        tasks=_closes(proposal, tree.frames.get(place)),
     )
     return done, digests, sets
+
+
+def _closes(proposal: dict, frame: Optional[dict]) -> tuple:
+    """What a close closes: each task, piece or extra it asks of, an extra said so. None for any other plan."""
+    kept_alone = _tasks(frame or {"claims": []})  # a piece of a task is no extra of its own
+    return tuple(
+        (
+            n,
+            item["owner"] != "parts" and item["narrows"] is None and item["words"] in kept_alone,
+            words.not_reviewed(item["words"]) if item[ASK] == words.ACCEPT_ASK else item["words"],
+            item["narrows"] is not None,
+        )
+        for n, item in enumerate(proposal["items"], 1)
+        if proposal["kind"] == CLOSE and ASK in item
+    )
+
+
+class Approved(NamedTuple):
+    """An approval found saved: what it wrote, and the entry of the person's hand it left."""
+
+    done: Ticked
+    entry: dict
+
+
+def approved(project: Path, where: Path, ref: str, seen: str, tried) -> Optional[Approved]:
+    """What was saved of an approval that gave no answer in its time, once that is `over`, by the entry its attempt
+    left; None where nothing was. Raises machine.Locked where nothing tells (`entry_of`)."""
+    entry = entry_of(where, tried, project, approval.FILE)
+    if entry is None:
+        return None
+    found = read(where, ref)
+    proposal = found[0] if found is not None and shown(found[1]) == seen else {"kind": "piece", "items": []}
+    plan, retired = proposal.get("plan", seen[:16]), 0
+    for name in entry["wrote"]:
+        if name.startswith(f"{claims.FRAME}/{claims.RETIRED}/"):
+            retired += _plan_in(project, project / name) != plan  # a plan laid out again leaves rows, and retires not
+    paths = [project / name for name in entry["wrote"] if not machine.watched(name)]
+    tasks = _closes(proposal, claims.load(project).frames.get(""))
+    done = Ticked(paths, len(entry["ticked"]), retired=retired, plan=plan, kind=proposal["kind"], tasks=tasks)
+    return Approved(done, entry)
+
+
+def over(project: Path, where: Path, tried) -> None:
+    """Has the watch's lock once past the time of one attempt of the person's hand (watch.Try): whatever it began is
+    written by then, an approval cut short finished or called off, and it begins nothing after. Raises machine.Locked
+    where the lock is not had, or that time is not over."""
+    from frameloop import watch
+
+    if time.time() < tried.until:
+        raise machine.Locked()
+    watch.hand(where, None, project)
+
+
+def entry_of(where: Path, tried, project: Path, name: str) -> Optional[dict]:
+    """The entry by which an attempt that is `over` wrote a file, None where it wrote it not. A chain begun since tells
+    nothing: then only files last written before the attempt show that it wrote none, as rows that stand, or are gone,
+    may be another's doing. Raises machine.Locked where nothing tells."""
+    from frameloop import watch
+
+    began = tried.until - OK_SECONDS
+    entry, whole = watch.entry_of(where, tried.ident, name, began)
+    if entry is None and not whole and not _older(began, where / name, project / claims.file_of("")):
+        raise machine.Locked()
+    return entry
+
+
+def _older(than: float, *paths: Path) -> bool:
+    """Whether each file is there and was last written before a time: an approval writes both of its own anew."""
+    try:
+        return all(path.lstat().st_mtime < than for path in paths)
+    except OSError:
+        return False
+
+
+def settled_now(project: Path, where: Path, held: dict) -> set[int]:
+    """The place of each step, or row of one, the picker asked about that the person has closed by now."""
+    frame, ticks = claims.load(project).frames.get(""), approval.read(where).ticks
+    rows = {claims.row_id("", row): row for row in (frame or {"claims": []})["claims"]}
+    return {
+        n
+        for n, (item, ask) in enumerate(zip(held["items"], held[ASKS]))
+        if ask["step"] in rows
+        and (
+            rows[ask["step"]]["state"] == "rest"
+            if item["narrows"] is None
+            else claims.part_tick("", rows[ask["step"]], item["words"]) in ticks
+        )
+    }
+
+
+def _plan_in(project: Path, path: Path) -> Optional[str]:
+    """The plan a file beside the frame holds; None where it cannot be read."""
+    try:
+        held = claims.strict(claims.plain_bytes(project, path, claims.FRAME_BYTES).decode("utf-8"))
+    except (OSError, ValueError, RecursionError, claims.NotPlain, claims.TooLarge):
+        return None
+    return held.get("plan") if isinstance(held, dict) else None
 
 
 def _finished_still(tree: claims.Tree, place: str, finished: set, before: Optional[dict]) -> bool:

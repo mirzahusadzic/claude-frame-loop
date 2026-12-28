@@ -32,7 +32,8 @@ export type Event =
   | { type: 'blurred' } // the keyboard left the pane with the line open: the line closes, nothing sent, the keys left be
   | { type: 'typed'; text: string } // their words in the line as they type them, as the host tells each change
   | { type: 'submit'; text: string } // enter in the line: empty confirms or closes; words are their change
-  | { type: 'changed'; text: string } // a line they sent at the host's prompt while the picker was open: their change
+  | { type: 'changed'; text: string; noes?: true } // a line they sent at the host's prompt while the picker was open: their
+  // change; `noes`, those an OK sent, which count too where they closed the picker since
   | { type: 'reopen' } // the session's turn after their change ended with no new proposal, or their line never entered
   | { type: 'withdrawn'; id: string; mark: string } // the session withdraws this one, at the message it gives back (`markOf`)
   | { type: 'none' } // a key of the picker's that does nothing as it stands
@@ -50,8 +51,11 @@ export type Event =
   | { type: 'unasked'; id: string } // nothing is left to ask of the steps it asked about
   | { type: 'checked' } // the check of the turn that took their words on such a step has ended
   | { type: 'written'; id: string; said: string; closing: string; sent?: Open } // `sent` the plan as the writer was given it
-  | { type: 'unwritten'; id: string; text: string }
+  | { type: 'unwritten'; id: string; text: string; moved?: true } // `moved`, where the plan as it now stands comes right after
   | { type: 'unsent'; id: string } // a try of an OK they took back before the writer started: nothing was asked of it
+  | { type: 'begun'; id: string; args: string[]; again?: true; until: number } // the writer is about to start: it writes by `until`, or never
+  | { type: 'late'; id: string; until: number } // it gave no answer in that time: nobody knows whether it wrote
+  | { type: 'unsettled'; id: string; until: number; said: string } // and nobody could tell since, which the session is told
   | { type: 'prompted' } // the person sent a prompt of their own with no picker open
   | { type: 'faded'; closing: string } // an approval's confirmation drawn its time: gone, where it is still the one drawn
   | { type: 'waits'; id: string } // a call was out as OK was to be written: the OK is kept, and the picker closed
@@ -66,6 +70,10 @@ export type Effect =
   | { kind: 'undropped'; id: string } // which kept it: written by then, or their message asks for it no more
   | { kind: 'load'; id: string }
   | { kind: 'submit'; text: string }
+  | { kind: 'words'; text: string; told: string[]; asks?: true } // their words under a row, with what they change; `asks` on a
+  // step asked about, which no plan answers
+  | { kind: 'follow'; text: string } // such words where the plan was written first: a message of theirs like any other
+  | { kind: 'unsent'; text: string } // what stood in a line as its plan was written under it: theirs to send or drop, at the prompt
   | { kind: 'decline'; text: string; unfiltered?: true } // OK with rows marked no: they go back as the person's change, nothing
   // built; `unfiltered`, a no to Git filters beside them, which is kept as their answer
   | { kind: 'focus'; key?: string } // the pane's ring onto the cursor's stop, or onto the element keyed `key`
@@ -84,7 +92,7 @@ export const closedTold = (id: string, why = '') =>
 // One written before it could be withdrawn, as the session's call is told.
 export const approvedTold = (id: string) => `${LABELS.name} · ${LABELS.pickerHolds} ${id}: ${LABELS.approved}`
 // The one a re-proposal took the place of, as the tool's answer and the session's next prompt say it.
-export const replacedTold = (id: string) => `${LABELS.replaced} ${id}${LABELS.replacedTail}`
+export const replacedTold = (id: string) => LABELS.replaced.replace('{id}', id)
 
 // The open one is done with: the next that waits is read back; one closed with nothing written is told.
 const after = (s: Picker, effects: Effect[], unwritten: boolean, why = ''): Step => {
@@ -120,7 +128,8 @@ const opened = (e: Shown, previous?: Open): Open => {
     changing: '', typed: '', changed: '', details: '', help: false, aside: false, writing: false, failed: '',
   }
   const answered = previous && sameAmend(previous.proposal, o.proposal) ? previous.answered : keptAnswers(o)
-  const said = { ...o, answered, ...(previous ? { declined: keptNoes(previous, o) } : {}) }
+  const said = { ...o, answered, ...(previous ? { declined: keptNoes(previous, o) } : {}), ...(previous?.sends ? { sends: previous.sends } : {}),
+    ...(previous?.follows ? { follows: previous.follows } : {}) }
   const group = firstGroup(said)
   return { ...said, group, cursor: openCursor({ ...said, group }) }
 }
@@ -176,15 +185,19 @@ const keptOf = (o: Open): string[] => {
 // proposal. A root moved inside one project moves nothing else.
 const arrived = (s: Picker, at: Place): Picker => {
   if (!s.at || s.at.folder === at.folder) return { ...s, at }
-  const { away = {}, ...left } = s
+  const { away = {}, ...rest } = s, o = rest.open
+  const left = o?.changing && !o.typed.trim() ? { ...rest, open: { ...o, ...shut(o) } } : rest // an empty line would hold a kept OK back unseen
   const { [at.folder]: back = EMPTY, ...others } = away
   return { ...back, at, away: left.ever ? { ...others, [s.at.folder]: left } : others }
 }
+// Words of theirs that wait for a write to end: until they went out no turn answers them, so the picker stays closed on
+// them, and nothing sent after them takes their place.
+const wordsWait = (o: Open): boolean => !!o.sends && o.sends !== 'noes'
 // A main turn ended: the change the session was to answer stands no more, in any project; but their words on a step asked
 // about, which its check answers.
 const turned = (s: Picker): Picker => {
   const away = s.away && { away: Object.fromEntries(Object.entries(s.away).map(([folder, one]) => [folder, turned(one)])) }
-  return { ...s, ...away, closing: '', open: s.open && (isAsk(s.open.proposal) ? s.open : { ...s.open, changed: '' }) }
+  return { ...s, ...away, closing: '', open: s.open && (isAsk(s.open.proposal) || wordsWait(s.open) ? s.open : { ...s.open, changed: '' }) }
 }
 // The picker of one project, in hand or put away.
 export const pickerOf = (s: Picker, at?: Place): Picker =>
@@ -207,14 +220,17 @@ export const elsewhere = (s: Picker): string => {
 // The line closed, nothing sent: the cursor back on the stop it opened under.
 const shut = (o: Open): Partial<Open> => ({ changing: '', typed: '', cursor: o.changing || o.cursor })
 
-// Whether the writer has the plan: at their OK, or at one kept that is asked again, which takes none of their keys.
+// Whether the writer has the plan: at their OK, or at one kept that is asked again, which takes none of their keys. It has
+// it still where it gave no answer in its time, until what was saved of that try is found.
 export const isWriting = (o: Open): boolean => o.writing || !!o.again
-const askedOnce = ({ again: _, ...o }: Open): Open => o // that try answered
+const askedOnce = ({ again: _, tried: __, ...o }: Open): Open => o // that try answered
+// The plan of the session's whose OK is being written: whether it is approved is not known yet; '' for none.
+const underWriter = ({ open: o }: Picker): string => (o && isWriting(o) && !isAsk(o.proposal) ? o.id : '')
 // Whether the OK an approval was sent for stands as the writer is about to start: a try of one kept only while that OK is
-// kept, so one taken back meanwhile writes nothing, whatever new OK follows it. Nor does one of a plan withdrawn since,
-// or one whose ticks and answers are others by now.
+// kept, so one taken back meanwhile writes nothing, whatever new OK follows it. Nor does one while a line is open under a
+// row, of a plan withdrawn since, or one whose ticks and answers are others by now.
 export const stands = (o: Open | null, fx: { id: string; args?: string[]; again?: true }): o is Open =>
-  o?.id === fx.id && (fx.again ? !!o.given && !!o.again : o.writing) && !(o.drop && withdrawable(o, o.drop)) &&
+  o?.id === fx.id && (fx.again ? !!o.given && !!o.again && !o.changing : o.writing) && !(o.drop && withdrawable(o, o.drop)) &&
   (!fx.args || fx.args.join('\n') === approveArgs(o).join('\n'))
 // The writer asked at their OK, and where they stood as they pressed it.
 const writing = (o: Open): Partial<Open> => ({ writing: true, from: { group: groupOf(o), cursor: o.cursor } })
@@ -222,7 +238,7 @@ const writing = (o: Open): Partial<Open> => ({ writing: true, from: { group: gro
 // What they do in the picker is newer than a message they sent before it, which is leave to withdraw nothing then.
 const ACTS = ['yes', 'no', 'tick', 'approve', 'resume', 'submit', 'changed'] // a line of theirs too, until its `spoke`
 export const step = (s: Picker, e: Event): Step =>
-  dropped(stepped(ACTS.includes(e.type) && s.open?.said ? { ...s, open: { ...s.open, said: '' } } : s, e))
+  followed(s.open, sent(s.open, dropped(stepped(ACTS.includes(e.type) && s.open?.said ? { ...s, open: { ...s.open, said: '' } } : s, e)), e), e)
 // A withdrawal that came while the writer had the plan, settled in the very step that ends the write, so no new attempt
 // comes between: the plan leaves unwritten where their newest message still asks for it, else it stays.
 const dropped = (now: Step): Step => {
@@ -232,6 +248,40 @@ const dropped = (now: Step): Step => {
   if (!withdrawable(open, drop)) return { state, effects: [...now.effects, { kind: 'undropped', id: o.id }] }
   return after(state, [...now.effects, { kind: 'withdrawn', id: o.id }], true)
 }
+// What they sent while the writer had the plan, settled in that same step too: where nothing was written it goes out, of
+// their noes those the plan still holds as it stands by then. Where it was written first the noes are never sent, as the
+// session is told that it is approved, and their words follow that as a message like any other. A newer answer of theirs
+// ends the noes before that, and what they send next stands in their place; words of theirs go out whatever comes after.
+const sent = (was: Open | null, now: Step, e: Event): Step => {
+  const o = now.state.open, left = was?.sends
+  if (left && left !== 'noes' && o?.id !== was.id && !o?.sends) return { ...now, effects: [...now.effects, { kind: 'follow', text: left.text }] }
+  if (!o?.sends) return now
+  if (was && !wordsWait(o) && ANSWERS.includes(e.type) && (o.declined !== was.declined || o.answered !== was.answered || o.lenses !== was.lenses))
+    return { ...now, state: { ...now.state, open: unsent(o) } }
+  if (isWriting(o) || (e.type === 'unwritten' && e.moved)) return now
+  const open = unsent(o)
+  if (o.sends !== 'noes') return { state: { ...now.state, open: { ...open, changed: o.sends.text } }, effects: [...now.effects, saying(o, o.sends)] }
+  return { state: { ...now.state, open }, effects: noesOf(open).length ? [...now.effects, declining(open)] : now.effects }
+}
+// Where the session was told that what becomes of an OK follows, it does as that write ends: how the plan stands then,
+// where nothing else that goes to it now tells that.
+const followed = (was: Open | null, now: Step, e: Event): Step => {
+  const o = now.state.open
+  if (!was?.follows || !endsOf(was, e) || (o && (isWriting(o) || o.given)) || (e.type === 'unwritten' && e.moved)) return now
+  const state = o ? { ...now.state, open: known(o) } : now.state
+  if (now.effects.some(fx => fx.kind === 'submit' || fx.kind === 'words' || fx.kind === 'decline')) return { ...now, state }
+  return { state, effects: [...now.effects, { kind: 'submit', text: e.type === 'unwritten' ? e.text : o?.failed ?? '' }] }
+}
+const ENDS = ['waits', 'unwritten', 'unsent', 'reshown', 'lost']
+const endsOf = (was: Open, e: Event) => (e.type === 'proposed' ? e.was === was.id : ENDS.includes(e.type) && 'id' in e && e.id === was.id)
+const known = ({ follows: _, ...o }: Open): Open => o
+const ANSWERS = ['yes', 'no', 'tick']
+const unsent = ({ sends: _, ...o }: Open): Open => o
+// Their words with what they are about alone, while nobody knows whether that is approved.
+const unsure = (words: { text: string; told: string[] }) => ({ ...words, told: words.told.slice(0, 1) })
+const saying = (o: Open, words: { text: string; told: string[] }): Effect => ({ kind: 'words', ...words, ...(isAsk(o.proposal) ? { asks: true as const } : {}) })
+const declining = (o: Open): Effect =>
+  ({ kind: 'decline', text: declineText(o), ...(o.filters?.length && declinedOf(o).includes('g0') ? { unfiltered: true as const } : {}) })
 const stepped = (s: Picker, e: Event): Step => {
   const same_: Step = { state: s, effects: [] }
   const o = s.open
@@ -267,15 +317,17 @@ const stepped = (s: Picker, e: Event): Step => {
     if (o?.id !== e.id) return same_
     if (o.again) return { state: { ...s, open: askedOnce(o) }, effects: [] }
     if (!o.writing) return same_ // of an OK they took back since
-    return { state: { ...s, open: { ...o, writing: false, failed: '', given: true, aside: o.aside || !o.given } }, effects: [] }
+    return { state: { ...s, open: { ...askedOnce(o), writing: false, failed: '', given: true, aside: o.aside || !o.given } }, effects: [] }
   }
   if (e.type === 'again') {
-    if (!o?.given || isWriting(o)) return same_
+    if (!o?.given || isWriting(o) || o.changing) return same_ // nor while they write under a row: what they send may be a change
     if (!isOffered(o) || noesOf(o).length) return { state: { ...s, open: { ...o, given: false, aside: false } }, effects: [] } // it asks something new
     return { state: { ...s, open: { ...o, again: true } }, effects: [{ kind: 'approve', id: o.id, args: approveArgs(o), again: true }] }
   }
-  if (e.type === 'unsent') return o?.id === e.id && isWriting(o) ? { state: { ...s, open: o.again ? askedOnce(o) : { ...o, writing: false } }, effects: [] } : same_
-  if (e.type === 'told') return { state: { ...s, told: [] }, effects: [] }
+  // one refused as an earlier try is not settled yet ends nothing of that one
+  if (e.type === 'unsent') return o?.id === e.id && isWriting(o) && !o.tried ? { state: { ...s, open: o.again ? askedOnce(o) : { ...o, writing: false } }, effects: [] } : same_
+  // told with it that the result of an OK being written follows, or how the plan stands
+  if (e.type === 'told') return { state: { ...s, told: [], open: o && (underWriter(s) ? { ...o, follows: true } : known(o)) }, effects: [] }
   if (e.type === 'prompted') return { state: { ...s, closing: '' }, effects: [] }
   if (e.type === 'faded') return { state: s.closing === e.closing ? { ...s, closing: '' } : s, effects: [] }
   if (e.type === 'turned') return { state: turned(s), effects: [] }
@@ -316,17 +368,29 @@ const stepped = (s: Picker, e: Event): Step => {
       if (asks) return set({ ...held, group: 'decide', cursor: asks.id, details: '', changing: '', typed: '' }, [{ kind: 'focus' }])
       return set({ ...held, cursor: cursorIn(held, o.cursor) })
     }
+    case 'begun':
+      return stands(o, e) && !o.tried ? set({ tried: { until: e.until, args: e.args } }) : same_
+    case 'late': // their keys act again, so a no can be sent; an OK pressed again meanwhile is this same one, given still
+      if (e.id !== o.id || o.tried?.until !== e.until) return same_
+      return set({ tried: { ...o.tried, late: true }, ...(o.writing ? { writing: false, again: true, given: true } : {}) })
+    case 'unsettled': { // their words go now, as nobody can say how long it takes; a no waits on
+      if (e.id !== o.id || !o.tried?.late || o.tried.until !== e.until || o.tried.told) return same_
+      const open = { ...o, tried: { ...o.tried, told: true as const } }
+      if (o.sends && o.sends !== 'noes') return { state: { ...s, open: unsent(open) }, effects: [saying(o, unsure(o.sends))] }
+      return { state: { ...s, open }, effects: o.follows || isAsk(o.proposal) ? [] : [{ kind: 'submit', text: e.said }] }
+    }
     case 'written':
       if (e.id !== o.id) return same_
       { // the next that waits opens first, so the sentence submitted carries the picker as it then stands
         const done = after({ ...s, closing: e.closing }, [], false)
         const text = isAsk(o.proposal) ? inOneColumn(e.said) : approvedText(e.sent ?? o, e.said) // their answers go at once too
         const late: Effect[] = o.drop ? [{ kind: 'undropped', id: o.id }] : []
+        if (o.changing && o.typed.trim()) late.push({ kind: 'unsent', text: o.typed }) // before the next plan takes the keys
         return { state: done.state, effects: [...late, ...done.effects, { kind: 'submit', text }] }
       }
     case 'unwritten':
       if (e.id !== o.id) return same_
-      if (o.again && !o.given) return { state: { ...s, open: askedOnce(o) }, effects: [] } // of an OK they took back meanwhile
+      if (o.again && !o.given) return { state: { ...s, open: { ...askedOnce(o), ...(o.tried?.late ? { failed: e.text } : {}) } }, effects: [] } // of an OK they took back meanwhile
       if (!isWriting(o) && !o.given) return same_ // or before the one that ended last
       return { state: { ...s, open: { ...askedOnce(o), writing: false, failed: e.text, ...(o.given ? { given: false, aside: false } : {}) } }, effects: [] } // an OK kept opens it again
     case 'aside':
@@ -347,18 +411,23 @@ const stepped = (s: Picker, e: Event): Step => {
       return o.changing ? set({ typed: e.text }) : same_
     case 'submit':
       if (!o.changing) return same_
-      if (e.text.trim()) return set({ changed: e.text, changing: '', typed: '', help: false, given: false })
+      if (e.text.trim()) {
+        const words = { text: e.text, told: changeTold(o) }, change = { changed: e.text, changing: '', typed: '', help: false, given: false }
+        if (o.tried?.told) return set(change, [saying(o, unsure(words))])
+        return isWriting(o) ? set({ ...change, sends: words }) : set(change, [saying(o, words)])
+      }
       { // an empty line confirms a row under review as y does; elsewhere it closes, nothing sent
         const row = rowsOf(o).find(r => r.id === o.changing)
         if (row?.status === 'Review') return step(s, { type: 'yes' })
         return set(shut(o), [{ kind: 'focus' }])
       }
     case 'changed': // their change, to the row they chose or to the whole: closed while the session answers it
-      return o.aside || o.writing ? same_ : set({ changed: e.text, changing: '', typed: '', help: false, given: false })
+      if (e.noes) return o.changed ? same_ : set({ changed: e.text, changing: '', typed: '', help: false, given: false, aside: false })
+      return o.aside || o.writing || wordsWait(o) ? same_ : { state: { ...s, open: { ...unsent(o), changed: e.text, changing: '', typed: '', help: false, given: false } }, effects: [] }
     case 'reopen':
-      return o.changed ? set({ changed: '' }) : same_
+      return o.changed && !wordsWait(o) ? set({ changed: '' }) : same_
     case 'checked':
-      return o.changed && isAsk(o.proposal) ? set({ changed: '' }) : same_
+      return o.changed && isAsk(o.proposal) && !wordsWait(o) ? set({ changed: '' }) : same_
     case 'spoke':
       return isAsk(o.proposal) ? same_ : set({ said: e.mark })
     case 'withdrawn':
@@ -438,7 +507,7 @@ const stepped = (s: Picker, e: Event): Step => {
       // while their change line holds words, which they have not sent
       if (o.changing && o.typed.trim()) return same_
       if (o.given) return same_ // given already, and asked again until it is written
-      if (noesOf(o).length) return { state: s, effects: [{ kind: 'decline', text: declineText(o), ...(o.filters?.length && declinedOf(o).includes('g0') ? { unfiltered: true as const } : {}) }] } // nothing built
+      if (noesOf(o).length) return o.sends ? same_ : isWriting(o) ? set({ sends: 'noes' }) : { state: s, effects: [declining(o)] } // nothing built
       return isOffered(o) ? { state: { ...s, open: { ...o, ...writing(o), failed: '', group: 'decide', cursor: 'ok', details: '', changing: '', typed: '' } }, effects: [{ kind: 'approve', id: o.id, args: approveArgs(o) }] } : same_
   }
   return same_
@@ -525,7 +594,7 @@ export const pickerLine = (s: Picker): string => {
   const [first, ...rest] = held(s)
   if (!s.open || !first) return ''
   const behind = rest.length ? ` · ${LABELS.pickerWaiting} ${rest.join(', ')}` : ''
-  const how = s.open.changed ? LABELS.pickerChanged : s.open.aside ? LABELS.pickerAside : LABELS.counts.open
+  const how = underWriter(s) ? LABELS.writing : s.open.changed ? LABELS.pickerChanged : s.open.aside ? LABELS.pickerAside : LABELS.counts.open
   return `${LABELS.pickerHolds} ${first} · ${how}${behind}`
 }
 // The proposals the picker holds, open or waiting: none of them is approved. The steps it asks about by itself are none.
@@ -534,10 +603,10 @@ export const held = (s: Picker): string[] => [...(s.open && !isAsk(s.open.propos
 export const askHeld = (s: Picker): string => (s.open && isAsk(s.open.proposal) ? s.open.id : s.waiting.find(isAsk)?.id ?? '')
 // What the session is told at its next prompt: each proposal closed with nothing written or dropped since, and how
 // the picker stands; while it holds one, that nothing of it is approved, what to build toward it (nothing), and
-// what a message of the person's that answers it means. Nothing where this session's picker never held a proposal,
+// what a message of the person's that answers it means; or, while their OK is being written, that nobody knows yet. Nothing where this session's picker never held a proposal,
 // and of the picker itself nothing where it holds none.
 export const pickerTold = (s: Picker): string[] =>
-  s.ever ? [...s.told, ...(held(s).length ? [`${LABELS.pickerNow} ${pickerLine(s)}`, LABELS.unapprovedTold] : [])] : []
+  s.ever ? [...s.told, ...(held(s).length ? [`${LABELS.pickerNow} ${pickerLine(s)}`, underWriter(s) ? LABELS.unknownTold : LABELS.unapprovedTold] : [])] : []
 // What the session is told beside their change: to the row they chose in the pane or to the whole proposal, and what to do
 // with it. A line they send at the host's prompt is a change to the whole, `whole`.
 // The change OK sends where rows are marked no: the lead, then each row they said no to, quoted, in their order.

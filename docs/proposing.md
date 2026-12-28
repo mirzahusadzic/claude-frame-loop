@@ -361,10 +361,33 @@ An OK that cannot be written at once is kept until it can be, and is yours to ta
   runs, and by then your OK may have gone through.
 - **A drop while the OK is being written** waits for that write to end. The plan is closed if nothing was written, and
   else the agent is told that it is approved.
+- **A No or words sent while the OK is being written** wait for that write to end too, and are your change if nothing
+  was written. If the plan was written, the No is never sent, your words follow the approval as an ordinary message, and
+  what you had not sent yet moves to the prompt.
+- **While a line is open under a row,** a kept OK is not tried again. Once you close it with nothing sent, the OK is tried
+  again within about two seconds.
 - **A kept OK is for the plan you saw.** Where another hand changes that plan meanwhile, or a step you were asked about
   now stands otherwise, your OK is dropped. The picker opens again by itself, and only a new OK counts.
 - **Other commands.** A check's command stops for your OK, and runs again at the next turn's end. A command you refused
   holds your OK back no longer than until your next message.
+
+#### An OK with no answer
+
+Your OK has one minute to be written, and after that it can never be written later. An answer can still get lost, as on a
+busy computer, so frame-loop then looks up what was saved and never guesses.
+
+- **Until the result is known,** OK keeps showing «writing…». The picker looks up that very plan with your answers, by
+  itself, as often as it takes.
+- **Your OK was written.** The agent is told that you approved the plan, as after any OK. A No you sent meanwhile is not
+  sent, and your words follow as an ordinary message.
+- **Nothing was written.** Your No or your words go to the agent as your change. If you sent neither, OK says «nothing
+  written · timed out», and you can press it again.
+- **Not known after 30 more seconds.** The agent is told just that, and to build nothing toward the plan. Words you sent
+  go to it then, whole and with that note, while a No still waits.
+- **Known after all.** The agent is told the result then, once.
+- **A plan you asked to drop meanwhile** is closed only once it is known that nothing was written.
+- **When it stays unknown.** If the tool's own files can't be opened, or its record was lost in that very minute, OK stays
+  at «writing…» for the rest of that session. A new session starts free of it and reads the plan as it was saved.
 
 #### Changing it
 

@@ -538,14 +538,14 @@ model default · unassigned
 Save {n} change{s} · unassigned
 ctrl+x tab to use this pane · unassigned
 frame-loop · next: point to the picker in one sentence and retell none of the plan · say what stands half-built, if anything does · end the turn · the answer is the person’s next message · band.test.tsx › a plan sent again takes the open one’s place, and says it dropped it
-frame-loop · replaces proposal · band.test.tsx › a line they type at the host’s prompt is a change to the whole proposal, even with a row’s line open
- · about the same plan · dropped, nothing of it written · band.test.tsx › a plan sent again takes the open one’s place, and says it dropped it
+frame-loop · replaces proposal {id} · about the same plan · dropped, nothing of it written · band.test.tsx › a plan sent again takes the open one’s place, and says it dropped it
 frame-loop · picker: · band.test.tsx › a line they type at the host’s prompt is a change to the whole proposal, even with a row’s line open
 proposal · band.test.tsx › a line they type at the host’s prompt is a change to the whole proposal, even with a row’s line open
 closed for now by the person · picker.spec.ts › esc closes the picker for now, the proposal waiting with its answers; /frame-loop reopens it as they left it
 closed until this turn ends · band.test.tsx › a line they type at the host’s prompt is a change to the whole proposal, even with a row’s line open
 waiting: · picker.spec.ts › the session is told at its next prompt how the picker stands, and each proposal closed with nothing written
 frame-loop · nothing of it approved → build nothing toward it; a message answering it → propose it again with that change; one that drops it → withdraw it · band.test.tsx › an approval with another proposal waiting carries the picker in its sentence, which an empty picker leaves out
+frame-loop · whether it is approved is not known yet → build nothing toward it; the result follows · band.test.tsx › unknown for 30 seconds more, Claude is told that alone; and then the result, once it is known
 closed · nothing written · band.test.tsx › files changed while a proposal waits: the failure stands under the pane’s header and in the band, until it is closed
 not shown here · unassigned
 Withdraw the proposal open in frame-loop’s picker, only where the person’s newest message asks to drop it altogether. Give that message whole, as they typed it, as `words`, and `asks_to_drop` as true only where it asks for that, and not to change the proposal, keep it or put it off. Any other message is no leave to: propose it again with their change, or leave it open. One that came before another of theirs, or before they answered in the picker, counts no more; where you cannot tell, or theirs holds a paste, ask them in a line. Nothing of it is approved or written. · unassigned

@@ -2,11 +2,11 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
 import { cells } from './band/cells'
-import { againOf, argvOf, keepsAt, parsed, goneOf, countedOf, digestsOf, isAsk, waitFor, droppedOf, letBe, lockedOf, lostOf, markOf, faultLine, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, retiredOf, saidOf, sameDigests, sentNow, switchOf, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
+import { againOf, argvOf, keepsAt, parsed, goneOf, countedOf, digestsOf, isAsk, isUnsure, failure, waitFor, droppedOf, letBe, lockedOf, lostOf, markOf, faultLine, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, retiredOf, saidOf, sameDigests, sentNow, switchOf, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
 import type { Proposed, Ran, Word } from './band/frameloop'
 import { AMEND_SCHEMA, LABELS, SCHEMA } from './band/labels'
 import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, completions, hung, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restTail, waitingRows, type Line } from './band/line'
-import { approvedTold, askHeld, changeTold, closedTold, elsewhere, EMPTY, held, INPUT, isWriting, paneKey, pickerLine, pickerOf, pickerTold, replacedTold, stands, stepOf, withdrawable } from './band/picker'
+import { approvedTold, askHeld, changeTold, closedTold, elsewhere, EMPTY, held, INPUT, isWriting, paneKey, pickerLine, pickerOf, pickerTold, replacedTold, stepOf, withdrawable } from './band/picker'
 import type { Effect, Event } from './band/picker'
 import { across, listed as listOpen, nowOf, pressed, refusedOf, renewed, savedOf, saves, settingsOf, settingsRows, settingsScreen, UNASKED, verbFor, waited, waitsIn } from './band/settings'
 import type { Line as SettingsLine, Press } from './band/settings'
@@ -215,6 +215,15 @@ const keep = async ($: $, ran: Ran, at: string) => {
   const w = wordOf(ran)
   if (w && at) await $.store.set(`${WORD}${at}`, w)
 }
+// What an approval written leaves with the band: a no to filters that waits is let go, and the word is kept.
+const saved = async ($: $, ran: Ran, args: string[], of: Place): Promise<Ran> => {
+  if (ran.exitCode === 0 && args.includes('--filters')) {
+    answeredBy(keyOf('filters', of))
+    await update($, answers, all => without(all, 'filters', of))
+  }
+  await keep($, ran, of.folder)
+  return ran
+}
 // The word after a switch: its own half alone, so no approval another hand wrote since the last look is taken for theirs.
 const keepSwitch = async ($: $, ran: Ran, at: string, root: string) => {
   const w = wordOf(ran)
@@ -262,11 +271,16 @@ const okAgain = ($: $, of: Place): Promise<unknown> => {
   }))
   return (okTried[of.folder] = Promise.race([asked, $.clock.sleep(OK_HOLDS_MS)]))
 }
-// Asked by the clock, one a project, set anew by each refusal.
+// Asked by the clock, one a project, set anew by each refusal, and as long as the OK is kept: a line they have open under
+// a row holds it back for that time alone.
 const okClock: Record<string, number> = {}
 const okLater = ($: $, of: Place) => {
   const mine = (okClock[of.folder] = (okClock[of.folder] ?? 0) + 1)
-  void $.clock.sleep(WAIT_AGAIN_MS).then(() => (okClock[of.folder] === mine ? okAgain($, of) : undefined)).catch(() => undefined)
+  void $.clock.sleep(WAIT_AGAIN_MS).then(async () => {
+    if (okClock[of.folder] !== mine) return
+    await okAgain($, of)
+    if (okClock[of.folder] === mine && pickerOf(await read($, picker), of).open?.given) okLater($, of)
+  }).catch(() => undefined)
 }
 // And as a call of Claude's ends, before the next one can start: by the clock alone, calls that follow one another
 // could hold an OK back for their whole turn. The end of the call waits for the write and for nothing after it, since
@@ -278,10 +292,13 @@ const okNow = async ($: $) => {
 // What waited as the module was reloaded, taken up again.
 const takenUp = async ($: $) => {
   const all = await read($, picker)
-  for (const one of [all, ...Object.values(all.away ?? {})]) {
-    if (!one.open?.given || !one.at) continue
-    await dispatch($, { type: 'waits', id: one.open.id }, one.at) // the write the reload cut is no longer under way
-    okLater($, one.at)
+  for (const { open: o, at } of [all, ...Object.values(all.away ?? {})]) {
+    if (!o || !at || !(o.given || isWriting(o))) continue
+    if (o.tried) await unanswered($, { id: o.id, ...o.tried }, at, o) // the reload cut the writer, or its answer
+    else {
+      await dispatch($, { type: 'waits', id: o.id }, at) // the writer had not begun
+      okLater($, at)
+    }
   }
   for (const [key, held] of Object.entries(await read($, answers))) {
     const verb = verbOf(key)
@@ -408,7 +425,7 @@ const firstWord = async ($: $, at = folder, root = rootAt): Promise<Word | Ran> 
 const LOOK_TRIES = 5 // a look the watch's lock refused, asked again so many times
 const LOOK_WAIT = 200 // milliseconds apart
 const LOOK_MS = 5000 // and how long one may take: their message waits for it, and it answers in well under a second
-const look = async ($: $): Promise<string> => inTurn(async () => ((await here($)) ? lookNow($) : ''))
+const look = async ($: $): Promise<string> => inTurn(async () => ((await here($)) && !(folder in unsure) ? lookNow($) : ''))
 const lookNow = async ($: $, at = placeNow()): Promise<string> => {
   const session = await $.session.id()
   const waiting = isPlain(session) ? ['--session', session, '--waiting', held(pickerOf(await read($, picker), at)).join(',')] : []
@@ -535,10 +552,34 @@ const refresh = async ($: $, o: Open, drawn = false, at?: Place) => {
 }
 // A proposal whose rows moved since it was kept: the one built again of what is left takes its place, and one with
 // nothing left is let go, which the transcript says to the person and the picker to the session.
-const remade = ($: $, id: string, got: Awaited<ReturnType<typeof show>>, gone: string, mine?: Place) => {
-  if (got) return dispatch($, { type: 'proposed', was: id, ...got }, mine)
+const remade = ($: $, id: string, got: Awaited<ReturnType<typeof show>>, gone: string, mine?: Place, wrote?: () => void) => {
+  if (got) return dispatch($, { type: 'proposed', was: id, ...got }, mine, wrote)
   $.ui.log(answered(closedTold(id, gone)))
-  return dispatch($, { type: 'lost', id, why: gone }, mine)
+  return dispatch($, { type: 'lost', id, why: gone }, mine, wrote)
+}
+// A message sent as a write ends. The host refuses one while the hook of a call that ended still waits for that write, so
+// `wrote` lets the hook go first, and the message is tried again until the host takes it.
+const SEND_WAIT = 60
+const SEND_TRIES = 100 // past OK_HOLDS_MS in all, the longest a call's end waits
+const submitted = async ($: $, message: ReturnType<typeof sentNow>, wrote?: () => void): Promise<boolean> => {
+  wrote?.()
+  for (let k = 1; ; k++) {
+    try {
+      return entered(await $.prompt.submit(message))
+    } catch (err) {
+      if (!wrote || k === SEND_TRIES) throw err
+      await $.clock.sleep(SEND_WAIT)
+    }
+  }
+}
+// How the picker stands, for the session to be told now: read and marked as told in one, as a write may end between.
+const toldNow = async ($: $): Promise<string[]> => {
+  let told: string[] = []
+  await update($, picker, s => {
+    told = pickerTold(s)
+    return told.length ? stepOf(s, { type: 'told' }).state : s
+  })
+  return told
 }
 // A proposal `propose` or `amend` kept, opened in the picker at once: the call's result says where it stands, or why it
 // could not be placed.
@@ -558,6 +599,50 @@ const DROP_MS = 90000 // how long it waits at most: more than the writer may tak
 const droppings = new Set<Dropping>()
 const builtHere = new Set<string>() // each plan an OK wrote since this module was loaded: none is withdrawn any more
 const dropOf = (at: Place, id: string) => `${at.folder} ${id}`
+// The OK being written in each project, which ends once what became of it stands: `builtHere` and the request after it.
+const okEnds: Record<string, Promise<void>> = {}
+// The plan whose OK is out there, until it is known what became of it; and what they sent meanwhile, which begins the
+// request after it where it was written.
+const okOut: Record<string, string> = {}
+const meanwhile: Record<string, string[]> = {}
+// By when an OK is written or never is, as proposal.OK_SECONDS; how much longer the session waits to be told that nobody
+// knows; and the try nobody knows the end of, by its time. As long as nobody does, no look is made in its project, however
+// long it takes: what it may have written is not in their word yet, and would be put back as another hand's.
+const OK_MS = 60000
+const UNSURE_MS = 30000
+const unsure: Record<string, number> = {}
+type Try = { id: string; args: string[]; until: number }
+const untilOf = ({ until }: Try) => ['--until', String(until / 1000)]
+// An OK whose try gave no answer: what was saved of it is looked up once its time is over, again and again until it is
+// known, and then all goes on as at any answer of the writer. `why`, what the writer said as it broke.
+const unanswered = async ($: $, tried: Try, of: Place, held: Open, why = '') => {
+  okOut[of.folder] = tried.id
+  unsure[of.folder] = tried.until
+  await dispatch($, { type: 'late', id: tried.id, until: tried.until }, of)
+  const left = tried.until - (await $.clock.now()), said = faultLine('approve', LABELS.noAnswer.replace('{n}', String((OK_MS + UNSURE_MS) / 1000)))
+  void $.clock.sleep(Math.max(0, left + UNSURE_MS)).then(() => dispatch($, { type: 'unsettled', id: tried.id, until: tried.until, said }, of)).catch(() => undefined)
+  void lookedUp($, tried, of, held, why, Math.max(0, left)).catch(() => undefined)
+}
+const lookedUp = async ($: $, tried: Try, of: Place, held: Open, why: string, first: number) => {
+  for (let wait = first; ; wait = WAIT_AGAIN_MS) {
+    await $.clock.sleep(wait)
+    const ran = await inTurn(async () => {
+      const word = await $.store.get(`${WORD}${of.folder}`)
+      const found = await run($, 'approved', [...tried.args, ...untilOf(tried)], 15000, isWord(word) ? JSON.stringify(word) : '', of.root)
+      if (found.exitCode !== 0 && parsed(found)?.unwritten !== true) return null
+      await saved($, found, tried.args, of)
+      delete unsure[of.folder] // only now is their word whole again, so looks go on
+      if (found.exitCode === 0) await lookNow($, of).then(put => tellFound($, put)).catch(() => undefined) // another window may have put the copies back
+      return found
+    }).catch(() => null) // one that could not be made is made again
+    if (ran) return became($, tried, ran.exitCode !== 0 && why ? { ...ran, stdout: '', stderr: why } : ran, held, of, () => undefined, () => undefined)
+  }
+}
+// Words they had not sent, put in the host's prompt: the keys go there as the pane closes, so what they typed on comes after.
+const atPrompt = async ($: $, words: string): Promise<boolean> => {
+  const { text } = await $.prompt.read()
+  return (await $.prompt.fill({ text: words + text })).isFilled
+}
 const dropEnds = (at: Place, id: string, told: string[], now?: string) => {
   for (const one of droppings) if (one.of === dropOf(at, id)) one.end(told, now)
 }
@@ -568,10 +653,8 @@ const carry = async ($: $, fx: Effect, drawnAt: number, mine: Place, wrote?: () 
   if (fx.kind === 'focus' && paneFor) void ringTo($, fx.key, drawnAt).catch(() => undefined)
   if (fx.kind === 'regain') afterDraw($, () => regain($))
   if (fx.kind === 'submit') { // the band's own submit passes no hook of its own, and takes no context: its text
-    const s = await read($, picker) // carries the picker as it then stands, after the person's words, where it holds
-    const told = held(s).length || s.told.length ? pickerTold(s) : [] // or tells something: else the sentence says it
-    if (told.length) await dispatch($, { type: 'told' })
-    if (entered(await $.prompt.submit(sentNow([fx.text, ...told].join('\n'))))) await taken($) // its hook takes the switch
+    const text = [fx.text, ...(await toldNow($))].filter(Boolean).join('\n') // carries the picker as it then stands
+    if (await submitted($, sentNow(text), wrote)) await taken($) // its hook takes the switch
   }
   if (fx.kind === 'withdrawn') {
     $.ui.log(answered(closedTold(fx.id)))
@@ -581,55 +664,50 @@ const carry = async ($: $, fx: Effect, drawnAt: number, mine: Place, wrote?: () 
   }
   if (fx.kind === 'decline') {
     if (fx.unfiltered) await handed($, 'filters', 'off', undefined, mine)
-    await sendDeclined($, fx.text, mine)
+    await sendDeclined($, fx.text, mine, wrote)
+  }
+  if (fx.kind === 'words') await sendWords($, fx, mine, wrote)
+  if (fx.kind === 'unsent' && !(await atPrompt($, fx.text).catch(() => false))) $.ui.log(fx.text) // on screen at least
+  if (fx.kind === 'follow') { // the plan it was a change to is approved: the request after it begins with their words
+    await requested($, fx.text)
+    pendingChange = { text: fx.text, told: await toldNow($) }
+    if (await submitted($, sentNow(fx.text, true), wrote).catch(() => false)) await taken($)
+    else pendingChange = null
   }
   if (fx.kind === 'approve') {
+    let ended = () => {}
+    okEnds[mine.folder] = new Promise<void>(end => { ended = end })
     let held = null as Open | null // the plan as the writer is given it, in its own project: what they press after is no part of it
-    const still = async () => stands(held = pickerOf(await read($, picker), mine).open, fx)
+    const tried: Try = { id: fx.id, args: fx.args, until: 0 }
+    const still = async () => { // asked and marked in one, so nothing they press comes between
+      await update($, picker, s => {
+        const next = stepOf(s, { type: 'begun', ...tried, ...(fx.again ? { again: true } : {}) }, mine).state, o = pickerOf(next, mine).open
+        held = o?.id === fx.id && o.tried?.until === tried.until ? o : null
+        return next
+      })
+      return held !== null
+    }
     const ran = await inTurn(async () => {
+      if (mine.folder in unsure) return LET_GO // an earlier OK of this plan, whose end nobody knows yet
       if (mine.folder) await tellFound($, await lookNow($, mine)) // first, so nothing another hand wrote since the last look goes into the word with it
-      const wrote = await run($, 'approve', fx.args, 60000, undefined, mine.root, still)
-      if (wrote.exitCode === 0 && fx.args.includes('--filters')) { // a no that waits is let go
-        answeredBy(keyOf('filters', mine))
-        await update($, answers, all => without(all, 'filters', mine))
-      }
-      await keep($, wrote, mine.folder)
-      return wrote
+      okOut[mine.folder] = fx.id
+      tried.until = (await $.clock.now()) + OK_MS
+      const wrote = await run($, 'approve', [...fx.args, ...untilOf(tried)], OK_MS, undefined, mine.root, still)
+      if (held && isUnsure(wrote)) unsure[mine.folder] = tried.until // before the next in turn looks
+      return saved($, wrote, fx.args, mine)
     })
-    if (ran === LET_GO) return dispatch($, { type: 'unsent', id: fx.id }, mine) // taken back before the writer started
-    if (ran.exitCode === 0 && held && !isAsk(held.proposal)) builtHere.add(dropOf(mine, fx.id))
-    if (ran.exitCode === 0) wrote?.() // one refused ends with its dispatch, so the next finds it settled
-    const again = againOf(ran), anew = again ? await show($, again, mine) : null // its plan moved: shown as built on it now
-    const gone = goneOf(ran) // or nothing of what it names is left
-    if (anew || gone) {
-      const told = await dispatch($, { type: 'unwritten', id: fx.id, text: '' }, mine)
-      if (told.includes(closedTold(fx.id))) return told // withdrawn meanwhile, and so is the one built again of it
-      return remade($, fx.id, anew, gone, mine)
+    if (ran === LET_GO) { // taken back before the writer started
+      ended()
+      if (!(mine.folder in unsure)) delete okOut[mine.folder]
+      return dispatch($, { type: 'unsent', id: fx.id }, mine, wrote)
     }
-    const done = writtenOf(fx.id, ran)
-    const now = done.type === 'unwritten' && held ? await show($, fx.id, mine) : null
-    if (done.type === 'unwritten' && held && now && (now.full || now.shown !== held.shown || moved(now, held))) { // refused over what moved since: shown as it is now
-      await dispatch($, now.full ? { ...done, text: '' } : done, mine) // one plan too many, which stands under OK
-      return dispatch($, { type: 'reshown', ...now }, mine)
+    if (held && isUnsure(ran)) {
+      ended()
+      wrote?.() // nothing waits for it longer
+      await unanswered($, tried, mine, held, ran.late ? '' : failure(ran))
+      return []
     }
-    if (done.type === 'waits') okLater($, mine)
-    if (done.type === 'written' && held && isAsk(held.proposal)) { // their answers on the steps asked about: no plan finished
-      answersKept++
-      lastLive = ASK_AGAIN
-      return dispatch($, { ...done, closing: '', sent: held }, mine)
-    }
-    if (done.type === 'written') { // the plan finished: their next line starts afresh, and the request it was laid out
-      await update($, fresh, () => true) // under is kept to bring it back, none where no message of theirs asked for it
-      const under = held?.proposal.asked ?? requestOf(await read($, asked))
-      await update($, approvedAsked, () => under)
-      await update($, asked, () => under)
-    }
-    const retired = retiredOf(ran) // the finished plans this approval retired, said at the line's end
-    const closing = held ? `${closingOf(held, mine.name, countedOf(ran))}${retired ? ` · ${retired}` : ''}` : ''
-    if (done.type === 'written' && closing) { // drawn its time, then gone: the transcript keeps the approval
-      void $.clock.sleep(CLOSING_SECONDS * 1000).then(() => dispatch($, { type: 'faded', closing }, mine)).catch(() => undefined)
-    }
-    return dispatch($, done.type === 'written' && held ? { ...done, closing, sent: held } : done, mine)
+    return became($, tried, ran, held, mine, ended, wrote)
   }
   if (fx.kind === 'load') { // read again where a read fails, as one cut at its time does, before it counts as gone
     let { got, gone } = await shownNowOr($, fx.id, mine)
@@ -644,6 +722,50 @@ const carry = async ($: $, fx: Effect, drawnAt: number, mine: Place, wrote?: () 
     return dispatch($, got ? { type: 'proposed', ...got } : { type: 'lost', id: fx.id }, mine)
   }
   return []
+}
+// What the writer answered to an OK, or what was found saved of one that gave no answer, carried out: `held` the plan as
+// the writer had it, `ended` what lets go of the next message, and `wrote` of the end of a call.
+const became = async ($: $, fx: Try, ran: Ran, held: Open | null, mine: Place, ended: () => void, wrote?: () => void): Promise<string[]> => {
+  const sentSince = meanwhile[mine.folder] ?? []
+  delete meanwhile[mine.folder]
+  delete okOut[mine.folder]
+  if (ran.exitCode !== 0) ended()
+  if (ran.exitCode === 0 && held && !isAsk(held.proposal)) builtHere.add(dropOf(mine, fx.id))
+  if (ran.exitCode === 0) wrote?.() // one refused ends with its dispatch, so the next finds it settled
+  const again = againOf(ran), anew = again ? await show($, again, mine) : null // its plan moved: shown as built on it now
+  const gone = goneOf(ran) // or nothing of what it names is left
+  if (anew || gone) {
+    const told = await dispatch($, { type: 'unwritten', id: fx.id, text: '', moved: true }, mine)
+    if (told.includes(closedTold(fx.id))) return told // withdrawn meanwhile, and so is the one built again of it
+    return remade($, fx.id, anew, gone, mine, wrote)
+  }
+  const done = writtenOf(fx.id, ran)
+  const now = done.type === 'unwritten' && held ? await show($, fx.id, mine) : null
+  if (done.type === 'unwritten' && held && now && (now.full || now.shown !== held.shown || moved(now, held))) { // refused over what moved since: shown as it is now
+    await dispatch($, { ...done, ...(now.full ? { text: '' } : {}), moved: true }, mine) // one plan too many, which stands under OK
+    return dispatch($, { type: 'reshown', ...now }, mine, wrote)
+  }
+  if (done.type === 'waits') okLater($, mine)
+  if (done.type === 'written' && held && isAsk(held.proposal)) { // their answers on the steps asked about: no plan finished
+    answersKept++
+    lastLive = ASK_AGAIN
+    ended()
+    return dispatch($, { ...done, closing: '', sent: held }, mine, wrote)
+  }
+  if (done.type === 'written') { // the plan finished: their next line starts afresh, and the request it was laid out
+    await update($, fresh, () => true) // under is kept to bring it back, none where no message of theirs asked for it
+    const under = held?.proposal.asked ?? requestOf(await read($, asked))
+    await update($, approvedAsked, () => under)
+    await update($, asked, () => under)
+    for (const each of sentSince) await requested($, each)
+  }
+  ended()
+  const retired = retiredOf(ran) // the finished plans this approval retired, said at the line's end
+  const closing = held ? `${closingOf(held, mine.name, countedOf(ran))}${retired ? ` · ${retired}` : ''}` : ''
+  if (done.type === 'written' && closing) { // drawn its time, then gone: the transcript keeps the approval
+    void $.clock.sleep(CLOSING_SECONDS * 1000).then(() => dispatch($, { type: 'faded', closing }, mine)).catch(() => undefined)
+  }
+  return dispatch($, done.type === 'written' && held ? { ...done, closing, sent: held } : done, mine, wrote)
 }
 
 // The pane's ring onto the cursor's stop, where the pane holds the keys: after the hook that moved the cursor has
@@ -734,23 +856,15 @@ const regain = async ($: $) => {
 // it stands, reach the session as the classic prompt event's added context, which the engine raises for that prompt:
 // a plugin's own prompt.submit hook does not see its own submit.
 let pendingChange: { text: string; told: string[] } | null = null
-const sendChange = async ($: $, typed: string) => {
-  const { open: o, at } = await read($, picker)
-  if (!o || !o.changing || o.aside || o.changed) return
-  if (!typed.trim()) return void (await dispatch($, { type: 'submit', text: typed }))
-  if (isAsk(o.proposal)) await requested($, typed) // a message of theirs like any other, which a plan may answer
-  const told = changeTold(o)
-  await dispatch($, { type: 'submit', text: typed })
-  await dispatch($, { type: 'spoke', mark: await markOf(typed) }, at)
-  const now = pickerTold(await read($, picker))
-  if (now.length) await dispatch($, { type: 'told' })
-  pendingChange = { text: typed, told: [...told, ...now] } // taken by the classic prompt event of this text, once
-  const done = await $.prompt.submit(sentNow(typed, true)).catch(() => ({ drop: faultLine('picker', LABELS.cannotRun) }))
-  if ('drop' in done) {
-    pendingChange = null // it never entered: nothing to tell
-    await dispatch($, { type: 'reopen' }, at)
-    await dispatch($, { type: 'spoke', mark: '' }, at)
-  } else await taken($)
+const sendWords = async ($: $, { text, told, asks }: Extract<Effect, { kind: 'words' }>, of: Place, wrote?: () => void) => {
+  if (asks) await requested($, text) // a message of theirs like any other, which a plan may answer
+  await dispatch($, { type: 'spoke', mark: await markOf(text) }, of) // and the pane follows the picker, closed by them
+  if (of.folder in okOut) (meanwhile[of.folder] ??= []).push(text)
+  pendingChange = { text, told: [...told, ...(await toldNow($))] } // taken by the classic prompt event of this text, once
+  if (await submitted($, sentNow(text, true), wrote).catch(() => false)) return taken($)
+  pendingChange = null // it never entered: nothing to tell
+  await dispatch($, { type: 'reopen' }, of)
+  await dispatch($, { type: 'spoke', mark: '' }, of)
 }
 // The request gathers each line of theirs since the last plan finished, approved or withdrawn, oldest first and word for
 // word, so a remark after it never takes its place; a plan open in the picker takes their lines as changes, and the first
@@ -762,19 +876,15 @@ const requested = async ($: $, text: string) => {
 }
 // OK with rows marked no: their noes go as their own change to the whole proposal, read bare, as a typed change goes,
 // and the picker closes while the session answers it; one that never entered opens the picker again at once.
-const sendDeclined = async ($: $, text: string, of: Place) => {
+const sendDeclined = async ($: $, text: string, of: Place, wrote?: () => void) => {
   const o = pickerOf(await read($, picker), of).open
-  if (!o || o.aside || o.changed) return
+  if (!o || o.changed) return
   const told = changeTold(o, true)
-  await dispatch($, { type: 'changed', text }, of)
-  const now = pickerTold(await read($, picker))
-  if (now.length) await dispatch($, { type: 'told' })
-  pendingChange = { text, told: [...told, ...now] } // taken by the classic prompt event of this text, once
-  const done = await $.prompt.submit(sentNow(text, true)).catch(() => ({ drop: faultLine('picker', LABELS.cannotRun) }))
-  if ('drop' in done) {
-    pendingChange = null
-    await dispatch($, { type: 'reopen' }, of)
-  } else await taken($)
+  await dispatch($, { type: 'changed', text, noes: true }, of)
+  pendingChange = { text, told: [...told, ...(await toldNow($))] } // taken by the classic prompt event of this text, once
+  if (await submitted($, sentNow(text, true), wrote).catch(() => false)) return taken($)
+  pendingChange = null
+  await dispatch($, { type: 'reopen' }, of)
 }
 // Page down and page up: the cursor a page of the list away, and the window with it, so it stays where it was.
 const paged = async ($: $, by: 1 | -1) => {
@@ -995,7 +1105,7 @@ const inputLine = (els: Els, o: Open, sc: Screen, rows: number, $: $) => {
         <Text>{'     '}</Text>
         <Box flexGrow={1} flexShrink={1}>
           <Input key={INPUT} placeholder={LABELS.inputHint} submitLabel="" autoFocus rows={Math.max(1, rows)} value={o.typed.trim() ? o.typed : ''}
-            onInput={(v: string) => void dispatch($, { type: 'typed', text: String(v ?? '') })} onSubmit={(v: string) => void sendChange($, v)} />
+            onInput={(v: string) => void dispatch($, { type: 'typed', text: String(v ?? '') })} onSubmit={(v: string) => void dispatch($, { type: 'submit', text: v })} />
         </Box>
       </Box>
       <Text>{Array.from({ length: rows }, () => '│').join('\n')}</Text>
@@ -1273,25 +1383,38 @@ export const register: Register = on => {
     if (e.command || !(await where($))) return next(e)
     if (e.origin && !BY_HAND.has(e.origin.kind) && !('asUser' in e.origin)) byItself = [...byItself, e.text].slice(-MOST_WAITING)
     let change: string[] = []
+    let being = '' // the plan being written as they sent it: what their line is to it hangs on how that write ends
     if (e.origin?.kind === 'composer') {
       await typing($, '')
       const s = await read($, picker)
-      if (s.open && !isAsk(s.open.proposal) && !s.open.aside && !s.open.changed && !s.open.writing) {
+      if (s.open && isWriting(s.open)) being = s.open.id
+      if (s.open && !isAsk(s.open.proposal) && !s.open.aside && !s.open.changed && !s.open.writing && !s.open.tried?.late) {
         change = changeTold(s.open, true)
         await dispatch($, { type: 'changed', text: e.text })
       } else {
-        await requested($, e.text)
+        // a change of one that may be approved by now, which the picker's line beside it says
+        if (s.open?.tried?.late && !isAsk(s.open.proposal) && !s.open.aside) change = changeTold(s.open, true)
+        if (!being) await requested($, e.text)
         if (s.closing) await dispatch($, { type: 'prompted' })
       }
       await dispatch($, { type: 'spoke', mark: await markOf(e.text) }) // as they typed it, so an OK or an answer after it is the newer
     }
-    const found = await look($)
+    const found = await look($) // which waits for a write under way
+    if (being) {
+      const at = placeNow()
+      await Promise.race([okEnds[at.folder], $.clock.sleep(OK_HOLDS_MS)])
+      if (builtHere.has(dropOf(at, being))) change = [] // no change of a plan approved by then
+      if (okOut[at.folder] === being) { // or nobody knows yet, which the picker's line says
+        change = change.slice(0, 1);
+        (meanwhile[at.folder] ??= []).push(e.text)
+      }
+      if (!change.length) await requested($, e.text)
+    }
     const held = await read($, witnessed)
     const say = found || (held.line && !held.told ? held.line : '')
     await update($, witnessed, () => (say ? { line: say, told: true } : { line: held.told ? '' : held.line, told: false }))
     // the picker as the person sees it, and each proposal closed with nothing written since the last prompt
-    const told = pickerTold(await read($, picker))
-    if (told.length) await dispatch($, { type: 'told' })
+    const told = await toldNow($)
     const context = [...change, ...(say ? [say] : []), ...told]
     const done = await next(context.length ? { ...e, context: [...(e.context ?? []), ...context] } : e)
     if (change.length && 'drop' in done) await dispatch($, { type: 'reopen' }) // their line never entered: no answer comes
@@ -1528,8 +1651,9 @@ export const register: Register = on => {
       const away = placed === 'away' ? ((await read($, drafted)) ? LABELS.emptyFirst : LABELS.opens) : ''
       const opens = o.aside ? LABELS.opens : placed === 'undrawn' ? LABELS.opens : placed === 'unheld' ? LABELS.answers : away
       const ask = isAsk(o.proposal) // their words on a step may leave nothing to ask, so nothing is said to come back
-      const line = o.changed ? [LABELS.name, LABELS.changeSent, ...(ask ? [] : [LABELS.opensAgain])].join(' · ')
-        : opens && o.given ? `${LABELS.name} · ${LABELS.okGiven}` : opens ? `${LABELS.name} · ${ask ? LABELS.asks : LABELS.waiting} · ${opens}` : ''
+      const line = o.changed && o.sends ? `${LABELS.name} · ${LABELS.writing}` // their words go out once that write ends
+        : o.changed ? [LABELS.name, LABELS.changeSent, ...(ask ? [] : [LABELS.opensAgain])].join(' · ')
+        : opens && (o.given || o.tried?.late) ? `${LABELS.name} · ${o.tried?.late ? LABELS.writing : LABELS.okGiven}` : opens ? `${LABELS.name} · ${ask ? LABELS.asks : LABELS.waiting} · ${opens}` : ''
       const warned = unapproved || (w ? shown(w) : '') || alert
       const rows = waitingRows(l, at, warned, line)
       if (!rows.length && !last) return next(e)

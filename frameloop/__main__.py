@@ -81,8 +81,8 @@ def main(argv: list[str]) -> int:
         said = words.git_failed(str(error)) if git else words.broke(error, "command")
         if argv[:1] == ["status"]:
             print(said)
-        else:
-            _answer({"said": said}, 1)
+        else:  # an OK's writer may have written before it broke, which `approved` looks up; git is asked before a write
+            _answer({"said": said, "broke": True} if argv[:1] == ["approve"] and not git else {"said": said}, 1)
         return 1
 
 
@@ -95,7 +95,13 @@ def _main(argv: list[str]) -> int:
         return amend(Path(argv[1]))
     picked = _picked(argv[2:]) if len(argv) >= 2 and argv[0] == "approve" else None
     if picked is not None:
-        return approve(argv[1], *picked)
+        with watch.no_later(_try(argv[1], picked)):
+            return approve(argv[1], *picked[:-1])
+    picked = _picked(argv[2:]) if len(argv) >= 2 and argv[0] == "approved" else None
+    tried = _try(argv[1], picked) if picked is not None and picked[1] is not None else None
+    if tried is not None:
+        given = sys.stdin.buffer.read().decode("utf-8", "replace")
+        return approved(argv[1], *picked[:3], tried, given)
     given = _given(argv[2:]) if argv[:1] in (["switch"], ["filters"]) and argv[1:2] in (["on"], ["off"]) else None
     if given is not None:
         return (switch if argv[0] == "switch" else filters)(argv[1] == "on", *given)
@@ -691,30 +697,105 @@ def approve(
         except OSError:
             refused = words.UNWRITTEN
         else:
-            tree = claims.load(project)
-            if done.kind == proposal.CLOSE:
-                rows, held = list(done.tasks), []
-            else:
-                scoped = claims.only(tree.frames[""], done.plan)
-                rows, _ = piece.numbered(claims.Tree(frames={"": scoped}))
-                held = [hold for hold in scoped["holds"] if "command" in hold]
-            said = words.plan_approved(rows, len(held), done.retired)
-            said = f"{said}\n{words.kept_aside(done.aside)}" if done.aside else said  # told where the old one went
-            # another hand's change in the frame since the person last ticked it, named as the approval takes it in
-            said = f"{said}\n{words.unlike(claims.file_of(''), list(done.unlike))}" if done.unlike else said
-            said = f"{said}\n{words.filters(True)}" if trusted else said  # done here, with nothing for the agent to do
-            return _answer(
-                {
-                    "written": [str(path) for path in done.written],
-                    "approved": done.count,
-                    "counted": words.approved_count(rows),  # both for the band's closing line
-                    "retired": words.retired(done.retired),
-                    "said": said,
-                    "word": machine.copies(where),
-                },
-                0,
-            )
+            return _answer(_written(project, done, trusted, machine.copies(where)), 0)
     return _answer({"written": [], "approved": 0, "said": refused, **({"busy": True} if busy else {})}, 1)
+
+
+def _written(project: Path, done: proposal.Ticked, trusted: Optional[list], word: dict) -> dict:
+    """What an approval written answers: its sentence in the person's voice, and the band's closing line."""
+    if done.kind == proposal.CLOSE:
+        rows, held = list(done.tasks), []
+    else:
+        scoped = claims.only(claims.load(project).frames.get("") or claims.empty_pieces(""), done.plan)
+        rows, _ = piece.numbered(claims.Tree(frames={"": scoped}))
+        held = [hold for hold in scoped["holds"] if "command" in hold]
+    said = words.plan_approved(rows, len(held), done.retired)
+    said = f"{said}\n{words.kept_aside(done.aside)}" if done.aside else said  # told where the old one went
+    # another hand's change in the frame since the person last ticked it, named as the approval takes it in
+    said = f"{said}\n{words.unlike(claims.file_of(''), list(done.unlike))}" if done.unlike else said
+    said = f"{said}\n{words.filters(True)}" if trusted else said  # done here, with nothing for the agent to do
+    return {
+        "written": [str(path) for path in done.written],
+        "approved": done.count,
+        "counted": words.approved_count(rows),  # both for the band's closing line
+        "retired": words.retired(done.retired),
+        "said": said,
+        "word": word,
+    }
+
+
+def _try(ref: str, picked: tuple) -> Optional[watch.Try]:
+    """The one attempt an OK is, by all the person answered and the time it has; None where it has none."""
+    until = picked[-1]
+    return None if until is None else watch.Try(until, claims.digest("approval", ref, *picked))
+
+
+def approved(ref: str, ticked: list[int], seen: str, trusted: Optional[list], tried: watch.Try, given: str) -> int:
+    """What became of an OK that gave the band no answer in its time: what `approve` answers where it was saved;
+    `unwritten` where nothing was, and nothing can be from now on; `unknown` where nothing tells, as while the lock is
+    held or cannot be opened, or once the watch was begun again, and the band asks again. It writes nothing of its own
+    but the end of an approval cut short, as any event does, so a call out keeps nobody from asking. `given`, the
+    person's word as the band holds it from before that OK, comes back with what the OK added: the copies here may have
+    been put back to it since, or be another hand's."""
+    project, refused = _project()
+    if refused is not None:
+        return _answer({"written": [], "approved": 0, "unknown": True, "said": refused}, 1)
+    where = machine.folder(project)
+    try:
+        word = claims.strict(given)
+    except (ValueError, RecursionError):
+        word = None
+    word = word if watch.word_in_form(word) else machine.copies(where)
+    asked = proposal.read(where, ref)
+    asks = asked is not None and asked[0]["kind"] == proposal.SETTLE and proposal.shown(asked[1]) == seen
+    told, left, noes, found = [], False, None, None
+    try:
+        proposal.over(project, where, tried)
+        if asks:
+            told, left = _answers_kept(project, where, asked[0], ticked)
+        if asks and not ticked:  # a no each: where all are kept they stand as answered, whoever wrote them
+            noes = None if left else proposal.entry_of(where, tried, project, machine.LEFT_OPEN)
+        else:
+            found = proposal.approved(project, where, ref, seen, tried)
+    except machine.Locked:
+        return _answer({"written": [], "approved": 0, "unknown": True}, 1)
+    if found is None and noes is None and not left:
+        return _answer({"written": [], "approved": 0, "unwritten": True, "said": words.UNWRITTEN_IN_TIME}, 1)
+    word = _worded(where, word, found.entry if found is not None else None)
+    if not asks:
+        return _answer(_written(project, found.done, trusted, word), 0)
+    written = [str(path) for path in found.done.written] if found is not None else []
+    return _answer({"written": written, "approved": len(ticked), "said": words.steps_answered(told), "word": word}, 0)
+
+
+def _answers_kept(project: Path, where: Path, held: dict, ticked: list[int]) -> tuple[list, bool]:
+    """Each step the picker asked about with what is kept of the person's answer on it: closed, left open, or neither,
+    as one that changed since; and whether they said no to each and each no is kept."""
+    kept, closed, told = machine.left_open(where), proposal.settled_now(project, where, held), []
+    for n, (item, ask) in enumerate(zip(held["items"], held[proposal.ASKS])):
+        state = words.APPROVE_WHY["closing"]
+        if n in ticked and n in closed:
+            state = words.ACCEPTED_WHY if item[proposal.ASK] == words.ACCEPT_ASK else words.ANSWERS["closed"]
+        elif n not in ticked and kept.get(ask["plan"], {}).get(settle.name(item, ask)) == settle.mark(ask):
+            state = words.ANSWERS["open"]
+        told.append((item["words"], state))
+    return told, not ticked and all(state == words.ANSWERS["open"] for _, state in told)
+
+
+def _worded(where: Path, word: dict, entry: Optional[dict]) -> dict:
+    """The person's word with what one approval of theirs added to it, by the entry their hand left: in the very text of
+    the copy here where that says the same, so no look finds it changed. As it was where it holds that already, or
+    nothing tells what was added."""
+    if entry is None:
+        return word
+    before = approval.parse(word[approval.FILE] or approval.text_of((), {}))
+    gone, sets = set(entry.get("unticked", ())), {**before.sets, **entry["sets"]}
+    if set(entry["ticked"]) <= before.ticks and not gone & before.ticks and sets == before.sets:
+        return word
+    text = approval.text_of(approval.ordered(before, gone, entry["ticked"]), sets)
+    copy = machine.copies(where)[approval.FILE]
+    same = copy is not None and approval.parse(copy) == approval.parse(text)
+    return {**word, approval.FILE: copy if same else text}
 
 
 def _settled(project: Path, where: Path, asked: tuple, ticked: list[int], seen: str) -> int:
@@ -1376,25 +1457,28 @@ def _waits(rest: list[str]) -> Optional[tuple]:
 
 
 def _picked(rest: list[str]) -> Optional[tuple]:
-    """--ticked, --shown, --filters and --lenses, each at most once and in any order; None where they are not so. The
-    filters are `off`, the person's no, or the list of the commands they said yes to, as JSON; the lenses are
-    the names they ticked, one or more."""
+    """--ticked, --shown, --filters, --lenses and --until, each at most once and in any order; None where they are not
+    so. The filters are `off`, the person's no, or the list of the commands they said yes to, as JSON; the lenses are
+    the names they ticked, one or more; and the last is the time after which nothing is written."""
     given = dict(zip(rest[::2], rest[1::2]))
-    known = {"--ticked", "--shown", "--filters", "--lenses"}
+    known = {"--ticked", "--shown", "--filters", "--lenses", "--until"}
     if len(rest) % 2 or len(given) != len(rest) // 2 or not set(given) <= known:
         return None
     try:
         ticked = [int(n) for n in given.get("--ticked", "").split(",") if n.strip()]
         said = given.get("--filters")
         filters = None if said is None else [] if said == "off" else json.loads(said)
+        until = float(given["--until"]) if "--until" in given else None
     except ValueError:
+        return None
+    if until is not None and not math.isfinite(until):
         return None
     if said not in (None, "off") and not (isinstance(filters, list) and filters):
         return None  # a yes to nothing is neither
     lenses = lens.chosen(given["--lenses"].split(",")) if "--lenses" in given else None
     if "--lenses" in given and lenses is None:
         return None
-    return ticked, given.get("--shown"), filters, lenses
+    return ticked, given.get("--shown"), filters, lenses, until
 
 
 def _answer(out: dict, code: int) -> int:

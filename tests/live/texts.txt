@@ -653,14 +653,14 @@ screen · settings-lens · model default
 screen · settings-documents · Save {n} change{s}
 screen · settings-short · ctrl+x tab to use this pane
 claude · approve-past-two-plans · frame-loop · next: point to the picker in one sentence and retell none of the plan · say what stands half-built, if anything does · end the turn · the answer is the person’s next message
-screen · close-queued · frame-loop · replaces proposal
-screen · close-queued ·  · about the same plan · dropped, nothing of it written
+screen · close-queued · frame-loop · replaces proposal {id} · about the same plan · dropped, nothing of it written
 screen · close-queued · frame-loop · picker:
 screen · approve-refused · proposal
 claude · picker-closed-for-now · closed for now by the person
 claude · hand-at-a-terminal · closed until this turn ends
 screen · close-queued · waiting:
 screen · close-queued · frame-loop · nothing of it approved → build nothing toward it; a message answering it → propose it again with that change; one that drops it → withdraw it
+none · time; tests/band.test.tsx · frame-loop · whether it is approved is not known yet → build nothing toward it; the result follows
 screen · close-queued · closed · nothing written
 none · race; tests/test_words.py · not shown here
 claude · again-given · Withdraw the proposal open in frame-loop’s picker, only where the person’s newest message asks to drop it altogether. Give that message whole, as they typed it, as `words`, and `asks_to_drop` as true only where it asks for that, and not to change the proposal, keep it or put it off. Any other message is no leave to: propose it again with their change, or leave it open. One that came before another of theirs, or before they answered in the picker, counts no more; where you cannot tell, or theirs holds a paste, ask them in a line. Nothing of it is approved or written.
