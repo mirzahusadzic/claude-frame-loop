@@ -1876,7 +1876,7 @@ def open_beside(seen: Seen, plan: Optional[str] = None) -> list[str]:
         return []
 
     def to_do(claim: dict) -> bool:
-        return claim["state"] != "rest" and seen.shown[("", claims.row_id("", claim))].tension != "fulfilled"
+        return claim["state"] != "rest" and seen.shown[("", claims.row_id("", claim))].tension not in OVER
 
     return [next(filter(to_do, of), of[0])["words"] for of in held.values()]
 

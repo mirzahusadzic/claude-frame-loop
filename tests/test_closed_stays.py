@@ -50,7 +50,7 @@ class WholeTests(ClosedTests):
                 self.assertFalse(held, block)
                 self.assertFalse([line for line in block if "open again" in line], block)
                 stands = states(scene)
-                self.assertEqual((stands[KEEPS], stands[ONE]), ("rest", "fulfilled"))
+                self.assertEqual((stands[KEEPS], stands[ONE]), ("rest", "rest"))
                 self.assertEqual(len(asked(scene)), 1)  # nothing is asked of it again
 
     def test_declared_done_again_nothing_of_it_is_asked(self):
@@ -64,10 +64,10 @@ class BesideTests(ClosedTests):
 
     def test_the_closed_rows_task_stays_settled_while_the_other_is_asked_again(self):
         scene = self.refused(SORTED, verdicts=("no", "yes"))
-        self.assertEqual(states(scene)[ONE], "fulfilled")
+        self.assertEqual(states(scene)[ONE], "rest")
         _, block = self.turn(scene, "notes = [1]\n")
-        self.assertIn(f"✓ passed 1 {ONE}", block)
-        self.assertEqual(states(scene)[ONE], "fulfilled")
+        self.assertIn(f"– closed by you 1 {ONE}", block)
+        self.assertEqual(states(scene)[ONE], "rest")
         self.assertNotEqual(states(scene)[TWO], "fulfilled")
         at = next(n for n, line in enumerate(block) if line.endswith(f"2 {TWO}"))
         self.assertEqual([n for n, line in enumerate(block) if f"open again {KEEPS}" in line], [at + 1], block)

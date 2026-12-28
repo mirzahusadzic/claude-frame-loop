@@ -336,6 +336,8 @@ An answer counts for one row of one plan, over one state of the work.
 - <a id="n21"></a>**A task passes once every piece under it has passed.** It takes no call of its own, since you approved
   those pieces as what the task needs, and it falls with any of them. Where some of them were not reviewed, it reads
   "not reviewed", never passed.
+- **Passed on its own work.** A task reads "passed" only where a row or command of its own passed. Where you closed each
+  of its rows, or took them as risks, it reads "closed by you", whatever else its piece shows.
 - **A task with a check of its own.** A task a piece also checks, by a command or as one of its rows, passes by that
   check once the work under it has passed.
 - **A task of commands alone.** Where its pieces are checked by commands alone, it passes once those have held. No
