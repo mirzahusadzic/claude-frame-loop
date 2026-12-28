@@ -1123,9 +1123,9 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                 if cid in again
                 for hold in each["holds"]
             }
-            # a command mended since its piece's done runs where that piece's work still stands, with no done again; and
-            # so does one that gave way to the person at the last turn's end
-            mended = piece.mended(project, where, seen.tree, held, now, set(addresses) | set(again), seen.sets)
+            # a command mended since its piece's done, or that gave way there and never ran, runs where that work still
+            # stands, with no done again, and the piece is judged then, whatever else brings its commands up again
+            mended = piece.mended(project, where, seen.tree, held, now, set(addresses), seen.sets)
             resumed = piece.resumed(project, where, seen.tree, held, now, owners, finished, seen.sets)
             rerun |= {claims.digest("checked", key, *at) for key, at in piece.gave_way(held)}
             again = {**{cid: at for cid, at in resumed.items() if cid not in mended}, **again}

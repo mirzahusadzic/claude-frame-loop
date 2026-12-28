@@ -426,6 +426,7 @@ These keep [the person first](docs/checking.md#commands): no command of a check 
 - **Only where it helps.** While a session's own call is out too, no command is stopped, as the answer would wait for that call all the same. The hand waits `watch.GIVE_SECONDS` at most, then answers `busy` as for any call.
 - **No result.** A command stopped so has none, and fails nothing (`hold.GAVE_WAY`). The turn keeps it under `later`, by its tick and the addresses it was to run at.
 - **Run next time.** The next turn's end runs it where its piece's work still stands there (`piece.resumed`), one that held there before too. A piece done again, or moved since, has its commands run by its own done.
+- **Reviewed then too.** A piece a command of which never ran at its done is judged in the turn's end that runs it, whatever else brings its commands up again there (`piece.mended`). Else one whose plan ended in that turn, or with a change beside it, read «not read» for good.
 - **Its piece meanwhile** has its check still to come, as `words.BLOCK_TO_RUN` says, so it sends nobody back and is asked about by nobody (`piece.to_come`, `hooks._recoil`).
 - **A command that forges the hand** stops itself so, and with it all it started, before anything is written (`tests/test_hand_forge.py`).
 
