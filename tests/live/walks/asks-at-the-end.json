@@ -1,0 +1,44 @@
+{
+ "what": "A row nothing can check is asked once, at the end, by one yes or no, and the plan then ends by itself",
+ "start": {
+  "approved": "asked-at-end",
+  "keys": ["y"],
+  "size": [165, 60]
+ },
+ "cases": [
+  {"case": "with a step still to do nothing is asked, and the report says why its task is open",
+   "do": [
+    ["reviews", ["yes"]],
+    ["session", [{"carries": "Notes leave as files"}, {"write": "export.py", "text": "def export(notes):\n    return list(dict.fromkeys(notes))\n"}, {"done": "Notes leave as files"}, "The export is written."]],
+    ["type", "Begin with the export."]
+   ],
+   "see": ["The export is written.", "2 tasks open", "· open 2 Notes can be exported.", "· open An old export opens in the new list. · asked at the end"],
+   "not": ["Keep this row as it stands, closed by you?", "Claude goes on with these."],
+   "seconds": 45},
+  {"case": "with all else passed the picker opens by itself, under a heading that says nothing failed",
+   "do": [
+    ["reviews", ["yes"]],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "The order is kept."]],
+    ["type", "Now the list."]
+   ],
+   "see": [
+    "1 of 2 tasks passed",
+    "To answer",
+    "1 An old export opens in the new list.",
+    "asked at the end · Notes leave as files",
+    "↳ Keep this row as it stands, closed by you?",
+    "OK, save your answers · 1 left to answer"
+   ],
+   "not": ["Steps that did not pass", "Claude goes on with these."],
+   "seconds": 45},
+  {"case": "a yes closes the row, and Claude reads it with nothing typed",
+   "do": [["session", ["The plan is finished."]], ["pause", 1.2], ["press", "y"], ["pause", 0.8], ["press", "o"]],
+   "see": ["I answered in the picker: 1 An old export opens in the new list. · closed", "The plan is finished."],
+   "told": ["I answered in the picker:"],
+   "not": ["Keep this row as it stands, closed by you?"]},
+  {"case": "both tasks passed, by the work a review read",
+   "do": [["type", "/frame-loop"]],
+   "see": ["2 of 2 tasks passed"],
+   "not": ["Keep this row as it stands, closed by you?"]}
+ ]
+}

@@ -392,6 +392,7 @@ BLOCK_GOES_ON = "Claude goes on with these."  # under the block of a turn held o
 BLOCK_NO_PIECE = "no step"  # beside a task no piece rests on
 BLOCK_DUE = "next turn's end"  # beside a row whose review is owed, and a task skipped as the check is switched on
 BLOCK_TO_RUN = "done, check still to come"  # beside a row whose piece is done, its turn's end not over yet
+AT_END = "asked at the end"  # beside a row nothing here can check, the person's to settle once all else of its plan is
 # Beside a row of a piece done that waits for its next done: the person's off stopped its review, or an earlier
 # release's check failed it, whose misses are read no more.
 NO_REVIEW_KEPT = "no review kept"
@@ -439,7 +440,10 @@ NEXT_ACTS = (
         f"not reviewed, {FOUND['none']}",
         "make its change under its own carry and declare the step done again; where it needs none, say so",
     ),
-    ("not reviewed, <why>", "nothing: the picker asks the person; after a change, its next done is reviewed again"),
+    (
+        f"not reviewed, <why>, or open, {AT_END}",
+        "nothing: the picker asks the person; after a change, its next done is reviewed again",
+    ),
     (
         "◦ a lens, one more question the person has each review answer, «what it found»",
         "nothing failed: where it is right and its mend small and within what was asked, mend it under that step's "
@@ -469,7 +473,8 @@ ACT_SIGNS = (
     rf"{BLOCK_TO_RUN}|{BLOCK_DUE}",
     rf"line {FOUND['withheld']}",
     rf"{STATE_NOT_REVIEWED}.*{FOUND['none']}",
-    rf"(?:»: {STATE_NOT_REVIEWED}|- {STATE_NOT_REVIEWED}: [^·]*) · (?!line {FOUND['withheld']}|{FOUND['none']})",
+    rf"(?:»: {STATE_NOT_REVIEWED}|- {STATE_NOT_REVIEWED}: [^·]*) · (?!line {FOUND['withheld']}|{FOUND['none']})"
+    rf"|· {AT_END}",
     r"^ *◦ .*«|^frame-loop · [^«\n]*«.*» · .*:\d",
     r"KB of code, limit",
     r"· left out",
@@ -806,6 +811,7 @@ MENDS = {
     "how": "its check is now of the kind {how}",
     "unused": "its check is read without {names}, of no use to it",
     "one-go": "checked in one go, no longer to be opened",
+    "risk": "now a risk, taken by the person at approval",
     "path": "its path is now {path}",
     "once": "sent twice, kept once",
     "rule": "now the check of «{task}», in its words",
@@ -1323,7 +1329,7 @@ TOLD = (
         (PROPOSAL_ITSELF, KEYS_EXACTLY, KEYS_MAYBE, GOT_KEYS, GOT_EMPTY, GOT_CUT, *EXPECTED.values()),
     ),
     ("Names: what a mend made of a row", (NO_NAME_STEP, *MENDS.values())),
-    ("Names: what became of a step the picker asked about", tuple(ANSWERS.values())),
+    ("Names: what became of a step the picker asked about", (*ANSWERS.values(), AT_END)),
     (
         "The writer, the switch and filter trust: the person's own hand, which the band calls",
         (PLAN_APPROVED, APPROVE_REFUSED, THIRD_PLAN, HAND_REFUSED)

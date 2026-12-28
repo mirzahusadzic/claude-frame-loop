@@ -152,7 +152,7 @@ its parts and its commands, under the tasks they serve.
 | **Piece** | A step of the work, under the task it serves, its parts under `d`. |
 | **Question** | A part only you can settle, asked of you. |
 | **Extra** | A piece, or a part of one, that rests on nothing you asked for, with "Keep it?". |
-| **Stays open** | A part that cannot be checked in one go. A task resting on it stays open until a plan proposed again lays the part out as rows that can each be checked. |
+| **Asked at the end** | A part that nothing here can check in one go. You settle it by one yes or no, once all else of the plan is settled ([asked at the end](checking.md#asked-at-the-end)). |
 | **Risk** | Something nothing here can settle, which you take on by approving, under Risks you take. |
 | **Your words** | Something you asked for, in the words you sent, that nothing here is planned for. |
 | **Found** | What the agent only found in the project, with the files it names. It is never checked. |
@@ -372,7 +372,7 @@ without reading.
   words and question are unchanged keeps your yes, and one you marked No keeps your no.
 - **Laid out again over a plan you approved,** each question of a part you said yes to and each risk you took shows as
   answered. The part the agent's reason is about is asked again, and so are a task in the agent's words, an extra and a
-  part that stays open.
+  part to be asked at the end.
 - **An answer is one row's.** Where several rows ask the same in the same words, each keeps its own answer, and all are
   asked again where one of them came or went.
 

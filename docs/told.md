@@ -96,7 +96,7 @@ frame-loop · next acts
   done, check still to come, or next turn's end → nothing: its check comes by itself, as a turn ends
   not reviewed, line held back (<kind>) → take it out of the lines named, never writing it again, and declare the step done again; where it is no secret, change nothing and say so
   not reviewed, no lines changed → make its change under its own carry and declare the step done again; where it needs none, say so
-  not reviewed, <why> → nothing: the picker asks the person; after a change, its next done is reviewed again
+  not reviewed, <why>, or open, asked at the end → nothing: the picker asks the person; after a change, its next done is reviewed again
   ◦ a lens, one more question the person has each review answer, «what it found» → nothing failed: where it is right and its mend small and within what was asked, mend it under that step's carry and declare the step done again; where it is not right, or its mend would take more than was asked, change nothing for it and tell the person why, as the person decides
   open, past the KB limit → propose the plan again, its reason about that step, with the task it serves and smaller steps in its place; once approved, set its edits aside and make each step's under its own carry; where it has no smaller step, as a lockfile, propose the reason alone, to accept it without a review
   `.frame/frame.json`, left out → mend that file by the rule named
@@ -520,6 +520,7 @@ its check now has the row's own words
 its check is now of the kind {how}
 its check is read without {names}, of no use to it
 checked in one go, no longer to be opened
+now a risk, taken by the person at approval
 its path is now {path}
 sent twice, kept once
 now the check of «{task}», in its words
@@ -550,6 +551,7 @@ no work serves it, asked of the person whether to leave it for later
 ````text
 closed
 left open
+asked at the end
 ````
 
 ### The writer, the switch and filter trust: the person's own hand, which the band calls
@@ -791,7 +793,7 @@ writing…
  · {n} left to answer
 OK given · goes through once the running command ends
 Extra: 
-Stays open: 
+Asked at the end: 
 Risk: 
 Keep it?
 OK?
@@ -951,7 +953,7 @@ for a person, one question to them as "you" that has yes for an answer, of at mo
 for a command or a contract: one line, run as the person from the top of the project as the turn that finished its step ends. It fails where its item is not so, which for something new is until the work is done. It ends within 30 seconds, and all of a plan together within 60, time for the real tests of the work. What takes longer you run yourself before the step is done, and tell the person its result. Leave `.frame/`, where frame-loop writes the plan, out of a check of every file, as a formatter's
 for a contract: the words of the step whose work the others use
 for a contract: the words of the steps that use it
-true for what neither a review nor a command can settle in one go; a step still carries it
+true for what neither a review nor a command can settle in one go, which the person is asked at the end; a step still carries it
 the order of work, each step what its work makes so, as one claim and never an activity, in words of its own that no item and no other step has, and the ids of the items it carries: every item to work, a task with a check of its own too, each once; an untouched rule, a contract and a risk need no step. A review reads at most 256 KB of a step's code change, so larger work is several steps
 held to the same rules as the words of an item
 { words, about } where approved work turned out wrong or is to change: what is wrong, and the words of the task it is about, or of several rows of one plan. Send with it each task it is about and every row under that task, those that stay too; a task left out stays as it is. To reword a task or a row, send its id with the new words. The reason alone, no items, closes each task, step or row it names as it stands, once the person says yes, and never as passed; take work they dropped out of the project first. Null for a new plan

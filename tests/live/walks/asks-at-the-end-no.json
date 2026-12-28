@@ -1,0 +1,26 @@
+{
+ "what": "A no to a row asked at the end leaves it open, sends nobody back, and it is asked no more",
+ "start": {
+  "approved": "asked-at-end",
+  "keys": ["y"],
+  "size": [165, 60]
+ },
+ "cases": [
+  {"case": "asked once both steps passed",
+   "do": [
+    ["reviews", ["yes", "yes"]],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, {"carries": "Notes leave as files"}, {"write": "export.py", "text": "def export(notes):\n    return list(dict.fromkeys(notes))\n"}, {"done": "Notes leave as files"}, "Both are written."]],
+    ["type", "Go on."]
+   ],
+   "see": ["Both are written.", "1 of 2 tasks passed", "↳ Keep this row as it stands, closed by you?"],
+   "seconds": 45},
+  {"case": "a no leaves it open, and Claude reads it with nothing typed",
+   "do": [["session", ["It stays open."]], ["pause", 1.2], ["press", "n"], ["pause", 0.8], ["press", "o"]],
+   "see": ["I answered in the picker: 1 An old export opens in the new list. · left open", "It stays open."],
+   "not": ["Keep this row as it stands, closed by you?"]},
+  {"case": "the next message asks nothing",
+   "do": [["session", ["The file is called notes.py."]], ["type", "What is the file called?"]],
+   "see": ["The file is called notes.py."],
+   "not": ["Keep this row as it stands, closed by you?", "Claude goes on with these."]}
+ ]
+}

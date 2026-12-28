@@ -1225,6 +1225,19 @@ def kept_work(frame: dict, laid: set) -> set:
 READ = ("seen", "person")  # the parts a piece's done reads, each one claim; the others it reads by none
 
 
+def marked(row: dict) -> list[str]:
+    """The words of each part of a piece's row that needs opening: nothing here answers for it, so the person is asked
+    once all else of its plan is settled (`settle.rows`). A risk is none, as they took it when they approved the plan:
+    it is no line of the piece's step."""
+    lines = (row.get("step") or {}).get("lines") or []
+    return [
+        part["words"]
+        for part in (row.get("ledger") or {}).get("parts") or []
+        if (part.get("check") or {}).get("how") not in READ
+        if part.get("role") != "unknown" or part["words"] in lines
+    ]
+
+
 def _items(frame: dict) -> dict:
     """In a frame of pieces, each item by its id: each row above, each part of a piece, each command and each item
     found, by the labels the frame keeps. One found under the id of another, as only another hand writes it, takes the

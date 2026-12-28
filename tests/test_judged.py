@@ -262,7 +262,7 @@ def tasked(test, passes=True, also=(), risky=False, second=None, opening=False, 
         items.append(entry("C2", "The speed check passes.", by_command("Time it.", f"test -f {ok}")))
         order.append((RISKY, ["UN", "C2"]))
     elif risky:
-        opening = risky == "opening"  # an unknown to be opened into rows, which no yes closes
+        opening = risky == "opening"  # sent as one to be opened into rows, which is taken as a risk all the same
         unknown = entry(
             "UN", UNKNOWN, None, [on_item("UP1")], "unknown", "unverified", "unknown", "uncertainty", opening
         )
@@ -986,11 +986,11 @@ class OneTurnTests(unittest.TestCase):
         self.assertEqual(scene.standing("", RISKY).tension, "fulfilled")  # its command held at its done
         self.assertEqual(scene.standing("", TASK).tension, "fulfilled")
 
-    def test_a_piece_whose_unknown_needs_opening_stays_open_after_approval(self):
+    def test_an_unknown_sent_as_needing_opening_is_a_risk_settled_by_the_approval(self):
         scene, _ = tasked(self, risky="opening")
         row = next(each for each in claims.load(scene.project).frames[""]["claims"] if each["words"] == RISKY)
-        self.assertEqual(row["state"], "open")
-        self.assertNotEqual(scene.standing("", RISKY).tension, "rest")
+        self.assertEqual((row["state"], row["ground"]), ("rest", words.RISK_TAKEN))
+        self.assertEqual(scene.standing("", RISKY).tension, "rest")
 
     def test_a_task_is_not_read_before_every_piece_resting_on_it_passed(self):
         scene, handle = tasked(self, passes=False)
@@ -1016,7 +1016,7 @@ class OneTurnTests(unittest.TestCase):
         said = work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
         self.assertEqual(asked(scene), [])
         self.assertFalse(any(words.FULFILLED in line for line in said), said)  # never told as passed
-        self.assertEqual((scene.standing("", P).tension, scene.standing("", TASK).tension), ("unread", "open"))
+        self.assertEqual((scene.standing("", P).tension, scene.standing("", TASK).tension), ("open", "open"))
 
     def test_a_piece_whose_judgment_could_not_run_is_owed_and_judged_at_the_next_turns_end(self):
         scene, handle = tasked(self)

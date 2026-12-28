@@ -412,6 +412,21 @@ asks one question a step, with what keeps the step from passing under it.
 - **A plan comes first.** While a plan waits in the picker nothing new is asked, and one proposed meanwhile stands in
   front of the question.
 
+#### Asked at the end
+
+Some rows no review and no command can settle in one go, as that a file opens in a program nobody here has. The agent
+marks such a row, and the plan shows it to you as «Asked at the end».
+
+- **When it is asked.** Once all else of its plan passed or is settled, the picker opens by itself with that row. Until
+  then your block shows it under its task as open, with «asked at the end».
+- **Your yes closes the row,** and its task passes by its other work. With no other work under it the task reads "closed
+  by you", never passed.
+- **Your no leaves the row and its plan open.** It is asked about again only once the work of its step changes.
+- **It hides nothing.** Whatever else of its step fails is told and goes back to the agent as ever, and the question
+  waits until that is mended.
+- **In a plan you approved before,** a row it showed as «Stays open» is asked in the same way.
+- **With the check off** no such row is asked about.
+
 #### Your block
 
 <a id="n23"></a>**You read the outcome in one small block, one line a task.** A turn's end that read anything, held a

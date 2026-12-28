@@ -510,7 +510,7 @@ class PagesTests(unittest.TestCase):
 
     def test_the_page_of_words_tells_each_word_a_plan_is_made_of(self):
         told = re.findall(r"^- \*\*([^*]+?)\.\*\*", (DOCS / "words.md").read_text("utf-8"), re.M)
-        for word in ("A plan", "A row", "A task", "A piece", "A part", "Stays open", "A check", "A contract"):
+        for word in ("A plan", "A row", "A task", "A piece", "A part", "Asked at the end", "A check", "A contract"):
             self.assertIn(word, told)
         self.assertIn("The sieve", told)  # what a request is sorted on
         words_page = (DOCS / "words.md").read_text("utf-8").replace("\n  ", " ")
@@ -519,7 +519,7 @@ class PagesTests(unittest.TestCase):
         rows = (DOCS / "proposing.md").read_text("utf-8")
         check = (DOCS / "checking.md").read_text("utf-8").replace("\n  ", " ")
         # the page of words holds no rule of its own: each it tells stands on the page it links to
-        self.assertIn("until a plan proposed again lays the part out as rows that can each be checked", rows)
+        self.assertIn("You settle it by one yes or no, once all else of the plan is settled", rows)
         self.assertIn("where it fails, the pieces across it are open again until it holds", check)
 
     def test_the_band_is_only_the_line_above_the_prompt(self):

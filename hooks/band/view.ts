@@ -54,6 +54,7 @@ export type RowView = {
   lens?: string // the lens this row ticks, by its name
   of?: string // the words of the row a question of the session's own is about: two may be asked in the same words
   told?: string[] // what keeps a step the picker asks about by itself from passing, above its question: a no answers it
+  atEnd?: true // a row nothing can check, asked about by itself once all else of its plan is settled
 }
 
 const LEAVES = 4 // the rows left out that stand under their question; past them, how many more
@@ -103,7 +104,7 @@ export const rowsOf = (o: Open): RowView[] => {
   if (p.asks) {
     return p.items.map((it, n) => ({
       ...row(`c${n}`, `${n + 1}  ${shown(it.words)}`, [shown(it.ask)], [...(p.asks![n]?.of ? [shown(p.asks![n]!.of)] : []), ...linesOf(it)]),
-      told: (p.asks![n]?.told ?? []).map(shown), own: shown(it.words),
+      told: (p.asks![n]?.told ?? []).map(shown), own: shown(it.words), ...(p.asks![n]?.atEnd ? { atEnd: true as const } : {}),
     }))
   }
   const pieces: { it: Item; n: number }[] = []
@@ -113,7 +114,7 @@ export const rowsOf = (o: Open): RowView[] => {
   const said = (part: Item['parts'][number], extra = false): string =>
     part.kind === 'question' ? shown(part.ask)
       : part.kind === 'read' ? `${extra ? LABELS.extra : ''}${shown(part.words)}` // its question stands under it
-      : part.kind === 'open' ? `${LABELS.staysOpen}${withAsk(shown(part.words), LABELS.isOk)}`
+      : part.kind === 'open' ? `${LABELS.atEnd}${withAsk(shown(part.words), LABELS.isOk)}`
         : part.kind === 'risk' ? withAsk(shown(part.words), LABELS.isOk) // its heading says it is one
         : `${LABELS.extra}${withAsk(shown(part.words), LABELS.keepIt)}`
   const lids = new Set(tasks.map(e => e.it.lid))
@@ -248,10 +249,11 @@ export const GROUPS: readonly Group[] = ['decide', 'work', 'found', 'checks', 'l
 // The group shown: Decide where none was chosen, or where the one chosen holds nothing now.
 export const groupOf = (o: Open): Group => (o.group && o.group !== 'decide' && groupRows(o, o.group).length ? o.group : 'decide')
 // The heading a row of Decide stands under: a risk they take and the rows left out each their own, which they answer yes
-// as any question, and every other question the first, in this order.
-const DECIDE = [LABELS.decideAsks, LABELS.decideRisks, LABELS.decideLeaves, LABELS.decideSteps] as const
+// as any question, and every other question the first, in this order. The steps the picker asks about by itself stand
+// before the rows it asks about at the end, which failed nothing.
+const DECIDE = [LABELS.decideSteps, LABELS.decideAsks, LABELS.decideRisks, LABELS.decideLeaves] as const
 const headingOf = (r: RowView): string =>
-  (r.risk ? LABELS.decideRisks : r.leave ? LABELS.decideLeaves : r.told ? LABELS.decideSteps : LABELS.decideAsks)
+  (r.risk ? LABELS.decideRisks : r.leave ? LABELS.decideLeaves : r.told && !r.atEnd ? LABELS.decideSteps : LABELS.decideAsks)
 // The group a proposal opens on: Decide where there is anything to answer, Work where there is not, so no plan is
 // approved without a task seen.
 export const firstGroup = (o: Open): Group => (groupRows(o, 'decide').some(r => r.status === 'Review') ? 'decide' : 'work')

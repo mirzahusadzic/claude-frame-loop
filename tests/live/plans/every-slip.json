@@ -1261,6 +1261,60 @@
    }
   ]
  },
+ "opened risk": {
+  "title": "Keep the notes",
+  "items": [
+   {
+    "id": "T1",
+    "words": "Notes are listed in the order they came.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established"
+   },
+   {
+    "id": "W1",
+    "words": "A new note goes last.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "check": {
+     "how": "seen"
+    }
+   },
+   {
+    "id": "C1",
+    "words": "Very old editors read it.",
+    "layer": "implementation",
+    "role": "unknown",
+    "provenance": "unverified",
+    "status": "unknown",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "opening": true
+   }
+  ],
+  "order": [
+   {
+    "words": "The list keeps its order",
+    "carries": [
+     "W1",
+     "C1"
+    ]
+   }
+  ]
+ },
  "path": {
   "title": "Keep the notes",
   "items": [

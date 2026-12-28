@@ -1,0 +1,85 @@
+{
+ "title": "Keep and export the notes",
+ "items": [
+  {
+   "id": "T1",
+   "words": "Notes are listed in the order they came.",
+   "layer": "user_posture",
+   "role": "commitment",
+   "provenance": "declared",
+   "status": "established"
+  },
+  {
+   "id": "T2",
+   "words": "Notes can be exported.",
+   "layer": "user_posture",
+   "role": "commitment",
+   "provenance": "declared",
+   "status": "established"
+  },
+  {
+   "id": "W1",
+   "words": "A new note goes after the last one.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T1"
+    }
+   ],
+   "check": {
+    "how": "seen"
+   }
+  },
+  {
+   "id": "W2",
+   "words": "The export holds each note once.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T2"
+    }
+   ],
+   "check": {
+    "how": "seen"
+   }
+  },
+  {
+   "id": "O1",
+   "words": "An old export opens in the new list.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T2"
+    }
+   ],
+   "opening": true
+  }
+ ],
+ "order": [
+  {
+   "words": "The list keeps the order notes came in",
+   "carries": [
+    "W1"
+   ]
+  },
+  {
+   "words": "Notes leave as files",
+   "carries": [
+    "W2",
+    "O1"
+   ]
+  }
+ ]
+}

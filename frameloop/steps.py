@@ -549,7 +549,7 @@ def _turn(
             parts = [(row, *stands) for row, stands in said[claim["words"]].items()]
             whole = worst([Said(*each[1:]) for each in parts]) if parts else Said("rests")  # each row closed: it rests
             no = whole.outcome == "gap"  # the sentence is its row's, told once, there
-            line = words.read_line(claim["words"], whole.outcome, claim["predicts"], None if no else whole.why)
+            line = words.read_line(claim["words"], whole.outcome, recoil.PLANNED, None if no else whole.why)
             lines += [line, *(words.read_line(w, got, "fulfilled", why) for w, got, why in parts if got == "gap")]
             block.append((claim["words"], *whole))
             parted[claim["words"]] = parts
@@ -914,7 +914,7 @@ def _none_read(found: list, why: str) -> tuple[dict, list]:
     """Each claim found, none of them read for one reason: by (place, claim id) its line and why, and its rows for
     the person's block."""
     unread = {
-        (place, cid): (words.read_line(claim["words"], "unread", claim["predicts"], why), why)
+        (place, cid): (words.read_line(claim["words"], "unread", recoil.PLANNED, why), why)
         for place, cid, claim in found
     }
     return unread, [(claim["words"], "unread", why) for _, _, claim in found]

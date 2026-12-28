@@ -849,7 +849,7 @@ test('a path cut for Found is cut at a slash, the bare name only where it alone 
   }
 })
 
-test('OK says the plan is being written while the writer runs, and a part that needs opening says it stays open', () => {
+test('OK says the plan is being written while the writer runs, and a part that needs opening says it is asked at the end', () => {
   const quiet = opened(QUIET_FILE)
   const writing = run([{ type: 'approve' }], { open: quiet, waiting: [], told: [], ever: true, closing: '' }).state.open!
   assert.ok(drawn(writing).includes(` ${LABELS.cursor} ${LABELS.writing}`), drawn(writing).join('\n')) // Decide shown, its OK at work
@@ -857,8 +857,8 @@ test('OK says the plan is being written while the writer runs, and a part that n
   const raw = JSON.parse(JSON.stringify(PIECES_FILE))
   raw.items[2].ledger.parts[1] = { ...raw.items[2].ledger.parts[1], ask: 'This needs opening first. OK?' }
   raw.ledger = { items: [{ id: raw.items[2].ledger.parts[1].id, opening: true }] }
-  const row = rowsOf(opened(raw)).find(r => r.text.includes(LABELS.staysOpen))
-  assert.equal(row?.text, `   1b  ${LABELS.staysOpen}add keeps every tag in order. ${LABELS.isOk}`, rowsOf(opened(raw)).map(r => r.text).join('\n'))
+  const row = rowsOf(opened(raw)).find(r => r.text.includes(LABELS.atEnd))
+  assert.equal(row?.text, `   1b  ${LABELS.atEnd}add keeps every tag in order. ${LABELS.isOk}`, rowsOf(opened(raw)).map(r => r.text).join('\n'))
 })
 
 test('d shows the person no word of the ledger: no layer, role, provenance or status of any row', () => {

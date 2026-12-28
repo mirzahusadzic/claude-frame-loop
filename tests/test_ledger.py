@@ -105,6 +105,7 @@ def full():
         entry(
             "CQ1",
             CQ1,
+            None,
             rests=[on_item("IM1"), {"kind": "external", "words": "The notes app as it ships."}],
             role="consequence",
             layer="consequence",
@@ -728,21 +729,24 @@ class WrittenTests(unittest.TestCase):
 
     def test_show_names_each_question_the_person_said_yes_to_in_the_plan_they_approved(self):
         asked = [UP3, "You said order; I take it as the time added. OK?"]
+        risk = [UN1, ledger.RISK]  # taken as they approved it, whatever else its piece leaves to be asked at the end
         fresh = Scene(self)
         fresh.write("notes.py", "notes = []\nadded = {}\n")
         self.assertEqual(fresh.by_hand("show", fresh.propose(full())["id"])[1]["settled"], [])  # nothing approved yet
         scene, _ = written(self)
         relaid = {**full(), "reason": {"words": "The readers did not agree.", "about": UP1}}
-        self.assertEqual(scene.by_hand("show", scene.propose(relaid)["id"])[1]["settled"], [asked])
+        self.assertEqual(scene.by_hand("show", scene.propose(relaid)["id"])[1]["settled"], [asked, risk])
         about = {**full(), "reason": {"words": "The readers did not agree.", "about": UP3}}
-        self.assertEqual(scene.by_hand("show", scene.propose(about)["id"])[1]["settled"], [])  # asked again on purpose
+        self.assertEqual(
+            scene.by_hand("show", scene.propose(about)["id"])[1]["settled"], [risk]
+        )  # asked again on purpose
         (scene.where / "approved.json").write_text(json.dumps({"ticks": [], "sets": {}}), "utf-8")
         self.assertEqual(scene.by_hand("show", scene.propose(relaid)["id"])[1]["settled"], [])  # not ticked: asked
         steps = [(STEP1, ["UP3", "IM1", "IM2"]), (STEP2, ["UN1"]), (STEP3, ["XT1", "CQ1"])]
         risky, _ = written(self, lay(full()["items"], steps))  # UN1 a risk alone in its piece, CQ1 opening another
         drafted = lay(full()["items"], steps, reason={"words": "The readers did not agree.", "about": UP2})
         again = risky.by_hand("show", risky.propose(drafted)["id"])[1]["settled"]
-        self.assertEqual(again, [asked, [UN1, ledger.RISK]])  # the risk taken, and the question
+        self.assertEqual(again, [asked, risk])
 
     def test_a_piece_and_its_rows_have_handles_and_a_row_above_them_none(self):
         scene, held = written(self)

@@ -71,7 +71,7 @@ class ExtraRecoilTests(unittest.TestCase):
         with mock.patch.object(hold, "_run", return_value=stopped):
             self.assertFalse(held(scene.hook("Stop", stop_hook_active=False)))
 
-    def test_an_open_prediction_or_a_closed_extra_holds_nothing(self):
+    def test_an_extra_whose_plan_left_a_row_open_goes_back_and_a_closed_one_holds_nothing(self):
         scene, handle = extra(self)
         change(scene, handle)
         scene.hook("Stop", stop_hook_active=True)  # C failed, its turn gone on in: held by nothing
@@ -82,7 +82,7 @@ class ExtraRecoilTests(unittest.TestCase):
         self.assertTrue(hooks._recoil(seen, {"rows": []}, failed))
         self.assertFalse(hooks._recoil(seen, {"rows": []}))  # no command of it failed now
         row["predicts"] = "open"
-        self.assertFalse(hooks._recoil(seen, {"rows": []}, failed))
+        self.assertTrue(hooks._recoil(seen, {"rows": []}, failed))
         row["predicts"], row["state"] = "fulfilled", "rest"
         self.assertFalse(hooks._recoil(seen, {"rows": []}, failed))
 

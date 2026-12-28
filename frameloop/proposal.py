@@ -287,9 +287,9 @@ def shown(raw: bytes) -> str:
 def settled(project: Path, where: Path, held: dict) -> list[list[str]]:
     """Each question the person already said yes to in the plan they approved at the proposal's place, as its part's
     words and the question: a part asked of them in a piece row they ticked, as the copy of their ticks holds it, or
-    an unknown they took as a risk, in a piece that predicts it passes and so holds none that needs opening. The
-    picker shows the same question about the same words as answered, so a plan laid out again asks nothing twice; each
-    part the plan's reason names, alone or in a list, is asked again. Display alone: the writer reads none."""
+    an unknown they took as a risk, whatever else its piece holds. The picker shows the same question about the same
+    words as answered, so a plan laid out again asks nothing twice; each part the plan's reason names, alone or in a
+    list, is asked again. Display alone: the writer reads none."""
     if held.get("kind") in (CLOSE, TAKE) or held.get("reason") is None:
         return []
     place = held["place"]
@@ -306,7 +306,7 @@ def settled(project: Path, where: Path, held: dict) -> list[list[str]]:
             check = part.get("check") or {}
             asked = check.get("words")
             asked = asked if check.get("how") == "person" or asked == words.READ_ASK else None
-            if asked is None and part.get("role") == "unknown" and claim["predicts"] == "fulfilled":
+            if asked is None and part.get("role") == "unknown" and part["words"] not in ledger.marked(claim):
                 asked = ledger.RISK  # a risk they took
             pair = [part["words"], asked]
             if asked is not None and part["words"] not in about and pair not in pairs:
@@ -1150,9 +1150,16 @@ def _ticks(
             | {claims.part_tick(place, parts[said][0], said) for said in alone}
         )
     if proposal["kind"] == SETTLE:
-        said = {ask["step"] for item, ask in zip(proposal["items"], proposal[ASKS]) if item in items}
-        rows = [claim for claim in frame["claims"] if claims.row_id(place, claim) in said]
-        return sorted({claims.claim_tick(place, frame, claim) for claim in rows})
+        rows = {claims.row_id(place, claim): claim for claim in frame["claims"]}
+        asked = [(item, rows[ask["step"]]) for item, ask in zip(proposal["items"], proposal[ASKS]) if item in items]
+        return sorted(
+            {
+                claims.claim_tick(place, frame, row)
+                if item["narrows"] is None
+                else claims.part_tick(place, row, item["words"])
+                for item, row in asked
+            }
+        )
     found = {
         claims.claim_tick(place, frame, claim)
         for claim in frame["claims"]
@@ -1405,6 +1412,11 @@ def _parts(frame: dict) -> dict[str, tuple]:
     return {part["words"]: (row, part) for row in rows for part in (row.get("ledger") or {}).get("parts") or []}
 
 
+def _part_of(row: dict, said: str) -> Optional[dict]:
+    """The part of a piece's row in these words; None where it has none."""
+    return next((part for part in (row.get("ledger") or {}).get("parts") or [] if part["words"] == said), None)
+
+
 def _pieces(frame: dict) -> dict[str, dict]:
     """Each piece's own row a close may name, by its words, whatever checks it: closed, it stands closed by the
     person, its commands run and count no more, and the task above no longer waits for it. So a plan whose pieces
@@ -1493,14 +1505,17 @@ def closable(frame: dict, named: list) -> list[str]:
 
 
 def settling(frame: dict, steps: list) -> dict:
-    """A proposal built from the frame as it stands: each step nobody but the person can settle, as (its row, how it
-    stands), with its own commands. Each asks them one question, to accept a step no review could answer for or read
-    without one, and any other to keep it closed as it stands; a yes to one closes that step and moves nothing else."""
+    """A proposal built from the frame as it stands: each step nobody but the person can settle, as (its row, none, how
+    it stands), with its own commands, and each row of a step nothing here can check, its words in the place of none.
+    Each asks them one question, to accept a step no review could answer for or read without one, and any other to keep
+    it closed as it stands; a yes to one closes that step, or that row alone, and moves nothing else."""
     items = [
         {**_bare(row), ASK: words.ACCEPT_ASK if how["state"] in ("unreviewed", "large", "unread") else words.CLOSE_ASK}
-        for row, how in steps
+        if said is None
+        else {**_part_row(row, _part_of(row, said)), ASK: words.CLOSE_ASK}
+        for row, said, how in steps
     ]
-    mine = {(how["plan"], row["words"]) for row, how in steps}
+    mine = {(how["plan"], row["words"]) for row, said, how in steps if said is None}
     return {
         "kind": SETTLE,
         "place": "",
@@ -1508,7 +1523,7 @@ def settling(frame: dict, steps: list) -> dict:
         "items": items,
         "holds": [_bare(each) for each in frame["holds"] if (claims.plan_of(each), each.get("piece")) in mine],
         "reason": None,
-        ASKS: [how for _, how in steps],
+        ASKS: [how for _, _, how in steps],
     }
 
 
@@ -1521,12 +1536,19 @@ def _settled_on(item: dict, ask: dict) -> str:
 
 def _settled_frame(frame: dict, proposal: dict, items: list) -> dict:
     """The frame with each step of `items` closed by the person, one they closed since left as it is; refused where a
-    step is not the one they were shown."""
-    asked = {ask["step"]: (item, ask) for item, ask in zip(proposal["items"], proposal[ASKS]) if item in items}
-    held = {claims.row_id("", row): row for row in frame["claims"]}
-    for step, (item, _) in asked.items():
-        if step not in held or _bare(held[step]) != {key: said for key, said in item.items() if key != ASK}:
+    step is not the one they were shown. A row of a step closes by its tick alone, the frame as it was."""
+    held, asked = {claims.row_id("", row): row for row in frame["claims"]}, {}
+    for item, ask in zip(proposal["items"], proposal[ASKS]):
+        if item not in items:
+            continue
+        row, part = held.get(ask["step"]), None
+        if row is not None and item["narrows"] is not None:
+            part = _part_of(row, item["words"])
+        now = None if row is None else _bare(row) if item["narrows"] is None else part and _part_row(row, part)
+        if now != {key: said for key, said in item.items() if key != ASK}:
             raise Refused(words.CLOSE_STALE)
+        if item["narrows"] is None:
+            asked[ask["step"]] = item, ask
 
     def closed(row: dict) -> dict:
         found = asked.get(claims.row_id("", row))

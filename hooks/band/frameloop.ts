@@ -368,7 +368,7 @@ export const proposalOf = (raw: unknown, id: string): Proposal | null => {
       // the files it rests on, by the lines of them it names
       paths: [...new Set(list(f.rests).map(obj).filter(r => r.kind === 'lines').map(r => str(r.path)))],
     })),
-    ...(isAsk({ kind: str(p.kind) }) ? { asks: list(p.items).map((each, n) => ({ told: list(obj(list(p.asks)[n]).told).map(str), of: str(obj(each).of) })) } : {}),
+    ...(isAsk({ kind: str(p.kind) }) ? { asks: list(p.items).map((each, n) => ({ told: list(obj(list(p.asks)[n]).told).map(str), of: str(obj(each).of), ...(obj(each).narrows ? { atEnd: true as const } : {}) })) } : {}),
     ...(a && by ? { amend: {
       target: str(a.target), base: str(a.base), replaces: str(a.replaces), piece: str(a.piece),
       words: str(by.words), command: str(obj(by.check).command),

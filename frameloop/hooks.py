@@ -1834,7 +1834,8 @@ def _row_key(seen: Seen, said: str) -> tuple:
 
 def finished(seen: Seen) -> set:
     """Each plan the person finished: nothing more is asked of the work there (`over`), and none of its steps waits for
-    their word, as one no review could answer for does until they accept it or its work is reviewed again."""
+    their word, as one no review could answer for does until they accept it or its work is reviewed again, and one
+    with a row nothing can check until they answered for that."""
     done = over(seen)
     new = done - set(seen.tree.over)
     return done - _unsettled(seen, new) if new else done
@@ -1884,7 +1885,8 @@ def open_beside(seen: Seen, plan: Optional[str] = None) -> list[str]:
 def _unsettled(seen: Seen, plans: set) -> set:
     """Each of the plans with an open step whose review could not answer for it as its work stands now, the reason one
     the person settles (`review.TAKEN` is none), whatever the switch says. A record an older release kept has no such
-    reason, so a plan that was over before stays over."""
+    reason, so a plan that was over before stays over. So is each with a row nothing here can check that they have not
+    answered for, while the check is on, whether a task needs its step or none does."""
     frame = seen.tree.frames[""]
     reach, closed, found = ledger.reach(frame), recoil.tasks(frame), set()
     with watch.event():  # the watch read once for every record
@@ -1895,7 +1897,9 @@ def _unsettled(seen: Seen, plans: set) -> set:
             if now is None:
                 continue
             kept = review.kept(seen.where, claims.plan_of(row), now.address) if now.done and not now.moved else None
-            if (kept or {}).get("cause", review.TAKEN) != review.TAKEN and not recoil.spent(frame, row, reach, closed):
+            waits = seen.on and set(ledger.marked(row)) - set(now.closed)
+            untaken = (kept or {}).get("cause", review.TAKEN) != review.TAKEN
+            if (waits or untaken) and not recoil.spent(frame, row, reach, closed):
                 found.add(claims.plan_of(row))
     return found
 
@@ -2022,6 +2026,8 @@ def _piece_state(seen: Seen, said: str, judged: dict, reopened: dict) -> Optiona
         return "reopened", None
     if said not in judged and (now is None or not now.done):
         return "undone", None
+    if ledger.marked(claim) and not steps.part_claims(claim):  # no review reads it: its rows are the person's to settle
+        return None
     outcome, why = judged.get(said, ("unread", None))
     if said not in judged and now.checked and now.answer is not None:
         outcome, why = now.answer["outcome"], now.answer["why"]
@@ -2042,6 +2048,21 @@ def _step_rows(seen: Seen, said: str, state: tuple, read: dict) -> list[tuple]:
         (got, row, ("\n" if got == "gap" else words.SEP).join(filter(None, [row, why])))
         for row, got, why in parts
         if got != "rests"
+    ]
+
+
+def _at_end(seen: Seen, said: str) -> list[tuple]:
+    """The rows of a step declared done that need opening, as `_step_rows` gives a row: each is asked of the person once
+    all else of its plan is settled, or was left open by them."""
+    key = _row_key(seen, said)
+    row, now = next(each for each in seen.tree.frames[""]["claims"] if each["words"] == said), seen.pieces.get(key)
+    if now is None or not now.done or now.moved or seen.shown[key].tension in ("project", "rest", "unreviewed"):
+        return []
+    left = settle.left_rows(seen, row)
+    return [
+        ("open", each, words.SEP.join([each, words.ANSWERS["open"] if each in left else words.AT_END]))
+        for each in ledger.marked(row)
+        if each not in now.closed
     ]
 
 
@@ -2200,6 +2221,14 @@ def _task_rows(
     frame, but = seen.tree.frames[""], but | _done_unread(seen)
     reach, claims_ = ledger.reach(frame), {claim["words"]: claim for claim in frame["claims"]}
     number = {(claims_[said].get("ledger") or {}).get("id"): n for n, _, said in tasks if said in claims_}
+
+    def told_of(
+        said: str, state: Optional[tuple]
+    ) -> list:  # what did not pass of a step, else what waits for the person
+        if state is not None:
+            return _step_rows(seen, said, state, parts)
+        return _at_end(seen, said) if said not in but and seen.on else []
+
     under: dict = {}
     for said, numbers in keeps.items():
         labels = {part["words"]: part for part in (claims_[said].get("ledger") or {}).get("parts") or []}
@@ -2208,7 +2237,7 @@ def _task_rows(
         # a row the review said no to stands under the tasks it rests on alone, a step under every task it serves, but
         # those it serves by rows the person closed alone
         serves = [n for n in numbers if n not in {number.get(ident) for ident in gone}]
-        for outcome, row, text in _step_rows(seen, said, state, parts) if state else ():
+        for outcome, row, text in told_of(said, state):
             on = {number[i] for i in reach.get(labels.get(row, {}).get("id"), set()) if i in number} or serves
             for n in on:
                 under.setdefault(n, []).append((outcome, text))
@@ -2218,7 +2247,7 @@ def _task_rows(
         mine = shown_ = under.get(n, [])
         if extra_:  # a piece the person kept as extra: its rows under it, its own state on its line alone
             state = _piece_state(seen, said, judged, moved) if said not in but else None
-            told = _step_rows(seen, said, state, parts) if state else []
+            told = told_of(said, state)
             mine = [(got, text) for got, _, text in told]
             shown_ = [(got, text) for got, row, text in told if row is not None or got == "undone"]
             detail = words.STATE_OPEN_AGAIN if state and state[0] == "reopened" else state[1] if state else None
@@ -2379,7 +2408,7 @@ def _recoil(seen: Optional[Seen], block: dict, failed: frozenset = frozenset()) 
         left = kind in ("failed", "reopened", *steps.MISSED, *review.MENDABLE, SHUT) or unchecked
         extra_failed = kind == "failed" and row["words"] in extras
         extra_failed = extra_failed or (kind in (*review.MENDABLE, SHUT) and row["words"] in kept_extras)
-        if (extra_failed or (left and above)) and row["predicts"] != "open":
+        if extra_failed or (left and above):
             found[(kind, row["words"])] = {row["words"]}
     for place, thing, _ in hold.pacts(seen.tree, seen.sets):  # a contract that did not hold: the pieces across it open
         sides = _crossed(seen.lasts.get(claims.hold_tick(place, thing), {}))
@@ -2772,12 +2801,12 @@ def _place_told(seen: Seen, place: str, handles: dict, attempts: dict) -> list[s
             continue
         line = str  # of a row something is left to do for
         if tasks.get(claim["words"], ("rests",))[0] not in ("rests", "rest"):
-            against = claim["predicts"] if standing.mismatch else None
+            against = recoil.PLANNED if standing.mismatch else None
             lines.append(words.task_told(claim["words"], *tasks[claim["words"]], against))
         else:
             tension = "open" if claim["words"] in extras else standing.tension
             tension = "unread" if _to_run(seen, key) else tension  # done again since it was opened
-            said = words.claim(tension, claim["words"], claim["predicts"], standing.mismatch, claim)
+            said = words.claim(tension, claim["words"], recoil.PLANNED, standing.mismatch, claim)
             why, line = _status_why(seen, key, owed), Spare if tension in OVER else str
             lines.append(line(words.SEP.join([said, why]) if why else said))
             parts = getattr(seen.pieces.get(key), "parts", ()) if standing.tension == "open" else ()

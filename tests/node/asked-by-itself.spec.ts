@@ -49,6 +49,18 @@ test('each step is asked about under what keeps it from passing, with its questi
   assert.ok(!said.some(l => l.includes(LABELS.ok) || l.includes(LABELS.lensesOn)))
 })
 
+test('a row nothing can check is asked under a heading of its own, as it failed nothing', () => {
+  const row = { ...KEEPS, words: 'An old list opens the same.', narrows: { place: '', words: KEEPS.words }, step: null, ask: CLOSE, ledger: { id: 'L' } }
+  const told = `asked at the end · ${KEEPS.words}`
+  const said = lines(opened(ask('7', [FINDS, NO], [row as unknown as typeof KEEPS, [told]])))
+  const from = said.findIndex(l => l.trim() === LABELS.decideSteps)
+  assert.deepEqual(said.slice(from + 1, from + 9).filter(l => l.trim()), [
+    ' ❯ 1  A note is found by its words.', `     ${NO[0]}`, `     ${NO[1]}`, `     ↳ ${CLOSE}`,
+    ` ${LABELS.decideAsks}`, '   2  An old list opens the same.', `     ${told}`,
+  ])
+  assert.ok(!lines(opened(ask('8', [row as unknown as typeof KEEPS, [told]]))).some(l => l.includes(LABELS.decideSteps)))
+})
+
 test('the last line holds each key such a step takes, and OK confirms: it builds nothing', () => {
   const o = opened(ONE)
   assert.equal(foot(o), 'y: yes · n: no · enter: change · d: details · esc: close')

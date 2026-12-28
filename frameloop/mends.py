@@ -364,7 +364,7 @@ def _row(project: Path, sent: dict, told: list) -> tuple[dict, Optional[str]]:
     if not isinstance(row.get("opening", False), bool):
         row["opening"] = str(row["opening"]).strip().lower() in YES
     row, beside = _check(project, row, told)
-    return _unchecked(_labels(row, told), told), beside
+    return _unchecked(_risked(_labels(row, told), told), told), beside
 
 
 def _check(project: Path, row: dict, told: list) -> tuple[dict, Optional[str]]:
@@ -390,10 +390,19 @@ def _check(project: Path, row: dict, told: list) -> tuple[dict, Optional[str]]:
             check[key] = [check[key]]
     if isinstance(check.get("paths"), list):
         check["paths"] = [_rule(project, each, said, told) for each in check["paths"]]
-    if how in USES and row.get("opening"):
+    if row.get("opening"):  # what a review or a command answers for is settled by it, with nothing left to the person
         told.append(words.mended(said, "one-go"))
         row = {**row, "opening": False}
     return {**row, "check": check}, beside
+
+
+def _risked(row: dict, told: list) -> dict:
+    """An unknown sent as needing opening, with no check, is a risk: the person takes it as they approve the plan, and
+    is asked about it no second time."""
+    if row.get("role") != "unknown" or not row.get("opening") or row.get("check") is not None:
+        return row
+    told.append(words.mended(row["words"], "risk"))
+    return {**row, "opening": False}
 
 
 def _unchecked(row: dict, told: list) -> dict:

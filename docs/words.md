@@ -24,8 +24,8 @@ What you approve, and what it is made of.
 - **A part.** One thing a piece makes so: one thing a person using or running the software could then see, or one thing
   a page then tells. The review answers yes or no for each part on its own ([how to read a
   row](proposing.md#how-to-read-a-row)).
-- **Stays open.** A part that cannot be checked in one go. It never passes, so its task stays open until a plan proposed
-  again lays it out as rows that can each be checked ([how a plan is built](proposing.md#how-a-plan-is-built)).
+- **Asked at the end.** A part that nothing here can check in one go. Its task stays open until you answer one yes or no
+  about it, once all else of the plan is settled ([asked at the end](checking.md#asked-at-the-end)).
 - **A risk.** Something nothing here can settle, which you take on by approving. A piece of risks alone, with no
   command, is closed by you as you approve the plan ([closed as it stands](proposing.md#closed-as-it-stands)).
 - **Extra.** Work that rests on nothing you asked for, asked of you with «Keep it?» before you approve. It never

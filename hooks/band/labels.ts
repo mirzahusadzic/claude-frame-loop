@@ -59,7 +59,7 @@ export const LABELS = {
   // questions and the extras under the row they belong to; and every check on one row.
   // Each row says what it is first, numbered so a question shows the task it belongs to.
   extra: 'Extra: ',
-  staysOpen: 'Stays open: ',
+  atEnd: 'Asked at the end: ', // what nothing can check in one go: one yes or no, once all else of the plan is settled
   risk: 'Risk: ', // to the session alone, as the picker has the heading
   keepIt: 'Keep it?',
   isOk: 'OK?',
@@ -348,7 +348,7 @@ export const SCHEMA = {
             },
             required: ['how'],
           },
-          opening: { type: 'boolean', description: 'true for what neither a review nor a command can settle in one go; a step still carries it' },
+          opening: { type: 'boolean', description: 'true for what neither a review nor a command can settle in one go, which the person is asked at the end; a step still carries it' },
         },
         required: ['id', 'words', 'layer', 'role', 'provenance', 'status'],
       },

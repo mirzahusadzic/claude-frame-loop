@@ -17,6 +17,8 @@ CLOSED = ("fulfilled", "rest", "documents")
 UNANSWERED = ("unreviewed", "skipped")
 # Where the work is asked nothing more: closed, or unanswered, which a plan may finish with and is never ready with.
 SETTLED = (*CLOSED, *UNANSWERED)
+# How each piece is to stand, whatever a row of it that needs opening leaves to the person (`predicts` in the frame).
+PLANNED = "fulfilled"
 
 
 class Standing(NamedTuple):
@@ -119,11 +121,10 @@ def holding(place: str, frame: dict, row: dict, pieces: dict, reach: dict, answe
     """The ids of the rows above that a piece holds open, by its items: each that an item of it rests on, where the
     piece is not done, moved since its done or failing a command, or that item did not pass there. A row its review
     answers for passes where what stands for it is one of `answered`, a command where it held; a row that needs
-    opening passes nothing, and a risk the person took holds nothing, nor a row they closed, whatever its piece does
-    next, nor a row of a piece of documents alone. A row
-    above it rests on through no item of its own, it holds until every row of it passed, as a piece whole. None where
-    the person closed the piece, as a risk they took; all of them where they took it with no review, unless
-    `answered` counts one not reviewed."""
+    opening holds until the person closes it, and a risk they took holds nothing, nor a row they closed, whatever its
+    piece does next, nor a row of a piece of documents alone. A row above it rests on through no item of its own, it
+    holds until every row of it passed, as a piece whole. None where the person closed the piece, as a risk they took;
+    all of them where they took it with no review, unless `answered` counts one not reviewed."""
     if row["state"] == "rest":
         if not accepted(row) or "unreviewed" in answered:
             return set()
@@ -131,16 +132,16 @@ def holding(place: str, frame: dict, row: dict, pieces: dict, reach: dict, answe
     now = pieces.get((place, claims.row_id(place, row)))
     outcome = {said: found for said, found, _ in now.parts} if now is not None else {}
     held = dict(now.held) if now is not None else {}
-    shut = set(now.closed) if now is not None else set()
+    shut, marked = set(now.closed) if now is not None else set(), ledger.marked(row)
     found, reached = set(), set()
     for ident, is_part, item in _items(frame, row):
         reached |= reach.get(ident, set())
         if is_part and item["words"] in shut:  # closed by the person: settled, however its lines change
             continue
         if is_part and (item.get("check") or {}).get("how") not in ledger.READ:
-            if item["role"] == "unknown":  # a risk the person took
+            if item["words"] not in marked:  # a risk the person took
                 continue
-            ok = False  # it needs opening into rows that can be checked
+            ok = False  # nothing here answers for it: the person does, once all else is settled
         elif is_part and now is not None and now.documents:  # documents alone: never read, settled by its commands
             ok = True
         else:
@@ -272,9 +273,13 @@ def piece_standing(now: Piece, claim: dict, on: bool) -> Standing:
     commands held, never reviewed and never passed; fulfilled where its piece is done, checked and every row of it
     was answered yes at the address now, open where one was answered no or its change was too large to review,
     unreviewed where no review could be made, and skipped where none was asked about it, as Scope was off; unread
-    otherwise, and always with the check off but where a change opened it."""
-    rows = {part["words"] for part in (claim.get("ledger") or {}).get("parts") or []}
-    if rows and rows <= set(now.closed) and not now.held:  # every row closed by the person, no command to hold it:
+    otherwise, and always with the check off but where a change opened it. One that would be fulfilled is open, as the
+    plan says, while a row of it that needs opening waits for the person (`ledger.marked`); it hides nothing else."""
+    parts = (claim.get("ledger") or {}).get("parts") or []
+    asked = [part["words"] for part in parts if (part.get("check") or {}).get("how") in ledger.READ]
+    marked = ledger.marked(claim)
+    settled = {*asked, *marked}  # what the person can close; any other part is a risk they took
+    if settled and settled <= set(now.closed) and not now.held:  # each closed by the person, no command to hold it:
         return Standing("rest", False)  # closed by them, as a risk they took
     if now.failing:
         return Standing("open", False)
@@ -282,16 +287,18 @@ def piece_standing(now: Piece, claim: dict, on: bool) -> Standing:
         return Standing("opened", False)
     if now.documents and now.checked:  # no model reads a document: it settles by its commands, whatever the switch
         return Standing("documents", False)
-    if claim["step"] is None:  # a piece its commands alone show: it passes as they hold at its done, with no review;
-        # one with no command shows nothing, so it never passes so
-        return Standing("fulfilled" if on and now.done and now.checked and now.held else "unread", False)
+    waits = bool(set(marked) - set(now.closed))
+    if claim["step"] is None or (marked and not asked):  # its commands alone show it: it passes as they hold at its
+        # done, with no review; one with no command shows nothing, so it never passes so
+        shows = on and now.done and now.checked and (waits or now.held)
+        return Standing("unread" if not shows else "open" if waits else "fulfilled", False)
     if not on or not now.done or not now.checked or now.answer is None or now.answer["outcome"] == "unread":
         return Standing("unread", False)
     given = now.answer["outcome"]
     if given in UNANSWERED:
         return Standing(given, False)
     tension = "fulfilled" if given == "rests" else "open"
-    return Standing(tension, tension != claim["predicts"])
+    return Standing("open" if waits else tension, tension != PLANNED)
 
 
 def ready(

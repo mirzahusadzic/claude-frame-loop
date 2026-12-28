@@ -38,7 +38,7 @@ export type Proposal = {
   amend?: { target: string; base: string; replaces: string; piece: string; words: string; command: string }
   // what the picker asks by itself, of steps nobody but the person can settle: for each item, a line each, what keeps
   // the step from passing, and the task it serves
-  asks?: { told: string[]; of: string }[]
+  asks?: { told: string[]; of: string; atEnd?: true }[]
 }
 
 // The one open proposal, as the picker in its pane holds it, and the ids stored while it was open, which wait their

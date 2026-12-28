@@ -487,8 +487,17 @@ class CheckTests(MendTests):
 
     def test_a_check_that_runs_is_never_opened_later(self):
         self.assertEqual(self.mended(lambda d: d["items"][2].update(opening=True), (C, "one-go", {})), draft())
-        waits = self.mended(lambda d: d["items"][1].update(opening="True"))
-        self.assertIs(self.row(waits, S)["opening"], True)  # one seen may wait
+        self.assertEqual(self.mended(lambda d: d["items"][1].update(opening="True"), (S, "one-go", {})), draft())
+
+    def test_an_unknown_sent_as_needing_opening_is_a_risk_the_person_takes(self):
+        def unsure(held):
+            held["items"][1].update(check=None, role="unknown", opening=True)
+
+        self.assertEqual(self.row(self.mended(unsure, (S, "risk", {}), taken=True), S)["opening"], False)
+
+    def test_work_with_no_check_that_needs_opening_is_left_to_the_end(self):
+        waits = self.mended(lambda d: d["items"][1].update(check=None, opening="True"))
+        self.assertIs(self.row(waits, S)["opening"], True)
 
     def test_a_path_in_full_is_read_from_the_top_of_the_project(self):
         def ruled(held):

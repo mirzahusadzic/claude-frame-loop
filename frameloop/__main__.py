@@ -817,13 +817,13 @@ def _settled(project: Path, where: Path, asked: tuple, ticked: list[int], seen: 
     now = hooks.see_anyway(project)
     marks, yes, told = {}, [], []
     for n, (item, ask) in enumerate(zip(held["items"], held[proposal.ASKS])):
-        if not settle.still(now, ask):
+        if not settle.still(now, item, ask):
             state = words.APPROVE_WHY["closing"]
         elif n in ticked:
             yes.append(n)
             state = words.ACCEPTED_WHY if item[proposal.ASK] == words.ACCEPT_ASK else words.ANSWERS["closed"]
         else:
-            marks.setdefault(ask["plan"], {})[ask["step"]] = settle.mark(ask)
+            marks.setdefault(ask["plan"], {})[settle.name(item, ask)] = settle.mark(ask)
             state = words.ANSWERS["open"]
         told.append((item["words"], state))
     if marks:
