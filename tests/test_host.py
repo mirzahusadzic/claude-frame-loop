@@ -10,6 +10,7 @@ import importlib.util
 import os
 import signal
 import stat
+import struct
 import subprocess
 import sys
 import tempfile
@@ -381,6 +382,68 @@ class LifeTests(unittest.TestCase):
         asked.assert_called_once_with(42, 0)
         with mock.patch.object(host.os, "kill", side_effect=OSError()):
             self.assertFalse(host.alive(42, False))
+
+    def test_linux_tells_when_a_process_began_with_the_start_of_the_system(self):
+        with tempfile.TemporaryDirectory() as made:
+            proc = Path(made)
+            for path, text in {
+                "self/stat": "",
+                "sys/kernel/random/boot_id": "one-start\n",
+                "42/stat": f"42 (a name) of two) S {' '.join(map(str, range(4, 40)))}\n",
+                "43/stat": "43 (short) S 1\n",
+            }.items():
+                (proc / path).parent.mkdir(parents=True, exist_ok=True)
+                (proc / path).write_text(text, "utf-8")
+            self.assertEqual(host.began(42, made), "one-start 22")
+            self.assertEqual((host.began(43, made), host.began(44, made)), (None, None))
+
+    def test_macos_tells_when_a_process_began_by_its_library_where_ctypes_has_it(self):
+        def told(pid, kind, _more, found, size):
+            found.raw = bytes(size - 16) + struct.pack("=QQ", 1700000000, 42)
+            return size if (pid, kind) == (42, 3) else 0
+
+        library = types.SimpleNamespace(proc_pidinfo=told)
+        with mock.patch.object(host.ctypes, "CDLL", return_value=library) as asked:
+            self.assertEqual((host.began(42, "/none"), host.began(43, "/none")), ("1700000000.000042", None))
+        asked.assert_called_with(host.LIBPROC)
+        with mock.patch.object(host.ctypes, "CDLL", side_effect=OSError()):
+            self.assertIsNone(host.began(42, "/none"))
+        with mock.patch.object(host, "ctypes", None):
+            self.assertIsNone(host.began(42, "/none"))
+
+    def test_this_computer_is_known_by_its_name_and_the_space_of_its_process_numbers(self):
+        with mock.patch.object(host.os, "uname", create=True, return_value=types.SimpleNamespace(nodename="desk")):
+            with mock.patch.object(host.os, "readlink", return_value="pid:[1]"):
+                self.assertEqual(host.here(), "desk pid:[1]")
+            with mock.patch.object(host.os, "readlink", side_effect=OSError()):
+                self.assertEqual(host.here(), "desk")
+
+    def test_a_process_is_gone_only_where_this_computer_knows_it_for_sure(self):
+        kept = {"pid": 42, "began": "then", "on": "here"}
+        for on, now, answer, gone in (
+            ("here", "then", None, False),  # it lives
+            ("here", "later", None, True),  # its number is another's now
+            ("here", None, ProcessLookupError(), True),  # no process has its number
+            ("here", None, PermissionError(), False),  # another account's, so nothing tells whose it is
+            ("here", None, None, False),  # one the system says nothing more of, as one that has ended and stands yet
+            ("elsewhere", None, ProcessLookupError(), False),
+        ):
+            with (
+                self.subTest(on=on, now=now, answer=answer),
+                mock.patch.object(host, "here", return_value=on),
+                mock.patch.object(host, "began", return_value=now),
+                mock.patch.object(host.os, "kill", side_effect=answer),
+            ):
+                self.assertIs(host.gone(kept), gone)
+
+    @unittest.skipIf(host.WINDOWS, "Windows is not asked when a process began")
+    def test_a_real_process_is_told_from_one_that_has_ended(self):
+        with subprocess.Popen([sys.executable, "-c", "input()"], stdin=subprocess.PIPE) as made:
+            kept = {"pid": made.pid, "began": host.began(made.pid), "on": host.here()}
+            self.assertEqual((kept["began"], host.gone(kept)), (host.began(made.pid), False))
+            self.assertNotEqual(kept["began"], host.began(os.getpid()))
+            made.communicate(b"\n")
+        self.assertTrue(host.gone(kept))
 
     def test_a_windows_life_check_reads_the_exit_code_and_closes_the_handle(self):
         class Kernel:

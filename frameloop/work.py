@@ -1246,17 +1246,25 @@ SET_TO = re.compile(r"(checkout|reset):|[^:]*\(start\):")
 MOVES = 64  # how many of its last moves are read
 
 
-def by_calls(project: Path, where: Path, since: float, was: str, now: str, paths: list[str]) -> list[str]:
-    """Those of the `paths` changed from `was` to `now` that calls out since a moment changed themselves: each the disk
-    shows touched since then, by its own time or, once gone, by its folder's, and each that came from one of those, as
-    a folder moved keeps its files' times; less each that git brought in meanwhile (`_brought`), as a pull or a change
-    of branch does, which stands as HEAD has it, and each a merge still open brought (`_merging`)."""
+def moved_since(project: Path, where: Path, since: float, was: str, now: str, paths: list[str]) -> tuple[set, dict]:
+    """Those of the `paths` changed from `was` to `now` that the disk shows touched since a moment, by a file's own
+    time or, once gone, by its folder's, with each that came from one of those, as a folder moved keeps its files'
+    times; and, where there is any, what stands at each path now."""
     found = {path for path in paths if _touched(project, path, since)}
     if not found:
-        return []
+        return found, {}
     before, after = entries(project, where, was, sorted(found)), entries(project, where, now, paths)
     left = {entry for path, entry in before.items() if path not in after}
-    found |= {path for path in paths if after.get(path) in left}
+    return found | {path for path in paths if after.get(path) in left}, after
+
+
+def by_calls(project: Path, where: Path, since: float, was: str, now: str, paths: list[str]) -> list[str]:
+    """Those of the `paths` changed from `was` to `now` that calls out since a moment changed themselves: each the disk
+    shows touched since then (`moved_since`), less each that git brought in meanwhile (`_brought`), as a pull or a
+    change of branch does, which stands as HEAD has it, and each a merge still open brought (`_merging`)."""
+    found, after = moved_since(project, where, since, was, now, paths)
+    if not found:
+        return []
     found -= {path for path, entry in _merging(project, where, found).items() if after.get(path) == entry}
     brought = _brought(project, where, since)
     theirs = found if brought is None else found & brought

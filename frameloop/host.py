@@ -23,7 +23,7 @@ import time
 from pathlib import Path
 from typing import Callable, Iterator, Optional
 
-try:  # only the Windows forms call into the system: macOS and Linux run on a Python built without ctypes too
+try:  # for the Windows forms, and when a process began on macOS: a Python built without ctypes runs the rest too
     import ctypes
     from ctypes import wintypes
 except ImportError:
@@ -385,6 +385,52 @@ def _win_unlock(handle: int) -> None:
 
     os.lseek(handle, 0, os.SEEK_SET)
     msvcrt.locking(handle, msvcrt.LK_UNLCK, 1)
+
+
+LIBPROC = "/usr/lib/libproc.dylib"  # macOS keeps no /proc, and tells of a process through this library alone
+
+
+def began(pid: int, proc: str = "/proc") -> Optional[str]:
+    """When a process began, as its system keeps it, which tells it from another its number is given to later; on Linux
+    with the start of the system it is counted from. None where there is no such process, or the system does not say, as
+    Windows is not asked."""
+    try:
+        if os.path.isdir(f"{proc}/self"):
+            with open(f"{proc}/{pid}/stat", "rb") as held, open(f"{proc}/sys/kernel/random/boot_id", "rb") as boot:
+                ticks = held.read().rpartition(b")")[2].split()[19]  # the name before it may hold a space or a bracket
+                return b" ".join([boot.read().strip(), ticks]).decode("ascii")
+        told = ctypes.create_string_buffer(136)  # struct proc_bsdinfo, which ends on the seconds and microseconds
+        if ctypes.CDLL(LIBPROC).proc_pidinfo(pid, 3, ctypes.c_uint64(0), told, len(told)) == len(told):
+            return "%d.%06d" % struct.unpack("=QQ", told.raw[-16:])
+    except (OSError, AttributeError, IndexError):  # no such process, library or ctypes
+        pass
+    return None
+
+
+def here() -> str:
+    """This computer by its name, and on Linux the space it gives its process numbers in, as a container has its own."""
+    try:
+        space = os.readlink("/proc/self/ns/pid")
+    except OSError:
+        space = ""
+    return f"{os.uname().nodename} {space}".strip()
+
+
+def gone(kept: dict) -> bool:
+    """Whether the process kept by its number, when it `began` and where (`here`) is gone for sure: no process has that
+    number now, or one that began at another moment has. False wherever this computer cannot tell."""
+    if kept["on"] != here():
+        return False
+    now = began(kept["pid"])
+    if now is not None:
+        return now != kept["began"]
+    try:
+        os.kill(kept["pid"], 0)
+    except ProcessLookupError:
+        return True
+    except OSError:  # another account's, so it is there
+        pass
+    return False
 
 
 def alive(pid: int, windows: Optional[bool] = None) -> bool:

@@ -5,14 +5,28 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import json
 import re
+import time
 
 from reviewed import FINDS, KEEPS, ends, planned, states
 
-from frameloop import machine
+from frameloop import hooks, machine
 
-FIRST, SECOND = "s1", "s1-other"  # the sessions
+FIRST, SECOND, THIRD = "s1", "s1-other", "s1-third"  # the sessions
 PASSED = "fulfilled"
 CHANGED = re.compile(r"\[\d+\] [+-]")  # a line a review is given as added or taken out
+HAND = "\n\ndef by_hand():\n    return 1\n"  # lines of the person's
+KEPT = "def kept(notes, one):\n    notes.append(one)\n"  # the work of the step KEEPS
+FOUND = "def found(notes, word):\n    return [note for note in notes if word in note]\n"  # and of FINDS
+
+
+def closed(desk, session, reason="other"):
+    """The session ends, as one closed or cleared does."""
+    return desk.by(session).hook("SessionEnd", reason=reason)
+
+
+def stopped(desk, session, ended=None):
+    """The band's word of a turn the person stopped, with when it ended."""
+    desk.by(session).hook("TurnStopped", **{hooks.ENDED: time.time() if ended is None else ended})
 
 
 class Desk:
@@ -88,3 +102,19 @@ class Desk:
         """The rows the log keeps of the session's calls."""
         rows = [json.loads(line) for line in (self.scene.where / "log.jsonl").read_text("utf-8").splitlines()]
         return [row for row in rows if row.get("event") == "stray" and row.get("session") == session]
+
+
+def carried(test, sessions=(FIRST,)):
+    """A desk whose first session has made the work of a step, and not declared it done."""
+    desk = Desk(test, sessions)
+    desk.carry(FIRST, KEEPS)
+    desk.write(FIRST, "keep.py", KEPT)
+    return desk
+
+
+def taken_up(desk, session):
+    """The session finds the step's work done, so it declares it done with nothing changed: what the person reads."""
+    desk.prompt(session)
+    desk.carry(session, KEEPS)
+    desk.done(session, KEEPS)
+    return desk.ends(session)

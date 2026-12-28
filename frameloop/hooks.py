@@ -34,7 +34,7 @@ class _Later:
 hold, ledger, piece, recoil = (_Later(name) for name in ("hold", "ledger", "piece", "recoil"))
 proposal, review, steps, once = _Later("proposal"), _Later("review"), _Later("steps"), _Later("once")
 settle, running, beside = _Later("settle"), _Later("now"), _Later("beside")  # `now` is a snapshot's tree id here
-finish, amends = _Later("finish"), _Later("amends")
+finish, amends, unfinished = _Later("finish"), _Later("amends"), _Later("unfinished")
 
 BEHIND = "frame_loop_behind"  # set by the band on the turn's end it passes on, as its check then runs behind the prompt
 # Set by the band on a prompt, a turn's end and watch.STOPPED: when the last turn ended, in seconds, and the ids of the
@@ -271,11 +271,15 @@ def answer(event: dict) -> dict:
             machine.note_session(session, project)
         for each in [*others, *([project] if project else [])]:
             watch.end(machine.folder(each), session)
+        if project is not None:
+            unfinished.leave(project, machine.folder(project), session)
         return {}
     if name == watch.STOPPED:  # the band's own word of a turn that raised no turn's end
         for each in [*others, *([project] if project else [])]:
             with contextlib.suppress(machine.Locked):  # the next message lets go what this could not
-                watch.stopped(machine.folder(each), session, _ended(event), _running(event), away=each != project)
+                where, away = machine.folder(each), each != project
+                if watch.stopped(where, session, _ended(event), _running(event), away) and not away:
+                    unfinished.leave(each, where, session)
         return {}
     elsewhere = [line for each in others for line in _elsewhere(each, event)]
     if handler is None or project is None:
@@ -604,8 +608,10 @@ def prompt(event: dict, project: Path) -> tuple:
     while its check ran hands that on: its turn's end counts as the next one's own."""
     where, session = machine.folder(project), _session(event)
     _wait_behind(where, session)  # nothing new starts while this session's check runs behind the prompt
+    settled = unfinished.settle(project, where)  # its own too, as one taken up again after it was closed
     switched = watch.switched_untold(where, session)
     looked, lines = _look(where, project, event)
+    lines = [*settled, *lines]
     rows = _recorded(where)
     mine = [n for n, row in enumerate(rows) if row.get("event") == "prompt" and row.get("session") == session]
     since, its = _ended_since(where, rows, mine[-1] if mine else None, session)
@@ -641,6 +647,7 @@ def prompt(event: dict, project: Path) -> tuple:
             "event": "prompt",
             "session": session,
             **(begins or {}),
+            **unfinished.runs_in(),
             **_asked(event),
             **_by_itself(event, by_check),
             **({"carried": [claims.digest("way", way) for way in ways]} if ways else {}),  # told with this one
@@ -965,16 +972,27 @@ def _wait_behind(where: Path, session: str) -> None:
         machine.unmark(where, machine.WAITING, session)
 
 
-def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -> tuple:
+def _stop(
+    event: dict,
+    project: Path,
+    release=lambda: None,
+    owe: bool = False,
+    left_at: Optional[str] = None,
+    watched: Optional[list] = None,
+) -> tuple:
     """For the work changed since the last turn's end: what holds; the commands of each piece declared done, and
     with the check on one review of each; what no claim's place holds; and the tension of the claims the change bears
     on, in one line, with a line after it for each row reviewed, a pass too. All of it within STOP_SECONDS from the
-    hook's start. With `owe`, it reviews nothing and owes what it would to the turn's end after it."""
+    hook's start. With `owe`, it reviews nothing and owes what it would to the turn's end after it. `left_at` is the
+    work as a session that ended left it in the middle of this turn (`unfinished`), and `watched` takes what the watch
+    told, for the event that settles it."""
     where, session = machine.folder(project), _session(event)
     deadline = time.monotonic() + STOP_SECONDS  # from the hook's start, so the snapshot's time counts too
     started = time.time()  # the band tells each run of this turn's end from here, one clock for the person
+    settled = [] if owe else unfinished.settle(project, where, session, deadline - 60)
     looked, lines = _look(where, project, event)
-    now, out = work.snapshot(project, where), watch.elsewhere(where, session, EDITS)
+    lines = [*settled, *lines]
+    now, out = left_at or work.snapshot(project, where), watch.elsewhere(where, session, EDITS)
     said, seen, aside, owed, failure, failed = words.failed("unfinished"), None, [], None, None, []
     told_before = _standing(where, session)  # standing faults the person was told at this session's last turn's end
     standing = told_before  # what stands at this turn's end, as its row keeps it for the next
@@ -1146,18 +1164,20 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
 
         # a done piece's commands run once, before its turn is committed, so what they gave is kept with the turn
         with contextlib.ExitStack() as one:  # one turn's end at a time runs commands and commits its turn
-            until = _commanding(one, where, deadline)
+            until = _commanding(one, where, deadline) if left_at is None else deadline  # held by who settles it
             if until:  # decide again from what the turn before us kept, not what stood before we waited
                 held = work.chain(project, where)
                 owners, strayed, addresses, again, due, put_off, mended, tested, changed = commands_at(held)
             runs = hold.to_run(due) if until else 0  # where any will run, the band says how far it is while they do
-            told = running.running(where, session, words.now_command(1, runs), deadline, started)
+            later = left_at is not None  # none runs for a session that ended, as a message may wait
+            told = running.running(where, session, words.now_command(1, runs), deadline, started, later)
             with told if runs else contextlib.nullcontext():
                 done_checks, results, gave_way = hold.done(due, seen.ticks, project, until, ticked)
             aside = [*aside, *words.failed_tails(hold.TAILS)]  # what a failed check printed, the agent's alone
             # what the commands wrote is theirs: the turn is kept as they left the work, each line they changed no
             # piece's, and told once here, never as work no piece carried at the next turn's end
-            wrote, kept_at, kept_owners = _commands_wrote(project, where, now, owners) if runs else ([], now, owners)
+            ran = runs and not later
+            wrote, kept_at, kept_owners = _commands_wrote(project, where, now, owners) if ran else ([], now, owners)
             # what they wrote never opens a piece: each one at its done as they began keeps the address they left
             left = (
                 piece.left_by_commands(
@@ -1497,6 +1517,8 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
             }
 
         closed, late = _close(where, project, event, row)
+        if watched is not None:
+            watched += [*lines, *late]
         told_ = {said["attempt"] for _, _, said in block.get("lenses", ()) if "attempt" in said}
         if told_:  # kept as told once the turn's row holds it, so one cut before then is told by the next
             once.told(where, told_)

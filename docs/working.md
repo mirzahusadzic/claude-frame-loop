@@ -72,6 +72,23 @@ More than one session can work in a project at once, and each keeps its own step
   commands of both write at once. A file one session writes just as the other's command ends may count for the other
   too.
 
+#### A session that ends in mid-turn
+
+A session can be closed, cleared or killed while the agent is still at work on a piece. What it did until then is kept
+for that piece.
+
+- **Its lines are the piece's.** What the agent changed in that turn counts for the piece it was working on. The next
+  session goes on from there, and nothing has to be written again.
+- **Settled with your next message,** in whichever session you send it, or as another session's turn ends. Nothing is
+  run or reviewed at that moment, so your message does not wait for a check.
+- **A piece it had declared done** has its commands run and its rows reviewed at the next turn's end.
+- **What you change after it ended** counts for no piece, in the same files too. So does what you change once you have
+  stopped a turn, where you then close the session.
+- **A session that was killed,** as by a crash or a restart of the computer, counts as ended once its process is surely
+  gone. Where that cannot be told, as on another computer, it counts as still at work.
+- **What a kill can lose.** Of a killed session, a file written again after its last recorded act counts for no piece.
+  The piece then reads not reviewed or lacks those lines: ask the agent to make them again under it.
+
 ---
 
 ### A piece's own lines

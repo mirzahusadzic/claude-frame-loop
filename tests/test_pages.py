@@ -631,6 +631,23 @@ class PagesTests(unittest.TestCase):
         self.assertIn(named, (f"beta {version}", f"pre-release beta {version}"))  # after its release, and before
         self.assertEqual(drawn, named.replace("-", "--").replace(" ", "%20") + "-e5a50a")
 
+    def test_the_working_page_tells_what_becomes_of_a_turn_its_session_never_finished(self):
+        page = " ".join((DOCS / "working.md").read_text("utf-8").split())
+        part = page.split("#### A session that ends in mid-turn", 1)[1].split(" --- ", 1)[0]
+        for said in (
+            "closed, cleared or killed while the agent is still at work on a piece",
+            "What the agent changed in that turn counts for the piece it was working on.",
+            "**Settled with your next message,** in whichever session you send it, or as another session's turn ends.",
+            "Nothing is run or reviewed at that moment",
+            "has its commands run and its rows reviewed at the next turn's end",
+            "**What you change after it ended** counts for no piece",
+            "counts as ended once its process is surely gone",
+            "Where that cannot be told, as on another computer, it counts as still at work.",
+            "a file written again after its last recorded act counts for no piece",
+        ):
+            with self.subTest(said):
+                self.assertIn(said, part)
+
     def test_no_page_claims_windows_while_the_pipeline_runs_on_none(self):
         """A system is claimed only once a run on it has passed: while the pipeline holds no Windows job, no page says
         frame-loop runs on Windows, and saying how a part of it behaves there is no claim."""

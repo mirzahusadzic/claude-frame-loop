@@ -15,7 +15,7 @@ These hold for every change.
 | Standard library | Python 3.9 or later, nothing installed; the band is TypeScript the host loads, with no package. `host.py` alone asks which system it is, and `claims`, `machine` and `work` branch on its `WINDOWS`. No module opens a connection but `router.py`, to the person's own model router on this computer; every other model is reached through the `claude` command ([nothing beyond them](docs/setup.md#n41)). |
 | Every system | macOS and Linux keep their POSIX forms; Windows uses its account profile, byte locks, reparse-point-safe handles, ACLs and system tools. The pages promise macOS and Linux alone, as the pipeline runs on no Windows ([where it runs](docs/setup.md#n43)). |
 | House rules | Ruff 0.17.4 reads the Python as 3.9, with lines at 120 and `E`, `W`, `F`, `I` and `B` selected (`ruff.toml`). Branch coverage of `frameloop/` stays at 100%, the hooks' own processes included (`.coveragerc`). |
-| No settings | No name of the environment is read as a setting but three: `machine.PIN`, `machine.IN_HOOK` and `CLAUDE_RECOIL` in `history.keeping`, and the host's `CLAUDE_PROJECT_DIR` (`hooks._host_project`) and `CLAUDE_PLUGIN_DATA` (`band.tsx`) are read as its contract. The rest passes to Git children as it is, less Git's pointer names (`work._git_env`). |
+| No settings | No name of the environment is read as a setting but three: `machine.PIN`, `machine.IN_HOOK` and `CLAUDE_RECOIL` in `history.keeping`, and the host's `CLAUDE_PROJECT_DIR` (`hooks._host_project`), `CLAUDE_PID` (`unfinished.runs_in`) and `CLAUDE_PLUGIN_DATA` (`band.tsx`) are read as its contract. The rest passes to Git children as it is, less Git's pointer names (`work._git_env`). |
 | One module of words | Every sentence the session or the person meets is made in `frameloop/words.py`, and the band's fixed words are in `hooks/band/labels.ts`. `scripts/told.py` makes `docs/told.md` from both, and `tests/test_words.py` holds their count under `SENTENCES_BOUND`, which only the person moves. |
 | Plain words | What the person reads keeps the words of [What the person reads](#what-the-person-reads); code, frame files and state names keep their own. |
 | Nothing by colour alone | Every state is told by its words and glyphs, and a test reads the picker with every tone taken away (`view.plain`). |
@@ -422,7 +422,7 @@ These keep [a turn's end short](docs/checking.md#commands) however much was buil
 
 These keep [the person first](docs/checking.md#commands): no command of a check holds up an OK, an answer or a message of theirs.
 
-- **Asked by a mark.** The person's own hand (`watch.cleared`) and the prompt's hook (`hooks._wait_behind`) write `give-way/<pid>.json` for the process whose commands run. `work.run` stops the one that runs, and `hold._run` starts none after it (`now.commands_stop`).
+- **Asked by a mark.** The person's own hand (`watch.cleared`) and the prompt's hook (`hooks._wait_behind`, `unfinished.settle`) write `give-way/<pid>.json` for the process whose commands run. `work.run` stops the one that runs, and `hold._run` starts none after it (`now.commands_stop`).
 - **Only where it helps.** While a session's own call is out too, no command is stopped, as the answer would wait for that call all the same. The hand waits `watch.GIVE_SECONDS` at most, then answers `busy` as for any call.
 - **No result.** A command stopped so has none, and fails nothing (`hold.GAVE_WAY`). The turn keeps it under `later`, by its tick and the addresses it was to run at.
 - **Run next time.** The next turn's end runs it where its piece's work still stands there (`piece.resumed`), one that held there before too. A piece done again, or moved since, has its commands run by its own done.
@@ -494,10 +494,25 @@ These keep [two sessions' steps apart](docs/working.md#which-piece-the-work-is-f
 - **A call still out** of the other session, found by `watch.elsewhere` as the turn ends, counts its change so far as that session's too (`beside._so_far`).
 - **Changed before any of them began.** Where others are at work as this turn began, what changed since the last turn's end and before the first prompt still open is no session's, so whichever ends first tells it (`piece._unattended`). Left to the others, each would leave it to the next, and a file the person changed by hand would never be told.
 - **A turn that ended inside this one** has settled its lines: each it left a piece, and that still stands, stays that piece's (`piece._ended_since`, `piece._settled`), so no done is undone by the turn that ends after it.
-- **A session that ended** with its turn unfinished, or went on in another project (`watch.left`), tells nothing more
-  here, so the next turn's end of another tells its files (`Parted.left`).
+- **A session that ended** with its turn unfinished and no step in hand, or went on in another project (`watch.left`),
+  tells nothing more here, so the next turn's end of another tells its files (`Parted.left`).
 - **A turn with no prompt kept** leaves a `stray` row at its first change, whatever it carries (`hooks._strayed`), so its end knows where it began. What others at work had changed before that is theirs (`piece._found_at`).
 - **A step in another's hands,** as the newest marker that names it is another session's still open, holds no turn open here, or two would mend it at once (`hooks._in_others_hands`). One this turn's own change opened again does, and so does any once that session has ended or the watch keeps no entry of it (`watch.still_open`).
+
+#### A turn its session never finished
+
+These keep [a step's work when its session ends in mid-turn](docs/working.md#a-session-that-ends-in-mid-turn) (`unfinished.py`). A session closed, cleared or killed there raises no turn's end, so its lines were no step's, and the next session had to touch them again to have them reviewed.
+
+- **What it leaves.** As such a session closes, or its turn is stopped, a `left` row keeps the work as it stands (`unfinished.leave`), so what the person changes after that is none of its own. One closed after a stop leaves no second, unless an agent of its own went on.
+- **Only with a step in hand:** one it carries, or declared done in that turn (`unfinished._in_hand`). Any other such turn is told by the next turn's end of another session (`Parted.left`).
+- **Settled by the next event.** A prompt of any session settles each such turn before its own snapshot, and a turn's end before its own work (`unfinished.settle`). It is a turn's end of that session at the work as it was left (`hooks._stop` with `left_at`), under `watch.SETTLED`, so no line in this session's turn can take it for its own.
+- **No command and no review there,** as a message waits: its commands are left to the next turn's end as if they gave way (`now.running` with `later`), and its reviews are owed to that one. What the watch told meanwhile goes to the event that settles it (`watched`).
+- **Another check's commands** give way to a message that settles such a turn (`watch.give_way`), since both hold the commands' lock. Waited for, they held that message as long as they ran; where the lock is not had within `unfinished.SETTLE_SECONDS`, the turn is left to the next event.
+- **Once.** The session's own `behind/<session id>.lock` is held for it too, and what waited looks again. One that breaks leaves the turn as it was for the next event, and one whose check was cut is left to `hooks._replay`.
+- **Until when it worked** is its last call's end, or, with a call out, when it was stopped or closed (`watch.worked_until`). Where no `left` row holds the work, each file the disk shows touched since stands as the newest snapshot before that has it (`unfinished._as_left`).
+- **A session killed** has no word of its end, so each prompt's row keeps under `host` the process its session runs in, by its number, its beginning and its computer (`unfinished.runs_in`). It is gone once no process has that number, or one with another beginning has (`host.gone`).
+- **Never by a time alone.** Where the host names no process, on another computer, on Windows or for another account's process, the session counts as at work still.
+- **After its last event** nothing is known as a killed session's own, a call still out then included, so a file written since counts for no step. No grace is given for what a hook of the host's still formats, as it claimed an edit the person made right after.
 
 #### When a done piece opens again
 
@@ -945,9 +960,9 @@ These keep [a turn's end within its time](docs/checking.md#n27). Each hook has t
 | `PreToolUse`, 600 s | The watch alone. |
 | `PostToolUse`, 600 s | A shell call's marker, which calls no model; then the watch, and a snapshot after a call that edits with no piece carried. |
 | `SessionStart`, 30 s | The watch and the snapshot, and the kept reviews held to the work. |
-| `UserPromptSubmit`, 660 s | The watch, the snapshot and its commit, the prompt's row, and the kept reviews held to the work. First it has the commands of its session's turn's end behind the prompt give way, and waits for that one's commit, never while it reviews (`hooks._wait_behind`). |
+| `UserPromptSubmit`, 660 s | Each turn a session never finished, the watch, the snapshot and its commit, the prompt's row, and the kept reviews held to the work. First it has the commands of its session's turn's end behind the prompt give way, and waits for that one's commit, never while it reviews (`hooks._wait_behind`). |
 | `PostToolUseFailure`, 30 s | As `PostToolUse`, but it runs no marker. |
-| `SessionEnd`, 30 s | The watch alone. |
+| `SessionEnd`, 30 s | The watch, and a snapshot where the session ends in mid-turn with a step in hand. |
 
 #### A turn's end behind the prompt
 
@@ -1171,7 +1186,7 @@ Each file the tool keeps, in the machine folder or beside the frame, as a rebuil
 | `readings.jsonl`, `readings/<digest>.jsonl` | What a release before this one's check gave, kept and never written now, a reading a line: claim, step, prediction, tree, `sides`, outcome (`machine.OUTCOMES`), trials, and the evidence `runs` and `records`, the flat file holding the joined plan's and each other file its plan's (`machine.plan_folder`). Its passes alone are read (`steps._passed_before`), where the watch vouches for its bytes. |
 | `reviews/<address>.json`, `reviews/<digest>/<address>.json` | A step's review by its address, the flat folder holding the joined plan's and each other folder its plan's (`review.name_of`): `version` 1, `why` null or the reason there is none, its `cause` where there is none (`review.TAKEN` and those beside it), the `step`, its `address` and its `rows`, each with its words and the review's `lines`, `sentence` and `verdict`, or a `why` where Scope was off; where lenses were asked, `lenses`, each by its name with its `lines`, `sentence` and `at`, and `design` where it rests on documents alone, none of them where it found nothing, or its `why`, the digest of its `question`, and `by`, who answered, where it has a reviewer of its own. Where rows were looked for in the plan's other steps, `wider`: the addresses `among` which, and its `rows`, each with its answer and the addresses it rests `on`, empty where it passed nothing, with what that call took. Beside them the files `left` out and why, how many `lines` were numbered, the `patch` as a digest alone, and the `documents` where lenses read them, `large` in bytes where past the limit, and the `tries`, `model`, `effort`, `served`, `seconds`, `tokens` and `cost_usd`, null where a call told no price. A hook's own write, its bytes in the watch, and one another hand wrote answers nothing. |
 | `accounts/`, `runs/`, `stood.json`, `cache-rates.json`, `withhold.json` | What an earlier release's check left. Neither read, written, watched nor deleted now. |
-| `log.jsonl` | A JSON row a line: each prompt's snapshot, each turn's end with its line, the watch's head and `owed`, the `carries`, `done`, `marker` and `stray` rows, a `briefed` one where a session was told what to do with a plan, a `stray` one with the work before its call's own change, the files changed outside the plan under a turn's `outside`, a turn's `way` on with what it was `sent` back for, the ask it left as `asks`, the steps a lens found something in or gave no answer about as `lensed`, a prompt nobody sent by hand as `automatic`, a `finished` row with each plan noted as finished, its tasks and how each ended, a `brought-up` one with the plans a prompt took up since, a `proposal` row with the work as each plan was kept, `ended` where a turn's end began, with its snapshot's commit, the rows it is about to review, its process and the cut turn's ends it took, and `broke` where a hook failed: the event, the kinds of the error, and its way through the tool's own code, each step a file, a line and a function, with no value of the project's. A turn's row says `unkept` where no history holds its snapshot. Past 4 MiB it keeps its last 1 MiB. |
+| `log.jsonl` | A JSON row a line: each prompt's snapshot, each turn's end with its line, the watch's head and `owed`, the `carries`, `done`, `marker` and `stray` rows, a `left` one with the work as a session left it in mid-turn, the process a prompt's session runs in as `host`, a `briefed` one where a session was told what to do with a plan, a `stray` one with the work before its call's own change, the files changed outside the plan under a turn's `outside`, a turn's `way` on with what it was `sent` back for, the ask it left as `asks`, the steps a lens found something in or gave no answer about as `lensed`, a prompt nobody sent by hand as `automatic`, a `finished` row with each plan noted as finished, its tasks and how each ended, a `brought-up` one with the plans a prompt took up since, a `proposal` row with the work as each plan was kept, `ended` where a turn's end began, with its snapshot's commit, the rows it is about to review, its process and the cut turn's ends it took, and `broke` where a hook failed: the event, the kinds of the error, and its way through the tool's own code, each step a file, a line and a function, with no value of the project's. A turn's row says `unkept` where no history holds its snapshot. Past 4 MiB it keeps its last 1 MiB. |
 | `snapshots`, `objects/` | The chain's newest commit, and the git store of every snapshot (`work.mark`). |
 | `index` | The tool's git index between snapshots, kept whole through `watch.kept` and read only where `watch.own` vouches for its bytes; an index gone, empty, cut short or written by another hand is replaced from the person's. |
 | `starts.json` | By row, the chain's commit at which the hooks first found it ticked. |
@@ -1182,7 +1197,7 @@ Each file the tool keeps, in the machine folder or beside the frame, as a rebuil
 | `live/<session id>.json` | The band's line, as the live file gives it. |
 | `behind/<session id>.json`, `waiting/<session id>.json` | A turn's end whose check runs behind the prompt, due and then owned by its process; and the session's prompt that waits for it. Each taken out by its owner. |
 | `give-way/<process id>.json` | The person's OK, answer or message, asked of the process whose commands run, by that one's id. Taken out as a turn's end begins and ends. |
-| `behind/<session id>.lock` | Held while a check of the session runs behind the prompt, so the next waits. Never deleted. |
+| `behind/<session id>.lock` | Held while a check of the session runs behind the prompt, or a turn it never finished is settled, so the next waits. Never deleted. |
 | `drawn/<session id>.json` | When the newest report the band has drawn was told, under `at`. |
 | `stop/<session id>.json` | The person's off, asked of a check that runs behind the prompt before the switch is written. |
 | `addresses.json` | Each done's address by the release before and this one, by a digest of the form, commit, place, words, rows and paths (`piece._translated`), the newest `machine.ADDRESSES_KEEP`; a hook's own write, its bytes in the watch. |
@@ -1211,7 +1226,7 @@ Which file holds what, and the names to look for.
 | `frameloop/__init__.py` | The package, with its docstring alone. |
 | `frameloop/words.py` | Every sentence, as a template; `TOLD` sets them out in order. |
 | `frameloop/cells.py` | Text measured in a terminal's cells, as the band's `cells.ts` measures it: the table of wide characters, the characters a person sees, and a cut between them. |
-| `frameloop/host.py` | The system's forms: the home, held folders, no-follow reads, locks, processes, shells, whole replacement, Windows ACLs. |
+| `frameloop/host.py` | The system's forms: the home, held folders, no-follow reads, locks, processes and when each began, shells, whole replacement, Windows ACLs. |
 | `frameloop/claims.py` | The frame file read and checked; ids, digests and ticks; the tree by place. |
 | `frameloop/ledger.py` | The ledger: its prompt, its form, the plan built from it, and what a task reaches. |
 | `frameloop/mends.py` | What a draft is mended of before its form is read, and the row a reason means. |
@@ -1225,6 +1240,7 @@ Which file holds what, and the names to look for.
 | `frameloop/finish.py` | The finished plans the frame still holds: when each is noted, how it stood then, when it counts no more, and the one prompt that takes it up for a line in Crossings. |
 | `frameloop/settle.py` | What nobody but the person can settle: the steps a turn's end asks about, how each stands, and what they left open. |
 | `frameloop/beside.py` | Two sessions at work at once: what each call changed itself, and which paths of a turn are whose. |
+| `frameloop/unfinished.py` | A turn its session never finished: the work as it was left, whether the session is gone for sure, and that turn settled for its step. |
 | `frameloop/screen.py` | The secret patterns, and the cut of a change. |
 | `frameloop/intent.py` | A path's kind, test, doc or code, by its folder, name and ending. |
 | `frameloop/steps.py` | The handles, what the session declares, what stands for each row of a step, what is owed, and each turn's end's reviews. |
@@ -1263,7 +1279,7 @@ Which file holds what, and the names to look for.
 | `tests/review/case.json`, `tests/review/lenses.json` | The made-up cases that pin a review's request to the byte, with Scope alone and with every lens. |
 | `tests/routed.py` | A stand-in for the person's model router, on a port of its own, for the tests of a review asked through it. |
 | `tests/reviewed.py` | A plan of two steps and the reviewer's answers, for the tests of a turn's end. |
-| `tests/desk.py` | A project two sessions work in at once, for the tests of whose each change is. |
+| `tests/desk.py` | A project two sessions work in at once, for the tests of whose each change is, and of a turn one of them never finished. |
 | `tests/midturn.py` | A turn the hooks of v0.3.6 left open, as `tests/records/mid-turn` keeps it, for the tests of an update and of an older miss. |
 | `scripts/` | `told.py`, `coverage.sh`, `reviews.py` and `reach.py`, as Commands gives them. |
 | `.github/workflows/ci.yml` | The pipeline, which pins the Claude Code version the host's kit tests the band with. The pages name no version of it. |
@@ -1280,7 +1296,7 @@ What is easy to get wrong, and what breaks when it is.
 | The band runs the launcher alone | `python3 -m frameloop` from the project's folder loads a project's own `frameloop/` or `json.py` first, whatever `PYTHONPATH` says. A test plants one and holds `hooks/hand.sh` to the plugin's. |
 | Windows launchers | Git Bash receives Windows paths, so both launchers turn `\\` into `/` before `dirname`. They skip the Windows Store alias and fall back from `python3` and `python` to `py -3`. |
 | Exec, never a child | `hooks/run.sh` replaces itself with Python (`exec`), so the host stopping a hook stops its Python too. Run as a child, a killed hook would leave Python running on, its `now` alive (`tests/test_now.py`). |
-| Modules at first use | `hooks.py` imports `hold`, `ledger`, `piece`, `recoil`, `proposal`, `review`, `steps`, `settle`, `once`, `now`, `beside` and `finish` at their first use (`hooks._Later`), and `claims.Tree` and `work.Whole` are plain classes, so a tool call's hooks load only what the watch needs. A test patches the module itself. |
+| Modules at first use | `hooks.py` imports `hold`, `ledger`, `piece`, `recoil`, `proposal`, `review`, `steps`, `settle`, `once`, `now`, `beside`, `finish`, `amends` and `unfinished` at their first use (`hooks._Later`), and `claims.Tree` and `work.Whole` are plain classes, so a tool call's hooks load only what the watch needs. A test patches the module itself. |
 | A refusal is an answer | Exit code 1, with its sentence under `said`. The band shows that sentence, and stderr only where no answer came. |
 | The band's words | `scripts/told.py` gathers each text of `labels.ts` written in single quotes, and the words test fails on a text written any other way. |
 | The pin comes first | Each test module imports `pinned_home` before anything else, and a test of the suite holds that. Its guard raises `Reached`, which no `except Exception` swallows. |

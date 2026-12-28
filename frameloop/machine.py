@@ -951,6 +951,11 @@ def marked(where: Path, kind: str, session: str, longest: float) -> bool:
     return host.alive(pid) if type(pid) is int and pid > 0 else time.time() - at < BEHIND_GRACE
 
 
+def has_mark(where: Path, kind: str, session: str) -> bool:
+    """Whether a session has a mark of this kind, one its process left as it died too."""
+    return bool(_mark_of(where, kind, session))
+
+
 def owner(where: Path, kind: str, session: str) -> Optional[int]:
     """The process a session's mark names; None where there is no mark, or none has taken it yet."""
     pid = _mark_of(where, kind, session).get("pid")

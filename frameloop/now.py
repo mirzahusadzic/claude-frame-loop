@@ -83,15 +83,18 @@ _RUN: Optional[Run] = None
 
 
 @contextmanager
-def running(where: Path, session: str, said: str, deadline: float, began: Optional[float] = None) -> Iterator[Run]:
+def running(
+    where: Path, session: str, said: str, deadline: float, began: Optional[float] = None, later: bool = False
+) -> Iterator[Run]:
     """A run, from now until the block ends, however it ends: written into the session's live file as it first calls a
     model or says what it does, and taken out as it ends. `deadline` is time.monotonic()'s, and the host ends the hook
     PAST_DEADLINE after it; `began`, where given, the time since the epoch its time is told from, as a hook's start,
     so the runs of one turn's end tell one clock. With no session nothing is written, and the run is counted all the
-    same."""
+    same. With `later` no command starts in it: each is left to the next turn's end, as one that gave way is."""
     global _RUN
     run = Run(where, session, said, time.time() + (deadline - time.monotonic()) + PAST_DEADLINE)
     run.began = run.began if began is None else began
+    run.gave_way = later
     _RUN = run
     try:  # written once it has work to show, as its first program starts or it says what it does: a turn with nothing
         yield run  # to read draws nothing

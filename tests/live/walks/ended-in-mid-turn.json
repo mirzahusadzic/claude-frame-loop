@@ -1,0 +1,24 @@
+{
+ "what": "A session closed in the middle of its turn, and the next one that finishes its step",
+ "start": {"approved": "two-tasks"},
+ "cases": [
+  {"case": "the step's file is written, and its turn goes on",
+   "do": [
+    ["reviews", ["yes"]],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"run": "sleep 20"}]],
+    ["type", "Go on."]
+   ],
+   "see": ["notes.append(text)", "sleep 20"],
+   "seconds": 30},
+  {"case": "the next session declares the step done, and it passes with nothing written again",
+   "do": [
+    ["start", "new"],
+    ["file", "other.py", "by_hand = 1\n"],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"done": "The list keeps the order notes came in"}, "The first step is done."]],
+    ["type", "Finish the first step."]
+   ],
+   "see": ["The first step is done.", "1 of 2 tasks passed", "1 file’s changes weren’t linked to a task"],
+   "not": ["no lines changed"],
+   "seconds": 60}
+ ]
+}

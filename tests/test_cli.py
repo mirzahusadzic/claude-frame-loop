@@ -404,6 +404,8 @@ class HandTests(unittest.TestCase):
                     "return os.environ.get(RECOIL_SETTING) in KEEPING",
                     # the host's own name for the session's folder, no setting: what a hook takes where no start is
                     "named = os.environ.get(HOST_PROJECT)",
+                    # the host's own name for the process a session runs in, no setting: whether that one is gone
+                    "began = host.began(pid) if os.environ.get(HOST_PROCESS) == str(pid) else None",
                 ]
             ),
         )

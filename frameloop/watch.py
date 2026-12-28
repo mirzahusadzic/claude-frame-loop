@@ -45,6 +45,7 @@ KINDS = ("foreign", "hand", "hand-in-call", "proposal", "frame", "watch", "watch
 ENDS = ("PostToolUse", "PostToolUseFailure")  # the events that end a call
 STOPPED = "TurnStopped"  # the event the band makes of a turn that raised no turn's end, as one the person stopped
 LET_GO = ("Stop", STOPPED, "UserPromptSubmit", "SessionEnd")  # the events that let a session's calls go
+SETTLED = "TurnSettled"  # the event of a turn a session never finished, settled once that session had ended
 KEPT = "kept"  # the event of an entry that records a hook's own write in the middle of its event, which is no look
 # The tool of a call out that is a check's command a hook runs: it runs as the person, so the person's own hand
 # writes nothing while it runs, whatever the environment it was started with now says; refused as inside a hook.
@@ -623,7 +624,28 @@ def closed(where: Path, session: str) -> bool:
 
 
 def _over(entry: dict) -> bool:
-    return entry.get("event") == "SessionEnd"
+    return entry.get("event") in ("SessionEnd", SETTLED)
+
+
+def worked_until(where: Path, session: str, ended: bool = False) -> Optional[float]:
+    """Until when a session worked on a turn that had no end of its own: its last call's end, or, with a call out, when
+    the turn was stopped or the session closed. None where the session may be at work still, by what is recorded here,
+    unless it is known to have `ended`."""
+    held, how = _read(where)
+    out, until, over = set(), None, False
+    for entry in [held["chain"][str(n)] for n in _numbers(held)] if how == "ok" else []:
+        event, at = entry.get("event"), entry["at"]
+        if entry.get("session") != session or entry["by"] != "hook":
+            continue
+        if event == "UserPromptSubmit":
+            out, until, over = set(), at, False
+        elif event == "PreToolUse":
+            out, until, over = {*out, entry.get("call")}, at, False
+        elif event in ENDS:
+            out, until = out - {entry.get("call")}, at
+        elif event in ("SessionEnd", STOPPED):
+            out, until, over = set(), at if out or until is None else until, over or event == "SessionEnd"
+    return until if over or ended else None
 
 
 def _newest(where: Path) -> dict:
@@ -645,11 +667,15 @@ def started(where: Path, session: str) -> Optional[int]:
 
 def out(where: Path) -> list[str]:
     """The tools of the calls out on this machine, of any session: the person's own hand writes nothing while one is."""
+    return [str(each.get("tool") or "") for each in _calls_out(where)]
+
+
+def _calls_out(where: Path) -> list[dict]:
     held, how = _read(where)
     if how != "ok":
         return []
     _age(held)
-    return [str(each.get("tool") or "") for each in held["calls"].values()]
+    return list(held["calls"].values())
 
 
 GIVE_SECONDS = 10.0  # how long the person's own hand waits for the commands that run to give way to it
@@ -662,16 +688,19 @@ def cleared(where: Path) -> list[str]:
     out too, that is waited for first, and no command is stopped for nothing."""
     until, asked = time.monotonic() + GIVE_SECONDS, set()
     while True:
-        held, how = _read(where)
-        if how == "ok":
-            _age(held)
-        calls = list(held["calls"].values()) if how == "ok" else []
+        calls = _calls_out(where)
         if not calls or any(each.get("tool") != COMMAND for each in calls) or time.monotonic() >= until:
             return [str(each.get("tool") or "") for each in calls]
-        for pid in {each["pid"] for each in calls if type(each.get("pid")) is int} - asked:
-            machine.mark(where, machine.GIVE_WAY, str(pid), pid)
-            asked.add(pid)
+        give_way(where, asked)
         time.sleep(GIVE_POLL)
+
+
+def give_way(where: Path, asked: set) -> None:
+    """Asks each process that runs a check's command to stop it and to start no other, as something of the person's
+    waits. `asked` holds those asked before, each of them once."""
+    for pid in {each["pid"] for each in _calls_out(where) if type(each.get("pid")) is int} - asked:
+        machine.mark(where, machine.GIVE_WAY, str(pid), pid)
+        asked.add(pid)
 
 
 def end(where: Path, session: str) -> None:
@@ -684,25 +713,26 @@ def end(where: Path, session: str) -> None:
             _write(where, held)
 
 
-def stopped(where: Path, session: str, ended: float, running: Optional[list] = None, away: bool = False) -> None:
+def stopped(where: Path, session: str, ended: float, running: Optional[list] = None, away: bool = False) -> bool:
     """A session's turn ended at `ended` with no turn's end, as the person stopped it or refused a call: what it left
     out is let go now, not first at their next message, so nothing of theirs waits for it. A prompt since carried that
     word itself, and with nothing to let go nothing is recorded. A command of an agent in `running` is out still, and
     of every agent where nobody says which run. It is no look: what another hand changed is found by the next one.
-    `away` where the session is at work in another project."""
+    `away` where the session is at work in another project. Gives whether that turn is still its newest."""
     with machine._locked(where):
         held, how = _read(where)
         if how != "ok" or any(
             entry.get("event") == "UserPromptSubmit" and entry.get("session") == session and entry["at"] >= ended
             for entry in held["chain"].values()
         ):
-            return
+            return False
         calls = _less_ended(held["calls"], session, ended, running)
         if len(calls) < len(held["calls"]):
             held["calls"] = calls
             entry = {"by": "hook", "event": STOPPED, "session": session, "call": "", "at": time.time()}
             _append(held, {**entry, **({"away": True} if away else {})})
             _write(where, held)
+        return True
 
 
 def trust(where: Path, take: bool = True) -> Trust:
