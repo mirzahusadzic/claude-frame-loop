@@ -52,7 +52,7 @@ claude · asks-secret ·   not reviewed, line held back (<kind>) → take it out
 claude · report-no-code ·   not reviewed, no lines changed → make its change under its own carry and declare the step done again; where it needs none, say so
 claude · asks-behind-plan ·   not reviewed, <why>, or open, asked at the end → nothing: the picker asks the person; after a change, its next done is reviewed again
 claude · report-lens ·   ◦ a lens, one more question the person has each review answer, «what it found» → nothing failed: where it is right and its mend small and within what was asked, mend it under that step's carry and declare the step done again; where it is not right, or its mend would take more than was asked, change nothing for it and tell the person why, as the person decides
-claude · report-split ·   open, past the KB limit → propose the plan again, its reason about that step, with the task it serves and smaller steps in its place; once approved, set its edits aside and make each step's under its own carry; where it has no smaller step, as a lockfile, propose the reason alone, to accept it without a review
+claude · report-split ·   open, past the KB limit, or for lines of a split step read by no review → past the limit, propose the plan again, its reason about that step, with the task it serves and smaller steps in its place, or where it has none, as a lockfile, the reason alone, to accept it without a review; once split, undo its edits in one call and make them again in the next, each under the carry of the smaller step it belongs to, what it took out as well, every other line left as it stands
 claude · frame-changed-by-hand ·   `.frame/frame.json`, left out → mend that file by the rule named
 claude · not-as-approved ·   not as approved → propose the plan again
 claude · start-with-plan ·   approved elsewhere, waiting → propose the reason alone naming one of its tasks, to take that plan on
@@ -207,6 +207,9 @@ screen · asks-behind-plan · gave no answer
 screen · hand-at-a-terminal · refused
 screen · report-taken-over · taken over by {pieces}
 screen · report-no-code · REVIEW_NO_CODE
+screen · report-split · SPLIT_LEFT
+screen · report-split · LINES_LEFT
+screen · report-split · LINES_OUT
 screen · report-secrets · SECRET_API_KEY
 screen · asks-secret · SECRET_AWS_KEY
 screen · report-secrets · SECRET_AWS_SECRET

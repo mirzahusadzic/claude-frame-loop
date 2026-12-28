@@ -647,6 +647,21 @@ class PagesTests(unittest.TestCase):
         ):
             self.assertIn(said, part)
 
+    def test_the_pages_tell_what_a_split_leaves_to_be_read(self):
+        page = " ".join((DOCS / "proposing.md").read_text("utf-8").split())
+        part = page.split("#### What a split leaves to be read", 1)[1].split(" --- ", 1)[0]
+        for said in (
+            "its task stays open while any line it put in or took out was read by no review",
+            "«180 lines of a split step, read by no review · north.py:1-90»",
+            "It undoes those edits and makes them again under the smaller pieces",
+            "A line you or another piece wrote is none of them",
+            "A smaller piece that only commands check is never reviewed, here either.",
+            "Where that code needs none, close the task as it stands",
+        ):
+            self.assertIn(said, part)
+        checking = " ".join((DOCS / "checking.md").read_text("utf-8").split())
+        self.assertIn("its task also waits until a review read that piece's code", checking)
+
     def test_the_working_page_tells_what_becomes_of_a_turn_its_session_never_finished(self):
         page = " ".join((DOCS / "working.md").read_text("utf-8").split())
         part = page.split("#### A session that ends in mid-turn", 1)[1].split(" --- ", 1)[0]

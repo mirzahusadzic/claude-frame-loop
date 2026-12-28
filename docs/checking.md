@@ -344,6 +344,8 @@ An answer counts for one row of one plan, over one state of the work.
   check once the work under it has passed.
 - **A task of commands alone.** Where its pieces are checked by commands alone, it passes once those have held. No
   model is asked but for a lens you ticked.
+- **After a split.** Where a piece too large to review was split, its task also waits until a review read that piece's
+  code (see [what a split leaves to be read](proposing.md#what-a-split-leaves-to-be-read)).
 
 ---
 

@@ -34,7 +34,7 @@ class _Later:
 hold, ledger, piece, recoil = (_Later(name) for name in ("hold", "ledger", "piece", "recoil"))
 proposal, review, steps, once = _Later("proposal"), _Later("review"), _Later("steps"), _Later("once")
 settle, running, beside = _Later("settle"), _Later("now"), _Later("beside")  # `now` is a snapshot's tree id here
-finish, amends, unfinished = _Later("finish"), _Later("amends"), _Later("unfinished")
+finish, amends, unfinished, wider = (_Later(name) for name in ("finish", "amends", "unfinished", "wider"))
 
 BEHIND = "frame_loop_behind"  # set by the band on the turn's end it passes on, as its check then runs behind the prompt
 # Set by the band on a prompt, a turn's end and watch.STOPPED: when the last turn ended, in seconds, and the ids of the
@@ -105,6 +105,7 @@ class Seen(NamedTuple):
     shut: tuple = ()  # the files nobody can read, which stand as they were last read
     to_run: object = frozenset()  # the rows of each piece done whose check is still to run (`steps.ToRun`)
     forged: bool = False  # whether another hand's off stopped this turn's end: the person's own switch is still on
+    unmade: dict = {}  # by key, each task held open by code of a split step no review read, with that code by path
 
 
 def main() -> None:
@@ -1092,6 +1093,8 @@ def _stop(
                 if done is None or done[1] is None or held.snaps[done[0]].tree != now or cid in taken_in:
                     continue  # nor one that took in what its session edited after that done
                 before = piece.owners_of(project, where, held, done[0])
+                if owners is not None and piece.gained(owners, before, cid):
+                    continue  # nor one that made again, line for line, what another step had made: it was never asked
                 there = piece.done_addresses(project, where, seen.tree, held, {(place, cid): said}, began, now, before)
                 if there.get(cid) == done[1]:
                     addresses[cid] = done[1]
@@ -1255,7 +1258,15 @@ def _stop(
                 left,
                 windows=() if kept_owners is None else kept_owners.windows,
                 adopted=None if owners is None else owners.adopted,
-                taken=None if kept_owners is None else piece.stored_cuts(project, kept_owners, seen.tree, seen.sets),
+                taken=None
+                if kept_owners is None
+                else piece.stored_cuts(
+                    project,
+                    kept_owners,
+                    seen.tree,
+                    seen.sets,
+                    piece.split_steps(project, where, kept_owners, seen.tree),
+                ),
                 rules=hold.last_rules(held) if ruled is None else ruled,
                 later=[*gave_way, *once_more],
                 alone=alone,
@@ -1848,6 +1859,8 @@ def see(project: Path, now: Optional[str] = None, trust: Optional[watch.Trust] =
     else:  # nothing read and nothing kept: only what the person closed stands without the work
         pieced = steps.closed_alone(tree, frozenset(ticks))
     shown = recoil.standings(tree, ticks, on, sets, failing, pieced, proposal.adrift(where, tree, sets, ticks))
+    unmade = _unmade(project, where, tree, now, shown) if now is not None and on else {}
+    shown.update({key: recoil.Standing("open", False) for key in unmade})
     shut = {*(work.unread(where) if now is not None else ()), *(path for each in pieced.values() for path in each.shut)}
     shut = tuple(sorted(shut))
     to_run = (
@@ -1855,7 +1868,35 @@ def see(project: Path, now: Optional[str] = None, trust: Optional[watch.Trust] =
         if on
         else frozenset()
     )
-    return Seen(where, tree, ticks, on, shown, noted, sets, lasts, project, failing, now, pieced, apart, shut, to_run)
+    return Seen(
+        where,
+        tree,
+        ticks,
+        on,
+        shown,
+        noted,
+        sets,
+        lasts,
+        project,
+        failing,
+        now,
+        pieced,
+        apart,
+        shut,
+        to_run,
+        unmade=unmade,
+    )
+
+
+def _unmade(project: Path, where: Path, tree: claims.Tree, now: str, shown: dict) -> dict:
+    """By its key, each task that would read passed while code of a step split under it was read by no review, with that
+    code by path (`wider.unmade`): it stays open until a smaller step makes that code again, or the person closes it."""
+    left, held = wider.unmade(project, where, tree, now), {}
+    for row in tree.frames[""]["claims"] if left else ():
+        key, ident = ("", claims.row_id("", row)), (claims.plan_of(row), (row.get("ledger") or {}).get("id"))
+        if ident in left and shown[key].tension == "fulfilled":
+            held[key] = left[ident]
+    return held
 
 
 def _all_apart(seen: Seen) -> bool:
@@ -1904,11 +1945,15 @@ def _window(project: Path, where: Path, session: str, verb: str, said: str) -> d
 
 
 def _split_left(project: Path, where: Path, now: str) -> bool:
-    """Whether the work at the snapshot `now` still holds a line of a step a split took out of its plan."""
+    """Whether the work at the snapshot `now` still holds a line of a step replaced in its plan or split, or lacks one
+    that a step split had taken out."""
     tree = claims.load(project)
     if "" not in tree.frames or not claims.dropped_steps(project, tree.frames[""]):
         return False
-    return bool(piece.dropped(project, piece.owners_at(project, where, now) or {}, tree))
+    owners = piece.owners_at(project, where, now)
+    if owners is None:
+        return False
+    return bool(piece.dropped(project, owners, tree) or piece.split_steps(project, where, owners, tree))
 
 
 def owed_pieces(tree: claims.Tree, where: Path) -> list[str]:
@@ -2253,8 +2298,8 @@ def _pieces_block(
     sent = (  # where the turn is held open, each task the worker is sent back to settle
         {
             n
-            for n, _, _, state, _, under in _task_rows(seen, rows, reopened, parts, others)
-            if state == "failed" or (state == "open" and under)
+            for n, _, said, state, _, under in _task_rows(seen, rows, reopened, parts, others)
+            if state == "failed" or (state == "open" and (under or _row_key(seen, said) in seen.unmade))
         }
         | _numbers_of(seen, held_back)
         if held_open
@@ -2264,7 +2309,12 @@ def _pieces_block(
     settled = [  # where the person reads the way on, the session's: a close by reason alone, of a task or an extra
         words.close_way(said, words.TASK_STATES[state])
         for n, _, said, state, detail, _ in found
-        if ((state == "failed" and not held_open) or detail == words.BLOCK_NO_PIECE) and (listed is None or n in listed)
+        if (
+            (state == "failed" and not held_open)
+            or detail == words.BLOCK_NO_PIECE
+            or (_row_key(seen, said) in seen.unmade and not held_open)
+        )
+        and (listed is None or n in listed)
     ]
     settled += _amend_ways(seen, parts, holds)
     settled += [] if held_open else [*words.lens_told(looked), *words.told_back(back)]
@@ -2404,6 +2454,8 @@ def _task_rows(
             detail = words.STATE_OPEN_AGAIN if state and state[0] == "reopened" else state[1] if state else None
         state, way = _task_state(seen, tension, mine, n in carried or extra_)
         detail = detail if state in ("open", "unreviewed") else None
+        left = seen.unmade.get(_row_key(seen, said))
+        way = words.split_left(left) if left and state == "open" and way is None else way
         found.append((n, extra_, said, state, way or detail, shown_ if state != "off" else []))
     return found
 
@@ -2522,6 +2574,13 @@ def _recoil(seen: Optional[Seen], block: dict, failed: frozenset = frozenset()) 
         return {}
     found: dict = {(LENS, step): set() for step in _found(block)}
     found.update({("rule", str(key)): set() for key in block.get("ruled") or ()})
+    found.update(
+        {
+            ("unmade", claim["words"]): set()
+            for claim in seen.tree.frames[""]["claims"]
+            if _row_key(seen, claim["words"]) in seen.unmade
+        }
+    )
     frame, others = seen.tree.frames[""], block.get("others", ())
     reach, rows = ledger.reach(frame), {claim["words"]: claim for claim in frame["claims"]}
     tasks = {

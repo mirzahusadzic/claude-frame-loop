@@ -97,7 +97,7 @@ frame-loop · next acts
   not reviewed, no lines changed → make its change under its own carry and declare the step done again; where it needs none, say so
   not reviewed, <why>, or open, asked at the end → nothing: the picker asks the person; after a change, its next done is reviewed again
   ◦ a lens, one more question the person has each review answer, «what it found» → nothing failed: where it is right and its mend small and within what was asked, mend it under that step's carry and declare the step done again; where it is not right, or its mend would take more than was asked, change nothing for it and tell the person why, as the person decides
-  open, past the KB limit → propose the plan again, its reason about that step, with the task it serves and smaller steps in its place; once approved, set its edits aside and make each step's under its own carry; where it has no smaller step, as a lockfile, propose the reason alone, to accept it without a review
+  open, past the KB limit, or for lines of a split step read by no review → past the limit, propose the plan again, its reason about that step, with the task it serves and smaller steps in its place, or where it has none, as a lockfile, the reason alone, to accept it without a review; once split, undo its edits in one call and make them again in the next, each under the carry of the smaller step it belongs to, what it took out as well, every other line left as it stands
   `.frame/frame.json`, left out → mend that file by the rule named
   not as approved → propose the plan again
   approved elsewhere, waiting → propose the reason alone naming one of its tasks, to take that plan on
@@ -309,6 +309,14 @@ failed
 refused
 taken over by {pieces}
 no code to read
+````
+
+### Names: what no review read of a step that was split, beside its task
+
+````text
+{lines} of a split step, read by no review · {files}
+{n} line{s}
+{n} taken out
 ````
 
 ### Names: the kinds of secret

@@ -15,7 +15,7 @@ import hashlib
 from pathlib import Path
 from typing import NamedTuple, Optional
 
-from frameloop import claims, machine, piece, review, watch, words, work
+from frameloop import claims, ledger, machine, piece, review, watch, words, work
 
 ALONE = (review.TAKEN, review.NOTHING)  # why a step has no change of its own to read, where another's may show its rows
 
@@ -73,7 +73,7 @@ def given(project: Path, where: Path, tree: claims.Tree, started: dict, new: dic
             there = [(one, _served(each)) for one, each in here.items() if claims.plan_of(each) == plan]
             by = {one for one, (mine, held_) in there if mine & tasks and (one not in started or held_ & rows)}
             if by <= started.keys() | new.keys():
-                links[cid] = [] if by and _too_large(project, where, cid, plan) else sorted(by)
+                links[cid] = [] if by and piece.too_large(project, where, cid, plan) else sorted(by)
             else:
                 stands.add(cid)  # looked for again, until the steps there are the person's
     return None if held == (links, stands) else {"version": 1, "steps": links, "stands": sorted(stands)}
@@ -90,9 +90,39 @@ def _served(step: dict) -> tuple[set, set]:
     return tasks, {row["words"] for row in rows if isinstance(row.get("words"), str)}
 
 
-def _too_large(project: Path, where: Path, cid: str, plan: str) -> bool:
-    done = piece.last_done(work.chain(project, where), cid)
-    return "large" in (review.kept(where, plan, done[1]) or {} if done else {})
+def unmade(project: Path, where: Path, tree: claims.Tree, now: str) -> dict:
+    """By the id of each task a step too large to review served, and which was split, what no review read of it: by
+    path, how many of its lines stand, or are out, that no smaller step made again (`piece.left_of`). Worked out anew
+    from whose each line is now, so a line another hand or another step wrote over is none of it. Of code alone that a
+    review would be sent."""
+    owners, found = piece.owners_at(project, where, now), {}
+    out = piece.split_steps(project, where, owners, tree) if owners is not None else frozenset()
+    if not out:
+        return found
+    rows, reach = claims.dropped_rows(project, tree.frames[""]), ledger.reach(tree.frames[""])
+    for cid in sorted(out):
+        plan = claims.plan_of(rows[cid])
+        if plan in tree.over:
+            continue
+        left = piece.left_of(project, where, work.chain(project, where), now, cid, owners)
+        tasks = _tasks(project, where, tree.frames[""], cid, rows[cid], reach)
+        for path in review.readable(project, where, now, left):
+            for task in tasks:
+                found.setdefault((plan, task), {}).setdefault(path, []).append(left[path])
+    return found
+
+
+def _tasks(project: Path, where: Path, frame: dict, cid: str, step: dict, reach: dict) -> set:
+    """The tasks a step taken out of its plan served, as that plan has them now. Where it has none of them, as laid out
+    again under other ids, those of the steps that came after it."""
+    mine = [each for each in frame["claims"] if claims.plan_of(each) == claims.plan_of(step)]
+    served = _served(step)[0] & {(each.get("ledger") or {}).get("id") for each in mine}
+    if not served:
+        at = {snap.commit: n for n, snap in enumerate(work.chain(project, where).snaps)}
+        began = {one: at.get(commit, -1) for one, commit in machine.starts(where).items()}
+        later = [each for each in mine if began.get(claims.row_id("", each), -1) > began.get(cid, -1)]
+        served = {ident for each in later for ident in _served(each)[0]}
+    return {task for ident in served for task in reach.get(ident, ())}
 
 
 def _record(where: Path) -> Optional[tuple[dict, set]]:

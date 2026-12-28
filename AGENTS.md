@@ -721,9 +721,25 @@ These keep what the person sees of [a check changed for a command](docs/proposin
 These keep [a piece too large to review](docs/proposing.md#a-piece-too-large-to-review): a change past `review.LIMIT_BYTES` is never sent, and the step stays open until the person settles it.
 
 - **A step split.** A reason about one step held as too large (`hooks.too_large`), with the task it serves and smaller steps, is a split (`proposal.splits`), asked in one row by the band (`LABELS.splitStep`). Its approval takes out that step and its commands alone, into `.frame/retired/` (`proposal.split_off`).
-- **Its edits made again.** A line of a step taken out of a plan that still stands (`claims.dropped_steps`) is the smaller step's that set it aside and made it again (`piece._less`). It goes line by line, so a sibling's put away with it stays the sibling's.
+- **Its edits made again.** A line of a step taken out of a plan that still stands (`claims.dropped_steps`) is the step's that set it aside and made it again. It goes line by line, so a sibling's put away with it stays the sibling's, but for one that reads as one of a split step's.
+- **Split, or only replaced.** A step counts as split where the review kept at its last done says it was too large (`piece.split_steps`), and what it did is then undone as if never done (`piece._undone`). Of any other only the lines set aside go (`piece._less`), so a line the new step wrote over stands in its review as taken out.
 - **Set aside under the carry.** A carry that begins with such a line in the work marks its row `split`, and each call under it keeps a `stray` row with nothing told (`hooks._split_left`). So what is set aside there counts as what is set aside before it.
 - **A step accepted.** The reason alone about such a step asks `words.ACCEPT_ASK`, and its yes writes the step closed by the person with the ground `words.ACCEPTED`. By that ground it is told «not reviewed», never closed or passed (`recoil.accepted`), and its plan may finish.
+
+#### Code of a split step no review read
+
+These keep [what a split leaves to be read](docs/proposing.md#what-a-split-leaves-to-be-read). Without them one small edit under each smaller step had the task pass, with the large change read by nobody.
+
+- **Held by the lines themselves.** `wider.unmade` works out at each look which lines of a step split as too large still stand, and which it took out are still out (`piece.left_of`). The task it served then stands open, whatever passed under it (`hooks._unmade`), but with the check off.
+- **Which task.** That of the same plan and id; where the plan has it no more, those of the steps that came after the split one (`wider._tasks`).
+- **What is none of it.** A line a hand or another step wrote over, one of its own the step took out again (`piece._its_own`), and a file no review is sent (`review.readable`).
+- **Made again.** Where a stretch of the work undid what the split step had done, the owners are worked out as if that step had never done it (`piece._undone`). So what the stretch puts in or takes out again is its own step's, and the review reads it by the window kept under `piece.BACK`.
+- **By commands alone.** A step no review reads takes the lines it makes again like any other, and its commands then stand for them.
+- **Lines that read the same.** One that comes back is back for one removal alone, the split step's first, at any place it may be from between lines like it (`piece._put_back`). Else two braces taken out counted as back with one, or one that was read stayed held.
+- **A sibling's like it.** One that was set aside too and reads as one of the split step's counts as set aside with them, or as many lines of the next step went unread. A hand's stays where it was.
+- **Done again at the same work,** a step is asked again where it made another's lines its own meanwhile (`piece.gained`), as its pass never saw them.
+- **Begun and ended without it.** A path a step only took out again changes in none of its turns, and is in its footprint all the same (`piece._took_again`).
+- **Told** beside the task, with its files and lines (`words.split_left`). It sends the agent back as any step not passed does (`hooks._recoil`).
 
 #### Contracts between pieces
 
@@ -1263,7 +1279,7 @@ Which file holds what, and the names to look for.
 | `frameloop/limits.py` | What a lens's own reviewer may use: a request's size, the most a call can cost, and what it cost. |
 | `frameloop/recipes.py` | The arrangements of who reviews that the settings pane can fill in. |
 | `frameloop/router.py` | The person's own model router: its token, whether it can be asked, and one review asked of a model they named, run by itself as a child. |
-| `frameloop/wider.py` | What a step's own change does not show, looked for in the other finished steps of its plan, and in what is left of a step whose place it took. |
+| `frameloop/wider.py` | What a step's own change does not show, looked for in the other finished steps of its plan, and in what is left of a step whose place it took; and what of a split step no review read. |
 | `frameloop/history.py` | The history for Crossings: a row for each answer of a review made now while the person's recoil keeps it, the newest `ROWS`, never read back. |
 | `frameloop/machine.py` | The machine folder: the pinned home, the copies of the person's word, and every record. |
 | `frameloop/now.py` | What runs now, its model calls and tokens, and the session's `spent`. |
@@ -1292,6 +1308,7 @@ Which file holds what, and the names to look for.
 | `tests/review/case.json`, `tests/review/lenses.json` | The made-up cases that pin a review's request to the byte, with Scope alone and with every lens. |
 | `tests/routed.py` | A stand-in for the person's model router, on a port of its own, for the tests of a review asked through it. |
 | `tests/reviewed.py` | A plan of two steps and the reviewer's answers, for the tests of a turn's end. |
+| `tests/splits.py` | A step too large to review, split in two, and a count by line of what each smaller step's review was given of it. |
 | `tests/desk.py` | A project two sessions work in at once, for the tests of whose each change is, and of a turn one of them never finished. |
 | `tests/midturn.py` | A turn the hooks of v0.3.6 left open, as `tests/records/mid-turn` keeps it, for the tests of an update and of an older miss. |
 | `scripts/` | `told.py`, `coverage.sh`, `reviews.py` and `reach.py`, as Commands gives them. |

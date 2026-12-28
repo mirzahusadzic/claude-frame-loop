@@ -7,6 +7,7 @@ from __future__ import annotations
 import collections
 import difflib
 import functools
+import itertools
 import json
 from pathlib import Path
 from typing import Optional
@@ -19,6 +20,7 @@ UNSAID = "?"  # the owner of a line changed outside every piece's window: outsid
 # now is kept by the log's rows (`waiting`).
 PENDING = "+"
 BESIDE = PENDING + UNSAID  # the owner of a line a call of another session changed, its turn beside this one's
+BACK = PENDING + "<"  # the window in which what a split step did was undone (`_undone`)
 
 
 def _nobody(tag) -> bool:
@@ -150,9 +152,26 @@ def footprint(project: Path, where: Path, held: work.Chain, cid: str, more: list
     found = set(more)
     for n in turns(held, cid):
         at = adopted_base(held, cid, n)
-        found |= held_in(held.snaps[n].owners, cid)
+        found |= left_in(held.snaps[n], cid)
         found |= set(work.changed(project, where, held.snaps[at].tree, held.snaps[n].tree)) if at is not None else set()
     return sorted(found)
+
+
+def _took_again(turn, cid: str) -> set:
+    """The paths a piece took lines out of in a `turn`, a snapshot or the owners as one ends, that a split step had
+    taken out before and that were back meanwhile (`_undone`): it began and ended without them, so no change shows
+    it."""
+    windows = turn.windows or ()
+    since = next((n for n, (whose, _) in enumerate(windows) if whose == BACK), len(windows))
+    again = {tree for _, tree in windows[since:]}
+    cuts = dict(turn.taken or ()) if again else {}
+    return {path for path, each in cuts.items() if any(cut.by == cid and cut.tree in again for cut in each)}
+
+
+def left_in(snap, cid: str) -> set:
+    """The paths a turn left a piece's work in though it may have changed none: a line it has there, or one it took out
+    once more."""
+    return held_in(snap.owners, cid) | _took_again(snap, cid)
 
 
 def address(
@@ -632,7 +651,11 @@ def own_step(
     was_at, now_at = work.entries(project, where, before, sorted(own)), work.entries(project, where, after, sorted(own))
     was, now = {}, {}
     for path in sorted(own):
-        if path not in was_at and path not in now_at:
+        there = was_at.get(path) or now_at.get(path)
+        if there is None:  # neither at the start nor at the end, but maybe between the two (`_undone`)
+            between = (work.entries(project, where, tree, [path]).get(path) for by, tree in windows or () if by == BACK)
+            there = next((entry for entry in between if entry), None)
+        if there is None:
             continue
         old, new = work.lines(project, where, before, path), work.lines(project, where, after, path)
         tags = [_tags(olds, path, old), _tags(news, path, new)]
@@ -646,6 +669,7 @@ def own_step(
         if work.UNREAD in (new, *tags) or any(entry and work.KINDS.get(entry[0], "blob") != "blob" for entry in sides):
             now[path] = now_at.get(path)  # not followed line by line: the change's whole
             was.update({path: None} if shut[0] else {})
+            was.update(_whole_before(project, where, [(None, before), *(windows or ())], path))
             continue
         if not texts or any(text == work.UNREAD for _, text in texts):  # none kept, as by an earlier release
             mine_old, mine_new = _mine(old, tags[0], new, tags[1], mine)
@@ -653,14 +677,23 @@ def own_step(
             closer = tags[0][0] if shut[0] else None
             mine_old, mine_new = _woven(old[shut[0] :], tags[0][shut[0] :], _read_in(texts, old, closer), mine), new
         if mine_old != old:
-            kept = (was_at.get(path) or now_at[path])[0], work.blob(project, where, "".join(mine_old))
+            kept = there[0], work.blob(project, where, "".join(mine_old))
             was[path] = kept if mine_old or not shut[0] else None
         if path in now_at or mine_new:
-            mode = (now_at.get(path) or was_at[path])[0]
+            mode = (now_at.get(path) or there)[0]
             now[path] = (mode, work.blob(project, where, "".join(mine_new)))
         else:
             now[path] = None
     return work.rewritten(project, where, before, was), work.rewritten(project, where, before, {**was, **now})
+
+
+def _whole_before(project: Path, where: Path, windows: list, path: str) -> dict:
+    """A file held whole as it was once what a split step did was last undone in it; nothing where none was."""
+    found, last = {}, None
+    for by, tree in windows if any(by == BACK for by, _ in windows) else ():
+        entry = work.entries(project, where, tree, [path]).get(path)
+        found, last = {path: entry} if by == BACK and entry != last else found, entry
+    return found
 
 
 def _until_read(project: Path, where: Path, held: work.Chain, n: int, path: str) -> tuple[list, str]:
@@ -821,7 +854,11 @@ def done_addresses(
     mine = {
         cid: turn_paths(project, where, held, taken_in.get(cid, began), now, len(held.snaps)) for _, cid in finished
     }
-    prints = {cid: footprint(project, where, held, cid, [*mine[cid], *held_in(owners, cid)]) for _, cid in finished}
+    again = {cid: _took_again(owners, cid) if owners is not None else () for _, cid in finished}
+    prints = {
+        cid: footprint(project, where, held, cid, [*mine[cid], *held_in(owners, cid), *again[cid]])
+        for _, cid in finished
+    }
     return {
         cid: address(project, where, now, place, found[(place, cid)], prints[cid], owners)
         for place, cid in finished
@@ -1017,33 +1054,38 @@ def _carry(tags: list, change: list, owner: Optional[str]) -> list:
     return found
 
 
-def _taken(project: Path, where: Path, path: str, held, sides: tuple, change: list, owner: Optional[str]) -> tuple:
+def _taken(
+    project: Path, where: Path, path: str, held, sides: tuple, change: list, owner: Optional[str], split=frozenset()
+) -> tuple:
     """What stands as taken out of a path after a change between two `sides`, each a tree and its lines: each stretch
     taken before, its place moved with the lines around it and grown over what is put there, less what the change put
-    back there; and each the change took out or put others in the place of in a piece's window, blank ones aside."""
+    back there; and each the change took out or put others in the place of in a piece's window, blank ones aside. A
+    line put back is back for one stretch alone: for one a step of `split` took out first, then for the window's own,
+    then for the oldest."""
     (before, old), (_, new) = sides
     if not change:
         return tuple(held)  # empty before and after, as an emptied file taken away is
-    found = []
-    for cut in held:
-        first, last = _wide(old, cut.first, cut.last)
-        here = [each for each in change if each[1] <= last and each[2] >= first]
-        (kind, i1, _, j1, _), (kind_, i1_, _, j1_, j2_) = here[0], here[-1]
-        first, last = j1 + first - i1 if kind == "equal" else j1, j1_ + last - i1_ if kind_ == "equal" else j2_
-        stands = [cut]
-        if any(kind != "equal" for kind, *_ in here):
+    left: dict = {}
+    known: set = set()
+    for n in sorted(range(len(held)), key=lambda n: (held[n].by not in split, held[n].by != owner)):
+        cut, (first, last) = held[n], _moved(held[n], old, change)
+        stands, slides = [cut], held[n].by in split
+        if slides or _touched(cut, old, change):
             text = _cut(project, where, path, cut)
-            cut = cut if cut.alone else cut._replace(said="")  # told as back only while it stands there
-            stands = _still_out(cut, text, new, range(first, last))
-            if stands != [cut] and not cut.alone and owner != cut.by:  # its own window only undoes what it did
+            plain = cut if cut.alone else cut._replace(said="")  # told as back only while it stands there
+            out, mine, (first, last) = _put_back(plain, text, old, new, change, known, slides)
+            known |= mine
+            stands = stands if out is None else out
+            if out not in (None, [plain]) and not cut.alone and owner != cut.by:  # its own window only undoes its own
                 stands = [cut._replace(said=claims.digest("back", "".join(text)))]
-        found += [each._replace(first=first, last=last) for each in stands]
+        left[n] = [each._replace(first=first, last=last) for each in stands]
+    found = [each for _, stands in sorted(left.items()) for each in stands]
     for n, (kind, i1, i2, _, _) in enumerate(change if owner is not None and not _nobody(owner) else ()):
         text = "".join(old[i1:i2])
         if kind in ("delete", "replace") and text.strip():
             alone, (first, last) = kind == "delete", _place(change, n, new)
             cut = work.Cut(first, last, owner, alone, before, i1, i2, claims.digest("taken", text) if alone else "")
-            found += _still_out(cut, old[i1:i2], new, range(first, last))
+            found += _still_out(cut, old[i1:i2], new, range(first, last))[0]
     return tuple(sorted(found, key=lambda each: each.first))
 
 
@@ -1078,22 +1120,65 @@ def _cut(project: Path, where: Path, path: str, cut: work.Cut) -> list:
     return [] if text == work.UNREAD else text[cut.start : cut.end]
 
 
-def _still_out(cut: work.Cut, text: list, new: list, place: range) -> list:
+def _touched(cut: work.Cut, old: list, change: list) -> bool:
+    """Whether a change of the lines `old` touches the place of a stretch taken out of them."""
+    first, last = _wide(old, cut.first, cut.last)
+    return any(kind != "equal" and i1 <= last and i2 >= first for kind, i1, i2, _, _ in change)
+
+
+def _less_known(first: int, last: int, known: set) -> tuple[int, int]:
+    """A place among lines less those at its ends that came back for another stretch: they are no part of this one."""
+    while first < last and first in known:
+        first += 1
+    while first < last and last - 1 in known:
+        last -= 1
+    return first, last
+
+
+def _put_back(
+    cut: work.Cut, text: list, old: list, new: list, change: list, known: set, slides: bool
+) -> tuple[Optional[list], set, tuple]:
+    """What of a stretch is still out after a change of the lines `old`, None where the change is not at its place,
+    which of the lines `new` are its own back again, none of those `known` as another's, and where its place is now.
+    Beside lines that read as its own nobody can tell where it was taken out, as one brace of two. So where it `slides`,
+    all of it back at any place it may be from is back, and what is put at one of them may lie in its place."""
+    left, mine, at = None, set(), _moved(cut, old, change)
+    if _touched(cut, old, change):
+        (left, mine), at = _still_out(cut, text, new, range(*at), known), _less_known(*at, known)
+    for step, edge in ((-1, cut.first), (1, cut.last)) if slides and left != [] else ():
+        lines, by = text, min(step, 0)
+        while lines and 0 <= edge + by < len(old) and old[edge + by] == lines[by]:
+            lines, edge = lines[-step:] + lines[:-step], edge + step
+            slid = cut._replace(first=edge, last=edge)
+            if not _touched(slid, old, change):
+                continue
+            place = _moved(slid, old, change)
+            out, its = _still_out(slid, lines, new, range(*place), known)
+            if not out:
+                return out, its, place
+            if left is None:
+                left, at = [cut], _less_known(*place, known)
+    return left, mine, at
+
+
+def _still_out(cut: work.Cut, text: list, new: list, place: range, known=frozenset()) -> tuple[list, set]:
     """What of a stretch, with its lines, is still out where `place` of the lines `new` is its place now, each run a
-    stretch of its own, blank ones aside. A line is known as back whatever its indentation, and one that also
-    stands elsewhere in the file says nothing, unless the stretch holds no other."""
-    lines, there = [line.strip() for line in text], [new[n].strip() for n in place]
+    stretch of its own, blank ones aside, and which of those lines are its own back again, none of those `known` as
+    another's. A line is known as back whatever its indentation, and one that also stands elsewhere in the file says
+    nothing, unless the stretch holds no other."""
+    lines, there = [line.strip() for line in text], [None if n in known else new[n].strip() for n in place]
     said = set(lines) - {""}
-    known = said - {line.strip() for n, line in enumerate(new) if n not in place} or said
-    if text and not known & set(there):
-        return [cut]
+    telling = said - {line.strip() for n, line in enumerate(new) if n not in place} or said
+    if text and not telling & set(there):
+        return [cut], set()
     runs = difflib.SequenceMatcher(None, lines, there, autojunk=False).get_opcodes()
     out = [(i1, i2, "".join(text[i1:i2])) for kind, i1, i2, _, _ in runs if kind in ("delete", "replace")]
-    return [
-        cut._replace(start=cut.start + i1, end=cut.start + i2, said=claims.digest("taken", left) if cut.alone else "")
-        for i1, i2, left in out
-        if left.strip()
+    left = [
+        cut._replace(start=cut.start + i1, end=cut.start + i2, said=claims.digest("taken", said) if cut.alone else "")
+        for i1, i2, said in out
+        if said.strip()
     ]
+    return left, {place[j] for kind, _, _, j1, j2 in runs if kind == "equal" for j in range(j1, j2) if there[j]}
 
 
 def follow(project: Path, where: Path, owners: Owners, before: str, after: str) -> Owners:
@@ -1109,10 +1194,11 @@ def _follow(project: Path, where: Path, owners: Owners, before: str, after: str,
 
 
 def _followed(
-    project: Path, where: Path, owners: Owners, before: str, after: str, owner: Optional[str]
+    project: Path, where: Path, owners: Owners, before: str, after: str, owner: Optional[str], split=frozenset()
 ) -> tuple[Owners, list]:
     """The owners as `_follow` gives them, with the paths the change touched. A path not followed line by line is
-    passed whole to `owner`, each former owner's object kept (`_passed`)."""
+    passed whole to `owner`, each former owner's object kept (`_passed`). What the steps of `split` took out is looked
+    for wherever it may have stood (`_put_back`)."""
     found = Owners(owners)
     found.windows = getattr(owners, "windows", ())
     found.taken = dict(owners.taken)
@@ -1140,7 +1226,7 @@ def _followed(
             change, by = _steps(old, new), _writer(tags[0], owner, new) if read else owner
             found[path] = _carry(tags, change, by)
             sides = (before, old), (after, new)
-            found.taken[path] = _taken(project, where, path, found.taken.get(path, ()), sides, change, by)
+            found.taken[path] = _taken(project, where, path, found.taken.get(path, ()), sides, change, by, split)
             if not new:
                 del found[path]
     objects = work.trees(project, where, after, whole) if whole else {}
@@ -1206,13 +1292,13 @@ def stored(owners: dict) -> dict:
     return found
 
 
-def stored_cuts(project: Path, owners: Owners, tree: claims.Tree, sets: Optional[dict] = None) -> dict:
+def stored_cuts(project: Path, owners: Owners, tree: claims.Tree, sets: Optional[dict] = None, split=frozenset()):
     """What was taken out as the chain keeps it, by path: each stretch a piece took but one of a plan retired beside
     the frame, as that opens no more and every turn's end keeps them all again, while a plan whose file is only away,
     as on another branch, may come back; and each that left its path gone, whoever's, so the path still reads as
-    taken out by a piece's window."""
+    taken out by a piece's window. What the steps `split` took out is still to be made again."""
     away = {cut.by for cuts in owners.taken.values() for cut in cuts} - {cid for _, cid in of(tree, sets)}
-    retired = away & claims.retired_steps(project) if away else away
+    retired = (away & claims.retired_steps(project)) - split if away else away
     found = {
         path: [cut for cut in cuts if cut.by not in retired or (cut.alone and path not in owners)]
         for path, cuts in owners.taken.items()
@@ -1245,13 +1331,80 @@ def last_carry(rows: list, session: str) -> Optional[dict]:
 
 
 def dropped(project: Path, owners: dict, tree: claims.Tree) -> frozenset:
-    """The steps a split took out of a plan that still stands (`claims.dropped_steps`) whose lines stand yet: what is
-    made again of them is the step's that makes it."""
-    tags = {tag for held in owners.values() for tag in _makers(held) if not _nobody(tag)}
-    strange = tags - {cid for _, cid in of(tree)}
-    if not strange or "" not in tree.frames:
-        return frozenset()
-    return frozenset(strange & claims.dropped_steps(project, tree.frames[""]))
+    """The steps taken out of a plan that still stands (`claims.dropped_steps`) whose lines stand yet: what is made
+    again of them is the step's that makes it."""
+    return frozenset(_off_plan(project, {tag for held in owners.values() for tag in _makers(held)}, tree))
+
+
+def split_steps(project: Path, where: Path, owners: Owners, tree: claims.Tree) -> frozenset:
+    """Of the steps taken out of a plan that still stands, each too large to review, which a split took out and nobody
+    read: whose lines stand yet, or which took lines out that are out yet, or whose window changed a file held whole,
+    whoever changed it since."""
+    tags = {tag for held in owners.values() for tag in (*_makers(held), *_left(held))}
+    rows = _off_plan(project, tags | {cut.by for cuts in owners.taken.values() for cut in cuts}, tree)
+    return frozenset(cid for cid, row in rows.items() if too_large(project, where, cid, claims.plan_of(row)))
+
+
+def _off_plan(project: Path, tags: set, tree: claims.Tree) -> dict:
+    """By its id, the row of each of some steps that was taken out of a plan that still stands."""
+    strange = {tag for tag in tags if not _nobody(tag)} - {cid for _, cid in of(tree)}
+    rows = claims.dropped_rows(project, tree.frames[""]) if strange and "" in tree.frames else {}
+    return {cid: row for cid, row in rows.items() if cid in strange}
+
+
+def too_large(project: Path, where: Path, cid: str, plan: str) -> bool:
+    """Whether a step's change was past what a review reads at its last done, as the review kept there says."""
+    from frameloop import review  # it reads the pieces, so it is reached only when asked
+
+    done = last_done(work.chain(project, where), cid)
+    return "large" in (review.kept(where, plan, done[1]) or {} if done else {})
+
+
+def left_of(project: Path, where: Path, held: work.Chain, tree: str, cid: str, owners: Owners) -> dict:
+    """By path, where the lines of a step stand yet, by their numbers, and how many it took out are out yet, blank ones
+    aside; None for a file held whole that its window changed, as nobody can say which lines of it are its own."""
+    found: dict = {}
+    for path in sorted({*owners, *owners.taken}):
+        tags = owners.get(path)
+        if isinstance(tags, work.Whole):
+            if cid in dict(tags.left):
+                found[path] = None
+            continue
+        cuts = [cut for cut in owners.taken.get(path, ()) if cut.by == cid]
+        text = work.lines(project, where, tree, path) if cuts or _lines_of(tags, cid) else []
+        if text == work.UNREAD:
+            continue
+        stands = [n for n, line in enumerate(text, 1) if tags and tags[n - 1] == cid and line.strip()]
+        out = sum(_lost(project, where, held, path, cut, text) for cut in cuts)
+        if stands or out:
+            found[path] = (stands, out)
+    return found
+
+
+def _lost(project: Path, where: Path, held: work.Chain, path: str, cut: work.Cut, text: list) -> int:
+    """How many lines of a stretch taken out of a file, now `text`, are out yet, whatever stands in their place: blank
+    ones aside, and those of the piece's own making."""
+    was, own = _cut(project, where, path, cut), _its_own(project, where, held, path, cut) or ()
+    return sum(bool(was[n].strip()) and n not in own for n in _lines_out(cut, was, text))
+
+
+def gained(owners: Owners, before: Owners, cid: str) -> bool:
+    """Whether a step has a line, a file held whole or a stretch taken out that it had not where `before` tells whose
+    each was, both of the same work: what another step made then, and it made again since."""
+    for path in held_in(owners, cid):
+        tags, then = owners[path], before.get(path)
+        if not isinstance(tags, list) or not isinstance(then, list):
+            if not held_in({path: then}, cid) if then is not None else True:
+                return True
+        elif any(tag == cid != old for tag, old in zip(tags, then)):
+            return True
+    took = ((collections.Counter(each.took(cid, path)) for each in (owners, before)) for path in owners.taken)
+    return any(now - then for now, then in took)  # by how many, as two braces taken out read the same
+
+
+def _left(tags) -> set:
+    """The steps a file held whole was left by, whoever changed it since."""
+    return {cid for cid, _ in tags.left} if isinstance(tags, work.Whole) else set()
 
 
 def _makers(tags) -> set:
@@ -1389,12 +1542,13 @@ def turn_owners(
     calls changed while no piece was carried is the piece's that its next marker names (`waiting`), an earlier turn's
     too, read again from where that turn began, which `adopted` keeps with the piece; what else changed then, as by
     another hand, is UNSAID: no piece takes a line it did not carry or make. In the plans as they stand, `stands`, a
-    line of a step split off is the piece's that made it again (`_less`). A marker bounds a window by the snapshot it
-    kept (`hooks._window`). What other sessions at work changed meanwhile is no change of this one's (`beside.parted`),
-    a call of one still out since `out` among it, nor, with no prompt kept, what they changed before its first call
-    (`_found_at`); and where a turn of theirs ended inside this one, the work is followed from before this one's, and
-    each line that end left a piece stays that piece's (`_settled`). With them the windows walked (`Owners`), and each
-    path that still holds work no piece took: work outside the plan, each as it stood before under `stood`."""
+    line of a step replaced or split is the piece's that made it again (`_less`, `_undone`). A marker bounds a window by
+    the snapshot it kept (`hooks._window`). What other sessions at work changed meanwhile is no change of this one's
+    (`beside.parted`), a call of one still out since `out` among it, nor, with no prompt kept, what they changed before
+    its first call (`_found_at`); and where a turn of theirs ended inside this one, the work is followed from before
+    this one's, and each line that end left a piece stays that piece's (`_settled`). With them the windows walked
+    (`Owners`), and each path that still holds work no piece took: work outside the plan, each as it stood before under
+    `stood`."""
     boundary = watch.request_boundary(where)
     last, until, upto, adopted = _taken_up(held, rows, session, boundary, machine.turn_start(rows, session))
     strayed, earlier, stood = set(), set(), {}
@@ -1409,6 +1563,8 @@ def turn_owners(
     if tree is None:
         return Owners(), frozenset()
     began_with = tree, owners
+    split = split_steps(project, where, owners, stands) if stands is not None else frozenset()
+    replaced = dropped(project, owners, stands) - split if stands is not None else split
     base = _approved_base(rows[:until], boundary) if start is None else rows[start]["tree"]
     if start is not None and since is not None:
         base = held.snaps[since].tree  # a turn's end is kept as its commands left the work, which its row is not
@@ -1419,7 +1575,7 @@ def turn_owners(
         free = _unattended(rows[: start + 1], busy) if busy else base
         for left, told in ((free, strayed), (base, earlier)):
             if left is not None:
-                owners, paths = _followed(project, where, owners, tree, left, UNSAID)
+                owners, paths = _followed(project, where, owners, tree, left, UNSAID, split)
                 told |= set(paths)
                 stood = {**dict.fromkeys(paths, tree), **stood}
                 tree = left
@@ -1427,7 +1583,7 @@ def turn_owners(
         # with no prompt kept, what others at work changed before the turn's first call is theirs as well
         call, found = _found_at(rows[:until], session, last, now)
         if at_work(call + 1):
-            owners, paths = _followed(project, where, owners, tree, found, UNSAID)
+            owners, paths = _followed(project, where, owners, tree, found, UNSAID, split)
             earlier |= set(paths)
             stood.update({path: stood.get(path, tree) for path in paths})
             start, tree = call, found
@@ -1436,20 +1592,22 @@ def turn_owners(
     parted = beside.parted(project, where, rows, walked, session, tree, now, out, first)
     less = beside.held_at(project, where, tree, parted.alone)
     stood = {**dict.fromkeys(parted.left, tree), **stood}
-    owners, tree = _followed(project, where, owners, tree, less, BESIDE)[0], less
-    gone = dropped(project, owners, stands) if stands is not None else frozenset()
+    owners, tree = _followed(project, where, owners, tree, less, BESIDE, split)[0], less
     carried = carried_on(rows[: last + 1], session) or UNSAID
     shared = functools.partial(beside.held_at, project, where)
     for owner, after, over in _stretches(parted.rows, session, carried, boundary, tree, now, shared):
-        less = _less(project, where, owners, tree, over, gone) if gone and not _nobody(owner) else tree
-        for left in dict.fromkeys((less, after)):
-            owners, paths = _followed(project, where, owners, tree, left, owner)
-            if owner == UNSAID:
-                strayed |= set(paths)
-                stood = {**dict.fromkeys(paths, tree), **stood}
-            tree = left
+        if replaced and not _nobody(owner):
+            less = _less(project, where, owners, tree, over, replaced)
+            owners, tree = _followed(project, where, owners, tree, less, owner, split)[0], less
+        if split and not _nobody(owner):
+            owners, tree = _undone(project, where, held, owners, tree, (*over, after), split, owner)
+        owners, paths = _followed(project, where, owners, tree, after, owner, split)
+        if owner == UNSAID:
+            strayed |= set(paths)
+            stood = {**dict.fromkeys(paths, tree), **stood}
+        tree = after
     if ended is not None:
-        owners = _settled(project, where, owners, held.snaps[ended], now, gone)
+        owners = _settled(project, where, owners, held.snaps[ended], now, replaced | split)
     owners.adopted, owners.stood, owners.walked = adopted, stood, began_with
     owners.beside = frozenset((parted.alone.keys() | earlier) - strayed - parted.left)
     told = parted.left | {path for path in strayed if not _theirs(owners.get(path))}
@@ -1512,28 +1670,182 @@ def _less(project: Path, where: Path, owners: Owners, tree: str, over: tuple, go
             continue
         if old == work.UNREAD or len(old) != len(tags):
             continue
-        theirs, out = {n for n, tag in enumerate(tags) if tag in gone}, set()
         texts = [text for text in (work.lines(project, where, each, path) for each in over) if text != work.UNREAD]
-        for text in sorted(texts, key=len):  # the least first: once each of their lines was out, no more is compared
-            out |= _missing(old, text) & theirs
-            if out == theirs:
-                break
+        out = _out(old, texts, {n for n, tag in enumerate(tags) if tag in gone})
         if out:
             left = "".join(line for n, line in enumerate(old) if n not in out)
             files[path] = (there[path][0], work.blob(project, where, left)) if left else None
     return work.rewritten(project, where, tree, files)
 
 
+def _undone(
+    project: Path, where: Path, held: work.Chain, owners: Owners, tree: str, over: tuple, gone: frozenset, owner: str
+) -> tuple[Owners, str]:
+    """The owners and the work at `tree` as if the steps `gone` had never done what one of the trees `over` had undone
+    of theirs: each line of theirs that was out there is out, and what they took out and was back there stands in its
+    place again, no piece's. So what the stretch of `owner` made again or took out again is its own, and its review
+    reads that; every other line stays as it stood, but its own that were out there as well, and another step's that
+    reads as one of theirs."""
+    files, whose, cuts = {}, {}, {}
+    theirs = {path for path, tags in owners.items() if (_makers(tags) | _left(tags)) & gone}
+    theirs |= {path for path, each in owners.taken.items() if any(cut.by in gone for cut in each)}
+    paths, trees = sorted(theirs), list(dict.fromkeys((tree, *over)))
+    stood = [work.entries(project, where, each, paths) for each in trees] if paths else []
+    for path in paths:
+        tags, there = owners.get(path), [found.get(path) for found in stood]
+        if isinstance(tags, work.Whole):
+            if any(entry != there[0] for entry in there):
+                files[path] = _before(project, where, held, _left(tags) & gone, path)
+                whose[path] = work.Whole(None, tuple(pair for pair in tags.left if pair[0] not in gone))
+            continue
+        old = work.lines(project, where, tree, path)
+        tags = [None] * len(old) if tags is None else tags
+        if old == work.UNREAD or tags == work.UNREAD or len(old) != len(tags):
+            continue
+        texts = [text for text in (work.lines(project, where, each, path) for each in trees[1:]) if text != work.UNREAD]
+        out = _out(old, texts, {n for n, tag in enumerate(tags) if tag in gone})
+        back = _back(project, where, held, path, old, texts, [c for c in owners.taken.get(path, ()) if c.by in gone])
+        if out or any(there for *_, there in back):
+            alike = {old[n] for n in out if old[n].strip()}  # nobody can tell which of these was made again
+            steps = {n for n, tag in enumerate(tags) if tag == owner or (old[n] in alike and not _nobody(tag))}
+            out |= _out(old, texts, steps)
+            others = [cut for cut in owners.taken.get(path, ()) if cut.by not in gone]
+            made, whose[path], cuts[path] = _remade(old, tags, out, back, others)
+            entry = next(found for found in there if found is not None)
+            files[path] = (entry[0], work.blob(project, where, "".join(made))) if made else None
+    if not files:
+        return owners, tree
+    undone, found = work.rewritten(project, where, tree, files), Owners(owners)  # each line known, so none compared
+    found.windows, found.adopted = (*owners.windows, (BACK, undone)), owners.adopted
+    found.taken = {
+        **owners.taken,
+        **{path: tuple(sorted(each, key=lambda cut: cut.first)) for path, each in cuts.items()},
+    }
+    for path, tags in whose.items():
+        found[path] = tags
+        if not tags:
+            del found[path]
+    return found, undone
+
+
+def _before(project: Path, where: Path, held: work.Chain, cids: frozenset, path: str) -> Optional[tuple]:
+    """A file's entry, its mode and object, as the first turn of any of some steps began; None where it had none."""
+    firsts = [(n, cid) for cid in cids for n in turns(held, cid)[:1]]
+    at = adopted_base(held, min(firsts)[1], min(firsts)[0]) if firsts else None
+    return work.entries(project, where, held.snaps[at].tree, [path]).get(path) if at is not None else None
+
+
+def _out(old: list, texts: list, mine: set) -> set:
+    """Which of some lines of a text, by their place, any of the `texts` it went over leaves out."""
+    found: set = set()
+    for text in sorted(texts, key=len):  # the least first: once each of them was out, no more is compared
+        if found == mine:
+            break
+        found |= _missing(old, text) & mine
+    return found
+
+
+def _back(project: Path, where: Path, held: work.Chain, path: str, old: list, texts: list, cuts: list) -> list:
+    """Of each stretch a split step took out of a file, now `old`, its lines, those of them that are out yet, by their
+    place in it, and of these the ones that were back in any of the `texts` it went over: none of what may have been
+    that step's own work, as nobody has read that."""
+    found, went = [], [(each, _between(old, each), set()) for each in texts if cuts]
+    for cut in cuts:
+        text, there = _cut(project, where, path, cut), set()
+        out = _lines_out(cut, text, old)
+        for each, change, known in went:  # what is back in one of them is so for one stretch alone
+            left, mine, _ = _put_back(cut._replace(alone=True), text, old, each, change, known, True)
+            known |= mine
+            there |= out - _places(cut, left) if left is not None else set()
+        own = _its_own(project, where, held, path, cut) if there else ()
+        found.append((cut, text, out, there - set(own) if own is not None else set()))
+    return found
+
+
+def _lines_out(cut: work.Cut, text: list, new: list) -> set:
+    """Which lines of a stretch, by their place in it, are out of the lines `new`, whatever stands at its place."""
+    return _places(cut, _still_out(cut._replace(alone=True), text, new, range(cut.first, cut.last))[0])
+
+
+def _places(cut: work.Cut, left: list) -> set:
+    """The lines of a stretch in what is left of it, by their place in the stretch."""
+    return {n - cut.start for each in left for n in range(each.start, each.end)}
+
+
+def _remade(old: list, tags: list, out: set, back: list, others: list) -> tuple[list, list, list]:
+    """A file's lines `old` less those `out` and with each that is `back` in its place, whose each line then is, and
+    each stretch that is still out at its very place, blank ones aside, the `others` as they are."""
+    made, whose, cuts, starts, ends = [], [], [], [], []
+    for n in range(len(old) + 1):
+        starts.append(len(made))
+        for cut, text, gone, there in back:
+            if cut.first != n:
+                continue
+            runs = itertools.groupby(range(len(text)), key=lambda k, gone=gone, there=there: (k in gone, k in there))
+            for (is_out, is_back), run in ((state, list(run)) for state, run in runs):
+                left = "".join(text[k] for k in run)
+                if is_back:
+                    made, whose = [*made, *(text[k] for k in run)], [*whose, *([None] * len(run))]
+                elif is_out and left.strip():
+                    said = claims.digest("taken", left) if cut.alone else ""
+                    at = dict(first=len(made), last=len(made), start=cut.start + run[0], end=cut.start + run[-1] + 1)
+                    cuts.append(cut._replace(**at, said=said))
+        ends.append(len(made))
+        if n < len(old) and n not in out:
+            made.append(old[n])
+            whose.append(tags[n])
+    for cut in others:
+        first = ends[cut.first] if cut.first == cut.last else starts[cut.first]
+        cuts.append(cut._replace(first=first, last=ends[cut.last]))
+    return made, whose, cuts
+
+
+def _moved(cut: work.Cut, old: list, change: list) -> tuple[int, int]:
+    """Where the place of a stretch taken out lies after a change of the lines `old`, grown over what is put there."""
+    if not change:
+        return cut.first, cut.last
+    first, last = _wide(old, cut.first, cut.last)
+    here = [each for each in change if each[1] <= last and each[2] >= first]
+    (kind, i1, _, j1, _), (kind_, i1_, _, j1_, j2_) = here[0], here[-1]
+    return j1 + first - i1 if kind == "equal" else j1, j1_ + last - i1_ if kind_ == "equal" else j2_
+
+
+def _its_own(project: Path, where: Path, held: work.Chain, path: str, cut: work.Cut) -> Optional[set]:
+    """Which lines of a stretch, by their place in it, are of the piece's own making that took them out, as where it set
+    its own work aside: those it had as the turn began that took them out, and those that turn put in. None where no
+    turn tells."""
+    for n in turns(held, cut.by):
+        if any(each.by == cut.by and each.tree == cut.tree for each in dict(held.snaps[n].taken or ()).get(path, ())):
+            at = adopted_base(held, cut.by, n)
+            break
+    else:
+        return None
+    text = work.lines(project, where, cut.tree, path)
+    was = work.lines(project, where, held.snaps[at].tree, path) if at is not None else work.UNREAD
+    tags = _tags(owners_of(project, where, held, at), path, was) if at is not None else work.UNREAD
+    if work.UNREAD in (text, was, tags):
+        return None
+    mine = _carry([tag == cut.by for tag in tags], _steps(was, text), True)
+    return {n for n, its in enumerate(mine[cut.start : cut.end]) if its}
+
+
 def _missing(old: list, new: list) -> set:
-    """Which lines of a text, by their place, another leaves out. What both begin and end with stays, so only what lies
-    between is compared: a large file is quick where all that differs lies in one place."""
+    """Which lines of a text, by their place, another leaves out."""
+    return {n for kind, i1, i2, _, _ in _between(old, new) if kind != "equal" for n in range(i1, i2)}
+
+
+def _between(old: list, new: list) -> list:
+    """A change between two texts as `_steps` gives it. What both begin and end with stays, so only what lies between is
+    compared: a large file is quick where all that differs lies in one place."""
     first, last, most = 0, 0, min(len(old), len(new))
     while first < most and old[first] == new[first]:
         first += 1
     while last < most - first and old[-1 - last] == new[-1 - last]:
         last += 1
-    change = _steps(old[first : len(old) - last], new[first : len(new) - last])
-    return {first + n for kind, i1, i2, _, _ in change if kind != "equal" for n in range(i1, i2)}
+    was, now = len(old) - last, len(new) - last
+    change = [(kind, *(first + n for n in at)) for kind, *at in _steps(old[first:was], new[first:now])]
+    ends = [("equal", 0, first, 0, first)] if first else [], [("equal", was, len(old), now, len(new))] if last else []
+    return [*ends[0], *change, *ends[1]]
 
 
 def _stretches(rows: list, session: str, owner: str, boundary: Optional[int], tree: str, now: str, shared) -> list:

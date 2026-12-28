@@ -388,6 +388,7 @@ BLOCK_SKIPPED = "check off"  # in the head, once, for every task skipped by the 
 BLOCK_CLOSED = "{n} closed by you"  # in the head's count, the tasks the person closed: settled, not passed
 BLOCK_GOES_ON = "Claude goes on with these."  # under the block of a turn held open, in every state
 BLOCK_NO_PIECE = "no step"  # beside a task no piece rests on
+SPLIT_LEFT = "{lines} of a split step, read by no review · {files}"  # beside a task whose other work all passed
 BLOCK_DUE = "next turn's end"  # beside a row whose review is owed, and a task skipped as the check is switched on
 BLOCK_TO_RUN = "done, check still to come"  # beside a row whose piece is done, its turn's end not over yet
 AT_END = "asked at the end"  # beside a row nothing here can check, the person's to settle once all else of its plan is
@@ -449,10 +450,11 @@ NEXT_ACTS = (
         "change nothing for it and tell the person why, as the person decides",
     ),
     (
-        "open, past the KB limit",
-        "propose the plan again, its reason about that step, with the task it serves and smaller steps in its place; "
-        "once approved, set its edits aside and make each step's under its own carry; where it has no smaller step, as "
-        "a lockfile, propose the reason alone, to accept it without a review",
+        "open, past the KB limit, or for lines of a split step read by no review",
+        "past the limit, propose the plan again, its reason about that step, with the task it serves and smaller steps "
+        "in its place, or where it has none, as a lockfile, the reason alone, to accept it without a review; once "
+        "split, undo its edits in one call and make them again in the next, each under the carry of the smaller step "
+        "it belongs to, what it took out as well, every other line left as it stands",
     ),
     ("`.frame/frame.json`, left out", "mend that file by the rule named"),
     ("not as approved", "propose the plan again"),
@@ -474,7 +476,7 @@ ACT_SIGNS = (
     rf"(?:»: {STATE_NOT_REVIEWED}|- {STATE_NOT_REVIEWED}: [^·]*) · (?!line {FOUND['withheld']}|{FOUND['none']})"
     rf"|· {AT_END}",
     r"^ *◦ .*«|^frame-loop · [^«\n]*«.*» · .*:\d",
-    r"KB of code, limit",
+    r"KB of code, limit|of a split step, read by no review",
     r"· left out",
     r"· not as approved",
     r" approved elsewhere",
@@ -501,6 +503,8 @@ CARRIES_IDLE = FAULT.format(thing="«{words}»", reason="carried · nothing chan
 OUTSIDE_PLAN = "frame-loop · {n} {files} changed outside a task"
 NOT_LINKED = "frame-loop · {n} {files} changes weren’t linked to a task"
 FILE = "file{s}"
+LINES_LEFT = "{n} line{s}"
+LINES_OUT = "{n} taken out"
 UNDECLARED_HOW = "frame-loop ·" + NEXT_ACT.format(state=NOT_CARRIED, act=dict(NEXT_ACTS)[NOT_CARRIED])[1:]
 # A piece declared done whose files a later change touched, or whose checks did not all hold, in the block's words;
 # and the files two pieces or more changed.
@@ -1288,6 +1292,7 @@ TOLD = (
         "Why a row was not read",
         (SAID, DATA, *WHO.values(), *FOUND.values()),
     ),
+    ("Names: what no review read of a step that was split, beside its task", (SPLIT_LEFT, LINES_LEFT, LINES_OUT)),
     ("Names: the kinds of secret", tuple(SECRETS.values())),
     (
         "After a shell call that holds a marker of the tool's own",
@@ -1426,6 +1431,32 @@ def listed(names: list[str]) -> str:
     """Names joined, the first few named and the rest counted, so a line stays a line; each name shown inert."""
     shown = ", ".join(inert(name) for name in names[:SHOWN])
     return shown if len(names) <= SHOWN else MORE.format(paths=shown, n=len(names) - SHOWN)
+
+
+def split_left(files: dict) -> str:
+    """What no review read of a step that was split, by path: how many lines stand yet and where, how many it took out
+    that are out yet, and each file nobody can follow line by line. No line of another's is in any."""
+    stand, out, whole, at = 0, 0, 0, []
+    for path, held in sorted(files.items()):
+        lines = sorted({n for each in held if each is not None for n in each[0]})
+        stand, out = stand + len(lines), out + sum(each[1] for each in held if each is not None)
+        whole += None in held
+        at += [f"{path}:{run}" for run in runs(lines)] or [path]
+    size = [LINES_LEFT.format(n=stand, s="" if stand == 1 else "s")] if stand else []
+    size += [LINES_OUT.format(n=out)] if out else []
+    size += [f"{whole} " + FILE.format(s="" if whole == 1 else "s")] if whole else []
+    return SPLIT_LEFT.format(lines=", ".join(size), files=places(at))
+
+
+def runs(lines: list) -> list[str]:
+    """Numbers in order as runs, `4` or `4-9`."""
+    found: list = []
+    for n in lines:
+        if found and found[-1][1] == n - 1:
+            found[-1][1] = n
+        else:
+            found.append([n, n])
+    return [str(a) if a == b else f"{a}-{b}" for a, b in found]
 
 
 def whose(persons: bool) -> str:

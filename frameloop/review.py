@@ -96,7 +96,7 @@ def spans(project: Path, where: Path, held: work.Chain, cid: str, left: bool = F
     runs: list = []
     for n in piece.turns(held, cid):
         at = piece.walked_from(held, n)
-        if at is None or (held.snaps[at].tree == held.snaps[n].tree and not piece.held_in(held.snaps[n].owners, cid)):
+        if at is None or (held.snaps[at].tree == held.snaps[n].tree and not piece.left_in(held.snaps[n], cid)):
             continue
         while runs and runs[-1][0] >= at:
             runs.pop()
@@ -192,6 +192,11 @@ def _sent(project: Path, where: Path, span: Span, left: dict, kind: str = intent
         else:
             left[_readable(path)] = why
     return found
+
+
+def readable(project: Path, where: Path, tree: str, paths) -> list[str]:
+    """Those of the paths whose code a review would be sent, as the snapshot `tree` holds them."""
+    return _sent(project, where, Span(tree, tree, tuple(sorted(paths))), {}) if paths else []
 
 
 def _readable(text: str) -> str:

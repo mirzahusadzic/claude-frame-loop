@@ -98,7 +98,7 @@ class StaysDoneTests(unittest.TestCase):
 
 
 class StillOutTests(unittest.TestCase):
-    def out(self, *texts):
+    def out(self, *texts, split=()):
         """What stands as taken out by the first change of a file, each next one another's: each stretch, told as back
         where others had taken its place."""
         texts, held = [[f"{line}\n" for line in text.split("|")] for text in texts], ()
@@ -106,7 +106,8 @@ class StillOutTests(unittest.TestCase):
             for n, (old, new) in enumerate(zip(texts, texts[1:])):
                 change = difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes()
                 sides = (str(n), old), (str(n + 1), new)
-                held = piece._taken(None, None, "app.py", held, sides, change, "you" if n else "me")
+                more = (frozenset(split),) if split else ()  # as a turn with no split step asks, and as one with
+                held = piece._taken(None, None, "app.py", held, sides, change, "you" if n else "me", *more)
                 held = tuple(cut for cut in held if cut.by == "me")
             told = [("back " if cut.said and not cut.alone else "", cut) for cut in held]
             return [said + "".join(piece._cut(None, None, "app.py", cut)).replace("\n", "|") for said, cut in told]
@@ -128,6 +129,14 @@ class StillOutTests(unittest.TestCase):
         ):
             with self.subTest(case):
                 self.assertEqual(self.out(*texts), left)
+
+    def test_one_brace_of_two_is_back_wherever_it_may_have_stood_for_a_split_step_alone(self):
+        for case, texts, plain, split in (
+            ("before the other one", ("a|}|}|b", "a|}|b", "a|n|}|}|b"), ["}|"], []),
+            ("another line alone", ("a|}|}|b", "a|}|b", "a|n|}|b"), ["}|"], ["}|"]),
+        ):
+            with self.subTest(case):
+                self.assertEqual((self.out(*texts), self.out(*texts, split=["me"])), (plain, split))
 
 
 if __name__ == "__main__":

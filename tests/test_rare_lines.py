@@ -193,14 +193,33 @@ class LineTests(unittest.TestCase):
             over = tuple(str(n) for n in range(1, len(texts)))
             return piece._less(None, None, piece.Owners({"a": tags}), "0", over, frozenset({MINE}))
 
+    def undone(self, tags, texts, objects):
+        """What `_undone` writes of one file, its text and its object at the work and at each tree gone over: the work
+        as it stands, "0", where it writes nothing."""
+        with (
+            mock.patch.object(work, "lines", lambda project, where, tree, path: texts[int(tree)]),
+            mock.patch.object(work, "entries", lambda p, w, tree, paths: {"a": ("100644", objects[int(tree)])}),
+            mock.patch.object(work, "blob", lambda project, where, text: text),
+            mock.patch.object(work, "rewritten", lambda project, where, tree, files: files),
+        ):
+            over = tuple(str(n) for n in range(1, len(texts)))
+            held, owners = SimpleNamespace(snaps=[]), piece.Owners({"a": tags})
+            made, files = piece._undone(None, None, held, owners, "0", over, frozenset({MINE}), OTHERS)
+        self.assertEqual(made is owners, files == "0")
+        return files
+
     def test_a_file_held_whole_leaves_where_it_was_set_aside_and_stays_where_it_was_not(self):
         whole = work.Whole(MINE, ())
         self.assertEqual(self.less(whole, [["x\n"], []], ["1", "2"]), {"a": None})
         self.assertEqual(self.less(whole, [["x\n"], ["x\n"]], ["1", "1"]), {})
+        self.assertEqual(self.undone(whole, [["x\n"], []], ["1", "2"]), {"a": None})
+        self.assertEqual(self.undone(whole, [["x\n"], ["x\n"]], ["1", "1"]), "0")
 
     def test_lines_that_were_never_out_or_cannot_be_told_apart_stay_as_they_stand(self):
         self.assertEqual(self.less([MINE, OTHERS], [["x\n", "y\n"], ["x\n", "y\n"]], ["1", "1"]), {})
         self.assertEqual(self.less([MINE], [["x\n", "y\n"], []], ["1", "2"]), {})  # more lines than owners
+        self.assertEqual(self.undone([MINE, OTHERS], [["x\n", "y\n"], ["x\n", "y\n"]], ["1", "1"]), "0")
+        self.assertEqual(self.undone([MINE], [["x\n", "y\n"], []], ["1", "2"]), "0")  # more lines than owners
 
     def test_two_records_of_one_whole_file_are_one_in_a_set(self):
         self.assertEqual(len({work.Whole(MINE, ((MINE, "1"),)), work.Whole(MINE, ((MINE, "1"),)), work.Whole(None)}), 2)

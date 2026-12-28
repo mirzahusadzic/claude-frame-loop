@@ -42,7 +42,7 @@ NEXT_ACT · test_hooks.StartTests
   not reviewed, no lines changed → make its change under its own carry and declare the step done again; where it needs none, say so · unassigned
   not reviewed, <why>, or open, asked at the end → nothing: the picker asks the person; after a change, its next done is reviewed again · unassigned
   ◦ a lens, one more question the person has each review answer, «what it found» → nothing failed: where it is right and its mend small and within what was asked, mend it under that step's carry and declare the step done again; where it is not right, or its mend would take more than was asked, change nothing for it and tell the person why, as the person decides · test_lens_told.LensGivenTests
-  open, past the KB limit → propose the plan again, its reason about that step, with the task it serves and smaller steps in its place; once approved, set its edits aside and make each step's under its own carry; where it has no smaller step, as a lockfile, propose the reason alone, to accept it without a review · unassigned
+  open, past the KB limit, or for lines of a split step read by no review → past the limit, propose the plan again, its reason about that step, with the task it serves and smaller steps in its place, or where it has none, as a lockfile, the reason alone, to accept it without a review; once split, undo its edits in one call and make them again in the next, each under the carry of the smaller step it belongs to, what it took out as well, every other line left as it stands · unassigned
   `.frame/frame.json`, left out → mend that file by the rule named · test_hooks.StartTests
   not as approved → propose the plan again · test_hooks.StartTests
   approved elsewhere, waiting → propose the reason alone naming one of its tasks, to take that plan on · test_hooks.StartTests
@@ -162,6 +162,9 @@ gave no answer · unassigned
 refused · unassigned
 taken over by {pieces} · test_outside.TakenOverTests
 REVIEW_NO_CODE · test_lens_told.LensUnreadTests
+SPLIT_LEFT · test_split_unread.UnreadTests
+LINES_LEFT · test_split_unread.UnreadTests
+LINES_OUT · test_split_unread.UnreadTests
 SECRET_API_KEY · test_screen.KindTests
 SECRET_AWS_KEY · test_screen.KindTests
 SECRET_AWS_SECRET · test_screen.KindTests

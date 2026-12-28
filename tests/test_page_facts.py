@@ -123,6 +123,7 @@ def facts() -> dict:
             f"Your newest {newest} messages or {size} KB",
             f"A message of more than {folded} lines",
             f"at most {most} KB of a piece's code change",
+            f"A file over {work.TEXT_BYTES // KB} KB is named whole",
             f"tried again within about {WORDS[band('band.tsx', 'WAIT_AGAIN_MS') // 1000]} seconds",
             f"Not known after {band('band.tsx', 'UNSURE_MS') // 1000} more seconds",
             *(["in the first second after a plan opens"] if band("band.tsx", "SEEN_MS") == 1000 else []),

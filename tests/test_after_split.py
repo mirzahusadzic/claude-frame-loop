@@ -12,7 +12,7 @@ from test_footprint import handle_for
 from test_passage import begun, edit, mark, over, prompted, sent
 from test_unreviewed import NORTH, SOUTH, approved, offered, split_plan, table
 
-from frameloop import claims, piece, review
+from frameloop import claims, piece, review, work
 
 LINES = 90
 MATCHER = difflib.SequenceMatcher
@@ -126,6 +126,45 @@ class AfterSplitTests(unittest.TestCase):
         self.assertEqual(
             self.less([old, [], old[:200], old[:400]]), ([], 0)
         )  # at once, and made again in several edits
+
+    def undone(self, texts, *cuts) -> tuple:
+        """The first of `texts`, all a dropped step's but what its `cuts` took out, as if that step had never done what
+        the others, which the work went over, undid of it; whose its lines then are, and how many were compared."""
+        sizes = []
+
+        def compared(junk, one, other, autojunk=True):
+            sizes.append(min(len(one), len(other)))
+            return MATCHER(junk, one, other, autojunk=autojunk)
+
+        with (
+            mock.patch.object(piece.difflib, "SequenceMatcher", compared),
+            mock.patch.object(piece.work, "lines", lambda project, where, tree, path: texts[int(tree)]),
+            mock.patch.object(piece.work, "entries", lambda *given: {"notes.py": ("100644", "0")}),
+            mock.patch.object(piece.work, "blob", lambda project, where, text: text),
+            mock.patch.object(piece.work, "rewritten", lambda project, where, tree, files: files),
+            mock.patch.object(piece, "_its_own", lambda *given: set()),  # what it took out was the project's before
+        ):
+            owners = piece.Owners({"notes.py": ["dropped"] * len(texts[0])})
+            owners.taken = {"notes.py": cuts}
+            trees = tuple(str(n) for n in range(1, len(texts)))
+            made, files = piece._undone(None, None, None, owners, "0", trees, frozenset({"dropped"}), "smaller")
+        self.assertEqual(made.windows, ((piece.BACK, files),))
+        left = (files["notes.py"] or ("", ""))[1].splitlines(True)
+        return left, made.get("notes.py", []), sum(sizes)
+
+    def test_what_was_set_aside_of_a_split_step_is_found_so_too(self):
+        old = [f"note_{n % 7} = 1\n" for n in range(600)]
+        middle = [[*old[: 300 - cut], *old[300 + cut :]] for cut in (50, 100, 150)]
+        self.assertEqual(self.undone([old, *middle]), (middle[-1], ["dropped"] * 300, 0))  # set aside bit by bit
+        again = [old, [], old[:200], old[:400]]
+        self.assertEqual(self.undone(again), ([], [], 0))  # at once, and made again in several edits
+
+    def test_what_was_put_back_is_found_by_comparing_only_what_differs(self):
+        old = [f"note_{n % 7} = 1\n" for n in range(600)]
+        cut = work.Cut(300, 300, "dropped", True, "0", 0, 40, claims.digest("taken", "".join(old[:40])))
+        whole = [*old[:300], *old[:40], *old[300:]]  # each of its forty lines like the many around them
+        kept = [*["dropped"] * 300, *[None] * 40, *["dropped"] * 300]
+        self.assertEqual(self.undone([old, whole], cut), (whole, kept, 40))
 
 
 if __name__ == "__main__":

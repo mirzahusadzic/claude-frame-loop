@@ -504,6 +504,22 @@ ways:
 - **Accept it without a review.** The picker asks «Accept this step as it stands, without a review?», which suits a
   change such as a lockfile. On your yes the piece reads "not reviewed", never passed, and its plan can finish.
 
+#### What a split leaves to be read
+
+A split takes the large piece out of the plan, but no review has read its code yet. So its task stays open while any
+line it put in or took out was read by no review, even where each smaller piece passed.
+
+- **What you see.** The task's row says how much and where, as «180 lines of a split step, read by no review ·
+  north.py:1-90». A file over 256 KB is named whole, as its lines are not told apart.
+- **What the agent does.** It undoes those edits and makes them again under the smaller pieces, so each piece's review
+  is given its own part. The task passes once every such line was read.
+- **What is not counted.** A line you or another piece wrote is none of them, and no smaller piece's review is shown it
+  as that piece's change.
+- **By commands alone.** A smaller piece that only commands check is never reviewed, here either. Once it has made its
+  part again, its commands stand for that part.
+- **Without a review.** Where that code needs none, close the task as it stands (see
+  [closed as it stands](#closed-as-it-stands)).
+
 ---
 
 ### Plans approved elsewhere

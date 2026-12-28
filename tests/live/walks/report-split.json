@@ -1,12 +1,13 @@
 {
  "what": "A step past what a review can hold, split in the picker",
  "start": {
-  "approved": "two-tasks"
+  "approved": "two-tasks",
+  "size": [165, 190]
  },
  "cases": [
   {"case": "it says how large, and the way out",
    "do": [
-    ["session", [{"carries": "The list keeps the order notes came in"}, {"run": "python3 -c \"open('table.py','w').write(''.join('row_%05d = [%d, %d, %d]\\n' % (n, n, n*2, n*3) for n in range(9000)))\""}, {"done": "The list keeps the order notes came in"}, "The table is there.", "I will split it."]],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"run": "python3 -c \"open('table.py','w').write(''.join('row_%05d = [%d, %d, %d]\\n' % (n, n, n*2, n*3) for n in range(9000)))\""}, {"write": "names.py", "text": "first = 1\nlast = 2\n"}, {"write": "notes.py", "text": "notes = []\n"}, {"done": "The list keeps the order notes came in"}, "The table is there.", "I will split it."]],
     ["type", "Go on."]
    ],
    "see": ["KB of code, limit 256 KB · split it, or accept it without a review", "I will split it."],
@@ -31,6 +32,18 @@
     ["session", ["I will make them again."]],
     ["press", "o"]
    ],
-   "see": ["I approved the plan", "I will make them again."]}
+   "see": ["I approved the plan", "I will make them again."]},
+  {"case": "code no review read keeps its task open until the smaller steps make it again",
+   "do": [
+    ["session", [{"carries": "The first half of the table"}, {"write": "order.py", "text": "first = 1\n"}, {"done": "The first half of the table"}, {"carries": "The second half of the table"}, {"write": "sorted.py", "text": "second = 1\n"}, {"done": "The second half of the table"}, "Both are done.", {"carries": "The first half of the table"}, {"run": "rm table.py names.py"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.insert(0, text)\n"}, {"write": "names.py", "text": "first = 1\nlast = 2\n"}, {"write": "notes.py", "text": "notes = []\n"}, {"run": "python3 -c \"open('table_1.py','w').write(''.join('row_%05d = [%d, %d, %d]\\n' % (n, n, n*2, n*3) for n in range(0, 4500)))\""}, {"done": "The first half of the table"}, {"carries": "The second half of the table"}, {"run": "python3 -c \"open('table_2.py','w').write(''.join('row_%05d = [%d, %d, %d]\\n' % (n, n, n*2, n*3) for n in range(4500, 9000)))\""}, {"done": "The second half of the table"}, "I made the table again."]],
+    ["type", "Go on with the smaller steps."]
+   ],
+   "see": [
+    "2 lines, 2 taken out, 1 file of a split step, read by no review · names.py:1-2, notes.py, table.py",
+    "Claude goes on with these.",
+    "I made the table again.",
+    "1 of 2 tasks passed"
+   ],
+   "seconds": 100}
  ]
 }

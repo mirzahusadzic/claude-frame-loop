@@ -27,6 +27,7 @@ from reviewed import (
 from scene import by_command, by_paths, declared, entry, lay, never_finished, on_item
 from test_amend import amending
 from test_other_steps import by_lines, sent
+from test_passage import begun, edit, over
 
 from frameloop import claims, machine, review, watch, wider, words
 
@@ -243,8 +244,8 @@ def rows_of(calls):
 class ReplacedTests(unittest.TestCase):
     """The step a plan laid out again left out had built something: what of it stands is shown with the new step."""
 
-    def built(self, done=False, steps=PLAN, text=OLD):
-        scene = planned(self, steps=steps)
+    def built(self, done=False, steps=PLAN, text=OLD, files=None):
+        scene = planned(self, steps=steps, files=files)
         scene.declare("", KEEPS)
         scene.write("keep.py", text)
         if done:
@@ -300,6 +301,31 @@ class ReplacedTests(unittest.TestCase):
         said = {claims.row_id("", each): each["words"] for each in rows}
         held = json.loads((scene.where / machine.REPLACED).read_text("utf-8"))["steps"]
         return {said[old]: sorted(said[each] for each in by) for old, by in held.items()}
+
+    def test_a_line_the_new_step_writes_over_is_taken_out_in_its_review_whoever_wrote_it_first(self):
+        for files in ({"keep.py": "def kept(notes):\n    return notes\n"}, None):
+            with self.subTest("there before the old step" if files else "the old step's own"):
+                scene = self.built(True, files=files)
+                self.replaced(scene)
+                calls = self.made(scene, NO, by_lines(("yes", [1])))[2]
+                changed = [line for line in sent(calls[0])["patch"].split("\n") if line.startswith("[")]
+                self.assertEqual(changed, ["[1] -def kept(notes):", "[2] +def kept(notes, day):"])
+
+    def test_what_the_new_step_set_aside_of_the_old_ones_and_made_again_is_its_own_change(self):
+        scene = self.built(True)
+        self.replaced(scene)
+        scene.declare("", DAYS)
+        begun(scene, "aside")
+        (scene.project / "keep.py").unlink()
+        over(scene, "aside")
+        edit(scene, "keep.py", OLD + "DAY = 1\n")
+        scene.done(DAYS)
+        before = len(scene.calls())
+        answers(scene, "yes")
+        ends(scene)
+        own = sent(scene.calls()[before])["patch"].split("\n")
+        changed = [line for line in own if line.startswith("[")]
+        self.assertEqual(changed, ["[1] +def kept(notes):", f"[2] {STILL}", "[3] +DAY = 1"])
 
     def test_the_second_look_passes_nothing_by_the_new_steps_own_lines_or_by_a_no(self):
         for case, second in (("a no", told(("no", "It is not so."))), ("its own lines alone", by_lines(("yes", [3])))):
