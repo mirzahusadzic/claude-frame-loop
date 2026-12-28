@@ -192,6 +192,13 @@ def looked(record: dict) -> set:
     return set((record.get("wider") or {}).get("among", ()))
 
 
+def settled(record: dict, closed: tuple) -> bool:
+    """Whether no row of a step whose own change gave no review waits for the person: another step's change shows it,
+    Scope was off, or it is among those they `closed`."""
+    shown = {each["words"] for each in (record.get("wider") or {}).get("rows", []) if each["on"]}
+    return all(each["words"] in shown or "why" in each or each["words"] in closed for each in record["rows"])
+
+
 def ask(project: Path, where: Path, held: work.Chain, looks: list, who: tuple, deadline: float, named) -> tuple:
     """The rows of `looks`, all of one plan, asked about in one call, beside the change of every step they may be looked
     for in, and what it said kept with each step's own review. Gives what it took, as (model calls, tokens), and its

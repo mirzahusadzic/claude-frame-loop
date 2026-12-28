@@ -1,0 +1,93 @@
+{
+ "what": "A step whose work was written under another, with every lens ticked",
+ "start": {
+  "approved": "two-tasks",
+  "keys": [
+   "5",
+   "Down",
+   "Space",
+   "Down",
+   "Space",
+   "Down",
+   "Space"
+  ]
+ },
+ "cases": [
+  {
+   "case": "the lenses are told by what they read of that work, and no step reads as unread",
+   "do": [
+    [
+     "reviews",
+     [
+      "yes"
+     ]
+    ],
+    [
+     "session",
+     [
+      {
+       "carries": "Notes leave as files"
+      },
+      {
+       "write": "notes.py",
+       "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export():\n    return list(notes)\n"
+      },
+      {
+       "done": "Notes leave as files"
+      },
+      {
+       "carries": "The list keeps the order notes came in"
+      },
+      {
+       "done": "The list keeps the order notes came in"
+      },
+      "Both are there."
+     ]
+    ],
+    [
+     "type",
+     "Go on."
+    ]
+   ],
+   "see": [
+    "2 of 2 tasks passed",
+    "◦ security nothing found in this change",
+    "◦ concurrency nothing found in this change",
+    "◦ failures nothing found in this change"
+   ],
+   "not": [
+    "no lines changed"
+   ],
+   "seconds": 40
+  },
+  {
+   "case": "the agent is told the same, and the plan is finished",
+   "do": [
+    [
+     "session",
+     [
+      {
+       "carries": "The list keeps the order notes came in"
+      },
+      "It is finished."
+     ]
+    ],
+    [
+     "type",
+     "Is it done?"
+    ]
+   ],
+   "see": [
+    "It is finished."
+   ],
+   "told": [
+    "frame-loop · security, concurrency, failures · nothing found in this change",
+    "is finished, a change to it is a new plan"
+   ],
+   "untold": [
+    "no lines changed"
+   ],
+   "seconds": 30
+  }
+ ]
+}

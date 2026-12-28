@@ -1636,6 +1636,17 @@ def taken(why: Optional[str]) -> bool:
     return isinstance(why, str) and why.startswith(TAKEN_OVER.split("{")[0])
 
 
+def no_lines(why: Optional[str]) -> bool:
+    """Whether a step was not reviewed as no line of its work is its own: another step made or took over each."""
+    return why == NO_WORK or taken(why)
+
+
+def nothing_to_read(said: dict) -> bool:
+    """Whether a lens has no answer as there was nothing for it to read: no code, or no line of a step that `stands`
+    without one, as another step's review has the lens read that work."""
+    return said.get("why") == REVIEW_NO_CODE or "stands" in said
+
+
 def check_failed(n: int, why: str) -> str:
     """A check that could not run for n rows, and why: a fault line after the turn's, and the band's alert."""
     return CHECK_FAILED.format(rows=ROW if n == 1 else ROWS.format(n=n), why=why)
@@ -2407,8 +2418,8 @@ def lens_read(said: dict) -> bool:
 def lens_lines(looked: list) -> list[tuple]:
     """What each lens said, as (its name, what it says, the facts after it), from `looked`, each as (its name, its
     answer): a finding first, in its own words with where it stands; then a lens that gave no answer, with why, or that
-    was asked once and saw an earlier version only; then one that found nothing, and last one that had no code to read,
-    each only where that lens has no other line. A lens with a reviewer of its own names it."""
+    was asked once and saw an earlier version only; then one that found nothing, and last one that had nothing to read
+    (`nothing_to_read`), each only where that lens has no other line. A lens with a reviewer of its own names it."""
     ranked = sorted(looked, key=lambda each: _lens_rank(each[1]))
     found: list = []
     for name, said in ranked:
@@ -2420,8 +2431,8 @@ def lens_lines(looked: list) -> list[tuple]:
             line = name, told[0], told[1:]
         elif _lens_rank(said) > 1 and any(name == each[0] for each in found):
             continue
-        elif said.get("why") == REVIEW_NO_CODE:
-            line = name, REVIEW_NO_CODE, []
+        elif nothing_to_read(said):
+            line = name, said["why"], []
         elif "why" in said:
             line = name, STATE_NOT_REVIEWED, [said["why"], *who]
         elif "waits" in said or "unasked" in said:
@@ -2436,9 +2447,9 @@ def lens_lines(looked: list) -> list[tuple]:
 
 def _lens_rank(said: dict) -> int:
     """Where what a lens said of a step stands among the lines of a turn's lenses: what it found, why it gave no answer
-    now, that it found nothing, or that there was no code to read."""
-    if said.get("why") == REVIEW_NO_CODE:
-        return 3
+    now, that it found nothing, that a change held no code to read, or that a step changed no lines."""
+    if nothing_to_read(said):
+        return 4 if "stands" in said else 3
     return 0 if "sentence" in said else 1 if _LENS_UNREAD & said.keys() else 2
 
 

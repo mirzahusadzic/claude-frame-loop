@@ -2080,9 +2080,10 @@ def open_beside(seen: Seen, plan: Optional[str] = None) -> list[str]:
 
 def _unsettled(seen: Seen, plans: set) -> set:
     """Each of the plans with an open step whose review could not answer for it as its work stands now, the reason one
-    the person settles (`review.TAKEN` is none), whatever the switch says. A record an older release kept has no such
-    reason, so a plan that was over before stays over. So is each with a row nothing here can check that they have not
-    answered for, while the check is on, whether a task needs its step or none does."""
+    the person settles (`review.TAKEN` is none), whatever the switch says, but where no row of it waits for them, as
+    another step's change shows each (`wider.settled`). A record an older release kept has no such reason, so a plan
+    that was over before stays over. So is each with a row nothing here can check that they have not answered for,
+    while the check is on, whether a task needs its step or none does."""
     frame = seen.tree.frames[""]
     reach, closed, found = ledger.reach(frame), recoil.tasks(frame), set()
     with watch.event():  # the watch read once for every record
@@ -2094,7 +2095,7 @@ def _unsettled(seen: Seen, plans: set) -> set:
                 continue
             kept = review.kept(seen.where, claims.plan_of(row), now.address) if now.done and not now.moved else None
             waits = seen.on and set(ledger.marked(row)) - set(now.closed)
-            untaken = (kept or {}).get("cause", review.TAKEN) != review.TAKEN
+            untaken = (kept or {}).get("cause", review.TAKEN) != review.TAKEN and not wider.settled(kept, now.closed)
             if (waits or untaken) and not recoil.spent(frame, row, reach, closed):
                 found.add(claims.plan_of(row))
     return found
@@ -2355,8 +2356,23 @@ def _looked(block: dict) -> list[tuple]:
     whys = {said: why for said, _, why in block["rows"]}
     return [
         (name, said)
-        for step, name, said in block.get("lenses", ())
+        for step, name, said in _lenses(block)
         if "by" in said or said.get("why") in (None, words.REVIEW_NO_CODE) or said["why"] != whys.get(step)
+    ]
+
+
+def _lenses(block: dict) -> list[tuple]:
+    """What each lens said of each step reviewed now, by the step's words and the lens. One with no line of its own to
+    read is marked `stands` where nothing of it is owed: its rows passed by another step's change, its commands alone
+    show it, or that lens read other work in this turn, as where Scope is off and nobody can tell whose work it was."""
+    stood = {said: outcome for said, outcome, _ in block["rows"]}
+    looked = list(block.get("lenses", ()))
+    read = {name for _, name, said in looked if not words.no_lines(said.get("why"))}
+    return [
+        (step, name, {**said, "stands": True})
+        if words.no_lines(said.get("why")) and (stood.get(step, "rests") == "rests" or name in read)
+        else (step, name, said)
+        for step, name, said in looked
     ]
 
 
@@ -2368,11 +2384,7 @@ def _found(block: dict) -> set:
 def _lensed(seen: Optional[Seen], block: dict) -> list:
     """The ids of the steps a lens found something in now, or gave no answer about where it could have: the session's
     next turn may still mend each and declare it done again, so its plan is not finished for good before (`finish`)."""
-    said = {
-        step
-        for step, _, each in block.get("lenses", ())
-        if each.get("why", words.REVIEW_NO_CODE) != words.REVIEW_NO_CODE
-    }
+    said = {step for step, _, each in _lenses(block) if "why" in each and not words.nothing_to_read(each)}
     named = said | _found(block)
     return sorted(cid for (_, cid), each in piece.of(seen.tree).items() if each["words"] in named) if named else []
 
