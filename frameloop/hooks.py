@@ -125,7 +125,8 @@ def behind(text: str) -> Optional[str]:
     reload of the plugins ends it: what goes to the agent, for whom the host then begins a turn, or None where there
     is nothing to mend. Its report goes to the band first, and is waited for a moment, so it stands above what the
     agent does next. Only where the band passed the turn's end on marked (BEHIND): with none to draw a report, the
-    hook the host waits for checks as ever. One check of a session at a time, in the turns' own order."""
+    hook the host waits for checks as ever. The checks of a session save their turns and tell of them in the turns' own
+    order (`stop`, `_after_earlier`)."""
     event = json.loads(text)
     if event.pop(BEHIND, None) is not True:
         return None
@@ -135,15 +136,14 @@ def behind(text: str) -> Optional[str]:
     where, began = machine.folder(project), time.monotonic()
     while not machine.marked(where, machine.BEHIND, session, STOP_SECONDS) and time.monotonic() < began + DUE_SECONDS:
         time.sleep(DUE_POLL)  # the hook beside this one marks it due, and would else mark it once this has ended
-    way, at = None, None
-    with contextlib.ExitStack() as stack:
-        with contextlib.suppress(OSError, machine.Locked):  # one that has it so long is stuck, and holds no other's
-            stack.enter_context(machine.waited(where / machine.BEHIND, f"{_plain(session)}.lock", began + STOP_SECONDS))
-            machine.mark(where, machine.BEHIND, session, os.getpid())
-        out = json.loads(respond(json.dumps(event)) or "{}")
-        way = out.get("reason") if out.get("decision") == "block" else None
-        with contextlib.suppress(OSError, machine.Locked):  # a report not kept keeps no agent from its work
-            at = machine.add_report(where, session, way or out.get("systemMessage") or "")
+    at = None
+    out = json.loads(respond(json.dumps({**event, CHECKS: True})) or "{}")
+    way = out.get("reason") if out.get("decision") == "block" else None
+    before, until = steps.checks_before(_recorded(where), session), time.monotonic() + machine.PATIENT_SECONDS
+    while any(steps.lives(row) for row in before) and time.monotonic() < until:
+        time.sleep(DUE_POLL)  # the person reads the reports in the turns' own order, though one is slow to give its own
+    with contextlib.suppress(OSError, machine.Locked):  # a report not kept keeps no agent from its work
+        at = machine.add_report(where, session, way or out.get("systemMessage") or "")
     if way is None or watch.closed(
         where, session
     ):  # cleared meanwhile, what it was asked is gone: the next one is told
@@ -871,7 +871,7 @@ def _put_back(project: Path, where: Path, tree: claims.Tree, rows: list, mine: l
     line changed anew: the step named next has nothing of them to take."""
     since = next((row["tree"] for row in reversed(mine) if row.get("event") != "stray"), mine[0]["tree"])
     there, was = (_stands(project, where, at, paths) for at in (now, since))
-    before = _outside_before(_outside_last(tree, rows))
+    before = _outside_before(_outside_held(tree, rows))
     return {
         path
         for path in paths
@@ -896,9 +896,15 @@ def _file_named(event: dict, project: Path) -> Optional[str]:
 def stop(event: dict, project: Path) -> tuple:
     """A turn's end. Run behind the prompt (`behind`), it owns its session's mark while it touches the work, and takes
     it out as the work is committed, before any review, so a prompt that waits goes on then and never waits for a
-    review; run where no band is, by the hook the host waits for, there is no mark."""
+    review; run where no band is, by the hook the host waits for, there is no mark. The session's own lock goes with the
+    mark, so the check of its next turn takes the work as that turn left it, though this one still reviews."""
     where, session = machine.folder(project), _session(event)
-    behind = machine.marked(where, machine.BEHIND, session, STOP_SECONDS + 60)
+    own, checks = contextlib.ExitStack(), event.get(CHECKS) is True
+    if checks:
+        with contextlib.suppress(OSError, machine.Locked):  # one that has it so long is stuck, and holds no other's
+            until = time.monotonic() + STOP_SECONDS
+            own.enter_context(machine.waited(where / machine.BEHIND, f"{_plain(session)}.lock", until))
+    behind = checks or machine.marked(where, machine.BEHIND, session, STOP_SECONDS + 60)
     for left in (str(os.getpid()), *machine.left_behind(where, machine.GIVE_WAY, "")):  # of a process that ended
         machine.unmark(where, machine.GIVE_WAY, left)
     if behind:
@@ -909,16 +915,18 @@ def stop(event: dict, project: Path) -> tuple:
 
     def release() -> None:
         """The work is committed: a prompt that waits goes on, as no review touches the work."""
-        if behind:
+        if machine.owner(where, machine.BEHIND, session) == os.getpid():  # never the mark of the session's next turn
             machine.unmark(where, machine.BEHIND, session)
+        own.close()
 
     try:
-        return _stop(event, project, release)
+        return _stop(event, project, release, queued=checks)
     finally:
         machine.unmark(where, machine.GIVE_WAY, str(os.getpid()))
-        if behind:
-            machine.unmark(where, machine.BEHIND, session)
-            machine.unmark(where, machine.STOP, session)  # asked of this check alone
+        release()
+        if behind and not machine.has_mark(where, machine.BEHIND, session):
+            if not steps.reviewing(_recorded(where), session):  # the last of the session's checks takes it out
+                machine.unmark(where, machine.STOP, session)
 
 
 def _replay(project: Path, where: Path, session: str) -> None:
@@ -938,6 +946,13 @@ def _replay(project: Path, where: Path, session: str) -> None:
     finally:
         machine.unmark(where, machine.BEHIND, session)
         machine.unmark(where, machine.STOP, session)
+
+
+def _own_process() -> dict:
+    """That process by its number, with when it began, which tells it from another its number is given to later."""
+    pid = _own_pid()
+    began = host.began(pid)
+    return {"pid": pid, **({"began": began} if began else {})}
 
 
 def _own_pid() -> int:
@@ -979,13 +994,15 @@ def _stop(
     owe: bool = False,
     left_at: Optional[str] = None,
     watched: Optional[list] = None,
+    queued: bool = False,
 ) -> tuple:
     """For the work changed since the last turn's end: what holds; the commands of each piece declared done, and
     with the check on one review of each; what no claim's place holds; and the tension of the claims the change bears
     on, in one line, with a line after it for each row reviewed, a pass too. All of it within STOP_SECONDS from the
     hook's start. With `owe`, it reviews nothing and owes what it would to the turn's end after it. `left_at` is the
     work as a session that ended left it in the middle of this turn (`unfinished`), and `watched` takes what the watch
-    told, for the event that settles it."""
+    told, for the event that settles it. With `queued` its own session's check before it may still review, and is
+    waited for once this turn is saved (`_after_earlier`)."""
     where, session = machine.folder(project), _session(event)
     deadline = time.monotonic() + STOP_SECONDS  # from the hook's start, so the snapshot's time counts too
     started = time.time()  # the band tells each run of this turn's end from here, one clock for the person
@@ -1012,7 +1029,7 @@ def _stop(
     task_open = False  # whether a task of the plan stood open as this turn's files changed
     first_told: set = set()  # those this turn's end tells for the first time
     heading = None  # in a plan, the block's head alone, which an alert told for the first time stands under
-    ended = False  # the row that says where this turn's end began is logged: a new turn's rows after it are its own
+    ended = None  # the commit in the row that says where this turn's end began: a new turn's rows after it are its own
     recorded = False  # its snapshot is in the history: until then the turn has not ended, so what it did is still due
     asks = None  # the ask of the person this turn's end leaves, for the picker to open by itself (settle.ask)
 
@@ -1047,8 +1064,8 @@ def _stop(
         seen = see(project, now, trust)
         waited = watch.waiting(where, session) or []  # what the picker held as this turn ended: a later plan is none's
         unplanned = _outside_kept(seen, rows)  # until this turn's own change says more
-        unlinked = _unlinked_kept(rows, unplanned)  # each kept with the line it was first told by
-        stood = _outside_before(_outside_last(seen.tree, rows))
+        unlinked = _unlinked_kept(seen.tree, rows, unplanned)  # each kept with the line it was first told by
+        stood = _outside_before(_outside_held(seen.tree, rows))
         task_open = bool(_open_tasks(seen))  # as the work stood before this turn's end read it
         mine = steps.declared(rows, session) or _carried_before(rows, session)  # this turn's, or one left standing
         finished = steps.declared(rows, session, "done")
@@ -1258,6 +1275,37 @@ def _stop(
             sorted(_rows_of(seen.tree, judge) | steps.owed_of(rows)) if seen.tree.frames and seen.on else []
         )  # what it is about to read, and whose process reads it: owed to a later turn's end where that process dies
         # with its session before its own row is written
+        # the turn's own change, and one before it
+        ours, prior = _turned(project, where, held, began, now, changed, found)
+        theirs = getattr(owners, "beside", frozenset())  # what only other sessions at work changed, theirs to tell
+        undeclared = _undeclared(seen, ours, mine, finished, strayed, theirs)
+        prior = [path for path in prior if path not in theirs] if _pieced(seen) and not _all_apart(seen) else []
+        since = next((n for n in range(len(rows), 0, -1) if rows[n - 1].get("tree") == base), len(rows))
+        trees = [row["tree"] for row in rows[since:] if isinstance(row.get("tree"), str)]
+        opened = _only_opened(project, where, [base, *trees, now], [*undeclared, *prior])
+        loose = {path for path in (*undeclared, *prior) if path not in opened}  # changed for no step, now or before
+
+        def outside_by(rows: list, kept: dict) -> tuple:
+            """The files outside the plan as this turn leaves them, by what the rows say was kept of them: those told
+            now for the first time, all of them, of those each changed while a task stood open, and how each stood."""
+            stood = _stood(project, where, owners, loose, kept)
+            back = _back(project, where, owners, now, stood)  # no change for none is left in it
+            first = loose - back
+            # kept until a step takes the file; one told now stays, as where a step's own line was only taken out
+            away = {path for path in stood.keys() - back if path in first or piece.outside(owners, path)}
+            # told while its file holds a line no piece took, until a plan is approved after it: a turn that changed no
+            # file lets go of those a step took too, as one that only carried and finished it
+            still = [path for path in unplanned if path not in back and piece.outside(owners, path)]
+            first |= _never_told(seen.tree, rows) & {*still}  # and those of a turn's end that died before it told them
+            links = {path for path in still if path in unlinked} | (loose - back if task_open else set())
+            return (
+                first,
+                sorted({*first, *still}),
+                sorted(links),
+                {path: at for path, at in stood.items() if path in away},
+            )
+
+        outside = outside_by(rows, stood)
         # a cut turn's end's rows are taken only where they are read now with this one's: with the check off they wait
         taken = [cut for cut, _ in steps.cut(rows)] if about_to else []
         if recorded:
@@ -1270,23 +1318,45 @@ def _stop(
                         "session": session,
                         "tree": now,
                         "commit": commit,
-                        **({"owed": [list(key) for key in about_to], "pid": _own_pid()} if about_to else {}),
+                        **_own_process(),
+                        **({"owed": [list(key) for key in about_to]} if about_to else {}),
                         **({"took": taken} if taken else {}),
+                        # told by the next turn's end where this one's process dies before its own row is written
+                        **(
+                            {"outside": _outside_row(*outside[1:3], _pieces_now(seen), outside[3])}
+                            if outside[1]
+                            else {}
+                        ),
                     },
                 ),
             )
-            ended = True
+            ended = commit
         release()
+        known, waited_for = rows, _after_earlier(where, session, commit, deadline) if queued else 0.0
+        if (
+            waited_for
+        ):  # what that one found stands now, and what its row keeps for the next is this one's to go on with
+            deadline += waited_for
+            known = [*rows, *(row for row in _recorded(where) if row.get("event") == "turn" and row not in rows)]
+            on = seen.on  # an off typed while it waited stops it as it does a check that reviews, and owes nothing
+            seen = see(project, _newest_work(project, where, commit, now), trust)._replace(on=on)
+            told_before = standing = _standing(where, session)
+            sent, asks = _sent(where, session), settle.last(known, session)
+            unplanned = _outside_kept(seen, known)
+            unlinked = _unlinked_kept(seen.tree, known, unplanned)
+            outside = outside_by(known, _outside_before(_outside_held(seen.tree, known)))
+            late = late and _rows_of(seen.tree, judge) | steps.owed_of(known)
         steps.start(project, where, seen.tree, seen.ticks, commit or work.head(where) or "")
         if seen.tree.frames and seen.on and not owe:  # the band is told what runs while it runs, the spend once
             with running.running(where, session, words.NOW_TURN, deadline, started) as run:
+                run.on = True  # one switched off since this turn's end began stops it, as it does one that reviews
                 if (
                     judge or documents or owed_pieces(seen.tree, where)
                 ):  # shown from its start, with no gap after the commands
                     run.write(force=True)
                 read, unread, block = (
                     steps.turn(
-                        project, where, seen.tree, seen.ticks, held, event, session, deadline, rows, judge, documents
+                        project, where, seen.tree, seen.ticks, held, event, session, deadline, known, judge, documents
                     )
                     if recorded
                     else steps.none_read(seen.tree, seen.ticks, late, words.BLOCK_DUE)  # the turn goes on
@@ -1320,37 +1390,23 @@ def _stop(
         block["ruled"] = rules_broke  # a path rule this turn broke sends it back, once
         block["others"] = _in_others_hands(seen, session)
         unapproved = _unapproved(seen, session, changed, now, waited)
-        # the turn's own change, and one before it
-        ours, prior = _turned(project, where, held, began, now, changed, found)
-        theirs = getattr(owners, "beside", frozenset())  # what only other sessions at work changed, theirs to tell
         # only what this turn did sends back what stays open: its own change, a piece it declared done, or a row owed
         # to it that it read now and that did not pass, or a path rule it broke; a carry is no act, said now or left
         # standing, or every turn after it would hold the next one open again
-        acted = bool(set(ours) - theirs or finished or rules_broke or _owed_miss(rows, session, block, seen))
+        acted = bool(set(ours) - theirs or finished or rules_broke or _owed_miss(known, session, block, seen))
         worked = bool(set(ours) - theirs)
-        undeclared = _undeclared(seen, ours, mine, finished, strayed, theirs)
-        prior = [path for path in prior if path not in theirs] if _pieced(seen) and not _all_apart(seen) else []
-        since = next((n for n in range(len(rows), 0, -1) if rows[n - 1].get("tree") == base), len(rows))
-        trees = [row["tree"] for row in rows[since:] if isinstance(row.get("tree"), str)]
-        opened = _only_opened(project, where, [base, *trees, now], [*undeclared, *prior])
-        undeclared, prior = ([path for path in paths if path not in opened] for paths in (undeclared, prior))
-        stood = _stood(project, where, owners, {*undeclared, *prior}, stood)
-        back = _back(project, where, owners, now, stood)  # no change for none is left in it
-        undeclared, prior = ([path for path in paths if path not in back] for paths in (undeclared, prior))
-        # kept until a step takes the file; one told now stays, as where a step's own line was only taken out
-        away = {path for path in stood.keys() - back if path in (*undeclared, *prior) or piece.outside(owners, path)}
-        stood = {path: at for path, at in stood.items() if path in away}
-        # told while its file holds a line no piece took, until a plan is approved after it: a turn that changed no
-        # file lets go of those a step took too, as one that only carried and finished it
-        unplanned = [path for path in unplanned if path not in back and piece.outside(owners, path)]
-        unlinked = [path for path in unlinked if path in unplanned]
+        first_told, unplanned, unlinked, stood = outside
+        undeclared = [path for path in undeclared if path in first_told]
+        # work changed while no piece was carried, as the band's alert says it, and a change before the turn began
+        aways = _aways(unplanned, unlinked) if _pieced(seen) else []
         if changed and (seen.tree.frames or seen.sets or seen.tree.faults):
             checks = [*hold.checks(seen.tree, seen.ticks, changed, seen.sets, ruled), *done_checks]
             holds = _held_rows(seen, checks)
             _keep_lasts(seen, checks, _done_words(seen, finished))
             # the tension again, with what held and what was read, and each write of the person's own hand made while
             # it ran, as an approval in the picker: taken for what is told now, as the next prompt takes it for runs
-            seen = see(project, kept_at, watch.trust(where))._replace(forged=forged)
+            at = _newest_work(project, where, commit, kept_at)
+            seen = see(project, at, watch.trust(where))._replace(forged=forged)
             # open again, and overlaps, by the turn as the history holds it
             reopened, overlaps = piece.moved(project, where, seen.tree, held, changed) if recorded else ([], [])
             block["others"] -= {said for said, paths in reopened if set(paths) - theirs}  # this turn's own to mend
@@ -1364,12 +1420,6 @@ def _stop(
             aside = [*aside, *(line for line in read if line in borne), *([words.UNDECLARED_HOW] if undeclared else [])]
             read = [line for line in read if line not in borne]
             own = _turn_told(seen, changed, checks, spend, ways, unread)
-            # what the turn declared that does not fit, a line each after the turn's: work changed while no piece was
-            # carried, as the band's alert says it, and a change before the turn began, no piece's
-            first_told = {*undeclared, *prior}  # work outside the plan, now or before
-            unplanned = sorted({*first_told, *unplanned})
-            unlinked = sorted(path for path in unplanned if path in unlinked or (task_open and path in first_told))
-            aways = _aways(unplanned, unlinked)
             undeclared_ = aways
             failing = [
                 *filter(None, [_failed_work(unapproved)]),  # work done while a proposal waited, first of the faults
@@ -1447,12 +1497,20 @@ def _stop(
             if checks:
                 _keep_lasts(seen, checks, _done_words(seen, finished))
             ran = frozenset(check[4] for check in checks)
-            seen = see(project, kept_at, watch.trust(where))._replace(forged=forged) if read or checks else seen
+            if read or checks:
+                at = _newest_work(project, where, commit, kept_at)
+                seen = see(project, at, watch.trust(where))._replace(forged=forged)
             routine, faults = words.held(checks), [*words.check_faults(checks), *_open_faults(seen, ran)]
             standing, fresh = _open_faults(seen), _fresh(faults, told_before)
             written = [words.commands_wrote(len(wrote))] if wrote else []  # the commands' own, once
             said = "\n".join(
-                [*([words.still([*routine, *spend])] if routine or spend or faults else []), *read, *written, *faults]
+                [
+                    *([words.still([*routine, *spend])] if routine or spend or faults else []),
+                    *read,
+                    *written,
+                    *(aways if first_told else []),
+                    *faults,
+                ]
             )
             # the person: a fault that stands unchanged is on the band, so nothing new shows them nothing
             person = "\n".join(
@@ -1488,15 +1546,15 @@ def _stop(
                         theirs_,
                     )
                     aside = [*aside, *ways]
-                    aways = _aways(unplanned or [], unlinked)  # still outside the plan, each in its first words
                     person = words.alerted(person, [*aways, *written, *rowed])  # faults, last
                 else:  # nothing checked: a row only for what this turn's end found, a fault told for the first time
-                    person = words.alerted(heading, [*read, *written, *rowed]) if read or written or rowed else ""
+                    told = [*read, *written, *(aways if first_told else [])]
+                    person = words.alerted(heading, [*told, *rowed]) if told or rowed else ""
         # what is left with nothing more for the agent to do is asked of the person, once: what this turn would be sent
         # back for once more too, where it did anything of its own or was sent back before
         if recorded and seen.on and _pieced(seen) and not owe and not person_stopped() and not sends_back(seen):
             wrong = {said for mine in recoiled(seen).values() for said in mine} if acted or sent else set()
-            asks = settle.ask(seen, session, rows, wrong, block["others"])
+            asks = settle.ask(seen, session, known, wrong, block["others"])
     finally:  # the row is logged whatever came before it, so the next turn's end has a base that exists
 
         def text_of(late: list[str]) -> str:  # the person's block, and the way on where the turn is held open
@@ -1531,7 +1589,7 @@ def _stop(
                 **({"way": text_of(late), "sent": back} if back else {}),
                 **({"asks": asks} if asks else {}),
                 **({"lensed": lensed} if (lensed := _lensed(seen, block)) else {}),
-                **({"ended": True} if ended else {}),  # where it began is logged before it: no turn starts here
+                **({"ended": ended} if ended else {}),  # where it began is logged before it: no turn starts here
                 # its turn goes on, by the history and the log alike, and no command that held in it runs again there
                 **({} if recorded else {machine.UNKEPT: True, **held_now}),
             }
@@ -1663,6 +1721,26 @@ def _close(where: Path, project: Path, event: dict, row) -> tuple[Optional[watch
         machine.log(where, row(said))
         return None, said
     return closed, late
+
+
+def _newest_work(project: Path, where: Path, commit: Optional[str], at: str) -> str:
+    """The work a turn's end tells the plan by, its own turn saved at `commit`: as it left it, `at`, or, where another
+    turn was saved while it reviewed, as the newest snapshot has it. Held to the older work, a step that turn finished
+    would read as open again."""
+    snaps = work.chain(project, where).snaps
+    mine = next((n for n, snap in enumerate(snaps) if snap.commit == commit), len(snaps))
+    return snaps[-1].tree if any(snap.kind == "turn" for snap in snaps[mine + 1 :]) else at
+
+
+def _after_earlier(where: Path, session: str, commit: Optional[str], deadline: float) -> float:
+    """A turn's end waits here, its turn saved, until each check of its session's earlier turns has told what it found,
+    so each step is told in the turns' own order and what one leaves is the next one's to go on with. Gives how long
+    that took, which is none of its own time; past STOP_SECONDS more than its own it goes on all the same."""
+    began = time.monotonic()
+    while steps.reviewing(_recorded(where), session, commit) and time.monotonic() < deadline + STOP_SECONDS:
+        time.sleep(BEHIND_POLL)
+    waited = time.monotonic() - began
+    return waited if waited >= BEHIND_POLL else 0.0
 
 
 class _Deferred(Exception):
@@ -2542,14 +2620,40 @@ def _outside_last(tree: claims.Tree, rows: list) -> dict:
     """What the newest turn's end kept of the files outside the plan (`_outside_row`): nothing once a plan is approved
     after it, which a piece it did not know shows."""
     turns = [row for row in rows if row.get("event") == "turn"]
-    kept = turns[-1].get("outside") if turns else None
+    return _outside_of(tree, turns[-1]) if turns else {}
+
+
+def _outside_of(tree: claims.Tree, row: dict) -> dict:
+    """What one row kept of the files outside the plan, where no plan was approved since."""
+    kept = row.get("outside")
     if "" not in tree.frames or not isinstance(kept, dict) or not isinstance(kept.get("pieces"), list):
         return {}
     return kept if {cid for _, cid in piece.of(tree)} <= set(kept["pieces"]) else {}
 
 
+def _outside_held(tree: claims.Tree, rows: list) -> dict:
+    """What the newest turn's end kept of them, and beside it what each kept that died before it told them."""
+    last, died = _outside_last(tree, rows), [_outside_of(tree, row) for row in steps.died(rows)]
+    if not any(died):
+        return last
+    held = [last, *died]
+    return {
+        **{
+            name: sorted({path for each in held for path in each.get(name) or [] if isinstance(path, str)})
+            for name in ("paths", "unlinked")
+        },
+        "before": {path: at for each in reversed(held) for path, at in _outside_before(each).items()},
+    }
+
+
+def _never_told(tree: claims.Tree, rows: list) -> set:
+    """The files outside the plan of each turn's end that died before it told them, less those the newest one told."""
+    told = _outside_last(tree, rows).get("paths") or []
+    return {path for row in steps.died(rows) for path in _outside_of(tree, row).get("paths") or []}.difference(told)
+
+
 def _outside_before(kept: dict) -> dict:
-    """Of what a turn's end kept (`_outside_last`), by path, how each file stood before it was first changed for no
+    """Of what a turn's end kept (`_outside_held`), by path, how each file stood before it was first changed for no
     piece: its mode and object, None for one that was not there."""
     before = kept.get("before")
     held = before.items() if isinstance(before, dict) else ()
@@ -2608,7 +2712,7 @@ def _outside_kept(seen: Seen, rows: list) -> list[str]:
     """The files the newest turn's end told outside the plan, where they still are: none a piece carried since took
     whole, as the owners the newest turn's end kept show; and none gone, blank, or put back as it stood before, in the
     work as it stands. What is read never turns on them; they are told in the block and counted on the band."""
-    kept = _outside_last(seen.tree, rows)
+    kept = _outside_held(seen.tree, rows)
     paths = [path for path in kept.get("paths") or [] if isinstance(path, str)]
     turn = None
     if paths and seen.project is not None:  # the chain is read once an event, and kept
@@ -2626,12 +2730,10 @@ def _outside_kept(seen: Seen, rows: list) -> list[str]:
     return paths
 
 
-def _unlinked_kept(rows: list, paths: list) -> list[str]:
+def _unlinked_kept(tree: claims.Tree, rows: list, paths: list) -> list[str]:
     """Of the files kept outside the plan, those the newest turn's end told as changed while a task stood open: each
     keeps the line it was first told by, so a task settled since never words it again."""
-    turns = [row for row in rows if row.get("event") == "turn"]
-    kept = turns[-1].get("outside") if turns else None
-    held = kept.get("unlinked") if isinstance(kept, dict) else None
+    held = _outside_held(tree, rows).get("unlinked")
     return [path for path in paths if isinstance(held, list) and path in held]
 
 
@@ -3368,7 +3470,7 @@ def _flags(seen: Seen) -> dict:
     found["outside"] = len(_holes(seen)) if seen.tree.frames else 0
     rows = _recorded(seen.where)
     outside = _outside_kept(seen, rows)
-    found["unlinked"] = len(_unlinked_kept(rows, outside))
+    found["unlinked"] = len(_unlinked_kept(seen.tree, rows, outside))
     found["unplanned"] = len(outside) - found["unlinked"]
     found["failing"] = len(seen.lasts)
     found["leftout"] = len(seen.tree.faults)

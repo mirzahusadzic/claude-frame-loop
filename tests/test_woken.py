@@ -128,27 +128,27 @@ class CheckTests(unittest.TestCase):
         self.assertEqual(polls, [hooks.DUE_POLL] * 3)
         self.assertFalse(machine.marked(scene.where, machine.BEHIND, scene.session, 600))
 
-    def test_one_check_of_a_session_at_a_time(self):
+    def test_one_turn_of_a_session_is_saved_at_a_time(self):
         scene = planned(self)
         hooks.respond(event(scene))
-        name, order, real, slept = f"{scene.session}.lock", [], hooks.respond, time.sleep
+        name, order, real, slept = f"{scene.session}.lock", [], hooks._stop, time.sleep
 
-        def respond(text):
-            order.append("checked")
-            return real(text)
+        def stop(*given, **more):
+            order.append("saved")
+            return real(*given, **more)
 
         def sleep(seconds):
-            if order[-1:] == ["checked"]:
+            if order[-1:] == ["saved"]:
                 return slept(seconds)
             order.append("waited")
             if order == ["waited"] * 3:
-                before.__exit__(None, None, None)  # the check before it ends
+                before.__exit__(None, None, None)  # the turn before it is saved
 
         before = machine.waited(scene.where / machine.BEHIND, name, time.monotonic())
         before.__enter__()
-        with mock.patch.object(hooks, "respond", respond), mock.patch.object(machine.time, "sleep", sleep):
+        with mock.patch.object(hooks, "_stop", stop), mock.patch.object(machine.time, "sleep", sleep):
             hooks.behind(event(scene))
-        self.assertEqual(order, ["waited"] * 3 + ["checked"])
+        self.assertEqual(order, ["waited"] * 3 + ["saved"])
 
     def test_a_check_goes_on_where_neither_its_lock_nor_its_report_can_be_had(self):
         scene = planned(self)

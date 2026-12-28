@@ -637,6 +637,16 @@ class PagesTests(unittest.TestCase):
         for said in ("Another session's commands run on", "is not stopped", "run at the next turn's end"):
             self.assertIn(said, part)
 
+    def test_the_checking_page_tells_of_a_turn_that_ends_during_a_review_and_of_a_check_that_was_cut(self):
+        page = " ".join((ROOT / "docs" / "checking.md").read_text("utf-8").split())
+        part = page[page.index("#### While a check runs") : page.index("#### At rest")]
+        for said in (
+            "**A turn that ends while the one before it is reviewed.** Its commands run and its work is saved at once",
+            "Its own review comes after the earlier one, and you read both reports in that order.",
+            "tells of each file changed outside a task that the cut check never told",
+        ):
+            self.assertIn(said, part)
+
     def test_the_working_page_tells_what_becomes_of_a_turn_its_session_never_finished(self):
         page = " ".join((DOCS / "working.md").read_text("utf-8").split())
         part = page.split("#### A session that ends in mid-turn", 1)[1].split(" --- ", 1)[0]

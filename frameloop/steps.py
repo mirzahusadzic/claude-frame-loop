@@ -429,28 +429,73 @@ def to_run(rows: list, tree: claims.Tree, at_work: set) -> set:
         for each in pieces[key]["rows"]
     }
     for n, row in enumerate(rows):  # a turn's end that reviews them now
-        if row.get("event") != "ended" or not row.get("owed") or row.get("pid") in (None, os.getpid()):
-            continue
-        over = any(each.get("event") == "turn" and each.get("session") == row.get("session") for each in rows[n + 1 :])
-        if not over and type(row["pid"]) is int and row["pid"] > 0 and host.alive(row["pid"]):
+        if row.get("event") == "ended" and row.get("owed") and _runs_on(rows, n):
             found |= _keys(row["owed"])
     return found
+
+
+def _over(rows: list, n: int) -> bool:
+    """Whether the turn's end that began at the row `n` has told what it found, or one of its session that began later
+    has, which took what it left. One that began before it told its own alone, however late."""
+    session, commit = rows[n].get("session"), rows[n].get("commit")
+    for row in rows[n + 1 :]:
+        if (row.get("event"), row.get("session")) != ("turn", session):
+            continue
+        its = row.get("ended")  # where that one began, and True as an earlier release logged it
+        if its == commit or not isinstance(its, str):
+            return True
+        if not any(each.get("event") == "ended" and each.get("commit") == its for each in rows[:n]):
+            return True
+    return False
+
+
+def died(rows: list) -> list:
+    """The row of each turn's end whose process died after its turn was saved and before it told what it found."""
+    found = []
+    for n, row in enumerate(rows):
+        pid = row.get("pid")
+        if row.get("event") == "ended" and type(pid) is int and pid > 0 and not lives(row) and not _over(rows, n):
+            found.append(row)
+    return found
+
+
+def checks_before(rows: list, session: str) -> list:
+    """The row of each check of the session's turns before the one this process checks, whose process is known by when
+    it began, so one whose number was given to another holds up nothing."""
+    found = [row for row in rows if (row.get("event"), row.get("session")) == ("ended", session)]
+    mine = next((n for n, row in enumerate(found) if row.get("pid") == os.getpid() and lives(row)), len(found))
+    return [row for row in found[:mine] if row.get("began")]
+
+
+def lives(row: dict) -> bool:
+    """Whether the process a turn's end's row names lives still, and is no other its number was given to since."""
+    return host.alive(row["pid"]) and row.get("began") in (None, host.began(row["pid"]))
+
+
+def _runs_on(rows: list, n: int) -> bool:
+    """Whether another process still works on the turn's end that began at the row `n`."""
+    pid = rows[n].get("pid")
+    return type(pid) is int and pid > 0 and pid != os.getpid() and lives(rows[n]) and not _over(rows, n)
+
+
+def reviewing(rows: list, session: str, commit: Optional[str] = None) -> bool:
+    """Whether another check of the session still runs, its turn saved and what it found not told: one of a turn before
+    the one saved at `commit`, or, with none given, any."""
+    mine = next((n for n, row in enumerate(rows) if row.get("event") == "ended" and row.get("commit") == commit), None)
+    return any(
+        row.get("event") == "ended" and row.get("session") == session and _runs_on(rows, n)
+        for n, row in enumerate(rows[:mine])
+    )
 
 
 def cut(rows: list) -> list[tuple]:
     """Each turn's end about to read whose process died before its own row was written, as (its session, the rows
     it was about to read): none a later turn's end of that session ended, or a later one named as taken."""
     found = []
-    for n, row in enumerate(rows):
-        pid = row.get("pid")
-        if row.get("event") != "ended" or not row.get("owed") or type(pid) is not int or pid <= 0 or host.alive(pid):
-            continue
-        session, later = row.get("session"), rows[n + 1 :]
-        if any(each.get("event") == "turn" and each.get("session") == session for each in later):
-            continue
-        if any(each.get("event") == "ended" and session in (each.get("took") or ()) for each in later):
-            continue
-        found.append((session, _keys(row.get("owed"))))
+    for row in (row for row in died(rows) if row.get("owed")):
+        session, later = row.get("session"), rows[rows.index(row) + 1 :]
+        if not any(each.get("event") == "ended" and session in (each.get("took") or ()) for each in later):
+            found.append((session, _keys(row.get("owed"))))
     return found
 
 

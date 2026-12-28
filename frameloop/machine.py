@@ -765,12 +765,14 @@ def set_now(where: Path, session: str, now: Optional[dict], spent: Optional[dict
 
     def write() -> None:
         held = {key: value for key, value in live(where, session).items() if key != "now"}
+        theirs = live(where, session).get("now")  # of the check of an earlier turn, which reviews on
         held.setdefault("line", "")
         held.setdefault("tension", {})
         if spent:
             was = spent_of(held)
             held["spent"] = {key: was[key] + max(0, int(spent.get(key) or 0)) for key in was}
-        write_whole(path, json.dumps({**held, **({"now": now} if now is not None else {})}) + "\n")
+        shown = theirs if _elsewhere(theirs) and (now or {}).get("pid") != theirs["pid"] else now
+        write_whole(path, json.dumps({**held, **({"now": shown} if shown is not None else {})}) + "\n")
 
     try:
         return watch.kept(where, (path.relative_to(where).as_posix(),), write, optional=True, seconds=LOCK_SECONDS)

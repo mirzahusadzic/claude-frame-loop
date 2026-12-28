@@ -645,8 +645,10 @@ What you can do meanwhile, and what the check brings as it ends.
   new plan opens in the picker at once.
 - **Another session's commands run on.** Where your session's check waits behind the command of another session, your
   message goes in all the same. That command is not stopped, and your own steps' commands run at the next turn's end.
+- **A turn that ends while the one before it is reviewed.** Its commands run and its work is saved at once, so your next
+  message waits for no review. Its own review comes after the earlier one, and you read both reports in that order.
 - **A session closed while a check runs.** The check is cut, and each review it had finished is kept. The next turn's
-  end in the project makes the rest.
+  end in the project makes the rest, and tells of each file changed outside a task that the cut check never told.
 - **Plugins reloaded while a check runs.** The check goes on, and its report is shown once the plugin is back.
 - **A conversation cleared while a check runs.** The check goes on, but nobody is woken by it. The next conversation is
   told what it found, with your first message there.
