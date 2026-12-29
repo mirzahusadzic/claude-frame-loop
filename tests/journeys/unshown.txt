@@ -24,7 +24,6 @@ HOLD_GONE · test_approval.ApprovalTests
 RESULT_UNKNOWN · unassigned
 DRIFT_ROW · test_approval.ApprovalTests
 DRIFT_MORE · unassigned
-UNCOVERED_HERE · unassigned
 MORE_LINES · test_hooks.StartBoundTests
 LAY_OUT · unassigned
 LAY_ANSWER · test_ledger.FormTests

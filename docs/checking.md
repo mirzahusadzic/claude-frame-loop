@@ -668,7 +668,7 @@ When the whole plan may be called ready.
   only when every row the frame holds now has passed, is of documents alone or was closed. They never do while one reads
   "not reviewed".
 - **And nothing else is amiss.** Every check must be yours, the plan as you ticked it, no check failing, and no file
-  outside the plan.
+  outside the plan, one an earlier turn left there included. Where only such files are left, the status names them.
 - **Finished plans are out of it.** What is retired to `.frame/retired/` is kept but never read.
 
 ---

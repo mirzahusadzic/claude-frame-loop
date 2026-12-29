@@ -39,7 +39,7 @@ class ReadyTests(unittest.TestCase):
         scene.write("limits/count.py", "changed\n")  # C's own file: open again
         self.assertNotIn(words.READY, hooks.frame_told(scene.project).splitlines())
         self.assertEqual(scene.standing("", C).tension, "opened")
-        scene.turn(lambda: scene.done(C))
+        scene.turn(lambda: (scene.declare("", C), scene.write("limits/count.py", "counts again\n"), scene.done(C)))
         self.assertIn(words.READY, hooks.frame_told(scene.project).splitlines())
 
     def test_equilibrium_does_not_hold_while_a_failed_check_keeps_a_place_open(self):

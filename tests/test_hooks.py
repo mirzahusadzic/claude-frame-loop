@@ -309,7 +309,7 @@ class SaidTests(unittest.TestCase):
         scene.write("README.md", "A shop.\n")
         told = scene.hook("SessionStart")["hookSpecificOutput"]["additionalContext"].splitlines()
         self.assertNotIn(words.READY, told)
-        self.assertIn(words.uncovered_here(["README.md"]), told)
+        self.assertIn(words.files_outside(["README.md"]), told)
 
 
 class OwnWritesTests(unittest.TestCase):
@@ -943,7 +943,11 @@ class StopTests(unittest.TestCase):
         ok = scene.outside / "ok"
         hold_ = {"words": "The build is clean.", "command": f"test -f '{ok.as_posix()}'", "piece": C}
         shop(scene, holds=[hold_, *passing(D)])
-        pieces = told_pieces(scene.turn(lambda: (scene.write("limits/count.py", "changed\n"), scene.done(C))))
+
+        def work(said, *finished):
+            return lambda: (scene.declare("", C), scene.write("limits/count.py", said), scene.done(*finished))
+
+        pieces = told_pieces(scene.turn(work("changed\n", C)))
         self.assertIn(words.CHECK_RESULT.format(words=hold_["words"], result=words.STATE_FAILED), pieces)
         self.assertNotIn(words.READY, pieces)
         told = hooks.frame_told(scene.project).splitlines()
@@ -955,7 +959,7 @@ class StopTests(unittest.TestCase):
         said = [row for row in machine.logged(scene.where) if row.get("event") == "turn"][-1]["said"]
         self.assertIn(words.still_failed("failed", hold_["words"]), said.splitlines())
         ok.write_text("built\n", "utf-8")
-        pieces = scene.turn(lambda: (scene.write("limits/count.py", "changed again\n"), scene.done(C, D)))
+        pieces = scene.turn(work("changed again\n", C, D))
         self.assertIn(words.HELD_CHECKS.format(n=2, m=2), told_pieces(pieces))  # C's own, and the one D passes by
         self.assertIn(words.READY, hooks.frame_told(scene.project).splitlines())
         self.assertEqual(scene.turn(lambda: None), "")

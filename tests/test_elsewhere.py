@@ -236,7 +236,7 @@ class HandOverTests(unittest.TestCase):
         approved_elsewhere(scene, elsewhere_task())
         seen = hooks.see(scene.project)
         self.assertEqual(hooks._flags(seen)["outside"], 0)  # once every tracked file, as the band's count
-        self.assertNotIn(words.uncovered_here(["README.md", "list.py"]), hooks.told(seen, whole=True))
+        self.assertNotIn(words.files_outside(["README.md", "list.py"]), hooks.told(seen, whole=True))
 
     def test_taking_on_a_plan_after_the_other_tool_retired_one_tells_no_drift(self):
         scene = ordered(self)

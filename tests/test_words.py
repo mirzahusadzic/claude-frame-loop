@@ -244,7 +244,6 @@ PERSON = (
     "HEAD",
     "PROJECTS_HERE",
     "READY",
-    "UNCOVERED_HERE",
     "FULFILLED",
     "REST",
     "UNCOVERED",

@@ -121,7 +121,6 @@ COMMAND_SAID = {
 RESULT_UNKNOWN = "unknown · record changed by another hand"
 RESULT_WHY = "{state} · {why}"  # a result and why, inside a fault line
 READY = "ready, nothing left to do"
-UNCOVERED_HERE = "ready · files outside the plan ({paths})"
 MORE_LINES = "frame-loop: {n} line{s} more · {hand} status"  # the plugin's own launcher, by its path
 # What a session reads first, before the plan as it stands: a model that never met the tool knows no more of it. The
 # host itself asks, where a message speaks of a plan, that one be put in a file for the person's comments: said to be
@@ -1170,7 +1169,6 @@ TOLD = (
             DRIFT_ROW,
             DRIFT_MORE,
             READY,
-            UNCOVERED_HERE,
             MORE_LINES,
             LAY_OUT,
             LAY_ANSWER,
@@ -1505,8 +1503,9 @@ def claim(tension: str, words: str, predicts: str, mismatch: bool, state: dict) 
     return CLAIM.format(tension=said, words=words)
 
 
-def uncovered_here(paths: list[str]) -> str:
-    return UNCOVERED_HERE.format(paths=listed(paths))
+def files_outside(paths: list[str]) -> str:
+    """The files outside the plan, as the turn's line and the status name them."""
+    return UNCOVERED.format(paths=listed(paths))
 
 
 def mine_not_plain(name: str, kind: str) -> str:
@@ -1569,7 +1568,7 @@ def turn(
         *([] if rowed else held(checks)),
     ]
     if uncovered:
-        pieces.append(UNCOVERED.format(paths=listed(uncovered)))
+        pieces.append(files_outside(uncovered))
     pieces += rises
     if sum(counts.values()):
         pieces.append(counted(counts))

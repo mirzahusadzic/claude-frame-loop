@@ -33,7 +33,6 @@ screen · start-result-unknown · RESULT_UNKNOWN
 screen · not-as-approved · DRIFT_ROW
 screen · picker-narrow · DRIFT_MORE
 screen · report-outside-finished · READY
-none · older; tests/test_hooks.py · UNCOVERED_HERE
 claude · start-long-plan · MORE_LINES
 claude · picker-paste · LAY_OUT
 claude · propose-faults · LAY_ANSWER
@@ -103,7 +102,7 @@ screen · report-command-timed-out · RESULT_WHY
 claude · report-checks · LINGERS
 claude · report-checks · TOUCHED
 screen · not-as-approved · UNTICKED
-claude · frame-left-out · UNCOVERED
+screen · report-outside-finished · UNCOVERED
 screen · report-hidden · HIDDEN_CHANGED
 claude · frame-changed-by-hand · STILL
 screen · report-checks · STILL_FAILED

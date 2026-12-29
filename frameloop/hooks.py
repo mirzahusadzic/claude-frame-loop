@@ -15,7 +15,7 @@ import re
 import sys
 import time
 from pathlib import Path
-from typing import NamedTuple, Optional
+from typing import NamedTuple, Optional, Sequence
 
 from frameloop import approval, claims, host, machine, watch, words, work
 
@@ -576,8 +576,8 @@ def told(seen: Seen, whole: bool = False, band: bool = False, beside: int = 0) -
     lines += [words.approved_apart(claims.file_of(""), len(seen.apart))] if seen.apart else []
     lines += [words.cannot_read(seen.shut)] if seen.shut else []
     if recoil.ready(seen.tree, seen.ticks, seen.shown, seen.sets, seen.failing):
-        holes = _holes(seen)
-        lines.append(words.uncovered_here(holes) if holes else words.READY)
+        holes = _holes(seen) or _outside_kept(seen, _recorded(seen.where))
+        lines.append(words.files_outside(holes) if holes else words.READY)
     if whole:
         return "\n".join(lines)
     after = words.acts("\n".join(lines)) if band else []
@@ -1456,7 +1456,7 @@ def _stop(
             borne = {unread[key][0] for key in unread if key in ways}
             aside = [*aside, *(line for line in read if line in borne), *([words.UNDECLARED_HOW] if undeclared else [])]
             read = [line for line in read if line not in borne]
-            own = _turn_told(seen, changed, checks, spend, ways, unread)
+            own = _turn_told(seen, changed, checks, spend, ways, unread, outside=unplanned)
             undeclared_ = aways
             failing = [
                 *filter(None, [_failed_work(unapproved)]),  # work done while a proposal waited, first of the faults
@@ -3281,6 +3281,7 @@ def _turn_told(
     ways: Optional[list] = None,
     unread: Optional[dict] = None,
     rowed: bool = False,
+    outside: Sequence[str] = (),
 ) -> str:
     ways = ways if ways is not None else recoil.borne(seen.tree, changed)
     skipped = {_row_key(seen, said) for said in _done_unread(seen)}  # done, and only the switch keeps its review
@@ -3290,9 +3291,8 @@ def _turn_told(
         tension = "skipped" if key in skipped else seen.shown[key].tension
         counts[tension if tension in counts else "open"] += 1
     uncovered = _outside(seen, changed, seen.snap or work.snapshot(seen.project, seen.where))
-    ready = (
-        not uncovered and recoil.ready(seen.tree, seen.ticks, seen.shown, seen.sets, seen.failing) and not _holes(seen)
-    )
+    left = [*uncovered, *outside] or _holes(seen)  # a file outside the plan, one an earlier turn left there too
+    ready = not left and recoil.ready(seen.tree, seen.ticks, seen.shown, seen.sets, seen.failing)
     return words.turn(
         checks=checks,
         uncovered=uncovered,

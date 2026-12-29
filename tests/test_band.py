@@ -282,7 +282,7 @@ class DrawnTests(unittest.TestCase):
     def test_the_line_never_says_ready_though_the_turn_does(self):
         scene = shop(Scene(self), on=False)
         with mock.patch.object(hooks.recoil, "ready", lambda *args: True):
-            said = scene.turn(lambda: scene.write("web/page.py", "changed\n"))
+            said = scene.turn(lambda: (scene.declare("", D), scene.write("web/page.py", "changed\n"), scene.done(D)))
         self.assertIn(words.READY, said.splitlines()[0].split(words.SEP))
         self.assertNotIn(words.READY, line(scene)["line"].split(words.SEP))
 
