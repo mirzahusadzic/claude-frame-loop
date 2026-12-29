@@ -25,6 +25,8 @@ SHOWN = re.compile(
 # What each picture shows in the tool's own words, read from it as it was made. One of them renamed means the picture is
 # old: it is made again and these are read again, never changed alone.
 TABS = ["Decide", "Work", "Found", "Checks", "Lenses"]
+FILMED = ["Decide", "Work", "Checks", "Lenses"]  # those the plan of the recording has: nothing was found for it
+REVIEWER = "Opus 5.6"  # who reviews in both, as Claude Code named its models then
 LENSES = {
     "scope": "Reviews each change against the plan you approved",
     "security": "Looks for unauthorized access and exposed secrets or personal data",
@@ -37,6 +39,7 @@ PICKER = (  # what the look of the picker is known by
     "I'd build",
     "Check",
     "To answer",
+    "Risks you take",
     "Review",
     "Yes",
     "No",
@@ -45,6 +48,8 @@ PICKER = (  # what the look of the picker is known by
     "send your change",
     " · {n} left to answer",
     "same as Scope",
+    "build",
+    "tick or untick",
     "enter",
     "change",
     "tabs",
@@ -61,6 +66,9 @@ RECORDED = (
     "nothing found in this change",
     "held",
     "checks {n} of {m}",
+    "reviewer",
+    "{model} at {effort}",
+    "{paths} and {n} more",
     "Claude goes on with these.",
 )
 SETTINGS = (
@@ -121,8 +129,8 @@ class RecordingTests(unittest.TestCase):
     def test_a_reader_who_does_not_see_it_is_told_what_happens_in_it(self):
         told = pictures(README).get("frame-loop.gif", "")
         self.assertGreater(len(told), 200)
-        for tab in TABS:
-            self.assertIn(tab, told)
+        self.assertIn(f"four tabs: {', '.join(FILMED[:-1])} and {FILMED[-1]}", told)
+        self.assertEqual([tab for tab in TABS if tab in FILMED], FILMED)
 
     def test_it_moves_plays_on_and_is_small_enough_for_each_install(self):
         held = (IMAGES / "frame-loop.gif").read_bytes()
@@ -188,7 +196,15 @@ class NewLookTests(unittest.TestCase):
 
     def test_the_description_tells_what_is_answered_in_it(self):
         told = pictures(README)["frame-loop.gif"]
-        self.assertIn("mark the first task no and take that back, say yes to the three tasks, and press OK", told)
+        self.assertIn(
+            "mark the first task no and take that back, say yes to a question and to a risk, and press OK", told
+        )
+
+    def test_both_name_who_reviews_with_the_version_as_the_tool_does(self):
+        self.assertEqual(words.version_said("claude-opus-5-6"), REVIEWER)
+        for name, told in pictures(README).items():
+            with self.subTest(picture=name):
+                self.assertIn(REVIEWER, told)
 
 
 class IconTests(unittest.TestCase):
