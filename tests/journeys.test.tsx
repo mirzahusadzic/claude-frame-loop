@@ -15,7 +15,7 @@ const ROOT = '/made-up/shop'
 const DATA = '/made-up/plugin-data'
 const TOOL = 'mcp__frame-loop__propose'
 const SESSION = 'journey'
-const READS = ['where', 'line', 'show'] // asked as the band's clock or its cache asks them, so never owed
+const READS = ['where', 'models', 'line', 'show'] // asked as the band's clock or its cache asks them, so never owed
 const BAND = {
   plugin: 'frame-loop', component: 'AbovePrompt', requestId: 'band',
   props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 30, bodyColumns: 80, scroll: { offset: 0, bodyRows: 30 }, view: {} },

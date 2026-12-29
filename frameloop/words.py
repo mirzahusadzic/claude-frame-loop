@@ -953,6 +953,8 @@ HAND_UNOPENED = HAND_REFUSED.format(verb="{verb}", why=HAND_WHY["unopened"])
 SWITCHED = "frame-loop: check on"
 SWITCHED_OFF = "frame-loop: check off · commands still run"
 FILTERS_TRUSTED = "frame-loop: Git filters · trusted · snapshots run them"
+# A Claude model's whole id: its name and its version, with the day it was made or a longer window after them, or none.
+VERSION = re.compile(r"claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?(?:\[1m\])?")
 # Who reviews, as the person chose: a model by its router's name, with how hard it thinks where they said, or the
 # session's own. A model named says at once where the code then goes.
 REVIEWER_SET = "frame-loop: reviewer · {who}"
@@ -1991,9 +1993,9 @@ def reviews_head(held: dict, *more: str) -> str:
     step = SEP.join([inert(held["step"]), *more])
     if held["why"]:
         return REVIEWS_HEAD.format(step=step, how=held["why"])
-    who = [inert(named) for named in (held["served"] or held["model"], held["effort"]) if named]
+    who = [served_said(held["served"]) if held["served"] else held["model"] and inert(held["model"]), held["effort"]]
     took = (duration(held["seconds"]), spent_said(sum(held["tokens"].values()), held["tries"]))
-    return REVIEWS_HEAD.format(step=step, how=SEP.join((*who, *took)))
+    return REVIEWS_HEAD.format(step=step, how=SEP.join(filter(None, (*who, *took))))
 
 
 def once_head(attempt: dict) -> str:
@@ -2457,7 +2459,7 @@ def _lens_by(by: dict) -> str:
     """Who a review says reviewed a lens of its own, as the person named them."""
     from frameloop import router
 
-    return reviewer(router.Named(by["model"], by["effort"]) if by["model"] else None)
+    return answered_by(router.Named(by["model"], by["effort"]) if by["model"] else None, by.get("served"))
 
 
 def told_back(paths: list) -> list[str]:
@@ -2735,9 +2737,43 @@ def lenses_alone(papers: bool = False) -> str:
 
 
 def model_said(model: str) -> str:
-    """A model by its name as a person reads it: one of their sign-in's that a word alone names stands as a name, as
-    «Sonnet», and any other as whoever serves it writes it."""
-    return model.capitalize() if model.isalpha() else model
+    """A model by its name as a person reads it: one of their sign-in's that a word alone names stands as a name with
+    its version, as «Opus 5.6», where Claude Code told which that is now (models.known), else as «Opus»; and any other
+    as whoever serves it writes it."""
+    from frameloop import models
+
+    if not model.isalpha():
+        return model
+    version = models.known().get(model)
+    return version_said(version) if version else model.capitalize()
+
+
+def version_said(model: str) -> str:
+    """A Claude model by its whole id as a person reads it, as «Opus 5.6» for `claude-opus-5-6`; any other, as one a
+    cloud names in its own way, as it is written there."""
+    found = VERSION.fullmatch(model)
+    return f"{found[1].capitalize()} {'.'.join(filter(None, found.groups()[1:]))}" if found else inert(model)
+
+
+def served_said(served: str) -> str:
+    """Each model an answer names as the one that gave it, as a person reads it."""
+    return ", ".join(map(version_said, served.split(",")))
+
+
+def answered_by(named, served: Optional[str]) -> str:
+    """Who answered a review, as the person named them, with the version its answer names (`served`): the one of the
+    model they named where it names more, and where it names none, the one Claude Code told of that name. One named by
+    its whole id, or one of the router's, stands as they named it, and the session's own has a version only where the
+    answer names it."""
+    if named is not None and not named.model.isalpha():
+        return reviewer(named)
+    ours = [found for found in map(VERSION.fullmatch, (served or "").split(",")) if found]
+    if named is not None:
+        ours = [found for found in ours if found[1] == named.model] or ours
+    said = ", ".join(version_said(found[0]) for found in ours)
+    if named is None:
+        return SEP.join(filter(None, [REVIEWERS["session"], said]))
+    return reviewer(named._replace(model=said) if said else named)
 
 
 def reviewer(named, name: Optional[str] = None, terms=None) -> str:
@@ -2812,17 +2848,15 @@ def documents_set(on: bool) -> str:
 
 
 def reviewed_by(record: Optional[dict], named) -> Optional[str]:
-    """Who gave a step's review, for the person's block: the model they named, as they named it, or who answered in
-    place of it and why. None where the default did, or where nobody gave one."""
-    from frameloop import router
-
+    """Who gave a step's review, for the person's block: the model they named or have by default, with its version
+    (`answered_by`), or who answered in place of it and why. None where nobody gave one."""
     if record is None or record["why"] is not None:
         return None
     if record.get("instead"):
         asked, why = record["instead"]
-        who = inert(record["served"] or REVIEWERS["session"])
+        who = served_said(record["served"]) if record["served"] else REVIEWERS["session"]
         return REVIEWERS["instead"].format(who=who, named=model_said(asked), why=why)
-    return None if named == router.DEFAULT else reviewer(named)
+    return answered_by(named, record["served"])
 
 
 def reviewer_offered(named, terms=None) -> str:

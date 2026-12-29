@@ -4,9 +4,10 @@
  "cases": [
   {"case": "the settings open on Scope",
    "do": [
+    ["pause", 3],
     ["type", "/frame-loop settings"]
    ],
-   "see": ["Reviewer Opus ▾", "tab: next"]},
+   "see": ["Reviewer Opus 5.6 ▾", "tab: next"]},
   {"case": "tab goes to the next row, whose list enter opens",
    "do": [
     ["press", "Tab"],

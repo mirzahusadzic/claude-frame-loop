@@ -27,7 +27,7 @@ from unittest import mock
 
 from scene import ROOT, Scene, by_command, declared, entry, lay, on_item
 
-from frameloop import claims, hooks, ledger, lens, machine, proposal, steps, words
+from frameloop import claims, hooks, ledger, lens, machine, models, proposal, steps, words
 
 sys.path.insert(0, str(ROOT / "scripts"))
 from told import band as told_band  # noqa: E402  (scripts/ on the path first)
@@ -186,6 +186,7 @@ class Band:
 
     def start(self):
         self.run("where")
+        self.run("models")  # which version each Claude model is, as the stand-in tells it
         self.look()
         self.hook("SessionStart", source="startup")
 
@@ -699,6 +700,9 @@ def walk(test, name):
     key, at the band at rest, before a check of what the session was told, and at the story's end."""
     scene = Scene(test)
     scene.session = SESSION  # the session the band and the hooks share
+    kept = models.root() / models.FILE  # one file for the whole home: each journey begins with none, and leaves none
+    kept.unlink(missing_ok=True)
+    test.addCleanup(kept.unlink, missing_ok=True)
     band = Band(scene)
     journey = JOURNEYS[name](band)
     scene.fakes(claude=journey.get("claude", {}))

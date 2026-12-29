@@ -328,12 +328,20 @@ const shownAgain = async ($: $, drawn = false) => {
 // The settings pane as it is to be drawn: what they picked, and what each reviewer saved and not written yet waits for.
 const settingsNow = async ($: $) => waitsIn(await read($, settings), await read($, answers))
 // One that waited was written, or refused for good: a settings pane of its project reads who reviews again.
-const settingsAgain = async ($: $, { folder: of, root }: Answer) => {
+const settingsAgain = async ($: $, { folder: of, root }: { folder: string; root: string }) => {
   const { place } = await read($, settings)
   if (!place || place.folder !== of) return
   const now = settingsOf(await run($, 'reviewer', [], 15000, undefined, root), place)
   const all = await read($, answers)
   if (now) await update($, settings, held => (held.place?.folder === of ? renewed(held, waited(now, all)) : held))
+}
+// Which version each Claude model is now, asked of Claude Code with nobody waiting for it, as that takes most of a second.
+// Where it is another than was kept, what stands open and names a reviewer is read anew.
+const versions = async ($: $) => {
+  const at = placeNow()
+  if (!at.folder || parsed(await run($, 'models', [], 30000, undefined, at.root))?.changed !== true) return
+  await settingsAgain($, at)
+  if (at.folder === folder) await shownAgain($)
 }
 // The settings pane opened, or opened again to take the keys back: its title says which project it is for, and it is as
 // wide as the picker may be, and as tall as its longest list open where inline.
@@ -352,6 +360,7 @@ const settingsOpen = async ($: $): Promise<string> => {
   const s = waited(stands, await read($, answers))
   await update($, settings, () => s)
   await settingsPane($)
+  void versions($).catch(() => undefined)
   return nowOf(s)
 }
 // A press in the settings pane, but for Save: what it makes of the pane, and where a list opens or closes, or another
@@ -1160,7 +1169,7 @@ export const register: Register = on => {
     draws = 0
     onNext = false // nothing switched in this session yet
     reask = false
-    void where($).catch(() => undefined)
+    void where($).then(() => versions($)).catch(() => undefined)
     // Before the prompt, so a prompt given at launch never meets a missing tool. The description is the band's own words
     // alone: the host hands the model its first 4,096 characters and cuts the rest, so nothing is added to it here.
     await $.tool.register({ name: 'propose', description: LABELS.tool, inputSchema: SCHEMA, isDeferred: false }).catch(() => undefined)

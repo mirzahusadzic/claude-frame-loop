@@ -64,6 +64,7 @@ type Given = {
   refusing?: string // `propose` refuses with this sentence
   aside?: string // `where` refuses with this sentence, as outside a git repository
   sieve?: string // the request and the sieve `show` answers with each plan
+  versions?: () => Promise<boolean> // `models` answers only then, whether a version is another than was kept
   whereHangs?: boolean // `where` answers nothing, as a Python start that is stuck
   slowRead?: number // the band's read of a proposal answers this many real milliseconds late, as on a slow runner
   moved?: Record<string, string> // a proposal whose rows moved since: the id `show` answers it under now, or '' for gone
@@ -123,6 +124,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
     stops: [] as Record<string, unknown>[], prompts: [] as Record<string, unknown>[], asked: [] as unknown[], spawned: [] as { argv: readonly string[]; input?: string }[], logs: [] as string[], rows: [] as string[],
     next: undefined as Record<string, unknown> | undefined, // what the Python side builds from the ledger sent now
     refusing: given.refusing ?? '', // the sentence `propose` refuses with now, none where it keeps the ledger
+    version: '', // what follows the name of their own Opus, once Claude Code told it
     names: '', // the digest a kept plan names its request by
     taken: given.check ?? 'on', // the switch as the last prompt's hook took it
     drawn: 0, // the newest report the band said it drew, as the mark on the machine keeps it
@@ -225,7 +227,8 @@ const world = async ($: any, on: any, given: Given = {}) => {
       if (args.length) return ok({ reviewer: of ? seen.security : seen.reviewer, said: said(of ? seen.security : seen.reviewer, of) })
       const lenses = [['scope', seen.reviewer], ['security', seen.security]].map(([name, by]: any) =>
         ({ name, reviewer: by, who: whoOf(by), said: said(by, name === 'scope' ? '' : name) }))
-      return ok({ reviewer: seen.reviewer, said: said(seen.reviewer), router: given.router ?? null, choices: CHOICES,
+      return ok({ reviewer: seen.reviewer, said: said(seen.reviewer), router: given.router ?? null,
+        choices: CHOICES.map(each => (each.model === 'opus' ? { ...each, who: `${each.who}${seen.version}` } : each)),
         at: '{model} at {effort}', thinks: 'effort', often: OFTEN, same: { model: 'scope', who: 'same as Scope', costs: 'reviewed together with Scope, in one call', said: 'same as Scope · reviewed together with Scope, in one call', efforts: [] },
         limits: given.limits ?? [], limited: 'limits',
         lenses: given.lenses ? lenses : lenses.slice(0, 1) })
@@ -243,6 +246,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
       seen.drawn = Number(args[1])
       return ok({ drawn: true })
     }
+    if (verb === 'models') return ok({ changed: (await given.versions?.()) ?? false }) // which version each model is now
     if (verb === 'stop') return ok({ stopping: true }) // the person's off, asked of the check behind the prompt
     if (verb === 'switch') {
       const waits = given.calls?.() // what keeps the person's hand from writing now, as `_by_hand` says it
@@ -502,7 +506,7 @@ test('the tool call keeps the proposal and opens the picker in its pane with the
   const { seen, propose, clock } = await world($, on)
   await $.prompt.submit(said(SAID))
   const called = await propose()
-  expect(verbs(seen)).toEqual(['where', 'look', 'look', 'propose', 'show']) // nothing to examine before approval
+  expect(verbs(seen)).toEqual(['where', 'models', 'look', 'look', 'propose', 'show']) // nothing to examine before approval
   expect(called.result).toBe(`Stored as p1.\n${holds('p1')}\n${LABELS.pickerActs}`)
   expect(called.result).not.toContain('frame-loop examine') // the session is not asked to run anything
   // the ledger's fields, with the person's request and no prompt's digest, the Python side keeping it all the same here
@@ -1647,6 +1651,37 @@ const pickIn = async (ui: any, list: string, pick: string) => {
 const KEYS = 'tab: next · enter: change · esc: close'
 const pickModel = (ui: any, model: string) => pickIn(ui, 'model', model)
 const chosen = (seen: any) => seen.ran.filter((a: string[]) => a[1] === 'reviewer' && a.length > 2).map((a: string[]) => a.slice(2))
+
+test('a settings pane and a picker open while Claude Code tells newer versions are read anew, with what they picked', async ($, on) => {
+  let tell = (_: boolean) => undefined as void
+  const told = new Promise<boolean>(done => (tell = done))
+  const { seen, clock, propose } = await world($, on, { versions: () => told })
+  await $.prompt.submit(said(SAID))
+  await propose()
+  await $.command.run(typed('settings'))
+  const { ui, drawn } = await settingsPane($)
+  await pickIn(ui, 'effort', 'high')
+  const row = async (name: string) => rowText((await drawn()).parts[name])
+  expect([await row('model'), await row('effort')]).toEqual([`${begun(LABELS.reviewer)}   opus ${LABELS.unfolds}`, `Effort     high ${LABELS.unfolds}`])
+  const from = seen.ran.length
+  seen.version = ' 5.6'
+  tell(true)
+  await clock.settle()
+  expect([await row('model'), await row('effort')]).toEqual([`${begun(LABELS.reviewer)}   opus 5.6 ${LABELS.unfolds}`, `Effort     high ${LABELS.unfolds}`])
+  expect(rowText((await drawn()).parts.save)).toBe('Save 1 change')
+  expect(new Set(verbs(seen).slice(from))).toEqual(new Set(['reviewer', 'show']))
+  await ui.unmount()
+})
+
+test('with no version other than was kept nothing is asked again', async ($, on) => {
+  const { seen, clock, propose } = await world($, on)
+  await $.prompt.submit(said(SAID))
+  await propose()
+  const from = seen.ran.length
+  await $.command.run(typed('settings'))
+  await clock.settle()
+  expect(verbs(seen).slice(from)).toEqual(['reviewer', 'models'])
+})
 
 test('a settings pane open as the session moves to another project saves where it was opened', async ($, on) => {
   let root = ROOT

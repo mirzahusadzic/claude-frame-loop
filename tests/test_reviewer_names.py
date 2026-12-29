@@ -32,8 +32,8 @@ class ReviewerNamesTests(unittest.TestCase):
         self.assertEqual(words.lens_reviewer(router.Named("openrouter/made-up/large")), "large · code sent to made-up")
 
     def test_the_report_names_it_so(self):
-        self.assertEqual(words.reviewed_by({"why": None}, NAMED), "Sonnet at medium")
-        self.assertIsNone(words.reviewed_by({"why": None}, router.DEFAULT))
+        self.assertEqual(words.reviewed_by({"why": None, "served": None}, NAMED), "Sonnet at medium")
+        self.assertEqual(words.reviewed_by({"why": None, "served": None}, router.DEFAULT), "Opus at medium")
         stood_in = {"why": None, "served": "claude-made-up", "instead": ("opus", words.UNSERVED)}
         self.assertIn("claude-made-up in place of Opus · ", words.reviewed_by(stood_in, router.DEFAULT))
 

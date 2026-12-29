@@ -5,15 +5,15 @@
  },
  "cases": [
   {"case": "the settings open on Scope",
-   "do": [["type", "/frame-loop settings"]],
+   "do": [["pause", 3], ["type", "/frame-loop settings"]],
    "see": [
     "1: Scope 2: Security 3: Concurrency 4: Failures 5: Recipes",
     "Reviews each change against the plan you approved",
-    "Reviewer Opus ▾",
+    "Reviewer Opus 5.6 ▾",
     "Effort medium ▾",
     "Code sent to Anthropic · on your Claude sign-in",
     "1–5: tabs · tab: next · enter: change · esc: close",
-    "frame-loop: reviewer · Opus at medium · this project only"
+    "frame-loop: reviewer · Opus 5.6 at medium · this project only"
    ],
    "not": ["Save"]},
   {"case": "a model of the router's for Security adds how often and its limits",
@@ -48,7 +48,7 @@
   {"case": "/frame-loop names both reviewers with their lenses",
    "do": [["type", "/frame-loop"]],
    "see": [
-    "reviewer · Scope, Concurrency, Failures · Opus at medium",
+    "reviewer · Scope, Concurrency, Failures · Opus 5.6 at medium",
     "reviewer · Security · openrouter/openai/gpt-9-astra"
    ],
    "not": ["Security · openrouter/openai/gpt-9-astra · once"]},

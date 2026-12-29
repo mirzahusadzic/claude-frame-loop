@@ -27,6 +27,15 @@ from frameloop import now as running
 
 VERSION = 1  # the form of a review's record
 ALONE = '{"disableAllHooks":true}'  # the settings a call is given: none of the person's
+APART = (  # what keeps a start of the person's own Claude to what it is asked: nothing of theirs loaded, nothing kept
+    *("--tools", ""),
+    "--safe-mode",
+    *("--setting-sources", ""),
+    *("--settings", ALONE),
+    "--strict-mcp-config",
+    "--disable-slash-commands",
+    "--no-session-persistence",
+)
 RUNS_IN = "writer"  # the empty folder of the machine folder a call is made from, where every hook stands aside
 KEPT_TRIES = 3  # tries at keeping an answer that was paid for, each a wait for the watch's lock
 CALL_SECONDS = 180  # one call's own bound, or the turn's time left where that is shorter
@@ -848,18 +857,7 @@ def _add(spent: dict, said: dict) -> None:
 def bare(instruction: str) -> list[str]:
     """What a call to the person's own Claude is started with: one turn under the instruction alone, with no tool,
     setting, hook, server, command or kept session of theirs, and its answer as JSON."""
-    return [
-        *("--system-prompt", instruction),
-        *("--tools", ""),
-        "--safe-mode",
-        *("--setting-sources", ""),
-        *("--settings", ALONE),
-        "--strict-mcp-config",
-        "--disable-slash-commands",
-        "--no-session-persistence",
-        *("--max-turns", "1"),
-        *("--output-format", "json"),
-    ]
+    return ["--system-prompt", instruction, *APART, "--max-turns", "1", "--output-format", "json"]
 
 
 def _served(said: dict) -> Optional[str]:

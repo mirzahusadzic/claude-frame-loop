@@ -9,6 +9,9 @@ it ends with. `no` lists the words of rows answered no where a call says yes, `f
 name, each other lens finding nothing, `sleep` is how long each call takes, `wait` a file each call waits for, a
 minute at most, and `tokens` how many each call read.
 With no scenario it says yes to every row.
+
+Asked for its models alone, as a program that starts Claude Code asks for them, it gives the list `models` names, each
+short name with the version it means, and keeps that call apart, in FAKE_LOG with `.models` after it: no review is one.
 """
 
 import json
@@ -57,12 +60,34 @@ def answered(scenario, given, made):
     return said.get("exit", 0)
 
 
+# Which version each short name means, as Claude Code tells it, with one that names no model of its own.
+MODELS = {"default": "claude-opus-5-6", "opus": "claude-opus-5-6", "sonnet": "claude-sonnet-5-6",
+          "fable": "claude-fable-5-2", "haiku": "claude-haiku-5-5"}
+
+
+def listed(models, given):
+    """The answer to whoever starts Claude Code and asks which models there are, or `models` as it stands where that is
+    no list of names."""
+    if isinstance(models, str):
+        return print(models)
+    told = [{"value": name, "displayName": name, **({"resolvedModel": means} if means else {})} for name, means in models.items()]
+    said = {"subtype": "success", "request_id": json.loads(given)["request_id"], "response": {"models": told}}
+    print(json.dumps({"type": "system", "subtype": "init"}))
+    print(json.dumps({"type": "control_response", "response": said}))
+
+
 def main():
     given = sys.stdin.read()
     scenario, made = {}, 0
     if os.environ.get("FAKE_CLAUDE"):
         with open(os.environ["FAKE_CLAUDE"], encoding="utf-8") as file:
             scenario = json.load(file)
+    if "stream-json" in sys.argv:
+        if os.environ.get("FAKE_LOG"):
+            with open(os.environ["FAKE_LOG"] + ".models", "a", encoding="utf-8") as file:
+                file.write(json.dumps({"argv": sys.argv[1:], "cwd": os.getcwd(), "stdin": given}) + "\n")
+        listed(scenario.get("models", MODELS), given)
+        return scenario.get("exit", 0)
     if os.environ.get("FAKE_LOG"):
         if os.path.exists(os.environ["FAKE_LOG"]):
             with open(os.environ["FAKE_LOG"], encoding="utf-8") as file:

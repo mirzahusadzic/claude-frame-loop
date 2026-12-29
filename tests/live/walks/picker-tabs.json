@@ -63,7 +63,7 @@
     "[ ] Concurrency",
     "[ ] Failures",
     "[ ] Documents",
-    "Opus · code sent to Anthropic",
+    "Opus 5.6 · code sent to Anthropic",
     "1 model call for each finished step",
     "space: tick or untick"
    ]},

@@ -264,7 +264,7 @@ class CommandTests(unittest.TestCase):
         contract = written("AGENTS.md").partition("#### The band's contract")[2].partition("\n#### ")[0]
         rows = re.findall(r"^\| (`.*?) \| ", contract, re.M)
         told = {verb for row in rows for verb in re.findall(r"`([a-z]+)", row)}
-        bands = {"stop", "drawn", "approved"}  # the band's alone, which the usage does not offer
+        bands = {"stop", "drawn", "approved", "models"}  # the band's alone, which the usage does not offer
         self.assertEqual(told - bands, taken - bands)
         self.assertLessEqual(bands, told)
 

@@ -103,7 +103,10 @@ You can use both at once: Claude for your rows and a router's model for one lens
 A review goes through your own `claude` command, signed in as you are, so your code goes where your session's own
 messages go.
 
-- **Which Opus.** frame-loop asks for `opus`, and Claude Code decides which version that is.
+- **Which version.** frame-loop asks for `opus`, and Claude Code decides which version that is. It tells frame-loop as
+  a session starts, so each place that names your reviewer shows it, as «Opus 5.6».
+- **After an update of Claude Code,** a session already open may show the older version until you open the settings.
+  Your block names the version that answered.
 - **Your session's own model** thinks as hard as your session does.
 - **Where your sign-in does not have the model,** your session's own reviews in its place. Where Claude Code does not
   name that one, or your sign-in lacks it too, the model your `claude` command starts with does.

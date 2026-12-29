@@ -43,6 +43,7 @@ from frameloop import (
     limits,
     machine,
     mends,
+    models,
     once,
     piece,
     proposal,
@@ -126,6 +127,8 @@ def _main(argv: list[str]) -> int:
         return 0
     if argv == ["where"]:
         return where()
+    if argv == ["models"]:
+        return versions()
     if len(argv) == 2 and argv[0] == "show":
         return show(argv[1])
     if len(argv) == 2 and argv[0] == "line":
@@ -1455,6 +1458,15 @@ def where() -> int:
     if refused is not None:
         return _answer({"folder": None, "said": refused}, 1)
     return _answer({"folder": str(machine.folder(project))}, 0)
+
+
+def versions() -> int:
+    """Which version each Claude model of the person's sign-in is now, asked of Claude Code and kept for every place
+    that names a reviewer (`models.ask`): whether it is another than before, so a pane open meanwhile is read anew."""
+    project, refused = _project()
+    if refused is not None:
+        return _answer({"changed": False, "said": refused}, 1)
+    return _answer({"changed": models.ask(machine.folder(project))}, 0)
 
 
 def _project() -> tuple[Optional[Path], Optional[str]]:

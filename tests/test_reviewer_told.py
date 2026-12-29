@@ -43,10 +43,15 @@ class ReviewerToldTests(unittest.TestCase):
         self.assertEqual(told(self.after(KEEPS, named=router.Named("sonnet"))), ["reviewer Sonnet"])
         self.assertEqual(told(self.after(KEEPS, named=None)), ["reviewer this session's own model"])
 
-    def test_the_default_is_not_told(self):
+    def test_who_reviewed_is_told_where_they_chose_nobody_too_by_the_version_that_answered(self):
         shown = self.after(KEEPS, named=router.DEFAULT)
         self.assertIn("1 model call", shown)
-        self.assertEqual(told(shown), [])
+        self.assertEqual(told(shown), ["reviewer Opus at medium"])  # the stand-in's answer names no version
+        rows = {name: {"lines": [1], "sentence": "It does.", "verdict": "yes"} for name in ("I1", "I2")}
+        for named, said in ((router.DEFAULT, "Opus 5.6 at medium"), (None, f"{words.REVIEWERS['session']} · Opus 5.6")):
+            answer = {"structured_output": {"items": rows}, "modelUsage": {"claude-opus-5-6[1m]": {}}}
+            with self.subTest(named=named):
+                self.assertEqual(told(self.after(KEEPS, named=named, claude=(answer,))), [f"reviewer {said}"])
 
     def test_the_report_says_why_claude_reviewed_in_place_of_theirs(self):
         shown = self.after(KEEPS, stand_in=[(401, {"error": {"code": "made_up"}})])
