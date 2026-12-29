@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 from typing import Optional
 
-from frameloop import beside, hooks, host, machine, steps, watch, work
+from frameloop import beside, claims, hooks, host, machine, steps, watch, work
 
 LEFT = "left"  # the row of a session that ended, or was stopped, in the middle of its turn: the work as it left it
 HOST_PROCESS = "CLAUDE_PID"  # the host's own name for the process its session runs in, no setting
@@ -41,7 +41,25 @@ def settle(project: Path, where: Path, but: str = "") -> list[str]:
     for session in sorted(filter(None, beside.at_work(hooks._recorded(where)))):
         if session != but and _until(where, session) is not None:
             _settled(project, where, session, told)
+    let_go(where)
     return told
+
+
+def let_go(where: Path) -> None:
+    """Each session killed with a call out has none any more, as its own end would have said: else that call kept the
+    person's OK, on or off waiting for up to an hour. Only where its process is gone for sure, and it began no other
+    since its last message here."""
+    calling = watch.calling(where)
+    asked = {claims.digest("row", row): row for row in machine.tail(where)} if any(calling.values()) else {}
+    for session, row in calling.items():
+        if _killed(asked.get(row, {})):
+            with contextlib.suppress(machine.Locked):  # the next look lets go what this one could not
+                watch.end(where, session, watch.SETTLED)
+
+
+def _killed(asked: dict) -> bool:
+    """Whether the process a session's message ran in is gone for sure."""
+    return "host" in asked and host.gone(asked["host"])
 
 
 def _settled(project: Path, where: Path, session: str, told: list) -> None:
@@ -70,7 +88,7 @@ def _until(where: Path, session: str) -> Optional[float]:
     if not _in_hand(rows, session) or machine.has_mark(where, machine.BEHIND, session):
         return None
     asked = [row for row in rows if row.get("session") == session and row.get("event") == "prompt"]
-    return watch.worked_until(where, session, "host" in asked[-1] and host.gone(asked[-1]["host"]))
+    return watch.worked_until(where, session, _killed(asked[-1]))
 
 
 def runs_in() -> dict:

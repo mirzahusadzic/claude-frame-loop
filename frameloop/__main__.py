@@ -50,6 +50,7 @@ from frameloop import (
     router,
     settle,
     steps,
+    unfinished,
     watch,
     words,
     work,
@@ -1231,6 +1232,7 @@ def _by_hand(verb: str, answer: str, write, given: Optional[float]) -> tuple[Opt
     waited, typed = "", time.time()
     while True:
         try:
+            unfinished.let_go(where)
             write(where, strict=True, given=given)
             return where, None
         except watch.Answered:
@@ -1433,10 +1435,12 @@ def _refused(refused: Optional[str], verb: str) -> Optional[str]:
     return refused
 
 
-def _out(project: Optional[Path], verb: str) -> Optional[str]:
+def _out(project: Path, verb: str) -> Optional[str]:
     """Why the person's own hand will not write now: a call is out on this machine, of any session, and the person
-    writes only between calls. A check's command gives way to them."""
-    tools = watch.cleared(machine.folder(project)) if project is not None else []
+    writes only between calls. A check's command gives way to them, and a session that was killed has none out."""
+    where = machine.folder(project)
+    unfinished.let_go(where)
+    tools = watch.cleared(where)
     return _during(verb, tools[0]) if tools else None
 
 

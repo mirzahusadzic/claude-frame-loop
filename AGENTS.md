@@ -170,6 +170,9 @@ These keep [your ticks and your switch](docs/trust.md#n29) and [your word put ba
 - **A call let go.** A call whose later hook never comes is let go as its turn ends and at its session's next prompt, or
   after `watch.CALL_SECONDS` (`watch._less_ended`). When that turn ended goes with the event (`hooks.ENDED`), so a check
   that ends once the next turn runs lets no call of that one go.
+- **A crashed session's call.** No event ever says that it ended, so each prompt, each turn's end and each write of
+  the person's own hand first lets such calls go (`unfinished.let_go`). Only a session whose process is gone for sure
+  loses them (`host.gone`); where the host named none, or the session began again since its last message, they stay.
 - **An agent's call** stays out past both while its agent runs, so their OK waits for what that agent still does. The
   band names those agents (`band.tsx`'s `agentsOn`), a workflow's by the turns it heard begin, as no list of the host's
   has them, and where nobody names any, each agent's call stays.

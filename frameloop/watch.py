@@ -44,8 +44,9 @@ ANSWERS = (machine.FILTERS, machine.REVIEWER, machine.LENSES, machine.LEFT_OPEN,
 KINDS = ("foreign", "hand", "hand-in-call", "proposal", "frame", "watch", "watch-lost")
 ENDS = ("PostToolUse", "PostToolUseFailure")  # the events that end a call
 STOPPED = "TurnStopped"  # the event the band makes of a turn that raised no turn's end, as one the person stopped
-LET_GO = ("Stop", STOPPED, "UserPromptSubmit", "SessionEnd")  # the events that let a session's calls go
 SETTLED = "TurnSettled"  # the event of a turn a session never finished, settled once that session had ended
+BEGINS = ("SessionStart", "UserPromptSubmit")  # the events a session is known by as at work, in the process it runs in
+LET_GO = ("Stop", STOPPED, "UserPromptSubmit", "SessionEnd", SETTLED)  # the events that let a session's calls go
 KEPT = "kept"  # the event of an entry that records a hook's own write in the middle of its event, which is no look
 # The tool of a call out that is a check's command a hook runs: it runs as the person, so the person's own hand
 # writes nothing while it runs, whatever the environment it was started with now says; refused as inside a hook.
@@ -600,6 +601,16 @@ def elsewhere(where: Path, session: str, tools) -> Optional[float]:
     return min((each["at"] for each in out if each.get("session") not in (session, None)), default=None)
 
 
+def calling(where: Path) -> dict:
+    """Each session with a call out, with the digest of its newest message's row; None where it began again since, or
+    the chain holds no message of it any more."""
+    held, how = _read(where)
+    out = {each["session"] for each in held["calls"].values() if each.get("session")} if how == "ok" else set()
+    begun = [held["chain"][str(n)] for n in _numbers(held)] if out else []
+    rows = {each.get("session"): each.get("row") for each in begun if each.get("event") in BEGINS}
+    return {session: rows.get(session) for session in out}
+
+
 def left(where: Path) -> set:
     """The sessions that ended, or went on in another project, by the newest entry of each."""
     return {session for session, entry in _newest(where).items() if entry.get("away") or _over(entry)}
@@ -616,7 +627,7 @@ def closed(where: Path, session: str) -> bool:
     held, how = _read(where)
     for n in reversed(_numbers(held)) if how == "ok" else ():
         entry = held["chain"][str(n)]
-        if entry.get("session") == session and entry.get("event") in ("SessionStart", "UserPromptSubmit"):
+        if entry.get("session") == session and entry.get("event") in BEGINS:
             return False
         if entry.get("session") == session and _over(entry):
             return True
@@ -696,13 +707,13 @@ def cleared(where: Path) -> list[str]:
         time.sleep(GIVE_POLL)
 
 
-def end(where: Path, session: str) -> None:
-    """A session that ended has no call out any more."""
+def end(where: Path, session: str, said: str = "SessionEnd") -> None:
+    """A session that ended has no call out any more: as its own end `said`, or as SETTLED, where it was killed."""
     with machine._locked(where):
         held, how = _read(where)
         if how == "ok":
             held["calls"] = {call: each for call, each in held["calls"].items() if each.get("session") != session}
-            _append(held, {"by": "hook", "event": "SessionEnd", "session": session, "call": "", "at": time.time()})
+            _append(held, {"by": "hook", "event": said, "session": session, "call": "", "at": time.time()})
             _write(where, held)
 
 
