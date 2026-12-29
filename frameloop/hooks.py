@@ -1303,7 +1303,7 @@ def _stop(
         late = set() if recorded else _rows_of(seen.tree, judge) | steps.owed_of(rows)
         judge = judge if recorded else {}
         # a piece of documents alone is never read, nor owed
-        read_, judge = judge, piece.to_read(project, where, held, judge)
+        read_, judge = judge, piece.to_read(project, where, seen.tree, held, judge)
         documents = {key: at for key, at in read_.items() if key not in judge}
         # the work is committed: logged as where this turn's end began, then the person's prompt waits for no review,
         # and what the next turn logs while this one reads is that turn's own (`machine.turn_start`)

@@ -425,20 +425,41 @@ def own_paths(
     )
 
 
-def documents(project: Path, where: Path, held: work.Chain, cid: str, prints: Optional[list] = None) -> bool:
+def documents(
+    project: Path, where: Path, held: work.Chain, cid: str, each: dict, prints: Optional[list] = None
+) -> bool:
     """Whether the own work of a piece declared done is documents alone (intent.DOC): its own paths as its last turn
     left them, or its footprint, `prints` where given, where no owners are kept or it owns no line, as a commit alone
     changes none. No review is sent a document, so such a piece is never reviewed: it stands by its commands alone, and
-    never as passed."""
+    never as passed. One a review answers for (`each`, as `of` gives it) that never changed a line is none, as the
+    documents of its turns are another's, and nothing was done for its rows."""
     own = own_paths(project, where, held, cid, held.snaps[turns(held, cid)[-1]].tree)
+    if own is not None and not own and _reviewed(each) and not _changed_any(project, where, held, cid):
+        return False
     paths = own or (footprint(project, where, held, cid) if prints is None else prints)
     return bool(paths) and all(intent.kind(path) == intent.DOC for path in paths)
 
 
-def to_read(project: Path, where: Path, held: work.Chain, judge: dict) -> dict:
+def _reviewed(each: dict) -> bool:
+    """Whether a review answers for a row of a piece, so more than its commands has to show it."""
+    parts = [part for row in each["rows"] for part in (row.get("ledger") or {}).get("parts") or []]
+    return any((part.get("check") or {}).get("how") in ledger.READ for part in parts)
+
+
+def _changed_any(project: Path, where: Path, held: work.Chain, cid: str) -> bool:
+    """Whether a window of the piece ever left it a line with text or took one out, whatever later work made of it."""
+    return any(
+        any(cut.by == cid for cuts in owners.taken.values() for cut in cuts)
+        or any(not _blank_only(project, where, then, owners[path], cid, path) for path in held_in(owners, cid))
+        for then, owners in _owned_at(project, where, held, cid, turns(held, cid))
+    )
+
+
+def to_read(project: Path, where: Path, tree: claims.Tree, held: work.Chain, judge: dict) -> dict:
     """Of the pieces to judge, by (place, claim id) with their addresses, those whose own work a review can read: a
     piece of documents alone is never reviewed, nor owed one."""
-    return {key: at for key, at in judge.items() if not documents(project, where, held, key[1])}
+    pieced = of(tree)
+    return {key: at for key, at in judge.items() if not documents(project, where, held, key[1], pieced[key])}
 
 
 def _blank_only(project: Path, where: Path, tree: str, tags, cid: str, path: str) -> bool:
@@ -480,11 +501,11 @@ def taken_by(project: Path, where: Path, held: work.Chain, cid: str, tree: str) 
     return sorted(by for by in (back or set()) - {cid} if by and not _nobody(by))
 
 
-def _owned_at(project: Path, where: Path, held: work.Chain, cid: str):
+def _owned_at(project: Path, where: Path, held: work.Chain, cid: str, among: Optional[list] = None):
     """The work at each point of the chain at which the piece may have owned a line, the newest first, as (its tree,
-    the owners there): each turn's end, and within a turn that carried it, where each window left the work, followed
-    again from the owners the turn began with."""
-    for n in reversed(range(len(held.snaps))):
+    the owners there): each turn's end, of those `among` where given, and within a turn that carried it, where each
+    window left the work, followed again from the owners the turn began with."""
+    for n in reversed(range(len(held.snaps)) if among is None else among):
         snap = held.snaps[n]
         if snap.kind != "turn" or snap.owners is None:
             continue

@@ -303,7 +303,7 @@ def pieces_now(
             then = over.get((place, cid))
             stays = done is not None and done[1] == address
             documents = (
-                stays and piece.documents(project, where, held, cid, prints)
+                stays and piece.documents(project, where, held, cid, each, prints)
                 if then is None
                 else (then["rows"].get(cid) == "documents")
             )
@@ -562,7 +562,7 @@ def turn(
 def due(project: Path, where: Path, tree: claims.Tree, held: work.Chain, owed: set, judge: dict) -> dict:
     """The steps a turn's end reviews, by (place, claim id) with their addresses: each done in the turn whose commands
     held, and each owed one still as it was done; none of documents alone, as no model reads a document."""
-    return piece.to_read(project, where, held, {**piece.owed(project, where, tree, held, owed), **judge})
+    return piece.to_read(project, where, tree, held, {**piece.owed(project, where, tree, held, owed), **judge})
 
 
 def _turn(
