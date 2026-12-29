@@ -81,15 +81,15 @@ class SettledTests(unittest.TestCase):
 
 
 class ToldTests(unittest.TestCase):
-    def test_the_approval_counts_a_closed_row_as_a_row_never_as_a_task_or_an_extra(self):
+    def test_a_closed_row_is_told_as_a_row_closed_never_as_a_task_or_an_extra(self):
         scene, _ = refused(self)
         kept = scene.propose(lay([], [], title="Close the row", reason=REASON, asked=TASK))
         _, shown = scene.by_hand("show", kept["id"])
         ticked = ",".join(str(n) for n in range(len(shown["proposal"]["items"])))
         _, answer = scene.approving(kept["id"], "--ticked", ticked)
         head, *lines = answer["said"].splitlines()
-        self.assertEqual(head, "I approved the plan: 1 row.")
-        self.assertEqual(lines, [f"  {words.task_row(1, S)}"])
+        self.assertEqual((head, answer["counted"]), (words.ANSWERED, "1 row"))
+        self.assertEqual(lines, [f"  {words.task_row(1, S)} · closed"])
 
 
 STEP = "The plan crosses for real."

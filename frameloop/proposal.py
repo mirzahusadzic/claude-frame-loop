@@ -351,7 +351,7 @@ class Ticked(NamedTuple):
     unticked: tuple = ()  # the person's ticks of what left the frame, out of approved.json
     plan: str = ""  # the plan this approval wrote or laid out again
     kind: str = "piece"  # the kind of proposal this approval wrote
-    tasks: tuple = ()  # for a close, each task's number, whether it is extra, and its words
+    tasks: tuple = ()  # for a close, each task as `_closes` gives it
 
 
 def tick(
@@ -549,14 +549,16 @@ def _written(
 
 
 def _closes(proposal: dict, frame: Optional[dict]) -> tuple:
-    """What a close closes: each task, piece or extra it asks of, an extra said so. None for any other plan."""
+    """What a close closes: each task, piece or extra it asks of, an extra said so, and what became of it.
+    None for any other plan."""
     kept_alone = _tasks(frame or {"claims": []})  # a piece of a task is no extra of its own
     return tuple(
         (
             n,
             item["owner"] != "parts" and item["narrows"] is None and item["words"] in kept_alone,
-            words.not_reviewed(item["words"]) if item[ASK] == words.ACCEPT_ASK else item["words"],
+            item["words"],
             item["narrows"] is not None,
+            words.ACCEPTED_WHY if item[ASK] == words.ACCEPT_ASK else words.ANSWERS["closed"],
         )
         for n, item in enumerate(proposal["items"], 1)
         if proposal["kind"] == CLOSE and ASK in item

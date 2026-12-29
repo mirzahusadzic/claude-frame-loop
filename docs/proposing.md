@@ -495,6 +495,8 @@ What you close is settled by your word, and no check ever says that it passed.
 - **One row of a step, closed.** The reason alone may also name one row of a step, as one the reviewer said no to and
   you take as it stands. Closed by you, it is never reviewed again, its step stands by its other rows, and nothing in
   the frame file changes.
+- **Told as your answer.** Once you approve a close, the agent reads «I answered in the picker» with each row and what
+  became of it, «closed» or «accepted without a review». Nothing was planned, so no line says that a plan was approved.
 - **A piece closed whole.** The reason alone may also name a piece by its step's words, whatever checks it, as one set
   aside before its commands ran. Closed by you, its commands run no more, and its task no longer waits for it.
 - **Risks alone.** Each piece whose parts are all risks you take, with no command of its own, is closed by you as a

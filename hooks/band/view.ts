@@ -413,11 +413,12 @@ export const wrap = (x: string, w: number, later = w): string[] => {
 }
 
 // The one line that tells what the person approved, with the count the approval answered, which its sentence tells the
-// agent too: a plan laid out again keeps tasks it does not list. An amend lays out no task, so its line counts none.
+// agent too: a plan laid out again keeps tasks it does not list. A close says closed, and an amend lays out no task, so
+// its line counts none.
 export const closingOf = (o: Open, project: string, counted: string): string => {
   const count = o.proposal.amend || !counted ? '' : ` ${counted}`
   const base = shown(project) + (o.proposal.place ? `${LABELS.down}${shown(o.proposal.place)}` : '')
-  return `${LABELS.name} · ${LABELS.approved}${count}${base ? ` ${LABELS.in} ${base}` : ''}`
+  return `${LABELS.name} · ${o.proposal.kind === 'close' ? LABELS.closed : LABELS.approved}${count}${base ? ` ${LABELS.in} ${base}` : ''}`
 }
 // The header, one line: the folder, with the place, and at the right the lenses ticked, by their names, which follow each
 // tick; whole on lines of their own where the first has no room for them, and none where the plan offers none. Who reviews

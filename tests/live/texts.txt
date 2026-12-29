@@ -567,7 +567,6 @@ screen · close-queued · Left out:
 screen · close-queued · {n} rows you approved.
 screen · picker-git-filters · Nothing is checked unless Git filters run here, as you. Let them run?
 screen · report-split · Split «{words}» into smaller steps, as it is too large to review?
-screen · asks-behind-plan · without a review?
 claude · picker-paste · lines pasted
 claude · propose-long-request · earlier line{s} left out
 screen · picker-every-row · contract: 

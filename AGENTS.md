@@ -658,6 +658,7 @@ These keep [one row of a step closed, and work under closed tasks](docs/proposin
 - **Closed beside a command.** Where a command holds a piece whose every row the person closed, no change of its lines moves it: its commands are put off to the plan's end, as after a change to its tests alone. While they hold, it stands where its done left it (`piece.tested_only`).
 - **Closed beside other rows.** A closed row settles the tasks above it whatever its piece does next (`recoil.holding`). So where the other rows open the piece again, it is told under their tasks and never under one it serves by closed rows alone (`recoil.let_go`).
 - **Spent.** A row of a piece whose every task it serves the person closed stands closed however its work moves (`recoil.spent`). Its commands run no more, it is reviewed and told open again no more, and what its commands gave keeps no plan from finishing (`piece.closed`, `hooks.finished`).
+- **Told as an answer.** What a close sends is `words.steps_answered`, each row it names once with what became of it (`proposal._closes`), and the line above the prompt says closed (`view.closingOf`). Told as «I approved the plan: 1 task», it read as a plan to begin.
 - **Settled, where any is closed.** `/frame-loop`'s count (`line.ts`'s `tensionText`) and the block's head (`words._tasks_head`) then lead with those settled, passed and closed together, the block's with those of documents alone too. Each part is given once, so a closed task is never read as passed.
 
 #### A task above its pieces

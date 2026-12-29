@@ -238,7 +238,7 @@ class LargeTests(unittest.TestCase):
     def test_the_picker_asks_to_accept_it_without_a_review_and_it_reads_as_not_reviewed(self):
         asks = [(item["words"], item["ask"]) for item in self.accept["proposal"]["items"] if "ask" in item]
         self.assertEqual(asks, [(NAMES, words.ACCEPT_ASK)])
-        self.assertIn(words.STATE_NOT_REVIEWED, line_of(self.answer["said"], NAMES))
+        self.assertEqual(self.answer["said"], f"{words.ANSWERED}\n  1  {NAMES} · accepted without a review")
         self.assertEqual((self.waits, self.finished), (set(), {plan_of(self.scene, NAMES)}))
         self.assertEqual((self.accepted[NAMES], self.accepted[TWO]), ("unreviewed", "unreviewed"))
         for said in (NAMES, TWO):

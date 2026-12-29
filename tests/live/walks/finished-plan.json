@@ -53,7 +53,7 @@
     ["pause", 2],
     ["press", "o"]
    ],
-   "see": ["It is closed.", "closed by you"],
+   "see": ["It is closed.", "1 The list says how many notes there are. · closed", "1 finished plan retired"],
    "seconds": 30},
   {"case": "so /frame-loop counts what is left alone",
    "do": [

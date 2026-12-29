@@ -76,8 +76,6 @@ export const LABELS = {
   gitFilters: 'Nothing is checked unless Git filters run here, as you. Let them run?', // a no is an answer: it builds
   // a plan laid out again to split a step held as too large to review: its smaller steps take that step's place
   splitStep: 'Split «{words}» into smaller steps, as it is too large to review?',
-  // how the question ends that accepts a step without a review (`words.ACCEPT_ASK`), so a yes is told as not reviewed
-  noReview: 'without a review?',
   // The request a plan answers: a paste kept as one line with its size, and the earlier lines the bound left out.
   pastedLines: 'lines pasted',
   earlierLeftOut: 'earlier line{s} left out',
@@ -149,6 +147,7 @@ export const LABELS = {
   changeSent: 'your change went to Claude',
   opensAgain: 'the plan comes back after its answer',
   approved: 'approved',
+  closed: 'closed',
   in: 'in',
   // The propose call's one quiet line in the transcript.
   proposed: 'proposed',

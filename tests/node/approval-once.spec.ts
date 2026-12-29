@@ -65,15 +65,6 @@ test('the picker sends both as one message', () => {
   assert.equal(sent && 'text' in sent && sent.text, inOneColumn([SAID, LABELS.answeredYes, '  10a Risk: Old notes keep their order.'].join('\n')))
 })
 
-const CLOSE = { id: 'c1', kind: 'close', place: '', title: 'Close them', found: [], holds: [], reason: { words: 'They are kept by hand.', about: ['Note 1 keeps its date.'] },
-  items: [1, 2].map(n => task(n, { of: `Note ${n} keeps its date.`, step: null, ask: 'Keep this row as it stands, closed by you?' })) }
-
-test('a task the person closed is named once, with what became of it', () => {
-  const said = 'I approved the plan: 2 tasks.\n  1  Note 1 keeps its date.\n  2  Note 2 keeps its date.'
-  assert.equal(approvedText(answered(opened(CLOSE)), said),
-    `I approved the plan: 2 tasks.\n  1  Note 1 keeps its date. · ${LABELS.counts.rest}\n  2  Note 2 keeps its date. · ${LABELS.counts.rest}`)
-})
-
 test('one check changed is told with the row it checks', () => {
   const o = answered(opened(AMEND_FILE))
   assert.equal(approvedText(o, 'I approved the plan: 1 task.\n  1  add stores the tags given.').split('\n').at(-1),

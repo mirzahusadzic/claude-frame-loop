@@ -611,16 +611,3 @@ test('a split of a step too large to review asks as one row among what is to ans
   assert.ok(declineText(no.open!).includes('Split «Notes keep their order'))
   assert.deepEqual(rowsOf(run([proposed(PLAN)]).state.open!).filter(r => r.split), [])
 })
-
-test('a step accepted without a review is told as not reviewed, never as closed', () => {
-  const close = (ask: string) => ({
-    id: '9', kind: 'close', place: '', holds: [], reason: { words: 'It is a lockfile.', about: 'Names are kept.' },
-    items: [{ words: 'Names are kept.', owner: 'work', of: 'Every name is kept.', narrows: null, ask, ledger: { rests: [], parts: [] } }],
-  })
-  const told = (ask: string) => {
-    const { state } = run([proposed(close(ask))])
-    return answersTold(run([{ type: 'yes' }], state).state.open!).at(-1)
-  }
-  assert.ok(told('Accept this step as it stands, without a review?')?.endsWith(`Names are kept. · ${LABELS.counts.unreviewed}`))
-  assert.ok(told('Keep this row as it stands, closed by you?')?.endsWith(`Names are kept. · ${LABELS.counts.rest}`))
-})

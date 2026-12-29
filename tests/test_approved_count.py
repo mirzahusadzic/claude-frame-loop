@@ -41,7 +41,7 @@ class CountTests(unittest.TestCase):
         reason = {"words": "The change already does it.", "about": [HITS]}
         answer = approve_all(planned(self), lay([], [], title="Close the row", reason=reason))
         self.assertEqual(answer["counted"], "1 row")
-        self.assertEqual(head(answer), words.PLAN_APPROVED.format(counted=answer["counted"]))
+        self.assertEqual(answer["said"].splitlines()[1:], [f"  {words.task_row(1, HITS)} · closed"])  # as an answer
 
     def test_a_task_closed_with_a_row_counts_each_by_its_name(self):
         reason = {"words": "Neither is wanted any more.", "about": [ONE, HITS]}

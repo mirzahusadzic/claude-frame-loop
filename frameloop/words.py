@@ -1815,11 +1815,6 @@ def secrets_at(found: list) -> str:
     return SEP.join(said for kind, at in kinds.items() for said in (secret(kind), places(at)))
 
 
-def not_reviewed(said: str) -> str:
-    """A step the person took without a review, as their approval says it."""
-    return SEP.join([said, STATE_NOT_REVIEWED])
-
-
 def review_too_large(size: int, limit: int, papers: bool = False) -> str:
     """Why a step's change is not reviewed: more bytes than a review is sent, counted before its lines are numbered; or
     why no lens read it, where only with the documents it changed, `papers`, it is that large."""
@@ -2157,22 +2152,23 @@ def task_row(n: int, said: str, extra: bool = False) -> str:
 
 def plan_approved(rows: list, commands: int, retired: int = 0) -> str:
     """What the band submits in the person's voice once a proposal of pieces is written: the plan in one count of its
-    tasks, its commands, the finished plans it retired and the rows of a step it closed, then each of their own rows,
-    as (number, whether an extra, words, and for a close whether a row of a step), as the picker numbered it."""
-    lines = [f"  {task_row(n, said, extra)}" for n, extra, said, *_ in rows]
+    tasks, its commands and the finished plans it retired, then each of their own rows, as (number, whether an extra,
+    words), as the picker numbered it."""
+    lines = [f"  {task_row(n, said, extra)}" for n, extra, said in rows]
     return "\n".join([PLAN_APPROVED.format(counted=approved_count(rows, commands, retired)), *lines])
 
 
 def steps_answered(rows: list) -> str:
-    """What the band submits in the person's voice once their answers on the steps asked about are saved: each step by
-    its number in the picker, its words, and what became of it."""
-    lines = [f"  {task_row(n, inert(said))}{SEP}{state}" for n, (said, state) in enumerate(rows, 1)]
+    """What the band submits in the person's voice once their answers on the steps asked about are saved, or a
+    close: each by its number in the picker, its words, and what became of it."""
+    lines = [f"  {task_row(n, inert(said), *extra)}{SEP}{state}" for n, (said, state, *extra) in enumerate(rows, 1)]
     return "\n".join([ANSWERED, *lines])
 
 
 def approved_count(rows: list, commands: int = 0, retired: int = 0) -> str:
     """The one count of an approval: its rows alone for the band's closing line, so the person reads as many tasks as
-    the agent is told, and with its commands and the plans it retired for that sentence."""
+    the agent is told, and with its commands and the plans it retired for that sentence. Of a close each row says last
+    whether it is one of a step."""
     steps = sum(1 for each in rows if each[3:] == (True,))  # a row of a step a close named: no task of its own
     counts = (len(rows) - steps, commands, retired, steps)
     return joined([one if n == 1 else many.format(n=n) for n, (one, many) in zip(counts, PLAN_COUNTS) if n])

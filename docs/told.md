@@ -831,7 +831,6 @@ Left out:
 {n} rows you approved.
 Nothing is checked unless Git filters run here, as you. Let them run?
 Split «{words}» into smaller steps, as it is too large to review?
-without a review?
 lines pasted
 earlier line{s} left out
 contract: 
@@ -888,6 +887,7 @@ the prompt holds words: empty it, then /frame-loop answers it
 your change went to Claude
 the plan comes back after its answer
 approved
+closed
 in
 proposed
 in the picker

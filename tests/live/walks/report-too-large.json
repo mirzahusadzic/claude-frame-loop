@@ -28,8 +28,7 @@
   {"case": "a yes settles it, and never says passed",
    "do": [["pause", 1], ["press", "y"], ["pause", 2], ["session", ["Accepted."]], ["press", "o"]],
    "see": [
-    "I approved the plan: 1 task.",
-    "1 The list keeps the order notes came in · not reviewed",
+    "I answered in the picker: 1 The list keeps the order notes came in · accepted without a review",
     "Accepted."
    ],
    "not": ["tasks passed"]},

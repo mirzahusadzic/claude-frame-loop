@@ -332,7 +332,6 @@ added as approved, a row of this plan rests on it · unassigned
 not in this plan, stays as approved · unassigned
 not in this plan, leaves once it is approved · unassigned
 no work serves it, asked of the person whether to leave it for later · unassigned
-closed · test_settled_by_you.AnsweredTests
 left open · test_settled_by_you.AnsweredTests
 changed after the question · answer not used · asked again while open · test_answers_told.ChangedSinceTests
 AT_END · test_plan_closes.AskedAtTheEndTests

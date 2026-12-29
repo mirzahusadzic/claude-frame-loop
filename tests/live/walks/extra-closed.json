@@ -16,6 +16,7 @@
    "see": ["Nobody reads the log.", "Exports are written to a log"]},
   {"case": "a yes closes it",
    "do": [["pause", 1], ["press", "y"], ["session", ["It is closed."]], ["pause", 2], ["press", "o"]],
-   "see": ["closed by you", "It is closed."]}
+   "see": ["I answered in the picker: 1 Extra: Exports are written to a log · closed", "It is closed."],
+   "not": ["I approved the plan: 1 extra"]}
  ]
 }

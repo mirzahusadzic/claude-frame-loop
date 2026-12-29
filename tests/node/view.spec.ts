@@ -1024,21 +1024,7 @@ test('a plan laid out again shows each row that would leave under one question',
   assert.deepEqual(answersTold(answered), [LABELS.answeredYes, ...left.map(each => `      ${LABELS.leftOut}${each}`)])
 })
 
-test('a close tells the session each task the person closed by its own words, never the question alone', () => {
-  const asked = 'Keep this row as it stands, closed by you?' // the one question a close puts to every task it names
-  const task = (words: string, id: string) => ({ words, of: words, narrows: null, owner: 'parts', step: null, predicts: 'fulfilled', ask: asked,
-    ledger: { id, layer: 'user_posture', role: 'commitment', provenance: 'declared', status: 'established', rests: [] } })
-  const o = opened({ id: 'c1', kind: 'close', place: '', title: 'Close tasks', split: null, options: null, found: [], holds: [],
-    reason: { words: 'You take them as they stand.', about: ['Notes keep their order.', 'Notes keep their tags.'] },
-    items: [task('Notes keep their order.', 'UP1'), task('Notes keep their tags.', 'UP2')] })
-  const review = rowsOf(o).filter(r => r.status === 'Review').map(r => r.id)
-  assert.equal(review.length, 2)
-  const answered = at(o, ...review.flatMap(stop => [{ type: 'go', stop } as const, { type: 'yes' } as const]))
-  assert.deepEqual(answersTold(answered), [LABELS.answeredYes,
-    `  1   Notes keep their order. · ${LABELS.counts.rest}`, `  2   Notes keep their tags. · ${LABELS.counts.rest}`])
-})
-
-test('a close asks an extra it names its own question, and tells it closed as an extra', () => {
+test('a close asks an extra it names its own question, and shows it as an extra', () => {
   const asked = 'Keep this row as it stands, closed by you?'
   const o = opened({ id: 'c2', kind: 'close', place: '', title: 'Close an extra', split: null, options: null, found: [], holds: [],
     reason: { words: 'You take it as it stands.', about: ['The list prints in colour.'] },
@@ -1047,8 +1033,6 @@ test('a close asks an extra it names its own question, and tells it closed as an
   const [only] = rowsOf(o)
   assert.deepEqual([only!.text, only!.notes, only!.status], [`1  ${LABELS.extra}The list prints in colour.`, [asked], 'Review'])
   assert.ok(!only!.text.includes(LABELS.keepIt)) // the close's question, never «Keep it?» beside it
-  const answered = at(o, { type: 'go', stop: only!.id }, { type: 'yes' })
-  assert.deepEqual(answersTold(answered), [LABELS.answeredYes, `  1   ${LABELS.extra}The list prints in colour. · ${LABELS.counts.rest}`])
 })
 
 test('a close asks a piece of a task its own question, and never calls it an extra', () => {
@@ -1060,8 +1044,6 @@ test('a close asks a piece of a task its own question, and never calls it an ext
       ledger: { step: 4, rests: [{ kind: 'item', id: 'N1' }], parts: [] } }] }) // its task, N1, is not in the close
   const [only] = rowsOf(o)
   assert.deepEqual([only!.text, only!.notes, only!.status], [`1  ${said}`, [asked], 'Review'])
-  const answered = at(o, { type: 'go', stop: only!.id }, { type: 'yes' })
-  assert.deepEqual(answersTold(answered), [LABELS.answeredYes, `  1   ${said} · ${LABELS.counts.rest}`])
 })
 
 test('a take-on asks nothing, so it opens on OK and one press takes the plan on as it stands', () => {
@@ -1089,8 +1071,6 @@ test('a close of one row of a step shows that row by its own words, with the clo
   assert.ok(review[0]!.text.includes('An empty list prints nothing.'), review[0]!.text)
   assert.ok(!review[0]!.text.includes(LABELS.extra), review[0]!.text) // a row of a step, never an extra
   assert.deepEqual(review[0]!.notes, [asked])
-  const answered = at(o, { type: 'go', stop: review[0]!.id }, { type: 'yes' })
-  assert.deepEqual(answersTold(answered), [LABELS.answeredYes, `  1   An empty list prints nothing. · ${LABELS.counts.rest}`])
 })
 
 test('a take-on asks nothing of an extra the other tool kept, and is headed by its own lead', () => {

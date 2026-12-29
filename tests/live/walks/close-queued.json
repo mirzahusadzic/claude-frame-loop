@@ -21,7 +21,7 @@
    "not": ["↳ Keep this row as it stands, closed by you? 2"]},
   {"case": "and its OK is written, and the one with no row left is let go with why",
    "do": [["session", ["It is closed."]], ["press", "y"], ["pause", 2], ["press", "o"], ["pause", 3]],
-   "see": ["Notes are listed in the order they came. · closed by you", "closed · nothing written · what it names is no longer in the plan"],
+   "see": ["Notes are listed in the order they came. · closed", "closed · nothing written · what it names is no longer in the plan"],
    "not": ["changed after shown"]}
  ]
 }

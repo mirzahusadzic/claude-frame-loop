@@ -416,7 +416,7 @@ const stepped = (s: Picker, e: Event): Step => {
       if (e.id !== o.id) return same_
       { // the next that waits opens first, so the sentence submitted carries the picker as it then stands
         const done = after({ ...s, closing: e.closing }, [], false)
-        const text = isAsk(o.proposal) ? inOneColumn(e.said) : approvedText(e.sent ?? o, e.said) // their answers go at once too
+        const text = approvedText(e.sent ?? o, e.said)
         const late: Effect[] = o.drop ? [{ kind: 'undropped', id: o.id }] : []
         if (o.changing && o.typed.trim()) late.push({ kind: 'unsent', text: o.typed }) // before the next plan takes the keys
         return { state: done.state, effects: [...late, ...done.effects, { kind: 'submit', text }] }
@@ -581,21 +581,16 @@ export const answersTold = (o: Open, said = ''): string[] => {
 }
 const numbered = (line: string) => line.replace(/^ {2}(\d+[a-z]?) +/, '$1 ')
 const yesLines = (o: Open): string[] => {
-  const told = o.proposal.kind === 'close' ? numberedClosed : numberedYes // a close asks each task the same question
   return rowsOf(o).filter(r => r.status === 'Yes' && !isAnswer(r))
-    .flatMap(r => (r.leave ? r.leave.map(each => `      ${LABELS.leftOut}${each}`) : [r.stood ? amendedYes(o, r) : told(r)]))
+    .flatMap(r => (r.leave ? r.leave.map(each => `      ${LABELS.leftOut}${each}`) : [r.stood ? amendedYes(o, r) : numberedYes(r)]))
 }
 // A check changed: the row it checks, then the command that checks it now.
 const amendedYes = (o: Open, r: RowView): string =>
   `      ${r.own} · ${LABELS.detailCommand}${shown(changesOf(o.proposal)[Number(r.id.slice(1))]!.command)}`
-// What an approval sends: its own sentence, where a task the person closed says so in its one line, then each other
-// thing they said yes to.
-export const approvedText = (o: Open, said: string): string => {
-  const yes = yesLines(o).map(line => [numbered(line), line] as const)
-  const closed = (line: string) => yes.find(([read]) => /^\d/.test(read) && read.startsWith(`${numbered(line)} · `))?.[1]
-  const own = said.split('\n').map(line => closed(line) ?? line)
-  return inOneColumn([...own, ...answersTold(o, own.join('\n'))].join('\n'))
-}
+// What an approval sends: its own sentence, then each other thing they said yes to. An ask and a close go as the answers
+// they are, which that sentence holds whole.
+export const approvedText = (o: Open, said: string): string =>
+  inOneColumn(isAsk(o.proposal) || o.proposal.kind === 'close' ? said : [said, ...answersTold(o, said)].join('\n'))
 // An approval's lists as one: the words of every line start past the widest number of the message, as 10 or 1a, and so
 // do the lines with no number, whose words may begin with one.
 const LISTED = /^(?: {2}(\d+[a-z]?) +| {6})(?=\S)/
@@ -603,12 +598,6 @@ export const inOneColumn = (text: string): string => {
   const lines = text.split('\n')
   const width = Math.max(...lines.map(line => LISTED.exec(line)?.[1]?.length ?? 0))
   return lines.map(line => line.replace(LISTED, (_, number: string = '') => `  ${number.padEnd(width)}  `)).join('\n')
-}
-// A task the person closed as it stands: its own words, and that it is closed by them, as the picker numbered it; a
-// step they accepted without a review, that it was not reviewed.
-const numberedClosed = (r: RowView): string => {
-  const [, number, text] = NUMBERED.exec(r.text) ?? ['', '', r.text]
-  return `  ${number.padEnd(4)}${text.trim()} · ${r.notes[0]?.endsWith(LABELS.noReview) ? LABELS.counts.unreviewed : LABELS.counts.rest}`
 }
 // A row's words with the question under them, where one says nothing alone.
 const whole = (r: RowView): string => `${bare(r)} ${r.notes[0]}`

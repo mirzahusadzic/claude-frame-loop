@@ -711,13 +711,15 @@ def approve(
 
 def _written(project: Path, done: proposal.Ticked, trusted: Optional[list], word: dict) -> dict:
     """What an approval written answers: its sentence in the person's voice, and the band's closing line."""
-    if done.kind == proposal.CLOSE:
-        rows, held = list(done.tasks), []
+    if done.kind == proposal.CLOSE:  # told as an answer of theirs, as nothing was planned
+        rows = [(n, extra, said, row) for n, extra, said, row, _ in done.tasks]
+        said = words.steps_answered([(said, state, extra) for _, extra, said, _, state in done.tasks])
+        said = f"{said}\n{words.retired(done.retired)}" if done.retired else said
     else:
         scoped = claims.only(claims.load(project).frames.get("") or claims.empty_pieces(""), done.plan)
         rows, _ = piece.numbered(claims.Tree(frames={"": scoped}))
         held = [hold for hold in scoped["holds"] if "command" in hold]
-    said = words.plan_approved(rows, len(held), done.retired)
+        said = words.plan_approved(rows, len(held), done.retired)
     said = f"{said}\n{words.kept_aside(done.aside)}" if done.aside else said  # told where the old one went
     # another hand's change in the frame since the person last ticked it, named as the approval takes it in
     said = f"{said}\n{words.unlike(claims.file_of(''), list(done.unlike))}" if done.unlike else said

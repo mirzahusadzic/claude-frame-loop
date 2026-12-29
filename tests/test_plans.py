@@ -731,7 +731,7 @@ class ClosingReasonOnlyTests(unittest.TestCase):
         scene.approve("")
         return scene
 
-    def approve(self, scene, about, retired=""):
+    def approve(self, scene, about, retired=None):
         kept = scene.propose(self.draft(about))
         self.assertIsNotNone(kept["id"], kept)
         code, shown = scene.by_hand("show", kept["id"])
@@ -743,7 +743,10 @@ class ClosingReasonOnlyTests(unittest.TestCase):
         code, said = scene.approving(kept["id"], "--ticked", ",".join(map(str, range(len(shown["proposal"]["items"])))))
         self.assertEqual(code, 0, said)
         counted = f"{len(named)} tasks" if len(named) > 1 else "1 task"
-        self.assertEqual(said["said"].splitlines()[0], f"I approved the plan: {counted}{retired}.")
+        told = [f"  {words.task_row(n, each)} · closed" for n, each in enumerate(named, 1)]
+        told += [retired] if retired else []
+        self.assertEqual(said["said"].splitlines(), [words.ANSWERED, *told])  # an answer, as nothing was planned
+        self.assertEqual((said["counted"], said["retired"]), (counted, retired))
         self.assertEqual(scene.calls(), [])
         return shown
 
@@ -898,7 +901,7 @@ class ClosingReasonOnlyTests(unittest.TestCase):
         held = {**before, "claims": [*before["claims"], old, other]}
         path.write_text(json.dumps(held, ensure_ascii=False, indent=1) + "\n", "utf-8")
         scene.approve("")
-        self.approve(scene, TASK, retired=" and 1 finished plan retired")
+        self.approve(scene, TASK, retired="1 finished plan retired")
         self.assertNotIn(old, scene.framed()["claims"])
         self.assertIn(other, scene.framed()["claims"])
         self.assertEqual(len(scene.lefted()), 1)
