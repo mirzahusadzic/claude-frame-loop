@@ -179,7 +179,8 @@ counts as failed.
   come», and is looked for again once that piece is done.
 - **A piece another one replaced.** Where a plan laid out again puts a new piece in the place of an old one, the old
   one's code that still stands is read too. So work already there need not be written again.
-- **Not asked twice.** A row that is not there either is looked for again only once another piece of the plan is done.
+- **Not asked twice.** A row that is not there either is looked for again only once another piece of the plan is done. A
+  look that gave no answer is made again at the next turn's end.
 - **Past the limit of one review,** the changes are read as far as they fit, the piece's own first.
 
 #### The review
@@ -190,13 +191,13 @@ What goes to the reviewer for a piece, and what never does.
   command that already held there is not run again, and a review kept there stands, however often you open the project.
   A piece is reviewed only once every command of it has held.
 - **A mended command runs by itself.** A command you change after its piece was done runs at the next turn's end, while
-  the piece's work is as it was done, with no done declared again. A command that takes the place of a review is another
-  case, and there the piece needs its done again.
+  the piece's work is as it was done, with no done declared again. A command that takes the place of a review runs so
+  too, unless no review of the piece was kept; then the piece needs its done again.
 - <a id="n18"></a>**The reviewer reads the change itself, with the rows beside it.** It is given the piece's words, its
   rows in the words you approved, and the code the piece changed, with the lines near each change. Comments in that code
   are sent too, and the reviewer is told that a comment never makes a row true.
 - **Tests stay out.** A file whose path marks it as a test never reaches the reviewer. A piece whose own work is tests
-  alone reads "not reviewed", so a command is what shows it.
+  alone reads "not reviewed" unless another piece shows its rows, so give it a command.
 - **Documents answer no row.** A file is a document by its ending or its name, as a `.md` page, a PDF or a README. In a
   change that mixes documents and code, your rows are answered from the code.
 - **Where documents are read.** A document reaches the reviewer only where you let the lenses read them (see
@@ -365,8 +366,8 @@ What goes back, and what the agent does with it.
   since that turn ended, it is told with that message instead.
 - **Twice for a message of yours.** The agent is sent back at most twice for each message you send, whatever the causes,
   so it can never loop. The second time comes only where it changed the work, or where something else is wrong.
-- **The same block.** The agent reads the same block you do, the reviewer's sentences in it, and was told as it started
-  how to settle each state there.
+- **The same block.** The agent reads the same block you do, the reviewer's sentences in it, and is told with it how to
+  settle each state there.
 - **What a lens found** goes back the same way, once, though it fails nothing. Where the turn is not held open, the
   agent is told it with your next message.
 - **A check owed from before.** A check that could not run at a turn's end is read at the next one, even a turn that
@@ -452,6 +453,7 @@ frame-loop · 1 of 3 tasks passed · 1 m 40 s · 2 model calls, 12.3k tokens
   ✓ held            checks 1 of 1
     review          The list keeps the order notes came in. · 1 model call, 6.1k tokens
                     Notes leave as files. · 1 model call, 6.2k tokens
+    reviewer        Opus 5.6 at medium
 Claude goes on with these.
 ```
 
@@ -509,7 +511,8 @@ Where a piece gets no answer, what happened decides what it reads and when it is
 | --- | --- | --- |
 | Every call failed, or none gave a yes or no for every row | not reviewed | at its next done |
 | The `claude` command is not installed, or the review itself broke | not reviewed | at its next done |
-| Its change holds no code, nothing of it may be sent, or git cannot show it | not reviewed | at its next done |
+| Its change holds no code, and no other piece shows its rows | not reviewed | at its next done |
+| Nothing of its change may be sent, or git cannot show it | not reviewed | at its next done |
 | It changed no line of its own, as where its work lies outside the repository, and no other piece shows its rows | not reviewed, «no lines changed» | at its next done |
 | Later pieces rewrote every line it changed, and it had not passed (see [lines taken over](working.md#lines-taken-over)) | not reviewed, unless another piece of the plan shows its rows | once its lines are made again and it is declared done |
 | The turn ran out of time, another turn's end held the check, or the session closed on it | not read | at the next turn's end |
@@ -544,7 +547,7 @@ With the check off no model is called, and what you ticked to run still runs.
 - **What the switch says.** Turned on, it says «frame-loop: check on». Turned off, it says «frame-loop: check off ·
   commands still run».
 - **While it is off.** Your commands and path rules still run, and what fails of them still goes back to the agent, but
-  nothing is read and no row is said to pass. A piece done while it is off is reviewed at the first turn's end after you
+  nothing is read and no new row passes. A piece done while it is off is reviewed at the first turn's end after you
   turn it on, where it still stands as it was done.
 - **What the report counts.** A task whose work is done counts as skipped, as in «1 of 2 tasks open · 1 skipped · check
   off», and one with work still to do stays open. A command that fails still fails its task.

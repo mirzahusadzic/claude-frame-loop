@@ -34,6 +34,8 @@ claude plugin uninstall frame-loop@claude-frame-loop
 - **What stays.** Your approvals and the records of every project stay under `~/.frame/loop/claude/`, and each project's
   plans in its `.frame/` folder. Installed again, it goes on from them where Claude Code still holds its copy of your
   word, and else you approve and switch on anew.
+- **What goes with it.** Claude Code deletes the plugin's data folder, where the last plan each session sent lies with
+  your request. `--keep-data` keeps that folder.
 - **What you may delete.** Both, once the plugin is gone and you want nothing of them back (see [every file it
   keeps](trust.md#every-file-it-keeps)).
 
@@ -170,7 +172,7 @@ background, as in the picker. Nothing changes until you press Save.
 - **Where the session moved** to another project with the pane open, Save still writes for the one you opened it in, and
   says which.
 - **You read who it is.** The picker names who reviews each lens, in its tab Lenses, and `/frame-loop` each reviewer
-  with its lenses once you chose any. Your block at a turn's end names one you chose, and not the default.
+  with its lenses once you chose any. Your block at a turn's end names who reviewed, the default too.
 
 #### A reviewer for each lens
 
@@ -242,8 +244,9 @@ of it before.
 #### What a check costs
 
 The check makes one model call for each finished piece that changed code, and one more for each other reviewer you gave
-a lens. A plan takes one more where a piece's own change does not show a row, to look for it in the plan's other
-finished pieces. It spends your own Claude usage, or your router's account where you picked one of its models.
+a lens. It makes them again where a later piece changed a finished one's lines, and one more for a plan where a piece's
+own change does not show a row. It spends your own Claude usage, or your
+router's account where you picked one of its models.
 
 - **On your sign-in.** A review by Claude runs through your own `claude` command, so its calls count against your
   sign-in as any call of yours does.

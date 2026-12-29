@@ -55,9 +55,9 @@ Bounds of size and time that a piece of work has to fit.
 - **256 KB of code a piece.** A larger change is not sent for review: it is split, or you accept it without one (see
   [proposing](proposing.md#a-piece-too-large-to-review)).
 - **540 seconds a turn's end.** frame-loop gives a turn's end 540 seconds, to fit the 600 Claude Code gives its hook,
-  and its commands share them.
+  and its commands share them. The wait for an earlier check of the same session is not counted.
 - **A slow command.** One cut short runs once more where the time left allows it longer. One that needs longer than that
-  too is told as timed out, and runs again at its piece's next done.
+  too is told as timed out, and runs again once its piece's files change or the piece is done again.
 - **A command that hangs.** It may take both its runs whole, up to all of those 540 seconds. What was to be reviewed
   then waits for the next turn's end.
 

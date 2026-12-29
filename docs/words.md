@@ -82,13 +82,15 @@ Who reads the work, by which way, and what else they look for.
 
 What a row or a piece reads where it neither passed nor failed, and where you see it.
 
-- **Not reviewed.** No review could be made of a piece, and the reason says why. It is never a pass, the picker asks you
-  whether to accept it, and the piece's next done reviews it again
-  ([each case](checking.md#when-a-check-cannot-run-or-is-switched-off)).
-- **Not read.** The review is still to come, as it had no time, was cut short, or the check was off. The next turn's end
-  with the check on makes it, or in two cases the piece's next done ([when a check cannot run](checking.md#n24)).
-- **Open again.** A piece already done whose own work, beyond its tests and documents, a later change touched, or that a
-  failed contract joins. It is checked again once it is declared done again, or once the contract holds ([a piece's own
+- **Not reviewed.** No review could be made of a piece, and the reason says why. It is never a pass, and its next
+  done reviews it again or you accept it, unless later pieces took over all its lines ([each
+  case](checking.md#when-a-check-cannot-run-or-is-switched-off)).
+- **Not read.** The review is still to come, as it had no time or was cut short, or a file of the piece cannot be read.
+  The next turn's end with the check on makes it, or in two cases the piece's next done ([when a check cannot
+  run](checking.md#n24)).
+- **Skipped.** No review was asked for, as the check was off or Scope was not ticked. It never counts as passed.
+- **Open again.** A piece already done whose own lines your hand or an unfinished piece changed, or that a failed
+  contract joins. It is checked again once it is declared done again, or once the contract holds ([a piece's own
   lines](working.md#n13)).
 - **The band.** The one line above the prompt, where frame-loop shows only what bears value
   ([the band](checking.md#the-band)).
@@ -110,7 +112,7 @@ From the agent's first edit to what you read of it.
 - **Done.** The agent's word that a piece is finished, which is what has it checked. A piece's "next done" is the next
   time the agent says so ([which piece the work is for](working.md#n11)).
 - **A handle.** The short name frame-loop gives a piece, as `019d87`, for the agent to name it by. You meet it in the
-  transcript alone ([work for no piece](working.md#work-for-no-piece)).
+  transcript and in `hooks/hand.sh status` ([work for no piece](working.md#work-for-no-piece)).
 - **A turn's end.** The moment Claude stops and the prompt is yours again. frame-loop then looks at the work
   ([checking](checking.md)).
 - **Your block.** The few lines you read after a turn's end that checked something ([your block](checking.md#n23)).

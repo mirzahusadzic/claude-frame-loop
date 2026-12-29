@@ -73,8 +73,11 @@ What frame-loop watches, what it puts back, and what it cannot guard.
 - **A watch tampered with.** A watch removed, cut short or rewritten is told, and so is a change to your ticks or your
   switch that no write of your own hand accounts for. While Claude Code runs frame-loop's module, your ticks and switch
   then stand as frame-loop last kept them; without it they count for nothing until you tick and switch again.
-- **What a lost watch takes with it.** Who reviews, your lens ticks and your trust in Git filters go back to their
-  defaults, and what an earlier release passed is checked again.
+- **What a lost watch takes with it.** Who reviews, your lens ticks, the steps you left open and your trust in Git
+  filters go back to their defaults. No review kept before counts, so each piece reads as not done, a finished plan is
+  open again, and code unchanged since reads "not reviewed" at its next done.
+- **Where the session's own record went with it,** your ticks and switch count for nothing too, with the module running
+  as well.
 - **After a watch begins again.** Messages you sent before it no longer hold a request, so a plan for them opens with
   each of its tasks asked. Your next message is read as the request, and a plan you approved before keeps its own.
 - <a id="n32"></a>**frame-loop puts your approvals and your switch back where another hand changed them.** It keeps both
@@ -154,10 +157,13 @@ What frame-loop writes, and where, in the project and outside it.
 | `approved.json`, `switch`, `lenses`, `reviewer`, `filters`, `left-open`, in your machine folder | Your word: what you approved, whether the check is on, your choices, and the steps you left open. |
 | `reviews/`, `attempts.json`, `finished.json`, `replaced.json`, `log.jsonl`, there too | Each review's answer, the looks reviewers asked once per step have had, how each finished plan stood, which steps took another's place, and what each event found. |
 | `objects/`, there too | The snapshots, which hold your work whole, files Git hides among them. |
+| `proposals/`, there too | The plans you were shown, each with your request in your own words. |
 | `models.json`, beside your machine folders | Which version each of your Claude models is, as Claude Code last told it. |
+| `sessions/`, beside your machine folders | Which projects each session worked in last. |
+| Claude Code's data folder for the plugin | The last plan and the last changed check each session sent, the plan with your request in your own words. |
 | Claude Code's own store | A copy of what you approved and of the switch, to put back. |
 
-Your machine folder holds a few small files beside these, as the watch and the plans you were shown.
+Your machine folder holds a few small files beside these, as the watch.
 
 ---
 
@@ -174,8 +180,8 @@ The text of one review, and what never goes into it.
 - **What the reviewer is sent.** For each finished piece, its words, its rows in the words you approved, and the code
   the piece itself changed. That code goes with its files' names, its comments and the function around each change, or a
   few lines where that is long.
-- **A row the piece's own change does not show** goes once more, with the changes of the plan's other finished pieces,
-  screened in the same way.
+- **A row the piece's own change does not show** goes once more, with the changes of the plan's other finished pieces.
+  What still stands of a piece it replaced goes too, finished or not, and all of it is screened in the same way.
 - **What a lens adds.** Its question goes with the same text, and nothing more of your project. A piece checked by
   commands alone is sent too once you tick a lens beside Scope, with the words you approved for those commands.
 - **A reviewer asked once per step** gets one version of a piece, after its rows passed, and never the mend. Another
@@ -187,8 +193,11 @@ The text of one review, and what never goes into it.
   system and shell, the model and the date. That folder is frame-loop's own, and its path holds the names of your user
   account and of your project's folder.
 - **What it is never sent.** Tests, documents but for the tick above, files your project marks as made by a program,
-  files git hides, and files named as holding keys, as `.env` or `server.pem`. Nor is a row you closed, your
-  conversation, or the rest of your project's code.
+  files git hides, and files named as holding keys. Nor is a row you closed, your conversation, or the rest of your
+  project's code.
+- **Which names those are.** A file or folder that begins with `.env` or ends in `.pem` or `.key`, and `auth.json`,
+  `credentials`, `id_rsa`, `.netrc` and `.ssh`. Any other, as `.npmrc` or `secrets.yml`, is sent as code,
+  less what looks like a secret.
 - **Nothing from outside the project.** A link in it is sent, where it is sent at all, as the path it points to, never
   as what lies there.
 - **Known by name and folder alone.** A file is taken for a test or a document by its name, its ending or its folder. So
@@ -231,9 +240,9 @@ What is cut out or held back before anything goes, and what slips through.
 - **What it cannot see.** The screening goes by known forms, so a password under 20 characters, or a secret under a name
   it does not know, is not recognised. Such a secret is sent, and so are keys in web addresses or bearer headers, split
   across lines or percent-encoded, and `sk-` keys with no digit.
-- **Keys it knows by their form.** Keys that begin with `sk-`, AWS access keys, secrets and session tokens, Google keys,
-  Stripe secret keys and restricted ones, private keys and JSON web tokens. Then the tokens of GitHub, GitLab, npm,
-  Slack, DigitalOcean and Shopify, and Twilio's keys.
+- **Keys it knows by their form.** Keys that begin with `sk-`, AWS access keys with `AKIA`, AWS secrets and session
+  tokens, Google keys, Stripe secret keys and restricted ones, private keys and JSON web tokens. Then the tokens of
+  GitHub, GitLab, npm and DigitalOcean, Slack's that begin with `xox`, Shopify's with `shpat_`, and Twilio's keys.
 - **Keys it knows by their name.** A key, secret, token or password given a value of 20 characters or more that holds a
   digit. A value that reads as a name or a path made of words is sent, and a random key seldom reads so.
 - **However the code gives it.** The value may stand after `=`, `:`, `:=`, `=>` or a type, as in `apiKey: string =`, in
@@ -245,9 +254,8 @@ What is cut out or held back before anything goes, and what slips through.
 - **A row about such a file.** The reviewer never sees a file held back, so it may answer no to a row that is about that
   file alone. Ask the agent to have that row checked by a command instead, which runs on your computer and can read the
   file there (see [two roads](proposing.md#two-roads)).
-- **When nothing is sent.** Nothing of a change is sent where no code of it is left, where the request still holds a
-  secret, or where its code is over 256 KB. The piece then says so, and names the files where all of them were held
-  back.
+- **When nothing is sent.** No code of a change is sent where none is left, where the request still holds a secret, or
+  where its code is over 256 KB. The piece then says so, and names the files where all of them were held back.
 - **A failed command's last lines.** The agent is told the last 20 lines of a command that failed, and none of them
   where any looks like a secret.
 

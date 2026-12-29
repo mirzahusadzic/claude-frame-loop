@@ -83,7 +83,7 @@ The check is off in a project until you switch it on there. The switch is yours:
 | `/frame-loop` | Shows where things stand, and brings back a picker you closed or one that waits. |
 
 With the check off, the picker still opens and you still approve plans. Your commands and path rules still run, but
-nothing is read and no row is said to pass.
+nothing is read and no new row passes.
 
 ---
 
@@ -154,7 +154,7 @@ The [repository guide](AGENTS.md) has the other commands, the rules every change
 
 ### Cite
 
-The working paper on Zenodo describes the design up to 0.3.6, and the check has changed since. The paper is under CC BY
+The working paper on Zenodo describes the design as of 0.3.0, and the check has changed since. The paper is under CC BY
 4.0 and the code under Apache-2.0. Zenodo resolves the paper's DOI and the software's to the latest of each:
 
 ```bibtex

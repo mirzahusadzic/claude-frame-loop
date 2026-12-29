@@ -69,7 +69,8 @@ More than one session can work in a project at once, and each keeps its own step
   declared done right before the move is checked once the session is back.
 - **What it cannot tell apart.** A file you change while a call of the agent's runs counts as the agent's. So do your
   lines in a file its next call edits, and a file you delete beside it.
-- **Where you see that.** The marker's answer names each file it took in, so one that is not the step's shows there.
+- **Where that shows.** The marker's answer names each file it took in, to the agent alone. Ask it which files its step
+  has.
 - **Nor always two sessions.** It cannot tell them apart in a file both write in the same instant, or where shell
   commands of both write at once. A file one session writes just as the other's command ends may count for the other
   too.
@@ -126,8 +127,8 @@ finished one stays closed ([when a plan is finished](proposing.md#when-a-plan-is
 
 - <a id="n13"></a>**A piece's work is known by its own lines, and a change to them ends its pass.** What follows depends
   on who made the change.
-- **Another finished piece changed them.** At the end of that turn the piece's commands run and its rows are reviewed
-  again by themselves, on the code as it stands then.
+- **Another finished piece changed them.** At the end of that turn the piece's rows are reviewed again by themselves, on
+  the code as it stands then. Its commands run once more as the plan ends.
 - **Anyone else changed them,** as you did by hand, or a piece that is not done yet. Then the piece is "open again", with
   the files that moved it, and its rows wait for it to be declared done once more.
 - **After a no there,** the agent is told to undo nothing that you asked for since. Where the row can no longer be true,

@@ -221,6 +221,24 @@ class SecretTests(unittest.TestCase):
                     self.assertIn(said, trust)
                     self.assertEqual(screen.secret_in(line.format(self.KEY)) is not None, held_back)
 
+    def test_the_trust_page_names_each_file_held_back_by_its_name(self):
+        named = spans("docs/trust.md")
+        for name in sorted(review.KEYS | {*review.KEY_ENDINGS, ".env"}):
+            with self.subTest(name=name):
+                self.assertTrue(review._keyed(f"src/{name}"))
+                self.assertIn(name, named)
+
+
+class AskTests(unittest.TestCase):
+    def test_each_question_the_table_lists_is_one_the_tool_asks(self):
+        told = re.sub(r"\s+", " ", written("docs/told.md"))
+        (rows,) = re.findall(r"^\| It asks \|.*\n\|[-| ]+\|\n((?:\|.*\n)+)", written("docs/proposing.md"), re.M)
+        asked = re.findall(r"^\| «([^»]+)»", rows, re.M)
+        self.assertTrue(asked)
+        for said in asked:
+            with self.subTest(said=said):
+                self.assertIn(re.sub(r"\d+", "{n}", said.removesuffix(" OK?")), told)  # the picker adds it
+
 
 class KeyTests(unittest.TestCase):
     def table(self) -> set[str]:

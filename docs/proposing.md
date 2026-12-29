@@ -78,7 +78,7 @@ A plan ends by itself once nothing of it is left to do, and stays in the frame u
 
 - **A finished plan is retired whole.** A plan is finished once every numbered row of it has passed, was accepted or
   closed by you, was skipped with Scope off, or is of documents alone. The next approval, of a close too, retires it
-  whole into `.frame/retired/`, under a name made from its text.
+  whole into `.frame/retired/`, under a name made from its text; taking on a plan or answering about a step does not.
 - **Finished, it stays closed.** Whatever changes its code later, none of its tasks opens again, and its commands run no
   more. A change to what it built is a new plan, and its path rules hold until it is retired.
 - **A step nobody reviewed keeps its plan.** The plan stays, and counts as open, until you answer for that step in the
@@ -181,8 +181,8 @@ opens, and the agent is told each mend in a line: the row, and what it is now.
 - **A plan brought back without its task.** A task the new rows still rest on is added as you approved it, and so is
   the task of a step laid out again alone. One that nothing rests on stays as it is.
 - **What still goes back.** What would count as a pass is never guessed, so a command check with no command or one over
-  two lines goes back. So does a path rule with no path of the project, a contract naming no step, a row too long to
-  read, and one with a label left out.
+  two lines goes back. So does a path rule with no path of the project, a contract naming no step, a row with no
+  label, and a plan too large as a whole.
 - **Words another plan has.** A task or a step in the words of another plan, approved or waiting in the picker, goes
   back before you see it. Your frame holds each such row once, so your OK could not have written it.
 - **Never after your OK.** You approve the plan as the picker shows it, and nothing in it is mended from then on.
@@ -299,7 +299,8 @@ rows, is ticked at first. Beside it stand Security, Concurrency and Failures, ea
   its lens then says so.
 - **A step in other words is a new one.** In a plan laid out again, it brings such a reviewer one look more, and the
   picker counts those steps.
-- **Where there is nothing to tick.** The picker shows no Lenses where you only close rows or change one check.
+- **Where there is nothing to tick.** The picker shows no Lenses where you only close rows, change checks or answer
+  about a step.
 
 #### When a tick counts
 
@@ -323,7 +324,6 @@ back to the agent with OK, as any row you mark No does, but for the last: a no t
 | «Nothing here is planned for it. Leave it for later?» | The plan goes without it, and keeps it in Found. |
 | «Is reading the change enough for this row?» | The review reads the row. The agent had named no check for it. |
 | «7 rows you approved. OK?», under Taken out of the plan | They leave the plan. The first four stand under the question, and all of them under `d`. |
-| «2 plans are open already. Add this one too?» | The plan is added beside them. |
 | «Nothing is checked unless Git filters run here, as you. Let them run?» | They run at each snapshot of this project from then on. What each runs stands under `d` (see [trust](trust.md#n34)). |
 
 Git filters are asked about once in a project. Your yes covers the commands you were shown, so where one changed before
@@ -343,8 +343,8 @@ One press builds the whole plan, and what it writes is what you were shown.
 - **A plan changed under the press.** If a plan the approval would retire changes while it is written, nothing is
   written: approve it again from what now stands.
 - <a id="n6"></a>**Nothing is to be built toward a plan before you approve it.** While a plan waits in the picker, every
-  prompt tells the agent so. Files changed while it waits open that turn's end with a failure, which the band shows as
-  an alert until the plan is approved or withdrawn.
+  prompt tells the agent so. Files changed while it waits are told at that turn's end as a failure, which the band shows
+  as an alert until the plan is approved or withdrawn.
 - **The failure, as it reads.** «frame-loop: … · changed · … in the picker · not approved». Files that hold nothing
   but blank space do not count.
 
@@ -412,8 +412,8 @@ without reading.
 - <a id="n8"></a>**A question you answered is not asked again.** When a plan comes back after your change, a row whose
   words and question are unchanged keeps your yes, and one you marked No keeps your no.
 - **Laid out again over a plan you approved,** each question of a part you said yes to and each risk you took shows as
-  answered. The part the agent's reason is about is asked again, and so are a task in the agent's words, an extra and a
-  part to be asked at the end.
+  answered. The part the agent's reason is about is asked again, and so are an extra and a part to be asked at the
+  end.
 - **An answer is one row's.** Where several rows ask the same in the same words, each keeps its own answer, and all are
   asked again where one of them came or went.
 - **A close asks under its reason.** Your yes to close a row goes over to a newer close only where the reason has the
@@ -553,6 +553,8 @@ A plan in the frame file that no approval on this machine holds waits apart, so 
   «frame-loop: .frame/frame.json · 1 plan approved elsewhere · waiting · not checked here».
 - **Taken on in one press.** Ask the agent to take it on: the picker shows the plan as it stands, and one press makes
   it yours here, with nothing in the file changed. Its work is then carried, done and checked as any plan's.
+- **It counts as open once you take it on.** Where as many plans are open as may be, OK builds nothing until one of them
+  ends.
 - **What a review looks for** is yours to tick there, as for any plan.
 - **A reviewer asked once per step** needs your yes, since nobody here knows what it was sent elsewhere. A no leaves it
   out, and takes the plan on all the same.
