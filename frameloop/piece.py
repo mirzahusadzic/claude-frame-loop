@@ -1353,11 +1353,14 @@ def _off_plan(project: Path, tags: set, tree: claims.Tree) -> dict:
 
 
 def too_large(project: Path, where: Path, cid: str, plan: str) -> bool:
-    """Whether a step's change was past what a review reads at its last done, as the review kept there says."""
+    """Whether a step's change was past what a review reads at the newest address it was done at, as the review kept
+    there says. A done of the very turn its split was approved in keeps no address, as the step had left the plan by
+    that turn's end, and nobody read its work: it takes no refusal back."""
     from frameloop import review  # it reads the pieces, so it is reached only when asked
 
-    done = last_done(work.chain(project, where), cid)
-    return "large" in (review.kept(where, plan, done[1]) or {} if done else {})
+    ends = (dict(snap.addresses).get(cid) for snap in reversed(work.chain(project, where).snaps))
+    at = next((each for each in ends if each is not None), None)
+    return at is not None and "large" in (review.kept(where, plan, at) or {})
 
 
 def left_of(project: Path, where: Path, held: work.Chain, tree: str, cid: str, owners: Owners) -> dict:
