@@ -9,13 +9,21 @@ import collections
 import difflib
 
 FINE = 262144  # texts of so many characters go to difflib whole, as every release before followed them
-GAP = 250_000  # between two matched lines, so many pairs of lines are looked at; past them the stretch is replaced
+GAP = 250_000  # between two matched lines, so many pairs of lines are looked at; past them it is taken by itself again
+DEEP = 20  # and so often at most, after which it is replaced whole: the time stays bounded where each time finds little
 
 
 def opcodes(old: list, new: list) -> list:
     """The change from the lines `old` to the lines `new`."""
     if max(sum(len(line or "") for line in side) for side in (old, new)) <= FINE:  # a line known as another's is None
         return _fine(old, new)
+    return _between(old, new, DEEP)
+
+
+def _between(old: list, new: list, deep: int) -> list:
+    """The change between two long stretches, by the lines that stand once in each. What is left between two of those
+    and is still long is taken by itself again, since a line that stands twice in the file may stand once there: called
+    replaced whole, two edits far apart would take over each line between them."""
     found: list = []
     i = j = 0
     for at, there in [*_anchors(old, new), (len(old), len(new))]:
@@ -25,7 +33,12 @@ def opcodes(old: list, new: list) -> list:
         while at - back > i and there - back > j and old[at - back - 1] == new[there - back - 1]:
             back += 1
         was, now = old[i : at - back], new[j : there - back]
-        change = _fine(was, now) if len(was) * len(now) <= GAP else [("replace", 0, len(was), 0, len(now))]
+        if len(was) * len(now) <= GAP:
+            change = _fine(was, now)
+        elif deep and len(was) + len(now) < len(old) + len(new):
+            change = _between(was, now, deep - 1)
+        else:
+            change = [("replace", 0, len(was), 0, len(now))]
         for kind, i1, i2, j1, j2 in change:
             _put(found, kind, i + i1, i + i2, j + j1, j + j2)
         i, j = _put(found, "equal", at - back, min(at + 1, len(old)), there - back, min(there + 1, len(new)))

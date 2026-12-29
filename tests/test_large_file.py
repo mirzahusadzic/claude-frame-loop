@@ -177,10 +177,40 @@ class CompareTests(unittest.TestCase):
 
     def test_a_long_stretch_with_no_line_that_stands_once_is_put_in_the_place_of_the_other(self):
         old, new = ["head\n", *["a\n", "b\n"] * 900, "foot\n"], ["head\n", *["b\n", "b\n", "a\n"] * 800, "foot\n"]
-        with mock.patch.object(compare, "FINE", 1000):
+        with (
+            mock.patch.object(compare, "FINE", 1000),
+            mock.patch.object(compare, "_anchors", wraps=compare._anchors) as looked,
+        ):
             change = compare.opcodes(old, new)
         self.assertChange(old, new, change)
         self.assertEqual([kind for kind, *_ in change], ["equal", "replace", "equal"])
+        self.assertEqual(looked.call_count, 2)  # the file and then the stretch, which got no shorter
+
+    def test_two_edits_far_apart_are_two_changes_though_no_line_around_them_stands_once_in_the_file(self):
+        old = [f"row_{n}\n" for n in range(3000)] * 2
+        new = [*old[:200], "first\n", *old[200:2700], "last\n", *old[2700:]]
+        with mock.patch.object(compare, "FINE", 1000):
+            self.assertEqual(
+                compare.opcodes(old, new),
+                [
+                    ("equal", 0, 200, 0, 200),
+                    ("insert", 200, 200, 200, 201),
+                    ("equal", 200, 2700, 201, 2701),
+                    ("insert", 2700, 2700, 2701, 2702),
+                    ("equal", 2700, 6000, 2702, 6002),
+                ],
+            )
+
+    def test_a_stretch_is_taken_again_so_often_and_no_more(self):
+        old = [f"row_{at}\n" for n in range(3000) for at in (n, n - 1)]  # each time the last row alone stands once
+        new = [line for row in old for line in (row, "}\n")]
+        with (
+            mock.patch.object(compare, "FINE", 1000),
+            mock.patch.object(compare, "_anchors", wraps=compare._anchors) as looked,
+        ):
+            change = compare.opcodes(old, new)
+        self.assertChange(old, new, change)
+        self.assertLessEqual(looked.call_count, 2 * compare.DEEP + 1)
 
     def test_a_line_known_as_another_steps_is_no_text_to_measure(self):
         self.assertEqual(compare.opcodes(["a\n"], [None, "a\n"]), [("insert", 0, 0, 0, 1), ("equal", 0, 1, 1, 2)])

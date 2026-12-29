@@ -499,12 +499,20 @@ These keep [a piece's own lines](docs/working.md#n13): which work is a piece's o
 - **Of a retired plan** nothing taken out is kept, so the chain does not grow with old plans, but for what left its file gone. One whose file is only away keeps its own (`piece.stored_cuts`).
 - **Kept with the done.** A piece declared done has its address committed under `addresses` beside `done` (`piece.done_addresses`), and where a turn's commands moved it from there, the address they left it at under `left`. An earlier done's pair by that release and this one is kept in `addresses.json`, newest `machine.ADDRESSES_KEEP`, read only where the watch vouches for its bytes (`piece._translated`, `watch.own`), so a pair another hand writes is worked out again.
 
+#### A line two steps changed
+
+These keep [a step's own lines](docs/checking.md#n18) in a review where two steps of a turn change the same place. Git's diff and the tool's may each call another line the one that moved, so a new line stood as unchanged in both reviews and its task passed.
+
+- **Moved by a later step.** A line one step wrote and a later one took out and made again is the later step's, and stands in its review as added alone (`piece._woven`). It is no other step's by then, so no other review would show it (`tests/test_every_line_read.py`).
+- **One no step wrote** stays on both sides however it was moved, so a review shows it as moved and never as new. So does one a hand wrote or moved, which is told as changed outside the plan.
+
 #### A large file, line by line
 
 These keep [a file followed through later changes](docs/working.md#n13) where it is large. Held whole past the size a review may read, one that two steps of a turn changed let neither pass, and no split of a step helped.
 
 - **Followed up to `work.TEXT_BYTES`.** That bound stands well over `review.LIMIT_BYTES`, so each step's own part of such a file can be cut out for its review (`tests/test_large_file.py`).
 - **Compared within a bound.** Past `compare.FINE` two texts are matched by the lines that stand once in each, and only a stretch between them within `compare.GAP` goes to `difflib`. Given a large text of lines that repeat, `difflib` alone took over a minute.
+- **A long stretch taken again.** One past that bound is matched by itself, `compare.DEEP` times at most, as a line that repeats in the file may stand once there (`compare._between`). Called replaced whole, two edits far apart took over each line another step wrote between them.
 - **An ordinary file as before.** Up to `compare.FINE` a change is told as every release told it, so no owner or address there is worked out in another way.
 - **One held whole before** is followed again as a turn ends, each line its last window's, once every step that held it left with its plan (`piece._by_lines`). Where one held it unknown it waits until no step of the frame was done before, so no done step opens by it.
 

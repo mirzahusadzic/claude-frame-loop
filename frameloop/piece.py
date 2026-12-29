@@ -757,7 +757,8 @@ def _woven(old: list, olds: list, windows: list, mine: frozenset) -> list:
     from window to window with whose window put it in and whose took it out, so what another took out is in neither
     side, and what they took out is theirs whoever wrote it. A line of the project's own or theirs that another took
     out and they put back as it was is no change, nor is one they took out and another put back. One of another's that
-    they took out and made again is theirs, so it stands after alone."""
+    they took out and made again is theirs, so it stands after alone: on both sides, git's own diff may call it
+    unchanged, and no other review has it, as it is no other piece's now. One no piece wrote stays on both."""
     first = [[line, None, None] for line in old]  # each line, whose window put it in, whose took it out
     found = there = list(first)
     for owner, new in windows:
@@ -783,7 +784,13 @@ def _woven(old: list, olds: list, windows: list, mine: frozenset) -> list:
                 was[2] = now[1]  # they took it out and another put it back as it was: no change of theirs
             elif was[2] in mine and tag is not None and tag not in mine:
                 was[2] = tag
-    return [line for line, put, took in found if put not in mine and (took is None or took in mine)]
+    made = {line for line, put, took in found if put in mine and took is None}
+    before = []
+    for line, put, took in found:
+        again = took in mine and line in made and put is not None and not _nobody(put)
+        if put not in mine and not again and (took is None or took in mine):
+            before.append(line)
+    return before
 
 
 def _tags(owners: dict, path: str, text) -> list:
