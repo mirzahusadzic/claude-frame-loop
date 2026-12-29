@@ -242,11 +242,18 @@ def _full(project: Path, plan: Optional[str] = None, seen: Optional[hooks.Seen] 
 
 def _one_more(project: Path, held: dict, seen: Optional[hooks.Seen] = None) -> list[str]:
     """The plans open now where approving this proposal would open one more than a root holds; none for a close or an
-    answer about a step, which open none. The work is looked at only where the frame names as many plans."""
+    answer about a step, which open none."""
+    seen = _beside(project, held, seen)
+    return hooks.open_beside(seen, held.get("plan")) if seen is not None else []
+
+
+def _beside(project: Path, held: dict, seen: Optional[hooks.Seen] = None) -> Optional[hooks.Seen]:
+    """The frame and the work as they stand, looked at only where this proposal may open one plan more than a root
+    holds: where it opens one at all, and the frame names as many already."""
     named = claims.plans(claims.load(project).frames.get("") or {})
     if len(named) < proposal.OPEN_PLANS or held["kind"] not in ("piece", proposal.TAKE):
-        return []
-    return hooks.open_beside(seen or hooks.see_anyway(project), held.get("plan"))
+        return None
+    return seen or hooks.see_anyway(project)
 
 
 def _asked_before(project: Path, reason) -> Optional[str]:
@@ -836,11 +843,12 @@ def show(ref: str) -> int:
     which the band sends back with the person's pick; the switch the picker goes by; and `settled`, the questions of a
     plan the person already said yes to; `leaves`, the rows a plan laid out again would leave; `revision`, for a plan
     laid out again, the checks it held before and what it adds, revises and carries; `full`, why it cannot be
-    approved while the root holds as many plans open as it may, '' where it can; `filters`, each Git filter command the
-    person has not answered for; `lenses`, each lens the person may tick for it; and `ticked`, what the picker says of
-    the calls the ticks take. A close whose rows moved since it was kept, as another plan was approved before it, is
-    built again and shown as it then is, under an id of its own, and so is an amend whose plan moved or a check of
-    which was answered since; with nothing left of it, `gone` says why."""
+    approved while the root holds as many plans open as it may, '' where it can, and `blocking`, the rows still open in
+    those plans, by which a close can make room; `filters`, each Git filter command the person has not answered for;
+    `lenses`, each lens the person may tick for it; and `ticked`, what the picker says of the calls the ticks take. A
+    close whose rows moved since it was kept, as another plan was approved before it, is built again and shown as it
+    then is, under an id of its own, and so is an amend whose plan moved or a check of which was answered since; with
+    nothing left of it, `gone` says why."""
     project, refused = _project()
     held = proposal.read(machine.folder(project), ref) if refused is None else None
     if held is None:
@@ -851,6 +859,7 @@ def show(ref: str) -> int:
         if gone:
             return _gone(gone, {"proposal": None})
         held = held if name == held[0]["id"] else proposal.read(where, name)
+    seen, plan = _beside(project, held[0]), held[0].get("plan")
     return _answer(
         {
             "proposal": held[0],
@@ -859,7 +868,8 @@ def show(ref: str) -> int:
             "settled": proposal.settled(project, where, held[0]),
             "leaves": proposal.leaving(project, held[0]),
             "revision": proposal.revision(project, held[0]),
-            "full": words.third_plan(names) if (names := _one_more(project, held[0])) else "",
+            "full": words.third_plan(names) if seen and (names := hooks.open_beside(seen, plan)) else "",
+            "blocking": hooks.open_rows(seen, plan) if seen else [],
             "filters": _filters_to_ask(project, where, held[0]),
             "lenses": _lenses_told(project, where, held[0]),
             "ticked": _ticked_told(project, where, held[0]),

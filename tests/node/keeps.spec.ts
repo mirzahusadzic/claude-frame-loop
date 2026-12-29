@@ -35,7 +35,7 @@ test('a plan sent again takes the place of the one about the same plan, open or 
   assert.deepEqual([ids(open.state), replaced(open.effects)], ['8 3', ['2 by 8']])
 })
 
-test('an amend takes the place of one whose every check it changes, and a close that of one that names a row it names', () => {
+test('an amend takes the place of one whose every check it changes, and a close that of one whose every row it names', () => {
   const by = 'IM2.amend1'
   const other = { ...AMEND.amend.changes[0]!, replaces: 'IM2', by }
   const second = { ...AMEND, id: '6', amend: { ...AMEND.amend, changes: [other] }, ledger: { items: [{ ...AMEND.ledger.items[0]!, id: by }] } }
@@ -48,7 +48,8 @@ test('an amend takes the place of one whose every check it changes, and a close 
   assert.equal(ids(now), '1 2 8 5')
   assert.equal(ids(run([proposed({ ...AMEND, id: '9' })], now).state), '1 2 8 5 9')
   const close = (about: string | string[]) => proposed({ ...CLOSE, id: '8', reason: { words: 'It is done.', about } })
-  assert.equal(ids(run([close('A second.')], state).state), '1 2 4 6 8')
+  assert.equal(ids(run([close('A second.')], state).state), '1 2 4 6 5 8') // one row of two alone: the other would be lost
+  assert.equal(ids(run([close(['A second.', 'A task.', 'A third.'])], state).state), '1 2 4 6 8')
   assert.equal(ids(run([close('A third.')], state).state), '1 2 4 6 5 8')
 })
 
@@ -58,7 +59,9 @@ test('the answer to a change of one plan is never another plan, which waits behi
   assert.deepEqual([ids(other.state), other.state.open?.changed, replaced(other.effects)], ['2 3', 'keep the order', []])
   const answer = run([proposed({ ...BACK, id: '6' })], other.state)
   assert.deepEqual([ids(answer.state), answer.state.open?.changed], ['6 3', ''])
-  assert.equal(ids(run([proposed(CLOSE)], changed).state), '5') // closed instead, as an answer may be
+  const close = (about: string) => proposed({ ...CLOSE, reason: { words: 'It is done.', about } })
+  assert.equal(ids(run([close('delete removes a note by its number.')], changed).state), '5') // closed instead, as an answer may be
+  assert.equal(ids(run([close('A task.')], changed).state), '2 5') // and a close of another plan's task is none
 })
 
 test('no key of the picker falls through to the prompt, drawn there or not', () => {

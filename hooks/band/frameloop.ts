@@ -65,10 +65,11 @@ const ticksOf = (o: Open): string[] => {
 // question of a plan the person already said yes to, by its part's words and the question; null where it was not.
 // `revision`: for a plan laid out again, the checks its plan held before, read as a proposal's are, and the tasks and
 // commands it adds, revises and carries, each as [tasks, commands]; `full`: why it cannot be approved while as
-// many plans are open as there may be, '' where it can; `filters`: each Git filter they never answered for;
+// many plans are open as there may be, '' where it can; `blocking`: then each row still open in those plans, by which a
+// close can make room; `filters`: each Git filter they never answered for;
 // `lenses`: what its reviews may look for, each ticked or not, with who reviews it; none where the plan offers none;
 // `ticked`: what the picker says of the calls those take
-export type Shown = { id: string; proposal: Proposal; shown: string; check: 'on' | 'off'; settled: string[]; leaves: string[]; full: string; filters: string[]; lenses: Lens[]; ticked: Record<string, string>; revision?: Revision }
+export type Shown = { id: string; proposal: Proposal; shown: string; check: 'on' | 'off'; settled: string[]; leaves: string[]; full: string; blocking: string[]; filters: string[]; lenses: Lens[]; ticked: Record<string, string>; revision?: Revision }
 const count = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x > 0 ? Math.floor(x) : 0)
 const pair = (x: unknown): [number, number] => [count(list(x)[0]), count(list(x)[1])]
 export const revisionOf = (x: unknown): Revision | undefined => {
@@ -96,7 +97,7 @@ export const shownOf = (ran: Ran, id: string): Shown | null => {
   const now = str(obj(out?.proposal).id) || id // another than the one asked for, where it was built again
   const proposal = ran.exitCode === 0 ? proposalOf(out?.proposal, now) : null
   return proposal && typeof out?.shown === 'string'
-    ? { id: now, proposal, shown: out.shown, check: out.check === 'on' ? 'on' : 'off', settled: settledOf(out.settled), leaves: wordsOf(out.leaves), full: str(out.full), filters: wordsOf(out.filters),
+    ? { id: now, proposal, shown: out.shown, check: out.check === 'on' ? 'on' : 'off', settled: settledOf(out.settled), leaves: wordsOf(out.leaves), full: str(out.full), blocking: wordsOf(out.blocking), filters: wordsOf(out.filters),
       lenses: lensesOf(out.lenses), ticked: tickedOf(out.ticked), ...(revisionOf(out.revision) ? { revision: revisionOf(out.revision) } : {}) }
     : null
 }

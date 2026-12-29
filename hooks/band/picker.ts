@@ -1,9 +1,10 @@
 // The picker as plain data: (state, event) -> (state, effects). One proposal is open at a time; one
 // stored while it is open waits its turn and never takes its place, unless it is about the same plan,
-// or the session's answer to the person's change, which takes the older one's place. A plan
+// or the session's answer to the person's change of it, which takes the older one's place. A plan
 // asks no model before approval, so it opens with its rows at once. The picker closes three ways only: OK, a change
 // of the person's, and esc, which leaves the proposal waiting with its answers until /frame-loop. A change closes it
 // only while the session answers: after its turn the picker is open again, on the new proposal or on the same one.
+// One that waits steps in front of the open one in one case, `inFront`.
 // Effects are data the shell carries out: run the writer, read a waiting proposal back, submit the approval's
 // sentence, bring the pane's ring to the cursor or its open line, or tell the session one proposal took another's
 // place. Enter on a row opens one line under it with the keyboard in it.
@@ -18,9 +19,10 @@ import { LABELS } from './labels'
 import { answerKey, bare, changesOf, declinedOf, firstCursor, firstGroup, groupOf, groupRows, groupsOf, INPUT, isAnswer, isOffered, noesOf, openCursor, rowsOf, shown, stopsOf, toReview } from './view'
 import type { RowView } from './view'
 
-type Shown = { id: string; proposal: Proposal; shown: string; check: 'on' | 'off'; settled?: string[]; leaves?: string[]; full?: string; filters?: string[]; lenses?: Lens[]; ticked?: Open['ticked']; revision?: Open['revision'] }
+type Shown = { id: string; proposal: Proposal; shown: string; check: 'on' | 'off'; settled?: string[]; leaves?: string[]; full?: string; blocking?: string[]; filters?: string[]; lenses?: Lens[]; ticked?: Open['ticked']; revision?: Open['revision'] }
 export type Event =
   | ({ type: 'proposed'; was?: string } & Shown) // stored, read back; `was`, the one it was built again from
+  | ({ type: 'front' } & Shown) // a close that waits, read back to step in front of a plan held back (`inFront`)
   | { type: 'lost'; id: string; why?: string } // one that could not be read back, or can be approved no more, and why
   | ({ type: 'reshown' } & Shown) // changed under it, or the switch with it
   | { type: 'move'; by: 1 | -1 } // the cursor on to the next stop, or back, the ring with it
@@ -103,17 +105,38 @@ const after = (s: Picker, effects: Effect[], unwritten: boolean, why = ''): Step
 // What a proposal is about, kept of one that waits.
 const aboutOf = (p: Proposal): About => ({
   kind: p.kind, place: p.place, ...(p.plan ? { plan: p.plan } : {}), ...(p.amend ? { checks: changesOf(p).map(c => c.replaces) } : {}),
-  ...(p.kind === 'close' ? { rows: [p.reason?.about ?? []].flat() } : {}),
+  ...(p.kind === 'close' ? { rows: named(p) } : {}),
 })
 // Whether a proposal takes the place of an older one: of its kind and place, about the same plan of the frame, or a new
-// plan as it is. An amend takes only one each of whose checks it changes too, or a change of that one would be lost
-// without a word; a close one that names a row it names too; any other stays, so a plan brought back never drops one
-// that waits beside it.
+// plan as it is. An amend takes only one each of whose checks it changes too, and a close one each of whose rows it names
+// too, or a change or a row of that one would be lost without a word; any other stays, so a plan brought back never
+// drops one that waits beside it.
 const takes = (now: About, was: About): boolean =>
   now.kind === was.kind && now.place === was.place && (now.plan ?? '') === (was.plan ?? '') &&
-  (now.checks === undefined || (!!was.checks && was.checks.every(id => now.checks!.includes(id)))) && (now.rows === undefined || now.rows.some(row => was.rows?.includes(row)))
-// Whether two proposals are plans apart: the session's answer to a change of one is never the other.
-const apart = (now: About, was: About): boolean => now.kind === 'piece' && was.kind === 'piece' && (now.plan ?? '') !== (was.plan ?? '')
+  (now.checks === undefined || (!!was.checks && was.checks.every(id => now.checks!.includes(id)))) && (now.rows === undefined || (!!was.rows && was.rows.every(row => now.rows!.includes(row))))
+// The rows a proposal's reason names; and the tasks and steps of a plan of the frame, the one its reason is about among
+// them, as the plan may word that one anew. A row under a step is none, as another plan may have its words too, and a new
+// plan has none, as a close names only what the frame holds.
+const named = (p: Proposal): string[] => [p.reason?.about ?? []].flat()
+const rowsIn = (p: Proposal): string[] => {
+  const under = new Set(p.items.flatMap(i => i.parts.map(part => part.words)))
+  return p.plan ? [...p.items.map(i => i.words), ...named(p).filter(words => !under.has(words))] : []
+}
+// Whether a proposal is the session's answer to the person's change of another: about the same plan, or a new plan as it
+// is; a close, about a row the other close names too, or a task or a step of the other's plan. Any other waits behind it.
+const answers = (now: Proposal, was: Proposal): boolean => {
+  if (now.kind !== 'close' && was.kind !== 'close') return (now.plan ?? '') === (was.plan ?? '')
+  const [close, other] = now.kind === 'close' ? [now, was] : [was, now]
+  return (other.kind === 'close' ? named(other) : rowsIn(other)).some(row => named(close).includes(row))
+}
+// The close that steps in front of the open plan, by its id: where two other plans are open and hold that one back, the
+// oldest that waits and names a row of theirs still open, as it can make room. '' where none does, and while anything of
+// the person's on the plan is under way, which it would take from them: a change or a line, an OK, or what waits for one
+// to end; nor one they closed by esc.
+export const inFront = ({ open: o, waiting }: Picker): string => {
+  if (!o?.blocking || o.aside || o.changed || o.changing || o.given || isWriting(o) || o.sends || o.follows) return ''
+  return waiting.find(w => w.rows?.some(row => o.blocking!.includes(row)))?.id ?? ''
+}
 // The lenses offered now, each ticked as the person left it on screen: the ticks are theirs, whatever plan comes in the
 // place of the one they were looking at.
 const ticksKept = (now: Lens[], was: Lens[] = []): Lens[] => {
@@ -122,9 +145,11 @@ const ticksKept = (now: Lens[], was: Lens[] = []): Lens[] => {
 }
 // A proposal opened: its rows as they stand, each answered before answered yes, the cursor on the first left.
 const opened = (e: Shown, previous?: Open): Open => {
-  const kept = previous && !previous.proposal.amend && !e.proposal.amend ? keptOf(previous) : []
+  // a yes to close a row was given under the reason that stood over it
+  const anew = !!e.proposal.amend || (e.proposal.kind === 'close' && e.proposal.reason?.words !== previous?.proposal.reason?.words)
+  const kept = previous && !previous.proposal.amend && !anew ? keptOf(previous) : []
   const o: Open = {
-    id: e.id, proposal: e.proposal, shown: e.shown, check: e.check, settled: e.settled ?? [], leaves: e.leaves ?? [], ...(e.full ? { full: e.full } : {}), ...(e.filters?.length ? { filters: e.filters } : {}), ...(e.lenses?.length ? { lenses: ticksKept(e.lenses, previous?.lenses), ticked: e.ticked ?? {} } : {}), ...(e.revision ? { revision: e.revision } : {}), cursor: '', answered: [], kept,
+    id: e.id, proposal: e.proposal, shown: e.shown, check: e.check, settled: e.settled ?? [], leaves: e.leaves ?? [], ...(e.full ? { full: e.full, blocking: e.blocking ?? [] } : {}), ...(e.filters?.length ? { filters: e.filters } : {}), ...(e.lenses?.length ? { lenses: ticksKept(e.lenses, previous?.lenses), ticked: e.ticked ?? {} } : {}), ...(e.revision ? { revision: e.revision } : {}), cursor: '', answered: [], kept,
     changing: '', typed: '', changed: '', details: '', help: false, aside: false, writing: false, failed: '',
   }
   const answered = previous && sameAmend(previous.proposal, o.proposal) ? previous.answered : keptAnswers(o)
@@ -133,6 +158,9 @@ const opened = (e: Shown, previous?: Open): Open => {
   const group = firstGroup(said)
   return { ...said, group, cursor: openCursor({ ...said, group }) }
 }
+// A plan a close stepped in front of, open again with what they answered and ticked in it; its yeses only where it is
+// the very one they read.
+const back = (e: Shown, was: Open): Open => opened(e, e.shown === was.shown ? was : { ...was, answered: [] })
 // The steps asked about anew in the place of those the person was asked about: closed as they left it where it asks
 // nothing they had not seen. An OK that waited was for how those steps stood then, so it opens for a new one.
 const askedAnew = (e: Shown, was: Open): Open => {
@@ -293,23 +321,28 @@ const stepped = (s: Picker, e: Event): Step => {
       return { state: { ...s, open: opened(e), waiting, ever: true, closing: '' }, effects: [{ kind: 'focus' }] }
     }
     if (o && over && asks && !isWriting(o)) return { state: { ...s, open: askedAnew(e, o) }, effects: [{ kind: 'focus' }] }
-    if (o && !asks && !isWriting(o) && (o.changed ? !apart(about, aboutOf(o.proposal)) : takes(about, aboutOf(o.proposal)))) {
-      // one about the same plan, or the session's answer to their change, takes the open one's place, which is dropped
-      // unwritten; a row whose words and question stand unchanged keeps their yes
+    if (o && !asks && !isWriting(o) && (e.was === o.id || (o.changed ? answers(e.proposal, o.proposal) : takes(about, aboutOf(o.proposal))))) {
+      // one built again of it, one about the same plan, or the session's answer to their change, takes the open one's
+      // place, which is dropped unwritten; a row whose words and question stand unchanged keeps their yes
       return { state: { ...s, open: opened(e, o), ever: true, closing: '' }, effects: [{ kind: 'replaced', id: o.id, by: e.id }, { kind: 'focus' }] }
     }
-    const waited = s.waiting.filter(w => takes(about, w))
-    const was = waited.find(w => w.was)?.was
+    const waited = s.waiting.filter(w => w.id === e.was || takes(about, w))
+    const was = asks ? waited.find(w => w.was)?.was : undefined // a plan's answers are that plan's alone
     const entry = { id: e.id, ...about, ...(was ? { was } : {}) }
     if (o && waited.length) { // in the place of the first, and of any other about the same plan, as its amends
       const waiting = s.waiting.flatMap(w => (w === waited[0] ? [entry] : waited.includes(w) ? [] : [w]))
       return { state: { ...s, waiting }, effects: asks ? [] : waited.map(w => ({ kind: 'replaced' as const, id: w.id, by: e.id })) }
     }
     if (o) return { state: { ...s, waiting: [...s.waiting, entry] }, effects: [] }
-    const left = s.waiting.find(w => w.id === e.id)?.was // as they left it when a plan came in front
+    const left = s.waiting.find(w => w.id === e.id)?.was // as they left it when a plan or a close came in front
     const told = e.was ? [...s.told, replacedTold(e.was)] : s.told // built again before it was ever shown
     const waiting = s.waiting.filter(w => w.id !== e.id && w.id !== e.was)
-    return { state: { ...s, open: left ? askedAnew(e, left) : opened(e), waiting, told, ever: true, closing: '' }, effects: [] }
+    return { state: { ...s, open: !left ? opened(e) : asks ? askedAnew(e, left) : back(e, left), waiting, told, ever: true, closing: '' }, effects: [] }
+  }
+  if (e.type === 'front') { // asked again as it changes places, as they may have acted since; the plan is the next after it
+    if (!o || inFront(s) !== e.id) return same_
+    const waiting = [{ id: o.id, ...aboutOf(o.proposal), was: o }, ...s.waiting.filter(w => w.id !== e.id)]
+    return { state: { ...s, open: opened(e), waiting, closing: '' }, effects: [{ kind: 'focus' }] }
   }
   // closed the first time, so a line they type next is a message, no change; open again, it stays as they have it
   // an OK asked again that they took back meanwhile stays taken back
@@ -352,7 +385,7 @@ const stepped = (s: Picker, e: Event): Step => {
       // an OK that waits is for the bytes it was pressed on: asked for by those alone, the writer refuses it and says why
       if (o.given && other) return set(writing(o), [{ kind: 'approve', id: o.id, args: approveArgs(o) }])
       // `show` answers what the plan revises, so none given is none: what was shown before is dropped, never kept stale
-      const next: Open = { ...o, proposal: e.proposal, shown: e.shown, check: e.check, settled: e.settled ?? o.settled, leaves: e.leaves ?? o.leaves, full: e.full ?? o.full, filters: e.filters ?? o.filters, lenses: e.lenses ? ticksKept(e.lenses, o.lenses) : o.lenses, ticked: e.ticked ?? o.ticked, revision: e.revision }
+      const next: Open = { ...o, proposal: e.proposal, shown: e.shown, check: e.check, settled: e.settled ?? o.settled, leaves: e.leaves ?? o.leaves, full: e.full ?? o.full, blocking: e.blocking ?? o.blocking, filters: e.filters ?? o.filters, lenses: e.lenses ? ticksKept(e.lenses, o.lenses) : o.lenses, ticked: e.ticked ?? o.ticked, revision: e.revision }
       if (other) {
         const fresh = { ...next, kept: next.proposal.amend || o.proposal.amend ? [] : next.kept, declined: keptNoes(o, next), answered: [], changing: '', typed: '', details: '' }
         const answered = keptAnswers(fresh)

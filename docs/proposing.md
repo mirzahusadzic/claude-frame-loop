@@ -410,6 +410,8 @@ without reading.
   part to be asked at the end.
 - **An answer is one row's.** Where several rows ask the same in the same words, each keeps its own answer, and all are
   asked again where one of them came or went.
+- **A close asks under its reason.** Your yes to close a row goes over to a newer close only where the reason has the
+  same words.
 
 #### When more than one plan waits
 
@@ -417,14 +419,23 @@ The picker shows one plan at a time.
 
 - **One open, the rest wait.** A plan kept while another is open waits behind it, and opens once that one is approved or
   withdrawn.
-- **What takes a place.** Only a plan about the same thing takes a place: the same plan brought back, or the same
-  checks changed anew. A new plan takes the place of another new one too, as neither changes a plan you have.
+- **What takes a place.** Only a plan about the same thing takes a place: the same plan brought back, the same checks
+  changed anew, or a close with every row of an older one. A new plan takes the place of another new one too, as neither
+  changes a plan you have.
+- **While the agent answers your change,** only a proposal about the plan you are changing takes its place, and any other
+  waits behind it. A close is about that plan where it names a task or a step of it.
+- **A close that can make room opens first.** Where the plans already open keep the one you read from being
+  approved, a close that names a row still open in one of them opens in front of it. Your plan waits behind it with your
+  answers and your lens ticks.
+- **Never over what you are doing.** Such a close waits while you type, while the agent answers your change, while an OK
+  waits or is written, and while the picker is closed by esc.
 - **What gives way is told.** The older one is dropped with nothing written, and the agent is told so at once. A plan
   closed with nothing written is told to it at your next prompt.
 - **What waits keeps up.** Where the plan you approve takes out a row that a waiting close names, the close opens about
   the rows still there. One with none left is closed with nothing written, and the transcript says why.
 - **The next plan is yours to read first.** OK builds nothing in the first second after a plan opens in another's place,
-  so a key you meant for the one before never approves it.
+  so a key you meant for the one before never approves it. Where a close opened first, y answers nothing in that second
+  either.
 - **Each project has its own picker.** Where the session moves to another project, the plans that wait stay with the one
   they are for, with your answers, and open again as it comes back. The band says meanwhile where a plan waits.
 

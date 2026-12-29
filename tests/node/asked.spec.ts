@@ -97,11 +97,14 @@ test('shown again once a plan ended, it can be built, and with one more open it 
   assert.deepEqual(other.answered, [])
 })
 
-test('why it waits is read from `show`', () => {
+test('why it waits is read from `show`, with the rows that take the places up', () => {
   const ran = (out: object, exitCode = 0) => ({ exitCode, stdout: JSON.stringify(out), stderr: '' })
   const { proposal, shown } = opened(PLAN)
   assert.equal(shownOf(ran({ proposal: PLAN, shown, check: 'on', full: FULL }), 'p7')?.full, FULL)
   assert.equal(shownOf(ran({ proposal: PLAN, shown, check: 'on' }), proposal.id)?.full, '')
+  const rows = ['Every note keeps its tags.', 'Notes can be exported.']
+  assert.deepEqual(shownOf(ran({ proposal: PLAN, shown, check: 'on', full: FULL, blocking: [...rows, 3] }), 'p7')?.blocking, rows)
+  assert.deepEqual(shownOf(ran({ proposal: PLAN, shown, check: 'on' }), 'p7')?.blocking, [])
 })
 
 test('what no work is planned for is asked about once: a yes leaves it for later, a no asks for its work', () => {

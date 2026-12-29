@@ -6,13 +6,13 @@ import { againOf, argvOf, keepsAt, parsed, goneOf, countedOf, digestsOf, isAsk, 
 import type { Proposed, Ran, Word } from './band/frameloop'
 import { AMEND_SCHEMA, LABELS, SCHEMA } from './band/labels'
 import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, completions, hung, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restTail, waitingRows, type Line } from './band/line'
-import { approvedTold, askHeld, changeTold, closedTold, elsewhere, EMPTY, held, INPUT, isWriting, paneKey, pickerLine, pickerOf, pickerTold, replacedTold, stepOf, withdrawable } from './band/picker'
+import { approvedTold, askHeld, changeTold, closedTold, elsewhere, EMPTY, held, inFront, INPUT, isWriting, paneKey, pickerLine, pickerOf, pickerTold, replacedTold, stepOf, withdrawable } from './band/picker'
 import type { Effect, Event } from './band/picker'
 import { across, listed as listOpen, nowOf, pressed, refusedOf, renewed, savedOf, saves, settingsOf, settingsRows, settingsScreen, UNASKED, verbFor, waited, waitsIn } from './band/settings'
 import type { Line as SettingsLine, Press } from './band/settings'
 import { closingOf, fit, heightOf, helpLines, helpNext, keyText, MAX_WIDTH, pageTo, paneScreen, screen, shown, stopsOf } from './band/view'
 import type { Screen, ScreenLine, Seg } from './band/view'
-import { answeredBy, keyOf, untilWritten, verbOf, without } from './band/waits'
+import { answeredBy, keyOf, oneAtATime, untilWritten, verbOf, without } from './band/waits'
 import type { Answer, Laid, Lens, Open, Picker, Place, Seat } from '../types'
 
 // The shell: host events into the picker's events, its effects carried out, the picker drawn in a pane of its own and
@@ -108,6 +108,10 @@ let paneAt = 0
 let overAt = -Infinity
 const SEEN_MS = 1000
 const pressesOk = (e: Event, o: Open | null) => e.type === 'approve' || (e.type === 'press' && (e.stop || o?.cursor) === 'ok')
+// The close that last stepped in front by itself, with no key of theirs: a yes meant for the plan before it answers
+// nothing of it as long.
+let front = ''
+const saysYes = (e: Event, o: Open | null) => o?.id === front && (e.type === 'yes' || (e.type === 'submit' && !e.text.trim()))
 let heldOnce = false
 let listed = false
 let room = { width: 0, rows: 0 }
@@ -513,16 +517,27 @@ const blockDrawn = ($: $, e: Parameters<$['ui']['resolve']>[0], lines: string[])
 // where what was begun there ends now, as the session may have left it meanwhile; else the one in hand.
 // How many pages the pane as it was last drawn breaks the list of keys into.
 const helpPages = (o: Open | null) => (o?.help && room.rows ? paneScreen(o, room.width, room.rows, project, '', false, true).pages ?? 1 : 1)
+let underWay = 0 // how many events are being carried out now, their effects with them
 const dispatch = async ($: $, event: Event, of?: Place, wrote?: () => void): Promise<string[]> => {
-  const at = draws
-  if (pressesOk(event, (await read($, picker)).open) && (await $.clock.now()) - overAt < SEEN_MS) return []
+  underWay++
+  try {
+    return await dispatched($, event, of, wrote)
+  } finally {
+    underWay--
+  }
+}
+const dispatched = async ($: $, event: Event, of?: Place, wrote?: () => void): Promise<string[]> => {
+  const at = draws, now = await $.clock.now(), { open } = await read($, picker)
+  if ((pressesOk(event, open) || saysYes(event, open)) && now - overAt < SEEN_MS) return []
   let effects: Effect[] = []
   let mine = of
   const given = event.type === 'help' ? { ...event, pages: helpPages((await read($, picker)).open) } : event
   let alone = false // opened by itself, as an OK that waited stands no more: that is as unseen as another's place
   await update($, picker, s => {
+    if (event.type === 'front' && underWay > 1) return s // what they just did is not carried out yet: asked again at the next tick
     const next = stepOf(s, given, of)
     effects = next.effects
+    if (event.type === 'front' && next.state !== s) [front, overAt] = [event.id, now]
     mine = of ?? s.at
     alone = event.type !== 'resume' && !!s.open?.given && s.open.aside && next.state.open?.aside === false
     return next.state
@@ -537,11 +552,11 @@ const dispatch = async ($: $, event: Event, of?: Place, wrote?: () => void): Pro
 }
 // Who reviews each lens offered, to tell whether one changed.
 const whoOf = (lenses: Lens[] = []) => lenses.map(l => `${l.name} ${l.who ?? ''} ${l.by ?? ''}`).join('\n')
-// Whether the frame moved under a proposal shown: it leaves out other rows now, waits for another plan to end, or
+// Whether the frame moved under a proposal shown: it leaves out other rows now, waits for another plan or row to end, or
 // has other Git filters to ask about; or the person chose another reviewer since, for the plan's rows or a lens.
-const moved = (got: { leaves: string[]; full: string; filters: string[]; lenses: Lens[] }, o: Open) =>
+const moved = (got: { leaves: string[]; full: string; blocking: string[]; filters: string[]; lenses: Lens[] }, o: Open) =>
   whoOf(got.lenses) !== whoOf(o.lenses) ||
-  got.leaves.join('\n') !== o.leaves.join('\n') || got.full !== (o.full ?? '') || got.filters.join('\n') !== (o.filters ?? []).join('\n')
+  got.leaves.join('\n') !== o.leaves.join('\n') || got.full !== (o.full ?? '') || got.blocking.join('\n') !== (o.blocking ?? []).join('\n') || got.filters.join('\n') !== (o.filters ?? []).join('\n')
 // The switch is not part of the proposal's digest. Read it with the proposal when the person asks to reopen, or after
 // their own switch, so the picker says whether the check is off; `drawn`, shown again all the same, where the header
 // changes with `onNext` alone.
@@ -587,6 +602,7 @@ const placed = async ($: $, verb: string, got: Extract<Proposed, { kind: 'stored
   const shownNowIs = await show($, got.id, of)
   if (!shownNowIs) return { deny: faultLine(verb, `${LABELS.cannotRun}: ${pathOf(of.folder, 'proposals', `${got.id}.json`)}`) }
   const notes = await dispatch($, { type: 'proposed', ...shownNowIs }, of)
+  await closeInFront($)
   const now = pickerOf(await read($, picker), of)
   if (held(now).includes(got.id)) return { result: [got.said, ...notes, `${LABELS.pickerNow} ${pickerLine(now)}`, LABELS.pickerActs].filter(Boolean).join('\n') }
   return { deny: [got.said, ...notes, faultLine('picker', LABELS.unplaced)].filter(Boolean).join('\n') }
@@ -709,12 +725,8 @@ const carry = async ($: $, fx: Effect, drawnAt: number, mine: Place, wrote?: () 
     }
     return became($, tried, ran, held, mine, ended, wrote)
   }
-  if (fx.kind === 'load') { // read again where a read fails, as one cut at its time does, before it counts as gone
-    let { got, gone } = await shownNowOr($, fx.id, mine)
-    for (let k = 1; k < LOOK_TRIES && !got && !gone; k++) {
-      await $.clock.sleep(LOOK_WAIT);
-      ({ got, gone } = await shownNowOr($, fx.id, mine))
-    }
+  if (fx.kind === 'load') {
+    const { got, gone } = await readBack($, fx.id, mine)
     if (gone || (got && got.id !== fx.id)) return remade($, fx.id, got, gone, mine) // what was approved before it took rows of it
     const ask = pickerOf(await read($, picker), mine).waiting.some(w => w.id === fx.id && isAsk(w)) // asked for again by the next line
     if (!got && !ask) $.ui.log(answered(closedTold(fx.id)))
@@ -723,6 +735,28 @@ const carry = async ($: $, fx: Effect, drawnAt: number, mine: Place, wrote?: () 
   }
   return []
 }
+// A proposal that waits, read to be shown: again where a read fails, as one cut at its time does, before it counts as gone.
+const readBack = async ($: $, id: string, mine?: Place) => {
+  let found = await shownNowOr($, id, mine)
+  for (let k = 1; k < LOOK_TRIES && !found.got && !found.gone; k++) {
+    await $.clock.sleep(LOOK_WAIT)
+    found = await shownNowOr($, id, mine)
+  }
+  return found
+}
+// The close that can make room for the plan the picker holds back, set in front of it (`inFront`), and never while the
+// host's prompt holds text, as they may be writing about that plan. One built again of the rows still open waits in its
+// place, for the next tick to ask of it anew.
+const stepping = oneAtATime()
+const closeInFront = async ($: $) => stepping(async () => {
+  const s = await read($, picker), id = inFront(s)
+  if (!id || (await read($, drafted))) return
+  const { got, gone } = await readBack($, id, s.at)
+  if (gone || (got && got.id !== id)) return void (await remade($, id, got, gone, s.at))
+  if (!got) $.ui.log(answered(closedTold(id)))
+  if (!got) return void (await dispatch($, { type: 'lost', id }, s.at))
+  if (!(await read($, drafted))) await dispatch($, { type: 'front', ...got }, s.at)
+})
 // What the writer answered to an OK, or what was found saved of one that gave no answer, carried out: `held` the plan as
 // the writer had it, `ended` what lets go of the next message, and `wrote` of the end of a call.
 const became = async ($: $, fx: Try, ran: Ran, held: Open | null, mine: Place, ended: () => void, wrote?: () => void): Promise<string[]> => {
@@ -1010,6 +1044,7 @@ const tick = async ($: $) => {
     await checkEnded($, lineOf(drawn))
     if (drawn && kept === answersKept) await askedOf($, lineOf(drawn).asks)
   }
+  await closeInFront($)
   const l = lineOf(await read($, live))
   const { open, at } = await read($, picker)
   if (l.now) {

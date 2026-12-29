@@ -77,6 +77,8 @@ export type Open = {
   leaves: string[]
   // why it cannot be approved now, as it would be one plan more than there may be open; none where it can
   full?: string
+  // then each row still open in the plans that take the places up, by which a close can make room for it
+  blocking?: string[]
   // each Git filter that waits for the person's yes, by its name and what it runs, asked once
   filters?: string[]
   // the lenses the person may tick for this plan, `scope`, its own rows, the first; none where the plan offers none
@@ -129,8 +131,8 @@ export type Open = {
 // What a proposal is about, which one that takes its place shares: its kind and place, the plan it brings back, the
 // checks an amend changes, and the rows a close names.
 export type About = { kind: string; place: string; plan?: string; checks?: string[]; rows?: string[] }
-// A proposal stored while another was open, by its id, with what it is about; `was`, for the steps the picker asks about
-// by itself, how the person left them as a plan came in front.
+// A proposal stored while another was open, by its id, with what it is about; `was`, how the person left it where another
+// came in front: the steps the picker asks about by itself behind a plan, and a plan held back behind a close.
 export type Waiting = { id: string; was?: Open } & About
 // `told`: each proposal closed with nothing written, as the sentence the session is told at its next prompt;
 // `ever`: whether this session's picker ever held a proposal, so each prompt then says how it stands; `closing`:

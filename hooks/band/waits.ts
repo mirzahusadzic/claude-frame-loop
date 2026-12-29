@@ -43,3 +43,18 @@ export const untilWritten = async (
   if (first && waitFor(first)) void again().catch(() => undefined)
   return first
 }
+
+// One run of something at a time: a call while another is under way does nothing. The place is taken before anything is
+// awaited, so of two calls that come together one alone runs, and it is free again however that one ended.
+export const oneAtATime = () => {
+  let taken = false
+  return async (run: () => Promise<void>): Promise<void> => {
+    if (taken) return
+    taken = true
+    try {
+      await run()
+    } finally {
+      taken = false
+    }
+  }
+}

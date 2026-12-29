@@ -41,6 +41,7 @@ SHOWN = (
     "leaves",
     "revision",
     "full",
+    "blocking",
     "filters",
     "lenses",
     "ticked",

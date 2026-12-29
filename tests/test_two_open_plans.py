@@ -224,5 +224,76 @@ class TwoOpenPlansTests(unittest.TestCase):
         self.assertEqual(proposal.OPEN_PLANS, 2)
 
 
+class BlockingRowsTests(unittest.TestCase):
+    """A plan that waits for a place is shown with the rows a close may end the plans with that take both places up."""
+
+    def blocking(self, scene, ident):
+        code, shown = scene.by_hand("show", ident)
+        self.assertEqual(code, 0, shown)
+        return shown["blocking"]
+
+    def test_only_a_plan_that_waits_for_a_place_is_shown_with_them(self):
+        scene = Desk(self)
+        approve(scene, command_plan("Count", PA, "A1", "The command passes."))
+        third = scene.propose(command_plan("Search", THIRD, "C1", D), current=True)["id"]
+        self.assertEqual(self.blocking(scene, third), [])  # one is open: there is room
+        approve(scene, command_plan("Export", PB, "B1", F))
+        self.assertEqual(self.blocking(scene, third), [PA, PB])
+        reason = {"words": "Count them twice.", "about": PA}
+        again = scene.propose({**command_plan("Count", PA, "A2", "The count passes twice."), "reason": reason})["id"]
+        closed = scene.propose({"title": "Close", "reason": {"words": "No longer wanted.", "about": PA}})["id"]
+        self.assertEqual([self.blocking(scene, each) for each in (again, closed)], [[], []])  # neither is one more
+
+    def test_a_row_done_with_is_none_of_them_nor_is_one_of_a_plan_that_takes_no_place(self):
+        scene = Desk(self)
+        first, second = "Every note keeps its tags.", "The list can be searched."
+        kept_, found, said = "A tag stays on its note.", "A word finds each note.", "Each note is found once."
+        items = [  # no id the plan approved elsewhere has
+            declared("N1", first),
+            declared("N2", second),
+            entry("S1", kept_, rests=[on_item("N1")]),
+            entry("S2", found, rests=[on_item("N2")]),
+            entry("S3", said, rests=[on_item("N2")]),
+        ]
+        plan = lay(items, [("The store keeps tags", ["S1"]), ("The list finds words", ["S2", "S3"])])
+        third = scene.propose(command_plan("Search", THIRD, "C1", D))["id"]
+        self.assertEqual(pressed(scene, scene.propose(plan, current=True)["id"])[0], 0)
+        approve(scene, command_plan("Export", PB, "E1", F))
+        rows = [second, "The list finds words", found, said, PB]
+        self.assertEqual(self.blocking(scene, third), [first, *rows[:1], "The store keeps tags", kept_, *rows[1:]])
+        close(scene, first)  # with its one step, which serves nothing else
+        self.assertEqual(self.blocking(scene, third), rows)
+        close(scene, found)  # a row of a step, by itself
+        frame = scene.framed()
+        frame["claims"] += finished_frame(A, plan="F")["claims"]  # finished before, and still in the file
+        scene.frame(frame)
+        scene.approve("")
+        approved_there(self, scene)
+        self.assertEqual(self.blocking(scene, third), [each for each in rows if each != found])
+
+    def test_a_finished_plan_gives_none_though_its_task_never_passed(self):
+        other, scene = Desk(self), Desk(self)
+        task, seen = "Every note keeps its tags.", "A tag stays on its note."
+        items = [declared("N1", task), entry("S1", seen, rests=[on_item("N1")])]
+        plan = lay(items, [("The store keeps tags", ["S1"])])
+        self.assertEqual(pressed(other, other.propose(plan, current=True)["id"])[0], 0)
+        ended = other.framed()["claims"]
+        for claim in ended:
+            if claim["owner"] != "parts":  # its step, which the person accepted without a review
+                claim.update(state="rest", whose="person", ground=words.ACCEPTED.format(words="as it is"))
+        third = scene.propose(command_plan("Search", THIRD, "C1", D))["id"]
+        approve(scene, command_plan("Count", PA, "A1", "The command passes."))
+        approve(scene, command_plan("Export", PB, "B1", F))
+        frame = scene.framed()
+        frame["claims"] += ended
+        scene.frame(frame)
+        scene.approve("")
+        seen = hooks.see_anyway(scene.project)
+        standing = {claim["words"]: seen.shown[("", claims.row_id("", claim))].tension for claim in frame["claims"]}
+        self.assertNotIn(standing[task], hooks.OVER)
+        self.assertIn(claims.plan_of(ended[0]), hooks.finished(seen))
+        self.assertEqual(self.blocking(scene, third), [PA, PB])
+
+
 if __name__ == "__main__":
     unittest.main()

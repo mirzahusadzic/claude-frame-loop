@@ -54,8 +54,11 @@ type Ran = { exitCode: number; stdout: string; stderr: string }
 type Given = {
   faults?: string[]; approve?: () => Ran | Promise<Ran>; files?: Record<string, string>; stored?: Record<string, unknown>; now?: number
   check?: 'on' | 'off'; drop?: boolean; narrow?: boolean
-  full?: string // why `show` says it cannot be approved now, as two plans are open: an approval is refused for it
+  full?: string // why `show` says a plan cannot be approved now, as two others are open: its approval is refused for it
+  blocking?: string[] // the rows still open in those two
   filters?: string[] // the Git filters nobody answered for, as `show` reads them now: a yes to others is refused
+  shows?: () => Promise<void> // `show` answers only then
+  answers?: () => Promise<void> // their answer about those is written only then
   limits?: unknown[] // what a lens's own reviewer may be held to, as the verb `reviewer` offers it
   gate?: boolean // the Python side gives the prompt for a request before it keeps a ledger, as `propose` does
   refusing?: string // `propose` refuses with this sentence
@@ -182,15 +185,17 @@ const world = async ($: any, on: any, given: Given = {}) => {
         reports: (reports ?? []).filter((each: any) => each.at > seen.drawn), ...(keeps ? { keeps } : {}) })
     }
     if (verb === 'show') { // the proposal and its examination as the files hold them, with the digests they are shown by
+      await given.shows?.()
       const now = given.moved?.[args[0] ?? ''] ?? args[0]
       if (now === '') return ok({ proposal: null, gone: GONE, said: 'It is gone.' }, 1)
       const held = seen.files[`${at}/proposals/${now}.json`]
       if (held === undefined) return ok({ proposal: null, said: 'No such proposal.' }, 1)
-      return ok({ proposal: JSON.parse(held), shown: await shownNow(held), check: given.takes ? seen.taken : seen.check, full: given.full ?? '', filters: given.filters ?? [],
+      const full = JSON.parse(held).kind === 'close' ? '' : given.full ?? '' // a close opens no plan
+      return ok({ proposal: JSON.parse(held), shown: await shownNow(held), check: given.takes ? seen.taken : seen.check, full, blocking: full ? given.blocking ?? [] : [], filters: given.filters ?? [],
         lenses: (given.lenses ?? []).map(l => ({ ...l, ...(l.name === 'security' && seen.security === 'scope' ? { by: 'same as Scope' } : { by: named(l.name === 'security' ? seen.security : seen.reviewer), apart: l.name === 'security' }) })) })
     }
     if (verb === 'approve') {
-      if (given.full) return ok({ written: [], approved: 0, said: `frame-loop: approve · nothing written · ${given.full}` }, 1)
+      if (given.full && JSON.parse(seen.files[`${at}/proposals/${args[0]}.json`] ?? '{}').kind !== 'close') return ok({ written: [], approved: 0, said: `frame-loop: approve · nothing written · ${given.full}` }, 1)
       const yes = args.includes('--filters') ? args[args.indexOf('--filters') + 1] : 'off'
       if (yes !== 'off' && yes !== JSON.stringify(given.filters)) return ok({ written: [], approved: 0, said: 'The proposal changed after it was shown.' }, 1)
       if (given.approve) {
@@ -224,7 +229,10 @@ const world = async ($: any, on: any, given: Given = {}) => {
         limits: given.limits ?? [], limited: 'limits',
         lenses: given.lenses ? lenses : lenses.slice(0, 1) })
     }
-    if (verb === 'filters') return ok({ filters: args[0], said: 'Git filters are not trusted.' })
+    if (verb === 'filters') {
+      await given.answers?.()
+      return ok({ filters: args[0], said: 'Git filters are not trusted.' })
+    }
     if (verb === 'again') {
       const waits = args.length ? given.calls?.() : ''
       if (waits) return ok({ said: 'frame-loop: again · refused · a Bash call is out', busy: true, waits }, 1)
@@ -2764,6 +2772,197 @@ test('a close whose rows left with the plan approved before it opens as built ag
   expect(seen.logs).toContain(answered(closedTold('p3', GONE)))
   await $.prompt.submit(said('and now?'))
   expect([...(seen.contexts.at(-1) ?? []), ...seen.submitted].join('\n')).toContain(closedTold('p3', GONE))
+})
+
+// A new plan that two others hold back, and a close that ends one of those, sent while the plan is open.
+const heldBack = async ($: any, on: any, more: Given = {}) => {
+  const given: Given = { check: 'off', full: '2 plans are open · finish or close one of them first', blocking: ['A task.', 'Another.'], ...more }
+  const { seen, propose, clock, ring } = await world($, on, given)
+  await propose(PLAN)
+  return { given, seen, propose, clock, ring, closes: () => propose({ ...CLOSING, title: 'Close both' }) }
+}
+const approves = (seen: any) => seen.ran.filter((a: string[]) => a[1] === 'approve').map((a: string[]) => a[2])
+
+test('a close that makes room for the plan held back opens in front of it, and the plan is back with their yes', async ($, on) => {
+  const { given, clock, seen, closes } = await heldBack($, on)
+  await pressed($, 'key-y')
+  expect(leftOf((await look($)).lines)).toBe(0)
+  const told = await closes()
+  expect(JSON.stringify(told)).toContain('p2 · open · waiting: p1') // Claude reads which of the two is open
+  expect((await look($)).text).toContain('A second.')
+  await clock.advance(1100)
+  await pressed($, 'key-y', 'key-y')
+  given.full = ''
+  await pressed($, 'key-o')
+  await clock.settle()
+  const back = await look($)
+  expect([approves(seen), back.text.includes('2 plans are open'), leftOf(back.lines)]).toEqual([['p2'], false, 0])
+  await clock.advance(1100)
+  await pressed($, 'key-o')
+  expect(approves(seen)).toEqual(['p2', 'p1'])
+})
+
+test('a y, an empty line or an OK within a second of such a swap answers nothing of the close, and each does after it', async ($, on) => {
+  const { clock, seen, closes } = await heldBack($, on)
+  await closes()
+  const left = async () => leftOf((await look($)).lines)
+  expect(await left()).toBe(2)
+  await pressed($, 'key-y', 'key-y')
+  expect(await left()).toBe(2)
+  const enter = async () => { // with nothing in the line under a row it is a yes
+    const { ui } = await pane($)
+    await ui.input({ key: INPUT, text: '' })
+    await ui.unmount()
+  }
+  await pressed($, 'c0')
+  await enter()
+  expect(await left()).toBe(2)
+  await clock.advance(1100)
+  await enter()
+  expect(await left()).toBe(1)
+  await pressed($, 'key-y')
+  expect([await left(), approves(seen)]).toEqual([0, []])
+})
+
+const types = ($: any, text: string, inputText: string) =>
+  $.prompt.edit({ text, cursor: 0, start: 0, end: text.length, inputText, origin: { kind: 'composer' } }).catch(() => undefined)
+test('no close comes in front while the prompt holds text, nor is it read then, and it does once the prompt is empty', async ($, on) => {
+  const { clock, seen, closes } = await heldBack($, on)
+  await types($, '', 'what of the ')
+  await closes()
+  const reads = seen.ran.filter((a: string[]) => a[1] === 'show').length
+  await clock.advance(3000)
+  expect((await look($)).text).toContain('2 plans are open')
+  expect(seen.ran.filter((a: string[]) => a[1] === 'show').length).toBe(reads)
+  await types($, 'what of the ', '')
+  await clock.advance(1000)
+  await clock.settle()
+  expect((await look($)).text).toContain('A second.')
+})
+
+// The same with that close waiting behind the plan, as the prompt held text while it came; and the prompt emptied.
+const waitsBehind = async ($: any, on: any, more: Given = {}) => {
+  const all = await heldBack($, on, more)
+  await types($, '', 'what of the ')
+  await all.closes()
+  expect((await look($)).text).toContain('2 plans are open')
+  return { ...all, empties: () => types($, 'what of the ', '') }
+}
+test('a close that waited and lost rows since comes in front as built again of those still open', async ($, on) => {
+  const moved: Record<string, string> = {}
+  const { clock, seen, empties } = await waitsBehind($, on, { moved })
+  seen.files[`${FOLDER}/proposals/p9.json`] = JSON.stringify({ id: 'p9', ...CLOSING, items: CLOSING.items.slice(0, 1), reason: { ...CLOSING.reason, about: ['A task.'] } })
+  moved.p2 = 'p9'
+  await empties()
+  await clock.advance(2000)
+  const { text } = await look($)
+  expect([text.includes('A task.'), text.includes('A second.'), text.includes('2 plans are open')]).toEqual([true, false, false])
+})
+
+for (const [how, why] of [['with nothing left', GONE], ['not to be read any more', '']] as const) {
+  test(`a close that waited, ${how}, is let go and told once, and the plan stays open`, async ($, on) => {
+    const moved: Record<string, string> = {}
+    const { clock, seen, empties } = await waitsBehind($, on, { moved })
+    if (why) moved.p2 = ''
+    else delete seen.files[`${FOLDER}/proposals/p2.json`]
+    await empties()
+    for (let k = 0; k < 6; k++) await clock.advance(1000)
+    expect(seen.logs.filter((said: string) => said === answered(closedTold('p2', why))).length).toBe(1)
+    const asks = seen.ran.filter((a: string[]) => a[1] === 'show' && a[2] === 'p2').length
+    await clock.advance(3000)
+    expect(seen.ran.filter((a: string[]) => a[1] === 'show' && a[2] === 'p2').length).toBe(asks) // and asked for no more
+    expect((await look($)).text).toContain('2 plans are open')
+  })
+}
+
+test('a close that two plans sent at once and the tick all find, no longer to be read, is read by one of them and told once', async ($, on) => {
+  const { given, clock, seen, empties } = await waitsBehind($, on)
+  delete seen.files[`${FOLDER}/proposals/p2.json`]
+  given.shows = () => pause(5)
+  await empties()
+  const reads = () => seen.ran.filter((a: string[]) => a[1] === 'show' && a[2] === 'p2').length
+  const before = reads()
+  seen.next = { ...QUIET, plan: 'b'.repeat(16) } // a plan brought back, which waits behind the new one
+  await Promise.all([$.tool.call({ tool: TOOL, ...QUIET } as any), $.tool.call({ tool: TOOL, ...QUIET } as any), clock.advance(1000),
+    (async () => { for (let k = 0; k < 12; k++) await pause(20).then(() => clock.advance(200)) })()])
+  expect(seen.logs.filter((said: string) => said === answered(closedTold('p2'))).length).toBe(1)
+  expect(reads() - before).toBe(5) // each try of one reader
+  await $.prompt.submit(said('and now?'))
+  expect([...(seen.contexts.at(-1) ?? []), ...seen.submitted].join('\n').split(closedTold('p2')).length).toBe(2) // Claude is told once too
+})
+
+// A close found as it may come in front, and what they do while it is still being read.
+const whileRead = async ($: any, on: any, does: (all: any) => Promise<void>, more: Given = {}) => {
+  const all = await heldBack($, on, more)
+  await types($, '', 'what of the ')
+  await all.closes()
+  let read = () => {}
+  const reading = new Promise<void>(end => { read = end })
+  all.given.shows = () => reading
+  await types($, 'what of the ', '')
+  const tick = all.clock.advance(1000)
+  await pause(20)
+  await does(all)
+  read()
+  await tick
+  await pause(20)
+  await all.clock.settle()
+  return all
+}
+test('no close comes in front where they began to write while it was read', async ($, on) => {
+  const { clock } = await whileRead($, on, () => types($, '', 'what of '))
+  expect((await look($)).text).toContain('2 plans are open')
+  await types($, 'what of ', '')
+  await clock.advance(1000)
+  await clock.settle()
+  expect((await look($)).text).toContain('A second.')
+})
+
+test('no close comes in front where their OK over noes was on its way while it was read', async ($, on) => {
+  let write = () => {}
+  const written = new Promise<void>(end => { write = end })
+  let ok: Promise<unknown> = Promise.resolve()
+  const { seen, clock } = await whileRead($, on, async ({ ring }) => {
+    await pressed($, 'key-n')
+    await ring('g0')
+    await pressed($, 'key-n')
+    const { ui } = await pane($)
+    ok = ui.press({ key: 'ok' })
+    await pause(20)
+    await ui.unmount()
+  }, { filters: ['filter.a.clean one'], answers: () => written })
+  expect((await look($)).text).not.toContain('A second.')
+  write()
+  await ok
+  await clock.settle()
+  expect(seen.submitted.length).toBe(1)
+  expect((await peek($)).text).toContain(LABELS.opensAgain)
+})
+
+test('no close comes in front between an OK over noes and the message that sends them', async ($, on) => {
+  let write = () => {}
+  const written = new Promise<void>(end => { write = end })
+  const { clock, seen, ring, closes } = await heldBack($, on, { filters: ['filter.a.clean one'], answers: () => written })
+  await pressed($, 'key-n') // to the task it asks about, then to the Git filters
+  await ring('g0')
+  await pressed($, 'key-n')
+  await types($, '', 'what of the ')
+  await closes()
+  const { ui } = await pane($)
+  const ok = ui.press({ key: 'ok' }) // their no to the filters is written first, which takes its time
+  await pause(20)
+  await ui.unmount()
+  await types($, 'what of the ', '')
+  await clock.advance(3000)
+  expect((await look($)).text).not.toContain('A second.')
+  write()
+  await ok
+  await clock.settle()
+  expect(seen.submitted.length).toBe(1)
+  expect((await peek($)).text).toContain(LABELS.opensAgain) // the plan is with Claude, the close still behind it
+  await $.turn.complete(ended)
+  await clock.advance(2000)
+  expect((await look($)).text).toContain('A second.')
 })
 
 test('an OK on a close with none of its rows left lets it go, and says why', async ($, on) => {

@@ -2070,19 +2070,35 @@ def open_beside(seen: Seen, plan: Optional[str] = None) -> list[str]:
     be one more than a root holds open: a new plan, `None`, or one that finished, left or was approved elsewhere. None
     where there is room, or where `plan` is open already. A plan that waits for the person's word is open like any
     other; one approved elsewhere is not until it is taken on, nor is one with no task and no extra left in it."""
+    held = _open_plans(seen, plan)
+    return [next((claim for claim in of if _is_open(seen, claim)), of[0])["words"] for of in held.values()]
+
+
+def open_rows(seen: Seen, plan: Optional[str] = None) -> list[str]:
+    """Each row still open in the plans `open_beside` names, by the words a close names it by: a task, a step, or a row
+    under a step that is open. A row that passed is none of them, nor one the person closed."""
+    held, found = _open_plans(seen, plan), []
+    for claim in seen.tree.frames[""]["claims"] if held else ():
+        if claim["narrows"] is not None or claims.plan_of(claim) not in held or not _is_open(seen, claim):
+            continue
+        parts = [part["words"] for part in (claim.get("ledger") or {}).get("parts") or []]
+        found += [claim["words"], *(said for said in parts if claims.part_tick("", claim, said) not in seen.ticks)]
+    return found
+
+
+def _open_plans(seen: Seen, plan: Optional[str]) -> dict:
+    """The rows the person numbers of each plan open now, by its plan, where `plan` would be one more than may be."""
     frame, rows = seen.tree.frames.get("") or {"claims": []}, {}
     by_words = {claim["words"]: claim for claim in frame["claims"]}
     for _, _, said in piece.numbered(seen.tree)[0]:
         rows.setdefault(claims.plan_of(by_words[said]), []).append(by_words[said])
     done = finished(seen)
     held = {each: of for each, of in rows.items() if each not in done}
-    if plan in held or len(held) < proposal.OPEN_PLANS:
-        return []
+    return {} if plan in held or len(held) < proposal.OPEN_PLANS else held
 
-    def to_do(claim: dict) -> bool:
-        return claim["state"] != "rest" and seen.shown[("", claims.row_id("", claim))].tension not in OVER
 
-    return [next(filter(to_do, of), of[0])["words"] for of in held.values()]
+def _is_open(seen: Seen, claim: dict) -> bool:
+    return claim["state"] != "rest" and seen.shown[("", claims.row_id("", claim))].tension not in OVER
 
 
 def _unsettled(seen: Seen, plans: set) -> set:

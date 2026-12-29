@@ -1,0 +1,249 @@
+{
+ "what": "A close that makes room, asked for by a line while the blocked plan is open",
+ "start": {
+  "approved": "two-tasks"
+ },
+ "cases": [
+  {
+   "case": "a new plan is open, with a yes and a second lens",
+   "do": [
+    [
+     "other",
+     "session",
+     [
+      {
+       "propose": "one-task"
+      },
+      "The count is in my picker."
+     ]
+    ],
+    [
+     "session",
+     [
+      {
+       "propose": {
+        "title": "Find a note",
+        "items": [
+         {
+          "id": "S1",
+          "words": "Notes can be searched.",
+          "layer": "user_posture",
+          "role": "commitment",
+          "provenance": "declared",
+          "status": "established"
+         },
+         {
+          "id": "S2",
+          "words": "A word gives each note that holds it.",
+          "layer": "implementation",
+          "role": "implementation",
+          "provenance": "proposed",
+          "status": "proposed",
+          "rests": [
+           {
+            "kind": "item",
+            "id": "S1"
+           }
+          ],
+          "check": {
+           "how": "seen"
+          }
+         },
+         {
+          "id": "S3",
+          "words": "A search takes upper and lower case for the same.",
+          "layer": "user_posture",
+          "role": "interpretation",
+          "provenance": "proposed",
+          "status": "proposed",
+          "rests": [
+           {
+            "kind": "item",
+            "id": "S1"
+           }
+          ],
+          "check": {
+           "how": "person",
+           "words": "Should a search take upper and lower case for the same?"
+          }
+         }
+        ],
+        "order": [
+         {
+          "words": "The search reads each note",
+          "carries": [
+           "S2",
+           "S3"
+          ]
+         }
+        ]
+       }
+      },
+      "The search is in the picker."
+     ]
+    ],
+    [
+     "type",
+     "Notes can be searched."
+    ],
+    [
+     "until",
+     "The search is in the picker."
+    ],
+    [
+     "other",
+     "type",
+     "The list says how many notes there are."
+    ],
+    [
+     "other",
+     "until",
+     "The count is in my picker."
+    ],
+    [
+     "pause",
+     2
+    ],
+    [
+     "press",
+     "y",
+     "3",
+     "Down",
+     "Space"
+    ]
+   ],
+   "see": [
+    "lenses · Scope, Security",
+    "OK, build it"
+   ]
+  },
+  {
+   "case": "another plan is approved in a second window, and OK is refused",
+   "do": [
+    [
+     "other",
+     "session",
+     [
+      "I will count."
+     ]
+    ],
+    [
+     "other",
+     "press",
+     "o"
+    ],
+    [
+     "other",
+     "until",
+     "I will count."
+    ],
+    [
+     "pause",
+     1.5
+    ],
+    [
+     "press",
+     "o"
+    ],
+    [
+     "pause",
+     2
+    ]
+   ],
+   "see": [
+    "2 plans are open",
+    "finish or close one of them first"
+   ]
+  },
+  {
+   "case": "a line of the person's, and a close that makes room",
+   "do": [
+    [
+     "session",
+     [
+      {
+       "propose": {
+        "title": "Leave both",
+        "reason": {
+         "words": "Both are kept by hand.",
+         "about": [
+          "Notes are listed in the order they came.",
+          "Notes can be exported."
+         ]
+        }
+       }
+      },
+      "The close is in the picker."
+     ]
+    ],
+    [
+     "type",
+     "Leave the order and the export out."
+    ],
+    [
+     "until",
+     "The close is in the picker."
+    ],
+    [
+     "pause",
+     2
+    ]
+   ],
+   "see": [
+    "Both are kept by hand."
+   ],
+   "told": [
+    "proposal 2 · closed until this turn ends · waiting: 4"
+   ],
+   "untold": [
+    "replaces proposal 3"
+   ]
+  },
+  {
+   "case": "a yes to both rows, then OK",
+   "do": [
+    [
+     "session",
+     [
+      "It is noted."
+     ]
+    ],
+    [
+     "pause",
+     1.5
+    ],
+    [
+     "press",
+     "y"
+    ],
+    [
+     "pause",
+     1
+    ],
+    [
+     "press",
+     "y"
+    ],
+    [
+     "pause",
+     1.5
+    ],
+    [
+     "press",
+     "o"
+    ],
+    [
+     "pause",
+     3
+    ]
+   ],
+   "see": [
+    "lenses · Scope, Security",
+    "OK, build it"
+   ],
+   "not": [
+    "2 plans are open"
+   ]
+  }
+ ]
+}
