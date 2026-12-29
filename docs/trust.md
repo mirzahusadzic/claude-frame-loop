@@ -250,9 +250,9 @@ What is cut out or held back before anything goes, and what slips through.
 - **What it cannot see.** The screening goes by known forms, so a password under 20 characters, or a secret under a name
   it does not know, is not recognised. Such a secret is sent, and so are keys in web addresses or bearer headers, split
   across lines or percent-encoded, and `sk-` keys with no digit.
-- **Keys it knows by their form.** Keys that begin with `sk-`, AWS access keys with `AKIA`, AWS secrets and session
-  tokens, Google keys, Stripe secret keys and restricted ones, private keys and JSON web tokens. Then the tokens of
-  GitHub, GitLab, npm and DigitalOcean, Slack's that begin with `xox`, Shopify's with `shpat_`, and Twilio's keys.
+- **Keys it knows by their form.** Keys that begin with `sk-`, `AKIA` or `ASIA`, AWS secrets and session tokens, Google
+  keys, Stripe secret keys and restricted ones, private keys and JSON web tokens. Then the tokens of GitHub, GitLab,
+  npm, Slack, DigitalOcean and Shopify, and Twilio's keys.
 - **Keys it knows by their name.** A key, secret, token or password given a value of 20 characters or more that holds a
   digit. A value that reads as a name or a path made of words is sent, and a random key seldom reads so.
 - **However the code gives it.** The value may stand after `=`, `:`, `:=`, `=>` or a type, as in `apiKey: string =`, in

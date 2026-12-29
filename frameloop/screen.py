@@ -35,11 +35,11 @@ GIVEN = (
 PATTERNS = (
     # A key's random body holds a digit; a name of words with an sk segment, as with-sk-learn-pipeline, holds none.
     ("api-key", r"\b(sk-(?=[A-Za-z0-9_-]*\d)[A-Za-z0-9_-]{20,}|sk-ant-[A-Za-z0-9_-]{20,})"),
-    ("aws-key", r"\bAKIA[0-9A-Z]{16}\b"),
+    ("aws-key", r"\bA[KS]IA[0-9A-Z]{16}\b"),  # one that stays, or a temporary one
     ("aws-secret", r"(?i)secret[_-]?access[_-]?key" + GIVEN + r"[\"'`]?[A-Za-z0-9/+=]{40}"),
     ("aws-session", r"(?i)session[_-]?token" + GIVEN + r"[\"'`]?[A-Za-z0-9/+=]{100,}"),
     ("github-token", r"\b(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{30,}\b|\bgithub_pat_[A-Za-z0-9_]{30,}"),
-    ("slack-token", r"\bxox[abposr]-[A-Za-z0-9-]{10,}"),
+    ("slack-token", r"\b(?:xox[a-z]-|xapp-(?=[A-Za-z0-9-]*\d))[A-Za-z0-9-]{10,}"),
     (
         "private-key",
         r"-----BEGIN\x20([A-Z]+\x20)?PRIVATE\x20KEY-----|-----BEGIN\x20PGP\x20PRIVATE\x20KEY\x20BLOCK-----",
@@ -71,7 +71,7 @@ PATTERNS = (
     (
         "api-key",
         r"(?<![A-Za-z0-9_-])(?:glpat-[A-Za-z0-9_-]{20,}|npm_[A-Za-z0-9]{36}|dop_v1_[0-9a-f]{64}"
-        r"|shpat_[0-9A-Fa-f]{32}|SK[0-9A-Fa-f]{32})(?![A-Za-z0-9_-])",
+        r"|shp(?:at|ca|pa|ss)_[0-9A-Fa-f]{32}|SK[0-9A-Fa-f]{32})(?![A-Za-z0-9_-])",
     ),
 )
 COMPILED = tuple((kind, re.compile(pattern)) for kind, pattern in PATTERNS)
