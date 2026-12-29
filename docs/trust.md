@@ -193,15 +193,25 @@ The text of one review, and what never goes into it.
   system and shell, the model and the date. That folder is frame-loop's own, and its path holds the names of your user
   account and of your project's folder.
 - **What it is never sent.** Tests, documents but for the tick above, files your project marks as made by a program,
-  files git hides, and files named as holding keys. Nor is a row you closed, your conversation, or the rest of your
-  project's code.
-- **Which names those are.** A file or folder that begins with `.env` or ends in `.pem` or `.key`, and `auth.json`,
-  `credentials`, `id_rsa`, `.netrc` and `.ssh`. Any other, as `.npmrc` or `secrets.yml`, is sent as code,
-  less what looks like a secret.
+  files git hides, and files [named as holding keys](#files-held-back-by-their-names). Nor is a row you closed,
+  your conversation, or the rest of your project's code.
 - **Nothing from outside the project.** A link in it is sent, where it is sent at all, as the path it points to, never
   as what lies there.
 - **Known by name and folder alone.** A file is taken for a test or a document by its name, its ending or its folder. So
   a test under another name, or one written inside a code file, is sent as code.
+
+#### Files held back by their names
+
+Each of these stays on your computer whole, whatever stands in it, and your block names it where a piece changed it.
+
+- **Sign-ins and private keys.** `.npmrc`, `.pypirc`, `.netrc`, `.pgpass`, `.htpasswd`, `.git-credentials`, `.ssh`,
+  `.kube`, `kubeconfig`, `credentials`, `auth.json`, `id_rsa`, `id_dsa`, `id_ecdsa` and `id_ed25519`.
+- **By how a name begins or ends.** One that begins with `.env`, or ends in `.env`, `.key`, `.pem`, `.p8`, `.ppk`,
+  `.tfstate`, `.tfvars` or `.tfvars.json`.
+- **Data named for its secrets.** A JSON, YAML, TOML, XML or settings file with the word secret or credential in its
+  name, as `secrets.yml`, or in a folder named so.
+- **Every other file** goes as code, less what looks like a secret. So does code with such a word in its name, as
+  `credentials.py`.
 
 #### Who gets it
 

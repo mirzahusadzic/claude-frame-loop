@@ -55,8 +55,13 @@ PLAIN = ("--no-color", "--no-ext-diff", "--no-textconv", "--no-renames")
 WIDE = ("--unified=3", "--function-context", "--inter-hunk-context=16")
 NEAR = ("--unified=3", "--inter-hunk-context=0")
 BARE = ("--unified=0", "--inter-hunk-context=0")
-KEYS = {"auth.json", "credentials", "id_rsa", ".netrc", ".ssh"}  # a file or folder that holds keys, by its name
-KEY_ENDINGS = (".pem", ".key")
+# A file or folder that holds keys, by its name: what tools keep a sign-in in, and private keys.
+KEYS = {".git-credentials", ".htpasswd", ".kube", ".netrc", ".npmrc", ".pgpass", ".pypirc", ".ssh", "auth.json"}
+KEYS |= {"credentials", "id_dsa", "id_ecdsa", "id_ed25519", "id_rsa", "kubeconfig"}
+KEY_ENDINGS = (".env", ".key", ".p8", ".pem", ".ppk", ".tfstate", ".tfvars", ".tfvars.json")
+# A word of a file's name, or a folder's whole name, that has a file of data hold keys; code so named is code.
+KEY_WORDS = {"credential", "credentials", "secret", "secrets"}
+KEY_DATA = (".cfg", ".conf", ".ini", ".json", ".properties", ".toml", ".xml", ".yaml", ".yml")
 # Why a step was not reviewed, as its record says beside the reason: later work took all its lines, a secret stands in
 # its code or nothing was changed for it, which its worker can mend (`MENDABLE`), or anything else, which the person is
 # asked about. A record with none is one an older release kept.
@@ -215,9 +220,12 @@ def _readable(text: str) -> str:
 
 
 def _keyed(path: str) -> bool:
-    """Whether a path is named as a file that holds keys, or lies in a folder so named."""
-    parts = path.lower().split("/")
-    return any(part.startswith(".env") or part in KEYS or part.endswith(KEY_ENDINGS) for part in parts)
+    """Whether a path is named as a file that holds keys, or lies in a folder so named: a file of data by a word of its
+    name too, as `client_secret.json`, or by its folder's name."""
+    *folders, name = parts = path.lower().split("/")
+    if any(part.startswith(".env") or part in KEYS or part.endswith(KEY_ENDINGS) for part in parts):
+        return True
+    return name.endswith(KEY_DATA) and not KEY_WORDS.isdisjoint([*folders, *re.split(r"[^a-z]+", name)])
 
 
 def _kind(path: str) -> str:
