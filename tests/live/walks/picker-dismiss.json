@@ -17,7 +17,8 @@
    "see": ["Notes are listed in the order they came.", "closed by you?"]},
   {"case": "a yes closes it",
    "do": [["pause", 1], ["press", "y"], ["session", ["It is closed."]], ["pause", 2], ["press", "o"]],
-   "see": ["I approved the plan: 1 task.", "It is closed."]},
+   "see": ["I answered in the picker:", "Notes are listed in the order they came. · closed", "It is closed."],
+   "not": ["I approved the plan: 1 task."]},
   {"case": "/frame-loop says closed by you",
    "do": [["type", "/frame-loop"]],
    "see": ["closed by you"]}
