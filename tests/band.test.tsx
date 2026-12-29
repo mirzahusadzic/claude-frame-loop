@@ -803,6 +803,59 @@ test('an OK refused as two plans are open says so under it once, and builds afte
   expect(seen.submitted.some((said: string) => said.includes('I approved 2 rows.'))).toBe(true)
 })
 
+// A plan approved in another window took an id of the one open here: it comes back with free ones, as they left it.
+test('an OK over ids another window took shows the same plan again with why, and the next OK builds it', async ($, on) => {
+  const given: Given = {}
+  const { seen, propose, clock } = await world($, on, given)
+  await propose(QUIET)
+  const WHY = 'frame-loop: approve · nothing written · a plan was approved or changed meanwhile · press OK again'
+  seen.files[`${FOLDER}/proposals/p9.json`] = JSON.stringify({ id: 'p9', ...QUIET })
+  given.approve = () => {
+    given.approve = undefined
+    return { exitCode: 1, stdout: JSON.stringify({ id: 'p9', path: 'p9.json', faults: [], said: 'Stored as p9.', why: WHY }), stderr: '' }
+  }
+  const press = async () => {
+    const { ui } = await pane($)
+    await ui.press({ key: 'ok' })
+    await clock.settle()
+    await ui.unmount()
+  }
+  await press()
+  expect(seen.submitted).toEqual([])
+  const now = await pane($)
+  await now.ui.unmount()
+  expect(now.lines.map((l: string) => l.trim()).join(' ')).toContain(WHY)
+  expect(now.lines.some((l: string) => l.includes(LABELS.ok))).toBe(true)
+  await clock.advance(1000) // drawn long enough to be read
+  await press()
+  expect(seen.ran.filter((argv: string[]) => argv.includes('approve')).map((argv: string[]) => argv[2])).toEqual(['p1', 'p9'])
+  expect(seen.submitted.some((said: string) => said.includes('I approved 2 rows.'))).toBe(true)
+})
+
+test('an OK refused as two plans are open shows the plan with free ids where one of them took its own', async ($, on) => {
+  const given: Given = { moved: {} }
+  const { seen, propose, clock } = await world($, on, given)
+  await propose(QUIET)
+  seen.files[`${FOLDER}/proposals/p9.json`] = JSON.stringify({ id: 'p9', ...QUIET })
+  given.full = '2 plans are open · finish or close one of them first'
+  given.moved!.p1 = 'p9'
+  const press = async () => {
+    const { ui } = await pane($)
+    await ui.press({ key: 'ok' })
+    await clock.settle()
+    await ui.unmount()
+  }
+  await press()
+  const { ui, lines } = await pane($)
+  await ui.unmount()
+  expect(lines.map((l: string) => l.trim()).join(' ')).toContain('2 plans are open')
+  given.full = ''
+  await clock.advance(1000)
+  await press()
+  expect(seen.ran.filter((argv: string[]) => argv.includes('approve')).map((argv: string[]) => argv[2])).toEqual(['p1', 'p9'])
+  expect(seen.submitted.some((said: string) => said.includes('I approved 2 rows.'))).toBe(true)
+})
+
 // «Your yes is to the very commands it shows.»
 test('a yes to Git filters that changed since is refused, and the picker asks of them as they are now', async ($, on) => {
   const given: Given = { filters: ['filter.a.clean one'] }

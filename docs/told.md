@@ -620,7 +620,7 @@ proposal {id} changed after shown · shown again
 would be left out · {fault}
 what it names is no longer in the plan
 a step changed after the question
-a plan in the frame changed meanwhile
+a plan was approved or changed meanwhile · press OK again
 ````
 
 ### Names: who reviews

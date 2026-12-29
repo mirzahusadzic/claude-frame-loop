@@ -21,7 +21,7 @@ import type { RowView } from './view'
 
 type Shown = { id: string; proposal: Proposal; shown: string; check: 'on' | 'off'; settled?: string[]; leaves?: string[]; full?: string; blocking?: string[]; filters?: string[]; lenses?: Lens[]; ticked?: Open['ticked']; sieve?: string; revision?: Open['revision'] }
 export type Event =
-  | ({ type: 'proposed'; was?: string } & Shown) // stored, read back; `was`, the one it was built again from
+  | ({ type: 'proposed'; was?: string; why?: string } & Shown) // stored, read back; `was`, the one it was built again from, and `why`, said under its OK
   | ({ type: 'front' } & Shown) // a close that waits, read back to step in front of a plan held back (`inFront`)
   | { type: 'lost'; id: string; why?: string } // one that could not be read back, or can be approved no more, and why
   | ({ type: 'reshown' } & Shown) // changed under it, or the switch with it
@@ -159,8 +159,8 @@ const opened = (e: Shown, previous?: Open): Open => {
   return { ...said, group, cursor: openCursor({ ...said, group }) }
 }
 // A plan a close stepped in front of, open again with what they answered and ticked in it; its yeses only where it is
-// the very one they read.
-const back = (e: Shown, was: Open): Open => opened(e, e.shown === was.shown ? was : { ...was, answered: [] })
+// the very one they read, or that one built again with other ids alone.
+const back = (e: Shown & { was?: string }, was: Open): Open => opened(e, e.shown === was.shown || e.was === was.id ? was : { ...was, answered: [] })
 // The steps asked about anew in the place of those the person was asked about: closed as they left it where it asks
 // nothing they had not seen. An OK that waited was for how those steps stood then, so it opens for a new one.
 const askedAnew = (e: Shown, was: Open): Open => {
@@ -310,6 +310,16 @@ const unsure = (words: { text: string; told: string[] }) => ({ ...words, told: w
 const saying = (o: Open, words: { text: string; told: string[] }): Effect => ({ kind: 'words', ...words, ...(isAsk(o.proposal) ? { asks: true as const } : {}) })
 const declining = (o: Open): Effect =>
   ({ kind: 'decline', text: declineText(o), ...(o.filters?.length && declinedOf(o).includes('g0') ? { unfiltered: true as const } : {}) })
+// A plan of work, which built again has other ids alone; not an amend, whose changes may stand otherwise by then.
+const isPlan = (p: Proposal): boolean => p.kind === 'piece' && !p.amend
+// The open plan built again with free ids, as another plan took one of its own: the same rows under another number, so
+// all they answered, ticked and wrote stays, and one closed by esc stays closed. An OK that waited was for the plan
+// before it, so the writer is asked by that one, and says why it is shown again.
+const renamed = (s: Picker, o: Open, e: { was?: string; why?: string } & Shown): Step => {
+  if (o.given) return stepped(s, { ...e, type: 'reshown', id: o.id })
+  const now = stepped({ ...s, open: { ...o, id: e.id, shown: e.shown, failed: e.why ?? '' } }, { ...e, type: 'reshown' })
+  return { state: now.state, effects: [{ kind: 'replaced', id: o.id, by: e.id }, ...now.effects] }
+}
 const stepped = (s: Picker, e: Event): Step => {
   const same_: Step = { state: s, effects: [] }
   const o = s.open
@@ -321,6 +331,7 @@ const stepped = (s: Picker, e: Event): Step => {
       return { state: { ...s, open: opened(e), waiting, ever: true, closing: '' }, effects: [{ kind: 'focus' }] }
     }
     if (o && over && asks && !isWriting(o)) return { state: { ...s, open: askedAnew(e, o) }, effects: [{ kind: 'focus' }] }
+    if (o && !isWriting(o) && e.was === o.id && isPlan(e.proposal)) return renamed(s, o, e)
     if (o && !asks && !isWriting(o) && (e.was === o.id || (o.changed ? answers(e.proposal, o.proposal) : takes(about, aboutOf(o.proposal))))) {
       // one built again of it, one about the same plan, or the session's answer to their change, takes the open one's
       // place, which is dropped unwritten; a row whose words and question stand unchanged keeps their yes
@@ -334,7 +345,7 @@ const stepped = (s: Picker, e: Event): Step => {
       return { state: { ...s, waiting }, effects: asks ? [] : waited.map(w => ({ kind: 'replaced' as const, id: w.id, by: e.id })) }
     }
     if (o) return { state: { ...s, waiting: [...s.waiting, entry] }, effects: [] }
-    const left = s.waiting.find(w => w.id === e.id)?.was // as they left it when a plan or a close came in front
+    const left = s.waiting.find(w => w.id === e.id || w.id === e.was)?.was // as they left it when a plan or a close came in front
     const told = e.was ? [...s.told, replacedTold(e.was)] : s.told // built again before it was ever shown
     const waiting = s.waiting.filter(w => w.id !== e.id && w.id !== e.was)
     return { state: { ...s, open: !left ? opened(e) : asks ? askedAnew(e, left) : back(e, left), waiting, told, ever: true, closing: '' }, effects: [] }

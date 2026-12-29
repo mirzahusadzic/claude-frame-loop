@@ -921,7 +921,7 @@ APPROVE_WHY = {
     "left-out": "would be left out · {fault}",
     "amended": "what it names is no longer in the plan",
     "closing": "a step changed after the question",
-    "moved": "a plan in the frame changed meanwhile",
+    "moved": "a plan was approved or changed meanwhile · press OK again",
 }
 FRAME_FULL = APPROVE_REFUSED.format(why=APPROVE_WHY["full"])
 # Why a plan that would be one more than a root holds open is neither kept nor approved, and what the picker says of it.

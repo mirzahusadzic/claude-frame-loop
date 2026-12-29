@@ -69,6 +69,8 @@ the plan that wrote it, and only what the frame holds now is listed or read.
   laid out again are a new row, reviewed again.
 - **A task's words stand once while its plan stays.** A task or a piece whose words another plan in the frame already
   holds is sent back to the agent, since a reason names it by them. Parts and commands may repeat.
+- **Words taken while a plan waited.** Where a plan approved in another window has a task in the same words, OK writes
+  nothing and names them. Ask the agent to propose yours again.
 
 #### When a plan is finished
 
@@ -440,6 +442,8 @@ The picker shows one plan at a time.
 - **The next plan is yours to read first.** OK builds nothing in the first second after a plan opens in another's place,
   so a key you meant for the one before never approves it. Where a close opened first, y answers nothing in that second
   either.
+- **Two windows of one project** have a picker each, and neither knows the plan in the other. After an approval in one,
+  OK in the other may write nothing and show the same plan again, as you left it, and the next OK builds it.
 - **Each project has its own picker.** Where the session moves to another project, the plans that wait stay with the one
   they are for, with your answers, and open again as it comes back. The band says meanwhile where a plan waits.
 

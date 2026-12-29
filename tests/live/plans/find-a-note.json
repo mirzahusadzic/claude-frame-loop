@@ -1,0 +1,38 @@
+{
+ "title": "Find a note",
+ "items": [
+  {
+   "id": "T1",
+   "words": "Notes can be searched.",
+   "layer": "user_posture",
+   "role": "commitment",
+   "provenance": "declared",
+   "status": "established"
+  },
+  {
+   "id": "W1",
+   "words": "A word gives each note that holds it.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T1"
+    }
+   ],
+   "check": {
+    "how": "seen"
+   }
+  }
+ ],
+ "order": [
+  {
+   "words": "The search reads each note",
+   "carries": [
+    "W1"
+   ]
+  }
+ ]
+}

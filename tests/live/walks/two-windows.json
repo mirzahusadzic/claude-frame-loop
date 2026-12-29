@@ -1,0 +1,32 @@
+{
+ "what": "Two windows of one project, a new plan in each with the same ids",
+ "start": {},
+ "cases": [
+  {"case": "the other window's plan is approved, then OK is pressed here: nothing is written, and the plan is shown again",
+   "do": [
+    ["other", "session", [{"propose": "one-task"}, "The count is in my picker."]],
+    ["session", [{"propose": "find-a-note"}, "The search is in the picker."]],
+    ["type", "Notes can be searched."],
+    ["until", "The search is in the picker."],
+    ["other", "type", "The list says how many notes there are."],
+    ["other", "until", "The count is in my picker."],
+    ["pause", 2],
+    ["other", "session", ["I will count."]],
+    ["other", "press", "o"],
+    ["other", "until", "I will count."],
+    ["pause", 1.5],
+    ["press", "o"],
+    ["pause", 2]
+   ],
+   "see": ["nothing written", "press OK again", "OK, build it"],
+   "not": ["names two things", "I approved the plan: 1 task"]},
+  {"case": "its rows are as they were read",
+   "do": [["press", "2"], ["pause", 1]],
+   "see": ["Notes can be searched."],
+   "not": ["OK?", "I approved the plan: 1 task"]},
+  {"case": "OK again builds it, with no question and no message to Claude before that",
+   "do": [["session", ["I will search."]], ["press", "o"], ["pause", 3]],
+   "see": ["I approved the plan: 1 task", "1  Notes can be searched.", "I will search."],
+   "told": ["I approved the plan: 1 task"]}
+ ]
+}

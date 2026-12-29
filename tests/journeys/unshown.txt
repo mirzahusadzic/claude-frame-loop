@@ -365,7 +365,7 @@ proposal {id} changed after shown · shown again · test_proposal.ShownTests
 would be left out · {fault} · test_proposal.BoundTests
 what it names is no longer in the plan · unassigned
 a step changed after the question · test_answers_told.ChangedSinceTests
-a plan in the frame changed meanwhile · unassigned
+a plan was approved or changed meanwhile · press OK again · test_same_ids.SameIdsTests
 this session's own model · unassigned
 {model} at {effort} · unassigned
 {who} in place of {named} · {why} · set in /frame-loop settings · unassigned

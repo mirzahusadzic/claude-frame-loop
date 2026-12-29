@@ -162,6 +162,8 @@ export const retiredOf = (ran: Ran): string => toldOf(ran, 'retired')
 
 // The id an amend is kept under now, where its plan moved and OK built it again rather than write it; '' for none.
 export const againOf = (ran: Ran): string => (ran.exitCode === 1 ? str(parsed(ran)?.id) : '')
+// Why it was built again, where its rows look the same, for the picker to say under OK.
+export const whyOf = (ran: Ran): string => str(parsed(ran)?.why)
 
 export const writtenOf = (id: string, ran: Ran): Event => {
   const said = parsed(ran)?.said

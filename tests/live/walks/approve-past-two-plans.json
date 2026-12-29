@@ -1,6 +1,6 @@
 {
  "what": "A third plan approved at a terminal, which no picker holds back",
- "start": {"approved": "two-tasks", "files": {"way.py": "\"\"\"What `approve` takes for a whole plan, from what `show` answers.\"\"\"\n\nimport json\nimport sys\n\nshown = json.load(sys.stdin)\nprint(\"--ticked\", \",\".join(map(str, range(len(shown[\"proposal\"][\"items\"])))), \"--shown\", shown[\"shown\"])\n"}},
+ "start": {"approved": "two-tasks", "files": {"way.py": "\"\"\"What `approve` takes for a whole plan, from what `show` answers.\"\"\"\n\nimport json\nimport sys\n\nshown = json.load(sys.stdin)\nprint(shown[\"proposal\"][\"id\"], \"--ticked\", \",\".join(map(str, range(len(shown[\"proposal\"][\"items\"])))), \"--shown\", shown[\"shown\"])\n"}},
  "cases": [
   {"case": "a plan waits in the picker, and one more takes its place",
    "do": [
@@ -28,7 +28,7 @@
    "not": ["OK, build it"]},
   {"case": "the one it replaced, approved at a terminal, is refused",
    "do": [
-    ["terminal", "\"$PLUGIN/hooks/hand.sh\" approve 2 $(\"$PLUGIN/hooks/hand.sh\" show 2 | python3 way.py)"]
+    ["terminal", "\"$PLUGIN/hooks/hand.sh\" approve $(\"$PLUGIN/hooks/hand.sh\" show 2 | python3 way.py)"]
    ],
    "see": ["nothing written", "2 plans are open", "finish or close one of them first"],
    "other": true}

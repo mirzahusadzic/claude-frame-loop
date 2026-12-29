@@ -423,19 +423,23 @@ def _amended(project: Path, held: dict, told: list) -> tuple[dict, int]:
 
 
 def _again(project: Path, ref: str) -> int:
-    """A close, an amend or a take-on whose rows moved since, built again on the frame as it stands and answered as
-    `amend` and `propose` answer, with the id it is kept under now, for the picker to show again; told as gone where
-    no row a close names, nor a check an amend changes, nor the plan taken on, is there any more. Either way nothing
-    is written, so it exits 1."""
+    """A close, an amend or a take-on whose rows moved since, or a plan an id of which another holds now, built again on
+    the frame as it stands and answered as `amend` and `propose` answer, with the id it is kept under now, for the
+    picker to show again; told as gone where no row a close names, nor a check an amend changes, nor the plan taken on,
+    is there any more. Either way nothing is written, so it exits 1. `why` says it of a plan, as its rows look the same
+    to the person once it is shown again."""
     where = machine.folder(project)
     found = proposal.read(where, ref)
     held = found[0] if found is not None else {}
-    if held.get("kind") == proposal.CLOSE or proposal.AMEND in held:
+    if held.get("kind") in ("piece", proposal.CLOSE):
         name, gone = _now(project, held)
         if gone:
             return _gone(gone, {"written": [], "approved": 0})
         path = str(where / machine.PROPOSALS / f"{name}.json")
-        return _answer({"id": name, "path": path, "faults": [], "said": words.proposed(name)}, 1)
+        why = {} if held["kind"] == proposal.CLOSE or proposal.AMEND in held else {"why": words.FRAME_MOVED}
+        if why and name == held["id"]:  # the frame moved once more meanwhile: the picker holds it as it is
+            return _answer({"written": [], "approved": 0, "said": words.FRAME_MOVED}, 1)
+        return _answer({"id": name, "path": path, "faults": [], "said": words.proposed(name), **why}, 1)
     root = claims.load(project).frames.get("")
     if root is None or held["plan"] not in claims.plans(root):
         return _gone(words.APPROVE_WHY["amended"], {"written": [], "approved": 0})
@@ -449,16 +453,32 @@ def _gone(why: str, beside: dict) -> int:
 
 
 def _now(project: Path, held: dict) -> tuple[str, str]:
-    """The id a close or an amend is kept under as things stand: its own, or that of the same built again where what it
-    rests on moved. With nothing left of it, no id, and why."""
+    """The id a plan, a close or an amend is kept under as things stand: its own, or that of the same built again where
+    what it rests on moved. With nothing left of it, no id, and why."""
     if held["kind"] == proposal.CLOSE:
         return _close_now(project, held)
+    if proposal.AMEND not in held:
+        return _free_now(project, held), ""
     if not amends.stale(project, held):
         return held["id"], ""
     left = amends.again(project, held)
     if left is None or amends.faults(project, left):
         return "", words.APPROVE_WHY["amended"]
     return _amended(project, left, [])[0]["id"] or held["id"], ""  # as it was where the frame takes no plan now
+
+
+def _free_now(project: Path, held: dict) -> str:
+    """The id a plan is kept under as the frame stands: its own, or, where a plan approved since holds an id of it, that
+    of the same plan with free ones, one for each. Which plans are finished is read only then, as their ids are free."""
+    root = claims.load(project).frames.get("")
+    if root is None or ledger.freed(held, root) is None:
+        return held["id"]
+    again = proposal.freed(project, held, hooks.finished(hooks.see_anyway(project)))
+    if again is None:
+        return held["id"]
+    again = {key: value for key, value in again.items() if key != "id"}
+    kept = _kept_already(machine.folder(project), again)
+    return kept[0] if kept is not None else _keep(project, again, held["id"])[0]
 
 
 def _close_now(project: Path, held: dict) -> tuple[str, str]:
@@ -600,11 +620,12 @@ def _kept(project: Path, held: dict, told: str = "", more: Optional[dict] = None
     return {"id": name, "path": str(path), "faults": [], "said": said, **(more or {})}, 0
 
 
-def _keep(project: Path, held: dict) -> tuple[str, Path]:
-    """A proposal kept, with a row of the work as it stood then; raises claims.TooLarge past what can be read back."""
+def _keep(project: Path, held: dict, was: str = "") -> tuple[str, Path]:
+    """A proposal kept, with a row of the work as it stood then, or as `was`, the one it was built again from, was kept;
+    raises claims.TooLarge past what can be read back."""
     where = machine.folder(project)
     try:  # the work as it stands, so that its wait counts only what changes after
-        tree = work.snapshot(project, where)
+        tree = _kept_at(where, was) or work.snapshot(project, where)
     except (work.Filters, work.GitFailed, OSError):  # kept all the same, and its wait counts every change
         tree = None
     name, path = proposal.keep(where, held)
@@ -614,6 +635,12 @@ def _keep(project: Path, held: dict) -> tuple[str, Path]:
         except (machine.Locked, OSError):  # kept all the same, and its wait counts every change
             pass
     return name, path
+
+
+def _kept_at(where: Path, ident: str) -> Optional[str]:
+    """The work as a proposal was kept, by the row that noted it; None where none did."""
+    rows = hooks._recorded(where) if ident else []
+    return next((row.get("tree") for row in rows if row.get("event") == "proposal" and row.get("id") == ident), None)
 
 
 def _reason(project: Path, held: dict) -> list[str]:
@@ -851,14 +878,14 @@ def show(ref: str) -> int:
     `lenses`, each lens the person may tick for it; and `ticked`, what the picker says of the calls the ticks take;
     and `sieve`, the request and the sieve a change to it goes to the agent with (`_sieve_of`). A close whose rows
     moved since it was kept, as another plan was approved before it, is built again and shown as it then is, under an
-    id of its own, and so is an amend whose plan moved or a check of which was answered since; with nothing left of
-    it, `gone` says why."""
+    id of its own, and so is an amend whose plan moved or a check of which was answered since, and a plan an id of
+    which another holds by now; with nothing left of it, `gone` says why."""
     project, refused = _project()
     held = proposal.read(machine.folder(project), ref) if refused is None else None
     if held is None:
         return _answer({"proposal": None, "said": refused or words.nothing_to_show(ref)}, 1)
     where = machine.folder(project)
-    if held[0]["kind"] == proposal.CLOSE or proposal.AMEND in held[0]:
+    if held[0]["kind"] in ("piece", proposal.CLOSE):
         name, gone = _now(project, held[0])
         if gone:
             return _gone(gone, {"proposal": None})

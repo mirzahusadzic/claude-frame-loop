@@ -58,8 +58,8 @@ class _Moved(Exception):
 
 
 class Stale(Refused):
-    """The rows of a close, an amend or a take-on are not as it was built from, so it is built again on the frame as it
-    stands and shown again."""
+    """The rows of a close, an amend or a take-on are not as it was built from, or another plan holds an id of this
+    one, so it is built again on the frame as it stands and shown again."""
 
 
 def faults(proposal) -> list[str]:
@@ -906,6 +906,8 @@ def _framed(
         others = claims.plans(frames[place]) - {plan}
         if others and claims._past_bound(frames[place]):  # full of open plans: one is to be finished or closed
             raise Refused(words.frame_full(len(others)))
+        if freed(project, proposal, finished) is not None:  # another plan took an id of it since it was kept
+            raise Stale(words.FRAME_MOVED)
         why = claims.broken(frames[place]) or after.faults[place]
         raise Refused(words.plan_left_out(claims.file_of(place), why))
     why = claims.contract_fault(claims.canonical(frames[place]).encode("utf-8", "surrogatepass"))
@@ -995,6 +997,16 @@ def left_out(project: Path, proposal: dict, finished=frozenset()) -> list[str]:
     if place in after.frames:
         return []
     return [words.ledger_left_out(claims.broken(frames[place]) or after.faults[place])]
+
+
+def freed(project: Path, kept: dict, finished=frozenset()) -> Optional[dict]:
+    """A kept plan with free ids (`ledger.freed`), where a plan approved since holds one of them and the frame would
+    take it so, the finished plans retired; None where no id is another's, or something else keeps it out too."""
+    root = claims.load(project).frames.get("")
+    if root is None or kept["kind"] != "piece" or AMEND in kept:
+        return None
+    again = ledger.freed(kept, claims.without(root, set(finished) - {kept.get("plan")}))
+    return again if again is not None and not left_out(project, again, finished) else None
 
 
 def leaving(project: Path, proposal: dict) -> list[str]:

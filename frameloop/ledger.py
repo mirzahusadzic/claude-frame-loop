@@ -395,6 +395,11 @@ def _others(frame: Optional[dict], draft: dict, waiting=()) -> set:
     if frame is not None and named:
         plans = named_plans(frame, named)
         target = next(iter(plans)) if len(plans) == 1 else None
+    return _ids_beside(frame, target, waiting)
+
+
+def _ids_beside(frame: Optional[dict], target: Optional[str], waiting=()) -> set:
+    """Every id the frame gives to another plan than `target`, and every id of the plans `waiting` beside it."""
     found = {ident for each in beside(waiting, target) for ident in _named(each)}
     for key in ("claims", "holds", claims.FOUND) if frame is not None else ():
         for thing in frame.get(key) or []:
@@ -483,6 +488,18 @@ def _named_anew(draft: dict, renamed: dict) -> dict:
             for step in draft["order"]
         ]
     return out
+
+
+def freed(kept: dict, frame: dict) -> Optional[dict]:
+    """A plan the tool kept, with each id that another plan of the frame holds by now named anew in all it holds, and
+    nothing else of it moved; None where none is. No plan knows the ids of one that waits in another window's picker,
+    so the one approved second may find its own taken."""
+    laid = {**kept["ledger"], "title": kept["title"], "reason": kept["reason"]}
+    renamed = _renamed(laid["items"], _ids_beside(frame, kept.get("plan")), set(_named(frame)))
+    if not renamed:
+        return None
+    found = [renamed.get(ident, ident) for ident in left(kept["found"])]
+    return {**kept, **proposal_of({**_named_anew(laid, renamed), LATER: found})}
 
 
 def worked(item: dict) -> bool:

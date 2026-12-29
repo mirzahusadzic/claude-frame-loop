@@ -431,7 +431,7 @@ screen · approve-refused · proposal {id} changed after shown · shown again
 none · guard; tests/test_proposal.py · would be left out · {fault}
 screen · close-queued · what it names is no longer in the plan
 none · race; tests/test_answers_told.py · a step changed after the question
-none · race; tests/test_changed_meanwhile.py · a plan in the frame changed meanwhile
+screen · two-windows · a plan was approved or changed meanwhile · press OK again
 screen · settings-no-router · this session's own model
 screen · hand-at-a-terminal · {model} at {effort}
 screen · report-reviewer-away · {who} in place of {named} · {why} · set in /frame-loop settings

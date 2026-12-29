@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
 import { cells } from './band/cells'
-import { againOf, argvOf, keepsAt, parsed, goneOf, countedOf, digestsOf, isAsk, isUnsure, failure, waitFor, droppedOf, letBe, lockedOf, lostOf, markOf, faultLine, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, retiredOf, saidOf, sameDigests, sentNow, switchOf, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
+import { againOf, argvOf, whyOf, keepsAt, parsed, goneOf, countedOf, digestsOf, isAsk, isUnsure, failure, waitFor, droppedOf, letBe, lockedOf, lostOf, markOf, faultLine, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, retiredOf, saidOf, sameDigests, sentNow, switchOf, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
 import type { Proposed, Ran, Word } from './band/frameloop'
 import { AMEND_SCHEMA, LABELS, SCHEMA } from './band/labels'
 import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, completions, hung, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restTail, waitingRows, type Line } from './band/line'
@@ -565,10 +565,11 @@ const refresh = async ($: $, o: Open, drawn = false, at?: Place) => {
   if (gone || (got && got.id !== o.id)) return void (await remade($, o.id, got, gone, at))
   if (got && (drawn || got.shown !== o.shown || got.check !== o.check || moved(got, o))) await dispatch($, { type: 'reshown', ...got }, at)
 }
-// A proposal whose rows moved since it was kept: the one built again of what is left takes its place, and one with
-// nothing left is let go, which the transcript says to the person and the picker to the session.
-const remade = ($: $, id: string, got: Awaited<ReturnType<typeof show>>, gone: string, mine?: Place, wrote?: () => void) => {
-  if (got) return dispatch($, { type: 'proposed', was: id, ...got }, mine, wrote)
+// A proposal whose rows moved since it was kept, or a plan an id of which another took: the one built again takes its
+// place, `why` under its OK where its rows look the same, and one with nothing left is let go, which the transcript says
+// to the person and the picker to the session.
+const remade = ($: $, id: string, got: Awaited<ReturnType<typeof show>>, gone: string, mine?: Place, wrote?: () => void, why = '') => {
+  if (got) return dispatch($, { type: 'proposed', was: id, ...(why ? { why } : {}), ...got }, mine, wrote)
   $.ui.log(answered(closedTold(id, gone)))
   return dispatch($, { type: 'lost', id, why: gone }, mine, wrote)
 }
@@ -771,12 +772,13 @@ const became = async ($: $, fx: Try, ran: Ran, held: Open | null, mine: Place, e
   if (anew || gone) {
     const told = await dispatch($, { type: 'unwritten', id: fx.id, text: '', moved: true }, mine)
     if (told.includes(closedTold(fx.id))) return told // withdrawn meanwhile, and so is the one built again of it
-    return remade($, fx.id, anew, gone, mine, wrote)
+    return remade($, fx.id, anew, gone, mine, wrote, whyOf(ran))
   }
   const done = writtenOf(fx.id, ran)
   const now = done.type === 'unwritten' && held ? await show($, fx.id, mine) : null
   if (done.type === 'unwritten' && held && now && (now.full || now.shown !== held.shown || moved(now, held))) { // refused over what moved since: shown as it is now
     await dispatch($, { ...done, ...(now.full ? { text: '' } : {}), moved: true }, mine) // one plan too many, which stands under OK
+    if (now.id !== fx.id) return remade($, fx.id, now, '', mine, wrote, now.full ? '' : done.text) // with free ids by now
     return dispatch($, { type: 'reshown', ...now }, mine, wrote)
   }
   if (done.type === 'waits') okLater($, mine)

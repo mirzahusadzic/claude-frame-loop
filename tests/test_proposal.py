@@ -370,17 +370,18 @@ class WriterTests(unittest.TestCase):
     def test_the_writer_writes_nothing_that_would_be_left_out(self):
         scene = Scene(self)
         first = scene.propose(plan())["id"]
-        second = scene.propose(plan(E, "Notes keep the order they came in."))["id"]  # its row's id taken since
+        second = scene.propose(plan(rest=E))["id"]  # its step's words taken since, and its row's id
         self.assertEqual(scene.approving(first, "--ticked", "0")[0], 0)
         before = (
             approval.approved(scene.where),
             sorted(p.read_text("utf-8") for p in claims.frame_files(scene.project)),
         )
-        twice = words.plan_left_out(".frame/frame.json", words.LEDGER_ID_TWICE.format(id="Y"))  # no file to mend
+        why = f'`claims[1].words` · {words.EXPECTED["unique"]} · got "{C}"'
+        twice = words.plan_left_out(".frame/frame.json", why)  # no file to mend
         cases = {
             "nothing ticked": (("--ticked", ""), words.PIECE_WHOLE),
             "a tick naming no item": (("--ticked", "0,7"), words.PIECE_WHOLE),
-            "a row whose id the root gave to another since it was kept": (("--ticked", "0"), twice),
+            "a step in the words of one approved since it was kept": (("--ticked", "0"), twice),
         }
         for case, (given, said) in cases.items():
             with self.subTest(case=case):
