@@ -355,7 +355,7 @@ class ReplacedTests(unittest.TestCase):
         self.assertEqual((rows_of(calls), states(scene)[DAYS]), ([[HITS], [SORTED]], "open"))
         self.assertFalse(any(STILL in sent(call)["patch"] for call in calls))
 
-    def test_a_step_passed_so_stands_once_later_steps_wrote_over_its_own_lines(self):
+    def test_a_step_passed_so_is_looked_at_once_more_after_later_steps_wrote_over_its_own_lines(self):
         never_finished(self)
         scene = self.built()
         self.replaced(scene)
@@ -363,7 +363,7 @@ class ReplacedTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="Go on.")
         text = "def kept(notes, date):\n    return [*notes]\n"  # the new step's line alone, the old one's as it was
         _, _, calls = self.made(scene, "yes", step=FINDS, text=text)
-        self.assertEqual((rows_of(calls), states(scene)[DAYS]), ([[HITS]], "fulfilled"))
+        self.assertEqual((rows_of(calls), states(scene)[DAYS]), ([[HITS], [DATED]], "fulfilled"))
 
     def test_a_finished_plan_that_passed_so_stays_finished_whatever_that_work_becomes(self):
         scene = self.built()

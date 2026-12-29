@@ -2128,8 +2128,9 @@ def _unsettled(seen: Seen, plans: set) -> set:
     """Each of the plans with an open step whose review could not answer for it as its work stands now, the reason one
     the person settles (`review.TAKEN` is none), whatever the switch says, but where no row of it waits for them, as
     another step's change shows each (`wider.settled`). A record an older release kept has no such reason, so a plan
-    that was over before stays over. So is each with a row nothing here can check that they have not answered for,
-    while the check is on, whether a task needs its step or none does."""
+    that was over before stays over. So is each with a row nothing here can check that they have not answered for, or
+    whose code was replaced by what no review can read (`wider.shut`), while the check is on, whether a task needs its
+    step or none does."""
     frame = seen.tree.frames[""]
     reach, closed, found = ledger.reach(frame), recoil.tasks(frame), set()
     with watch.event():  # the watch read once for every record
@@ -2140,7 +2141,8 @@ def _unsettled(seen: Seen, plans: set) -> set:
             if now is None:
                 continue
             kept = review.kept(seen.where, claims.plan_of(row), now.address) if now.done and not now.moved else None
-            waits = seen.on and set(ledger.marked(row)) - set(now.closed)
+            shut = wider.shut(kept) & {said for said, got, _ in now.parts if got == "unreviewed"}
+            waits = seen.on and (set(ledger.marked(row)) - set(now.closed) or shut)
             untaken = (kept or {}).get("cause", review.TAKEN) != review.TAKEN and not wider.settled(kept, now.closed)
             if (waits or untaken) and not recoil.spent(frame, row, reach, closed):
                 found.add(claims.plan_of(row))

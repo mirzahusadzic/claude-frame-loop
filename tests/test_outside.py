@@ -233,10 +233,18 @@ class OutsideThePlanTests(unittest.TestCase):
 
 class TakenOverTests(unittest.TestCase):
     """A piece whose every line later work rewrote in another piece's window owns no line, so its row is looked for in
-    that piece's change. Where it is not there either, it is not reviewed: the block says so under its task, with the
-    pieces whose windows took its lines over."""
+    that piece's change. Where it is not there either, it fails if it had passed before, and else it is not reviewed:
+    the block says so under its task, with the pieces whose windows took its lines over."""
 
     AGAIN = {"reviews": ["yes", "yes", "no"]}  # each piece's own review, then the look in the other's change
+    ROW = "A note added later is listed after an earlier one."
+
+    def _failed(self, block, second):
+        """The row of a piece that had passed is told failed, with the sentence and who took its lines over."""
+        at = next((n for n, line in enumerate(block) if line.endswith(self.ROW)), None)
+        self.assertIsNotNone(at, block)
+        self.assertEqual(block[at].split()[:2], ["✗", words.STATE_FAILED], block)
+        self.assertEqual(block[at + 1].split(words.SEP)[1:], [words.taken_over([second])], block)
 
     def test_a_piece_whose_lines_another_window_rewrote_is_told_taken_over_by_that_piece(self):
         never_finished(self)
@@ -245,29 +253,34 @@ class TakenOverTests(unittest.TestCase):
             "The list keeps notes in the order they came.",
             "The list shows each note with its time.",
         )
-        scene = Scene(self)
-        items = [
-            declared("T", task),
-            entry("A1", "A note added later is listed after an earlier one.", rests=[on_item("T")]),
-            entry("B1", "Each note is listed with the time it was added.", rests=[on_item("T")]),
-        ]
-        ident = scene.propose(lay(items, [(first, ["A1"]), (second, ["B1"])]))["id"]
-        machine.set_switch(scene.where, True)
-        scene.hook("UserPromptSubmit", prompt="On.")  # the person's switch, taken
-        code, said = scene.approving(ident, "--ticked", "0,1,2")
-        self.assertEqual(code, 0, said)
-        scene.fakes(claude=self.AGAIN)
-        handle = {said: handle_for(scene, said) for said in (first, second)}
-        turned(scene, f"carries {handle[first]}", ("list.py", "a = 1\nb = 1\n"), f"done {handle[first]}")
-        self.assertEqual(scene.standing("", first).tension, "fulfilled")
-        turned(scene, f"carries {handle[second]}", ("list.py", "a = 2\nb = 2\n"), f"done {handle[second]}")
-        block = scene.person(lambda: scene.done(first)).splitlines()  # done again, as open again asks
-        row = f"{first}{words.SEP}{words.taken_over([second])}"
-        self.assertEqual(row, f"{first} · work taken over by «{second}»")
-        found = [line for line in block if line.endswith(row)]
-        self.assertEqual(len(found), 1, block)
-        self.assertEqual(found[0].split()[:3], ["!", *words.STATE_NOT_REVIEWED.split()])
-        self.assertEqual(len(scene.calls()), 3)  # nothing of its own to ask about, but the other's change
+        for passed in (True, False):
+            with self.subTest(passed=passed):
+                scene = Scene(self)
+                items = [
+                    declared("T", task),
+                    entry("A1", self.ROW, rests=[on_item("T")]),
+                    entry("B1", "Each note is listed with the time it was added.", rests=[on_item("T")]),
+                ]
+                ident = scene.propose(lay(items, [(first, ["A1"]), (second, ["B1"])]))["id"]
+                machine.set_switch(scene.where, True)
+                scene.hook("UserPromptSubmit", prompt="On.")  # the person's switch, taken
+                code, said = scene.approving(ident, "--ticked", "0,1,2")
+                self.assertEqual(code, 0, said)
+                scene.fakes(claude=self.AGAIN if passed else {"reviews": ["no", "yes", "no"]})
+                handle = {said: handle_for(scene, said) for said in (first, second)}
+                turned(scene, f"carries {handle[first]}", ("list.py", "a = 1\nb = 1\n"), f"done {handle[first]}")
+                self.assertEqual(scene.standing("", first).tension, "fulfilled" if passed else "open")
+                turned(scene, f"carries {handle[second]}", ("list.py", "a = 2\nb = 2\n"), f"done {handle[second]}")
+                block = scene.person(lambda scene=scene: scene.done(first)).splitlines()  # done again, unchanged
+                self.assertEqual(len(scene.calls()), 3)  # nothing of its own to ask about, but the other's change
+                if passed:
+                    self._failed(block, second)
+                    continue
+                row = f"{first}{words.SEP}{words.taken_over([second])}"
+                self.assertEqual(row, f"{first} · work taken over by «{second}»")
+                found = [line for line in block if line.endswith(row)]
+                self.assertEqual(len(found), 1, block)
+                self.assertEqual(found[0].split()[:3], ["!", *words.STATE_NOT_REVIEWED.split()])
 
     def _two(self, first_text, second_text):
         """The task and its two pieces approved with the check on; the first's work, then the second's rewrite."""
@@ -279,7 +292,7 @@ class TakenOverTests(unittest.TestCase):
         scene = Scene(self)
         items = [
             declared("T", task),
-            entry("A1", "A note added later is listed after an earlier one.", rests=[on_item("T")]),
+            entry("A1", self.ROW, rests=[on_item("T")]),
             entry("B1", "Each note is listed with the time it was added.", rests=[on_item("T")]),
         ]
         ident = scene.propose(lay(items, [(first, ["A1"]), (second, ["B1"])]))["id"]
@@ -293,13 +306,15 @@ class TakenOverTests(unittest.TestCase):
         turned(scene, f"carries {handle[second]}", ("list.py", second_text), f"done {handle[second]}")
         return scene, first, second
 
-    def _pair(self, extra=False):
-        """Two pieces approved with the check on, resting on one task, or as extras the person kept with none."""
+    def _pair(self, extra=False, first="yes"):
+        """Two pieces approved with the check on, resting on one task, or as extras the person kept with none; `first`
+        is what the first one's own review answers."""
+        answers = {"reviews": [first, *self.AGAIN["reviews"][1:]]}
         first, second = "The list keeps notes in the order they came.", "The list shows each note with its time."
         rests = [] if extra else [on_item("T")]
         items = [
             *([] if extra else [declared("T", "Notes are kept in order.")]),
-            entry("A1", "A note added later is listed after an earlier one.", rests=rests),
+            entry("A1", self.ROW, rests=rests),
             entry("B1", "Each note is listed with the time it was added.", rests=rests),
         ]
         scene = Scene(self)
@@ -308,12 +323,17 @@ class TakenOverTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="On.")
         code, said = scene.approving(ident, "--ticked", ",".join(str(n) for n in range(len(items))))
         self.assertEqual(code, 0, said)
-        scene.fakes(claude=self.AGAIN)
+        scene.fakes(claude=answers)
         return scene, first, second, {said: handle_for(scene, said) for said in (first, second)}
 
     def test_an_extra_whose_lines_another_window_rewrote_says_by_whom_on_its_own_line(self):
         never_finished(self)
         scene, first, second, handle = self._pair(extra=True)
+        turned(scene, f"carries {handle[first]}", ("list.py", "a = 1\nb = 1\n"), f"done {handle[first]}")
+        turned(scene, f"carries {handle[second]}", ("list.py", "a = 2\nb = 2\n"), f"done {handle[second]}")
+        block = scene.person(lambda: scene.done(first)).splitlines()
+        self._failed(block, second)
+        scene, first, second, handle = self._pair(extra=True, first="no")
         turned(scene, f"carries {handle[first]}", ("list.py", "a = 1\nb = 1\n"), f"done {handle[first]}")
         turned(scene, f"carries {handle[second]}", ("list.py", "a = 2\nb = 2\n"), f"done {handle[second]}")
         block = scene.person(lambda: scene.done(first)).splitlines()
@@ -402,9 +422,7 @@ class TakenOverTests(unittest.TestCase):
         tree = chain(scene).snaps[-1].tree
         cid = row_id(scene, first)
         self.assertEqual(piece.own_paths(scene.project, scene.where, chain(scene), cid, tree), frozenset())
-        block = scene.person(lambda: scene.done(first)).splitlines()
-        row = f"{first}{words.SEP}{words.taken_over([second])}"
-        self.assertEqual(len([line for line in block if line.endswith(row)]), 1, block)
+        self._failed(scene.person(lambda: scene.done(first)).splitlines(), second)
 
     def test_a_piece_with_text_and_blank_lines_keeps_its_file_as_before(self):
         scene, first, _ = self._two("a = 1\n\nb = 1\n", "a = 2\n\nb = 1\n")  # its b = 1 stands, a blank beside it
@@ -421,7 +439,7 @@ class TakenOverTests(unittest.TestCase):
         ok = scene.outside / "ran"
         items = [
             declared("T", "Notes are kept in order."),
-            entry("A1", "A note added later is listed after an earlier one.", rests=[on_item("T")]),
+            entry("A1", self.ROW, rests=[on_item("T")]),
             entry("C1", "The list file is there.", by_command("Look for it.", f"touch {ok} && test -f list.py")),
         ]
         first = "The list keeps notes in the order they came."

@@ -103,6 +103,15 @@ class HeldBeforeTests(unittest.TestCase):
         self.held_whole()
         self.assertStaysDone()
 
+    def test_one_whose_every_line_another_step_wrote_over_is_looked_at_once_more(self):
+        self.held_whole()
+        scene, calls = self.scene, len(self.scene.calls())
+        scene.hook("UserPromptSubmit", prompt="Go on.")
+        step(scene, FINDS, "big.py", self.text.replace("north_10 =", "south_10 ="))
+        said = ends(scene)[1]
+        self.assertEqual({states(scene)[task] for task in (ONE, TWO)}, {"fulfilled"}, said)
+        self.assertEqual(len(scene.calls()) - calls, 2, said)
+
     def test_a_step_taken_out_of_its_plan_and_brought_back_holds_it_still(self):
         self.held_whole(made=True)
         every = {cid for _, cid in piece.of(hooks.see(self.scene.project).tree)}

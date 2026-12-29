@@ -113,6 +113,12 @@ def reviews(scene, said):
     return [json.loads(call["stdin"])["task"] for call in scene.calls()].count(said)
 
 
+def last_sent(scene, said):
+    """The change the newest review of a step was sent, by its words."""
+    given = [json.loads(call["stdin"]) for call in scene.calls()]
+    return [each["patch"] for each in given if each["task"] == said][-1]
+
+
 class WrittenOverTests(unittest.TestCase):
     """A step that passed, and a later step that writes over its lines in its own turn."""
 
@@ -132,7 +138,7 @@ class WrittenOverTests(unittest.TestCase):
             scene.done(said)
         return ends(scene)
 
-    def test_it_stands_as_it_passed_with_no_review_and_its_command_run_again(self):
+    def test_it_stands_as_it_passed_and_is_looked_at_once_as_the_plan_ends_with_its_command_run_again(self):
         scene = self.kept(command="echo x >> ../ran")
         self.assertEqual(states(scene)[KEEPS], "fulfilled")
         ran, made = (scene.project.parent / "ran").read_text("utf-8").count("x"), len(asked(scene))
@@ -140,7 +146,7 @@ class WrittenOverTests(unittest.TestCase):
         self.assertNotIn("decision", out)
         self.assertNotIn(words.STATE_OPEN_AGAIN, said)
         self.assertEqual((states(scene)[KEEPS], states(scene)[FINDS]), ("fulfilled", "fulfilled"))
-        self.assertEqual(len(asked(scene)), made + 1)  # the later step's own alone
+        self.assertEqual(len(asked(scene)), made + 2)  # the later step's own, then the one look at this one
         self.assertEqual((scene.project.parent / "ran").read_text("utf-8").count("x"), ran + 2)
         self.assertNotIn(words.STATE_OPEN_AGAIN, session_told(scene))
         self.assertEqual(finished(scene), 1)
@@ -161,11 +167,13 @@ class WrittenOverTests(unittest.TestCase):
 
     def test_a_line_of_its_own_left_has_it_reviewed_again_but_a_bracket_does_not(self):
         text = "KEPT = [\n    1,\n]\n"
-        for new, made in (("HELD = {\n    2,\n]\n", 1), ("KEPT = [\n    2,\n]\n", 2)):
+        for new, its_own in (("HELD = {\n    2,\n]\n", False), ("KEPT = [\n    2,\n]\n", True)):
             with self.subTest(new=new):
                 scene = self.kept(text=text)
                 self.over(scene, new)
-                self.assertEqual((states(scene)[KEEPS], reviews(scene, KEEPS)), ("fulfilled", made))
+                self.assertEqual((states(scene)[KEEPS], reviews(scene, KEEPS)), ("fulfilled", 2))
+                shown = "HELD = {" in last_sent(scene, KEEPS)
+                self.assertEqual(shown, not its_own)  # its own change again, or what took its place, as the plan ends
 
     def test_a_change_no_step_made_opens_it(self):
         def by_hand(scene):  # a line of it changed by the person, and then the rest by the later step
@@ -185,7 +193,7 @@ class WrittenOverTests(unittest.TestCase):
                 self.assertEqual(states(scene)[KEEPS], "opened")
 
     def test_a_file_it_holds_whole_goes_with_its_lines(self):
-        for hand, made in ((False, 1), (True, 2)):  # past another hand's change it is read again as it stands
+        for hand in (False, True):  # what took its place is read as the plan ends, and past a hand's change its own
             with self.subTest(hand=hand):
                 scene = planned(self)
                 scene.declare("", KEEPS)
@@ -200,7 +208,7 @@ class WrittenOverTests(unittest.TestCase):
                 scene.write("keep.py", NEW)
                 scene.done(FINDS)
                 ends(scene)
-                self.assertEqual((states(scene)[KEEPS], reviews(scene, KEEPS)), ("fulfilled", made))
+                self.assertEqual((states(scene)[KEEPS], reviews(scene, KEEPS)), ("fulfilled", 2))
 
     def test_a_turn_whose_windows_nobody_kept_says_nothing_of_whose_change_it_was(self):
         scene = self.kept()
@@ -250,10 +258,13 @@ class WrittenOverTests(unittest.TestCase):
     def test_one_that_took_lines_out_itself_is_still_its_own(self):
         scene = self.kept(text=KEPT, files={"keep.py": "old = 1\nend = 2\n"})
         self.over(scene)
-        self.assertEqual((states(scene)[KEEPS], reviews(scene, KEEPS)), ("fulfilled", 1))  # its lines took their place
+        self.assertEqual((states(scene)[KEEPS], reviews(scene, KEEPS)), ("fulfilled", 2))
+        self.assertIn("+    return [entry, 1]", last_sent(scene, KEEPS))  # what took its lines' place
         scene = self.kept(text="end = 2\n" + KEPT, files={"keep.py": "old = 1\nend = 2\n"})
         self.over(scene, "end = 2\n" + NEW)
         self.assertEqual(reviews(scene, KEEPS), 2)  # what it took out alone still stands, so it is read again
+        self.assertIn("-old = 1", last_sent(scene, KEEPS))
+        self.assertNotIn("+    return [entry, 1]", last_sent(scene, KEEPS))
 
 
 if __name__ == "__main__":

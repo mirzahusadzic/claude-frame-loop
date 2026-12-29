@@ -217,8 +217,9 @@ def _gave(project: Path, check: steps.Check) -> tuple[Optional[str], Optional[st
         return (last["result"] if last else "held" if held else None), None
     for at in addresses:
         kept = review.kept(where, plan, at)
-        rests = {on for each in ((kept or {}).get("wider") or {}).get("rows", []) for on in each["on"]}
-        outcome, why = review.said(kept, check.words, rests)
+        looks = ((kept or {}).get("wider") or {}).get("rows", [])
+        rests, asked = {on for each in looks for on in each["on"]}, {each["words"] for each in looks}
+        outcome, why = review.said(kept, check.words, rests, check.words in asked)
         if outcome is not None:
             return outcome, why
     return None, None

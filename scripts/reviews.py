@@ -47,7 +47,7 @@ def main(argv: list) -> int:
         if wider.get("tries"):  # what its own change did not show, looked for in the plan's other steps
             print(words.reviews_head({**wider, "step": held["step"]}, words.REVIEWERS["beside"]))
         for row in wider.get("rows", ()):
-            print(words.reviews_row(row))
+            print(words.reviews_row(row)) if "verdict" in row else None
     for attempt in (each for each in asked if each["once"]):
         print(words.once_head(attempt))
         for line in words.reviews_lenses([(name, once.said(attempt, name)) for name in attempt["lenses"]]):

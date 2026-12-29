@@ -1799,6 +1799,11 @@ def sentence(said: str) -> str:
     return f"«{inert(shown)}»" if whole else ""
 
 
+def replaced(said: str, over: list) -> str:
+    """The sentence of a no about a row whose code later steps replaced, with the steps that did."""
+    return SEP.join(filter(None, [sentence(said), taken_over(over) if over else ""]))
+
+
 def carries_idle(said: str) -> str:
     return CARRIES_IDLE.format(words=said)
 

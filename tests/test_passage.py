@@ -333,7 +333,8 @@ class TakenInTests(unittest.TestCase):
         scene.call(lambda: (scene.project / "old").rename(scene.project / "new"), call="moved")
         self.assertIn("new/list.py, old/list.py", mark(scene, f"done {self.keeps}"))
         scene.ended()
-        self.assertEqual(sent(scene, since).count("LISTED = 1"), 2)  # out of the one folder, into the other
+        own = json.loads(scene.calls()[since]["stdin"])["patch"]  # its own review: out of one folder, into the other
+        self.assertEqual(sum(line.endswith("LISTED = 1") for line in own.split("\n") if line.startswith("[")), 2)
 
     def test_an_edit_committed_in_its_own_call_is_the_next_steps(self):
         scene = self.scene

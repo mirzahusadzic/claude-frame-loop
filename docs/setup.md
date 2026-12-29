@@ -244,9 +244,10 @@ of it before.
 #### What a check costs
 
 The check makes one model call for each finished piece that changed code, and one more for each other reviewer you gave
-a lens. It makes them again where a later piece changed a finished one's lines, and one more for a plan where a piece's
-own change does not show a row. It spends your own Claude usage, or your
-router's account where you picked one of its models.
+a lens. It makes them again where a later piece changed a finished one's lines. A plan takes one more where a piece's
+own change does not show a row, or where later pieces replaced all its code.
+
+The check spends your own Claude usage, or your router's account where you picked one of its models.
 
 - **On your sign-in.** A review by Claude runs through your own `claude` command, so its calls count against your
   sign-in as any call of yours does.

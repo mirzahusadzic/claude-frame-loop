@@ -1,0 +1,31 @@
+{
+ "what": "A step that passed, all of whose code a later step wrote anew in the same sense",
+ "start": {
+  "approved": "two-tasks"
+ },
+ "cases": [
+  {"case": "the step passes",
+   "do": [
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "The list is there."]],
+    ["type", "Go on."]
+   ],
+   "see": ["The list is there.", "1 of 2 tasks passed", "✓ passed 1 Notes are listed in the order they came."],
+   "seconds": 40},
+  {"case": "one more check as the plan ends, and both tasks pass",
+   "do": [
+    ["session", [{"carries": "Notes leave as files"}, {"write": "notes.py", "text": "kept = ()\n\n\ndef put(entry):\n    global kept\n    kept = (*kept, entry)\n\n\ndef export():\n    return list(kept)\n"}, {"done": "Notes leave as files"}, "The export is there."]],
+    ["type", "And the export."]
+   ],
+   "see": ["The export is there.", "2 of 2 tasks passed", "2 model calls"],
+   "not": ["taken over", "open again", "Claude goes on with these."],
+   "seconds": 60},
+  {"case": "nothing is asked again in the next turn",
+   "do": [
+    ["session", ["Nothing is left to do."]],
+    ["type", "Is anything left?"]
+   ],
+   "see": ["Nothing is left to do."],
+   "not": ["taken over", "Claude goes on with these."],
+   "seconds": 40}
+ ]
+}

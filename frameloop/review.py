@@ -638,23 +638,35 @@ def _kept_in(where: Path, plan: str) -> Path:
     return where / machine.REVIEWS / machine.plan_folder(plan)
 
 
-def said(held: Optional[dict], row: str, there=None) -> tuple[Optional[str], Optional[str]]:
+def said(
+    held: Optional[dict], row: str, there=None, replaced: bool = False, passed: bool = False
+) -> tuple[Optional[str], Optional[str]]:
     """What a kept review says of a row, by the row's words, as (rests, gap, large, unreviewed or skipped, why): the
     reviewer's sentence beside a no, and why there is no answer beside the last three; none of either where nothing
     is kept of the row. `there`, the addresses at which the plan's steps stand, is given where a yes that rests on
     another step's change counts too (`wider`): it stands while each step it rests on does, and else its check is
-    still to come."""
-    found = next((each for each in held["rows"] if each["words"] == row), None) if held else None
-    if found is None:
-        return None, None
-    leans = [each["on"] for each in (held.get("wider") or {}).get("rows", []) if each["words"] == row and each["on"]]
-    if there is not None and leans:
-        return ("rests", None) if set(leans[0]) <= set(there) else ("unread", words.BLOCK_TO_RUN)
+    still to come. A yes of its own step's review, or one an older release kept (`passed`), stands by itself but where
+    later steps `replaced` all the code it was read in: then what the last look at it said counts, a no too, and with
+    none its check is still to come."""
+    found = next((each for each in held["rows"] if each["words"] == row), {}) if held else {}
+    own = passed or found.get("verdict") == "yes"
+    if own and not replaced:
+        return "rests", None
+    looks = ((held or {}).get("wider") or {}).get("rows", []) if there is not None else []
+    look = next((each for each in looks if each["words"] == row), {})
+    if look.get("on"):
+        return ("rests", None) if set(look["on"]) <= set(there) else ("unread", words.BLOCK_TO_RUN)
+    if "over" in look and "why" in look:  # a last look that could read nothing
+        return "unreviewed", look["why"]
+    if "over" in look and look["verdict"] == "no":
+        return "gap", words.replaced(look["sentence"], look["over"])
+    if own:
+        return "unread", words.BLOCK_TO_RUN
     if "verdict" in found:
-        return ("rests", None) if found["verdict"] == "yes" else ("gap", words.sentence(found["sentence"]))
+        return "gap", words.sentence(found["sentence"])
     if "why" in found:  # not asked, as Scope was off
         return "skipped", found["why"]
-    return "large" if "large" in held else "unreviewed", held["why"]
+    return ("large" if "large" in held else "unreviewed", held["why"]) if found else (None, None)
 
 
 def lenses(held: dict) -> list[tuple]:

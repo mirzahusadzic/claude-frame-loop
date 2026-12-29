@@ -429,15 +429,20 @@ def documents(
     project: Path, where: Path, held: work.Chain, cid: str, each: dict, prints: Optional[list] = None
 ) -> bool:
     """Whether the own work of a piece declared done is documents alone (intent.DOC): its own paths as its last turn
-    left them, or its footprint, `prints` where given, where no owners are kept or it owns no line, as a commit alone
-    changes none. No review is sent a document, so such a piece is never reviewed: it stands by its commands alone, and
-    never as passed. One a review answers for (`each`, as `of` gives it) that never changed a line is none, as the
-    documents of its turns are another's, and nothing was done for its rows."""
-    own = own_paths(project, where, held, cid, held.snaps[turns(held, cid)[-1]].tree)
-    if own is not None and not own and _reviewed(each) and not _changed_any(project, where, held, cid):
+    left them, or its footprint, `prints` where given, where it owns no line, as a commit alone changes none. No review
+    is sent a document, so such a piece is never reviewed: it stands by its commands alone, and never as passed. One a
+    review answers for (`each`, as `of` gives it) that never changed a line is none, as the documents of its turns are
+    another's, and nothing was done for its rows; nor is one whose code later steps replaced (`emptied`), done again
+    with a page alone left of it."""
+    at = turns(held, cid)[-1]
+    then = owners_of(project, where, held, at)  # not whose the lines are now, as later work may have replaced its code
+    own = own_paths(project, where, held, cid, held.snaps[at].tree, then)
+    if not own and _reviewed(each) and not _changed_any(project, where, held, cid):
         return False
     paths = own or (footprint(project, where, held, cid) if prints is None else prints)
-    return bool(paths) and all(intent.kind(path) == intent.DOC for path in paths)
+    if not paths or any(intent.kind(path) != intent.DOC for path in paths):
+        return False
+    return not (own and _reviewed(each) and emptied(project, where, held, cid, held.snaps[-1].tree) is not None)
 
 
 def _reviewed(each: dict) -> bool:
@@ -547,23 +552,114 @@ def _walks(project: Path, where: Path, held: work.Chain, since: int, upto: int, 
 
 
 def written_over(project: Path, where: Path, held: work.Chain, cid: str, now: str, owners: Owners) -> Optional[set]:
-    """The pieces whose windows wrote over or took out every line with a letter or a digit that a piece held at its last
-    done, as this turn's `owners` have the work: by claim id. None where it still holds work of its own or took lines
-    out itself, where a change no piece made took one of them, or where a turn since kept no windows. So a piece later
-    ones alone touched is told from one a hand undid."""
-    done, own = last_done(held, cid), own_paths(project, where, held, cid, now, owners)
-    if done is None or own is None or any(_holds(project, where, now, owners, cid, path) for path in own):
+    """The pieces whose windows wrote over or took out every line of code with a letter or a digit that a piece held at
+    its last done, as this turn's `owners` have the work: by claim id. None where it still holds code of its own or took
+    lines out itself, where a change no piece made took one of them, or where a turn since kept no windows. So a piece
+    later ones alone touched is told from one a hand undid. Its tests and documents say nothing here, left there or
+    not, as no review is sent one."""
+    done = last_done(held, cid)
+    if done is None or _coded(project, where, held, cid, now, owners) is not False:
         return None
-    walked = _walks(project, where, held, done[0], len(held.snaps) - 1, (now, owners))
-    if walked is None:
-        return None
-    paths = footprint(project, where, held, cid)
+    return _takers(project, where, held, cid, done[0], (now, owners))
+
+
+def _takers(project: Path, where: Path, held: work.Chain, cid: str, since: int, turn: tuple = ()) -> Optional[set]:
+    """The pieces whose windows took code of a piece after snapshot `since`, by claim id; None where none did, where a
+    change no piece made took some, or where the chain does not say, as an earlier release kept it."""
+    walked = _walks(project, where, held, since, len(held.snaps) - 1, turn)
+    paths = [path for path in footprint(project, where, held, cid) if _is_code(path)]
     takers = {
         whose
-        for whose, (tree, before), (at, _) in walked
+        for whose, (tree, before), (at, _) in walked or ()
         if whose != cid and any(_loses(project, where, cid, path, before, tree, at) for path in paths)
     }
     return takers if takers and not any(whose is None or _nobody(whose) for whose in takers) else None
+
+
+def emptied(project: Path, where: Path, held: work.Chain, cid: str, now: str) -> Optional[int]:
+    """Where in the chain a piece was last done with code of its own, all of which other pieces wrote over or took out
+    since, so it holds none in the work at `now`; None where it holds some, or never did. Declared done again with
+    nothing of its own to show, it is still that piece."""
+    owners = owners_at(project, where, now)
+    if owners is None or _coded(project, where, held, cid, now, owners) is not False:
+        return None
+    dones = [n for n, snap in enumerate(held.snaps) if cid in snap.done or cid in dict(snap.addresses)]
+    for n in reversed(dones):
+        gone = _gone_since(project, where, held, cid, n, now)
+        if gone is not None:
+            return n if gone and (n == dones[-1] or _takers(project, where, held, cid, n)) else None
+    return None
+
+
+def _gone_since(project: Path, where: Path, held: work.Chain, cid: str, n: int, now: str) -> Optional[bool]:
+    """Whether nothing stands at `now` of the code a piece held at snapshot `n`; None where it held none. A file it held
+    whole tells no line of its own from another's, so there each line its windows put in is looked for in the text; one
+    with no lines to read says nothing."""
+    tree, then = held.snaps[n].tree, owners_of(project, where, held, n)
+    had = None
+    for path in own_paths(project, where, held, cid, tree, then) or ():
+        if not _is_code(path) or not _holds(project, where, tree, then, cid, path):
+            continue
+        if isinstance(then.get(path), work.Whole):
+            stays = _put_stands(project, where, held, cid, path, n, now)
+            if stays is None:
+                continue
+            if stays:
+                return False
+        had = True
+    return had
+
+
+def _put_stands(
+    project: Path, where: Path, held: work.Chain, cid: str, path: str, upto: int, now: str
+) -> Optional[bool]:
+    """Whether a line with a letter or a digit that the windows of a piece put in a path, up to snapshot `upto`, stands
+    in the work at `now`, more often than before them; None where the path has no lines to read, or they put none in."""
+    first, put = None, collections.Counter()
+    for n in (n for n in turns(held, cid) if n <= upto):
+        tree = _walked(held, n)[0]
+        for whose, after in held.snaps[n].windows or ((cid, held.snaps[n].tree),):
+            sides = [[] if at is None else work.lines(project, where, at, path) for at in (tree, after)]
+            if whose == cid and sides[0] != sides[1]:
+                if work.UNREAD in sides:
+                    return None
+                old, new = map(collections.Counter, sides)
+                first, put = old if first is None else first, put + (new - old)
+            tree = after
+    text = work.lines(project, where, now, path)
+    mine = [line for line in put if _worded(line)]
+    if text == work.UNREAD or not mine:
+        return None
+    stands = collections.Counter(text)
+    return any(stands[line] > first[line] for line in mine)
+
+
+def replacers(project: Path, where: Path, held: work.Chain, cid: str) -> frozenset:
+    """The pieces whose windows put what stands now in the place of an `emptied` piece's code, by claim id: each that
+    wrote over it (`_takers`), and in the place of one emptied itself, those that did. Fewer where the chain does not
+    say, as an earlier release kept it."""
+    now, found, left = held.snaps[-1].tree, set(), {cid}
+    since = {}
+    while left:
+        one = left.pop()
+        found.add(one)
+        since[one] = emptied(project, where, held, one, now)
+        if since[one] is not None:
+            left |= (_takers(project, where, held, one, since[one]) or set()) - found
+    return frozenset(one for one in found - {cid} if since[one] is None)
+
+
+def _coded(project: Path, where: Path, held: work.Chain, cid: str, tree: str, owners: Owners) -> Optional[bool]:
+    """Whether a piece holds code of its own in the work at `tree`, its tests and documents apart; None where no owners
+    were kept, so nobody knows."""
+    own = own_paths(project, where, held, cid, tree, owners)
+    return (
+        None if own is None else any(_holds(project, where, tree, owners, cid, path) for path in own if _is_code(path))
+    )
+
+
+def _is_code(path: str) -> bool:
+    return intent.kind(path) not in (intent.TEST, intent.DOC)
 
 
 def moved_by(
@@ -977,12 +1073,12 @@ def tested_only(
     passed=lambda place, each, address: False,
 ) -> dict:
     """Each piece done in an earlier turn whose address moved since that done through tests or documents alone, whose
-    every row the person closed, by `ticks`, or that had `passed` there and whose every line steps done since wrote
+    every row the person closed, by `ticks`, or that had `passed` there and all of whose code steps done since wrote
     over (`written_over`), by claim id: its done's address and its address now, the turn's `changed` paths in its
     footprint where the turn `carried` it. A path counts as moved where what the address holds of it did, so a
     sibling's lines in a file they share do not. No review is sent a test or a document, nor asked about a closed row,
-    nor of a piece that holds no line, so the piece stands where its done left it and asks no review again; its
-    commands run once more as its plan ends, as a test is what they run."""
+    so the piece stands where its done left it and asks no review of its own again; its commands run once more as its
+    plan ends, as a test is what they run, and one written over is then looked at once more (`wider.gone`)."""
     found, pieced = {}, unfinished(tree, sets)
 
     def ends(cid: str) -> bool:  # a step that wrote over another's lines is done, now or before, or left as done
@@ -1015,7 +1111,7 @@ def tested_only(
         was = _parts(project, where, held.snaps[done[0]].tree, cid, prints, owners_of(project, where, held, done[0]))
         stands = _parts(project, where, now, cid, prints, owners)
         moved = {each[0] for each in was if each not in stands} | {each[0] for each in stands if each not in was}
-        unread = all(intent.kind(path) in (intent.TEST, intent.DOC) for path in moved)
+        unread = not any(map(_is_code, moved))
         if moved and (unread or all_closed(place, each, ticks)):
             found[cid] = (done[1], at)
     return found

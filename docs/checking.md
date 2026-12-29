@@ -173,8 +173,10 @@ counts as failed.
   or whose lines later pieces rewrote.
 - **Where.** In the changes of all the pieces of its plan that are done, read together. One call asks for all such rows
   of a plan, at the same turn's end.
-- **What it can do.** It passes a row where the answer is a yes that rests on a line of another piece. It never fails
-  one, so with any other answer the row stays as its own review left it.
+- **What it can do.** It passes a row where the answer is a yes that rests on a line of another piece. With any other
+  answer the row stays as its own review left it, but where later pieces replaced the code it had passed on.
+- **Code that later pieces replaced.** A piece that had passed is checked once more in the same way as its plan ends, and
+  there a no fails the row. Where a line of its own is left, the usual review reads it instead.
 - **As long as that piece stays as it was.** Where the piece it rests on changes, the row reads «done, check still to
   come», and is looked for again once that piece is done.
 - **A piece another one replaced.** Where a plan laid out again puts a new piece in the place of an old one, the old

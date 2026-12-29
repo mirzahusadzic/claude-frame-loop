@@ -10,7 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
-from frameloop import approval, claims, hold, hooks, ledger, machine, proposal, recoil, review, watch, words
+from frameloop import approval, claims, hold, hooks, ledger, machine, proposal, recoil, review, watch, wider, words
 
 FACTS = ("address", "state", "told")  # what an answer rests on: the step's own work, and what is wrong with it
 
@@ -134,10 +134,12 @@ def still(seen: hooks.Seen, item: dict, ask: dict) -> bool:
 
 def cause(where: Path, how: dict) -> Optional[str]:
     """Why a step has no review, as its record says it (`review.TAKEN` and those beside it); None where it
-    has one, or where an older release kept that it has none."""
+    has one, or where an older release kept that it has none.
+    A last look at replaced code that could read nothing (`wider.shut`) is the person's to settle."""
     if how["state"] != "unreviewed" or how["address"] is None:
         return None
-    return (review.kept(where, how["plan"], how["address"]) or {}).get("cause")
+    kept = review.kept(where, how["plan"], how["address"]) or {}
+    return review.ASKED if wider.shut(kept) else kept.get("cause")
 
 
 def ask(seen: hooks.Seen, session: str, turns: list, wrong: set, others: set) -> Optional[str]:

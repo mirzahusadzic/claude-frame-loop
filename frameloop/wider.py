@@ -7,7 +7,10 @@ passes one only where it is a yes that rests on a line of another step, and only
 was read.
 
 A plan laid out again may leave out a step whose code still stands, and lay another in its place. That one's own change
-is only what it added, so the lines of the step it replaced that still stand are shown there too, to it alone."""
+is only what it added, so the lines of the step it replaced that still stand are shown there too, to it alone.
+
+A step that passed keeps its pass once later steps replaced all of its code, until nothing else of its plan is left to
+do. Then its rows are asked about in the same way, beside the code that took its place, and there a no counts."""
 
 from __future__ import annotations
 
@@ -23,7 +26,9 @@ ALONE = (review.TAKEN, review.NOTHING)  # why a step has no change of its own to
 class Look(NamedTuple):
     """A step with rows its own change does not show: where it is, its words, its plan, its address now, those rows, and
     by claim id the address of each other step they may be looked for in, what is kept of its own review, and which of
-    those others its plan left out as this one took their place."""
+    those others its plan left out as this one took their place; and where later steps replaced all of its code, or of a
+    step a row of it rests on, `last`, the steps whose code stands there now, without which nothing can be asked, with
+    the words of those the frame holds, and whether it is this step's own code that is gone."""
 
     place: str
     cid: str
@@ -34,6 +39,17 @@ class Look(NamedTuple):
     others: dict
     record: dict
     before: frozenset = frozenset()
+    last: Optional[frozenset] = None
+    over: tuple = ()
+    bare: bool = False
+
+
+class Gone(NamedTuple):
+    """A step all of whose code later steps replaced: those whose code stands in its place, by claim id, and its rows
+    that passed as it was last done with code of its own."""
+
+    by: frozenset
+    passed: frozenset
 
 
 def there(tree: claims.Tree, pieced: dict, stood: dict, ticks: frozenset) -> dict:
@@ -125,6 +141,38 @@ def _tasks(project: Path, where: Path, frame: dict, cid: str, step: dict, reach:
     return {task for ident in served for task in reach.get(ident, ())}
 
 
+def gone(
+    project: Path, where: Path, tree: claims.Tree, held: work.Chain, now: str, pieced: dict, near: dict, passes
+) -> tuple[dict, dict]:
+    """What a pass of a plan may lean on no more once every step of it stands as it was done: by plan, the address of
+    each step all of whose code later steps replaced (`piece.emptied`), as `Gone`, `passes` giving the rows of a step
+    that passed at an address by its own change. A row that rests on one was read in code that is gone, so it is looked
+    for once more, and until every step stands its pass is left alone, as the code may change again. And `near`, as
+    `there` gives it, with each of those steps that is of another plan: at its last done where that plan is over or
+    left, and else as it stands, or not at all while it is worked on."""
+    found, more, plans = {}, {}, {}
+    for key, each in pieced.items():
+        plans.setdefault(claims.plan_of(each["rows"][0]), {})[key[1]] = key
+    whose = {cid: plan for plan, mine in plans.items() for cid in mine}
+    for plan, mine in plans.items():
+        here = near.get(plan, {})
+        if plan in tree.over or not all(cid in here for cid in mine):
+            continue
+        for cid in mine:
+            at = piece.emptied(project, where, held, cid, now)
+            if at is None:
+                continue
+            by, was = piece.replacers(project, where, held, cid), dict(held.snaps[at].addresses).get(cid)
+            found.setdefault(plan, {})[here[cid]] = Gone(by, passes(mine[cid], was) if was else frozenset())
+            for one in by - set(mine):
+                if whose.get(one) in (None, *tree.over):
+                    at = (piece.last_done(held, one) or (0, None))[1]
+                else:
+                    at = near.get(whose[one], {}).get(one)
+                more.setdefault(plan, {}).update({one: at} if at else {})
+    return {plan: {**each, **more.get(plan, {})} for plan, each in near.items()}, found
+
+
 def _record(where: Path) -> Optional[tuple[dict, set]]:
     """What the record holds: by each step left out those that took its place, and the steps that stood; None with no
     record, one another hand wrote, or one not in its form."""
@@ -182,9 +230,47 @@ def _short(record: Optional[dict]) -> bool:
 
 def lacks(record: dict, outcome: Optional[str], why: Optional[str]) -> bool:
     """Whether a row, as it stands by its step's record, is one to look for in the other steps: a no, one with no change
-    of its own step's to read, or one that passed so and whose ground changed since."""
-    bare = record.get("cause") in ALONE or record["why"] == words.REVIEW_NO_CODE
+    of its own step's to read, one that passed and whose ground changed since, or one whose last look could read
+    nothing."""
+    bare = record.get("cause") in ALONE or record["why"] in (None, words.REVIEW_NO_CODE)
     return outcome == "gap" or (outcome == "unreviewed" and bare) or (outcome, why) == ("unread", words.BLOCK_TO_RUN)
+
+
+def last(record: dict, address: str, rows: tuple, out: dict) -> Optional[frozenset]:
+    """The steps whose code stands in the place of what `rows` of a step passed on, by claim id, `out` as `gone` gives
+    it for their plan; None where none of them passed on code that is gone."""
+    leans = {at for each in (record.get("wider") or {}).get("rows", ()) if each["words"] in rows for at in each["on"]}
+    own = {address} if address in out and out[address].passed & set(rows) else set()
+    rests = [out[at].by for at in own | leans if at in out]
+    return frozenset().union(*rests) if rests else None
+
+
+def repeated(where: Path, held: work.Chain, look: Look) -> Look:
+    """A last look less each row that one before it answered beside the very same work, as the step was only declared
+    done again with nothing changed: that answer, a no too, is kept with its record now, and no call is made for it."""
+    for snap in reversed(held.snaps) if look.last is not None else ():
+        at = dict(snap.addresses).get(look.cid)
+        before = (review.kept(where, look.plan, at) or {}).get("wider") if at not in (None, look.address) else None
+        if before is None or not set(look.others.values()) <= set(before["among"]):
+            continue
+        rows = [each for each in before["rows"] if "over" in each and each["words"] in look.rows]
+        if rows:
+            taken = {each["words"] for each in rows}
+            mine = look._replace(rows=tuple(row for row in look.rows if row in taken))
+            _keep(where, mine, {**before, **review._spent(None, None), "rows": rows})
+            record = review.kept(where, look.plan, look.address) or look.record
+            return look._replace(rows=tuple(row for row in look.rows if row not in taken), record=record)
+    return look
+
+
+def unkept(said: str, address: str) -> dict:
+    """The record a last look at a step begins from where an older release's pass is all that is kept of it."""
+    return {"version": review.VERSION, "why": None, "step": said, "address": address, "rows": []}
+
+
+def shut(record: Optional[dict]) -> set:
+    """The rows of a step whose last look could read nothing, so nobody but the person can settle them."""
+    return {each["words"] for each in ((record or {}).get("wider") or {}).get("rows", ()) if "why" in each}
 
 
 def looked(record: dict) -> set:
@@ -203,14 +289,17 @@ def ask(project: Path, where: Path, held: work.Chain, looks: list, who: tuple, d
     """The rows of `looks`, all of one plan, asked about in one call, beside the change of every step they may be looked
     for in, and what it said kept with each step's own review. Gives what it took, as (model calls, tokens), and its
     record, for who answered, none where none of those steps holds code to ask about; nothing is kept where it could
-    not be asked now, so the next turn's end asks it."""
+    not be asked now, so the next turn's end asks it. A last look (`Look.last`) is not asked where the code it is about
+    cannot be shown, as a no would then say nothing, and is kept with why."""
     order = {cid: at for look in looks for cid, at in ((look.cid, look.address), *look.others.items())}
     before = frozenset().union(*(look.before for look in looks))
-    text, spans = _changes(project, where, held, order, {look.cid for look in looks}, before)
-    asked = [(look, row) for look in looks for row in look.rows]
+    first, out = {look.cid for look in looks}.union(*(look.last or () for look in looks)), {}
+    text, spans = _changes(project, where, held, order, first, before, out)
+    shut = [_unshown(project, where, held, look, order, spans, out) for look in looks]
+    asked = [(look, row) for look, why in zip(looks, shut) if why is None for row in look.rows]
     found, late = review._spent(None, None), None
-    if any(at in spans for look in looks for at in look.others.values()):
-        said = "\n".join(look.words for look in looks)
+    if any(at in spans for look, _ in asked for at in look.others.values()):
+        said = "\n".join(dict.fromkeys(look.words for look, _ in asked))
         step = review.Step(looks[0].plan, said, "", tuple(row for _, row in asked))
         found, late = review._once(where, step, review.Sent(text, "", {}), (), True, who, deadline, named)
     if late is not None:
@@ -220,33 +309,70 @@ def ask(project: Path, where: Path, held: work.Chain, looks: list, who: tuple, d
     patch = hashlib.sha256(text.encode("utf-8")).hexdigest()
     found = {"why": None, **found}
     failed = found["tries"] and found["why"] is not None  # asked, with no answer: the next turn's end asks once more
-    for look in looks:
+    for look, why in zip(looks, shut):
         rows = [
             {"words": row, **answer, "on": _on(look, answer, spans)}
             for (mine, row), answer in zip(asked, answers)
             if mine is look and answer is not None
         ]
-        among = [] if failed else sorted(look.others.values())
+        if look.last is not None and not failed and not rows:  # nothing to ask about, or a secret in all of it
+            rows = [{"words": row, "why": why or found["why"], "on": []} for row in look.rows]
+        rows = rows if look.last is None else [{**each, "over": list(look.over)} for each in rows]
+        among = [] if failed and why is None else sorted(look.others.values())
         _keep(where, look, {**found, "among": among, "patch": patch, "rows": rows})
     record = {**found, **({"instead": instead} if instead else {})}
     return (found["tries"], sum(found["tokens"].values())), record if found["tries"] else None
 
 
+def _unshown(
+    project: Path, where: Path, held: work.Chain, look: Look, order: dict, spans: dict, out: dict
+) -> Optional[str]:
+    """Why a last look cannot be asked now or as the work stands: the code of a step in the place of what is gone is
+    left out of the call, whole or in a file the gone code stood in, or none of them has any. None where it can be, and
+    for any other look."""
+    if look.last is None:
+        return None
+    files = {
+        path for cid, at in order.items() if at not in spans for path in piece.footprint(project, where, held, cid)
+    }
+    for cid in sorted(look.last & out.keys()):
+        why, back = out[cid]
+        kept = sorted(files & set(back))
+        if why or kept:
+            return why or words.review_held_back(kept)
+    return None if any(at in spans for at in look.others.values()) else words.REVIEW_NO_CODE
+
+
 def _changes(
-    project: Path, where: Path, held: work.Chain, order: dict, first: set, before: frozenset = frozenset()
+    project: Path,
+    where: Path,
+    held: work.Chain,
+    order: dict,
+    first: set,
+    before: frozenset = frozenset(),
+    out: Optional[dict] = None,
 ) -> tuple[str, dict]:
     """The change of each step in `order`, by claim id, one after another as they were done, its lines numbered on
     through all of them, and by its address the numbers it has there. The steps in `first` are taken before the others,
     then those in `before`, whose place they took and which may never have been done, and one that would take the whole
-    past what a review reads is left out."""
-    texts, size = {}, 0
+    past what a review reads is left out: `out` is given each such step with why, and each a file of which is held back
+    with those files."""
+    texts, size, out = {}, 0, {} if out is None else out
     for cid in sorted(order, key=lambda each: (each not in first, each not in before)):
         try:
-            text, _ = review.change(project, where, review.spans(project, where, held, cid, cid in before))
-        except (review.Large, work.GitFailed):
+            text, left = review.change(project, where, review.spans(project, where, held, cid, cid in before))
+        except review.Large as large:
+            out[cid] = words.review_too_large(large.args[0], review.LIMIT_BYTES), ()
+            continue
+        except work.GitFailed:
+            out[cid] = words.GIT_UNSHOWN, ()
             continue
         more = len(text.encode("utf-8"))
-        if text and size + more <= review.LIMIT_BYTES:
+        if size + more > review.LIMIT_BYTES:
+            out[cid] = words.review_too_large(size + more, review.LIMIT_BYTES), ()
+            continue
+        out[cid] = None, review.held_back({"left": left})
+        if text:
             texts[cid], size = text, size + more
     parts, spans, count = [], {}, 0
 
@@ -262,22 +388,24 @@ def _changes(
 
 def _on(look: Look, answer: dict, spans: dict) -> list[str]:
     """The addresses of the other steps a yes rests on, by the lines it names; every one it was asked beside where it
-    names none and its own step has no code there. None of a no, nor of a yes that rests on its own step's lines alone:
-    those were read before, and answered no."""
+    names none of theirs and its own step has no code there, or signs alone, as a bracket, once later steps replaced its
+    code. None of a no, nor of a yes that rests on its own step's lines alone: those were read before, and answered
+    no."""
     if answer["verdict"] != "yes":
         return []
     others = set(look.others.values()) & set(spans)  # another step asked about beside it may have been shown one more
     named = {at for at in others if set(spans[at]) & set(answer["lines"])}
-    if not named and not answer["lines"] and look.address not in spans:
+    if not named and (look.bare or (look.address not in spans and (look.last is not None or not answer["lines"]))):
         named = others
     return sorted(named)
 
 
 def _keep(where: Path, look: Look, found: dict) -> None:
     """What the other steps showed of a step's rows, kept in its own review's record, beside each row that passed so
-    before and was not asked about now."""
+    before and was not asked about now, or that a last look asked about and got no answer for."""
     before = (look.record.get("wider") or {}).get("rows", [])
-    rows = [*(each for each in before if each["words"] not in look.rows), *found["rows"]]
+    asked = {each["words"] for each in found["rows"]} if look.last is not None else look.rows
+    rows = [*(each for each in before if each["words"] not in asked), *found["rows"]]
     name = review.name_of(review.Step(look.plan, look.words, look.address, ()))
     record = {**look.record, "wider": {**found, "rows": rows}}
     watch.kept(where, (name,), lambda: machine.keep_json(where / name, record), optional=True)

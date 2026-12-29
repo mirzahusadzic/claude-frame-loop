@@ -152,10 +152,20 @@ finished one stays closed ([when a plan is finished](proposing.md#when-a-plan-is
 
 Later work can replace every line a piece had, and what then stands for the piece depends on whether it had passed.
 
-- **A piece that passed keeps its pass** once the pieces that replaced every line of it are done, with no review made
-  again. Its commands run once more as the plan ends, and where one fails the piece fails.
+- **A piece that passed keeps its pass** while the plan still has work to do, once the pieces that replaced every line of
+  it are done.
+- **It is checked once more as its plan ends.** One review reads the code that took its place, for all such pieces of
+  the plan together, and its commands run once more too. A yes keeps the pass, and a no fails the row and names the
+  pieces that replaced its code.
+- **One line of its own left** is enough for the usual review instead, at the turn's end that changed the piece. A line
+  of brackets or signs alone is no line of its own here, nor is one in its tests or documents.
+- **Where that last check gives no answer,** the plan stays open and the next turn's end asks again. Where nothing of
+  the new code may be sent, the piece reads not reviewed and the picker asks you about it.
+- **Not asked twice.** That answer stands, a no too, while the code it read stays the same, also where the agent only
+  declares the piece done again.
 - **Only finished pieces count.** Where your own edit, or a piece not done yet, took one of those lines, the piece is
-  open again. A line of brackets or signs alone is no line of its own here.
+  open again.
 - **A piece that had not passed** has its rows looked for in the plan's other pieces, at the end of that same turn. Where
   none shows them, it reads not reviewed and names the pieces that took its lines over.
-- **It counts as settled.** Its lines are the later pieces' now, and those are reviewed, so nothing is asked of you.
+- **Such a piece counts as settled.** Its lines are the later pieces' now, and those are reviewed, so nothing is asked of
+  you.
