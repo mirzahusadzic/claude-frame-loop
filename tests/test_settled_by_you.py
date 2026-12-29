@@ -248,7 +248,7 @@ class AnsweredTests(unittest.TestCase):
     def test_a_step_that_changed_after_it_was_shown_is_left_as_it_is(self):
         scene, *_ = silent(self)
         scene.write("keep.py", "notes = list()\n")
-        self.assertEqual(answered(scene, 0), f"I answered in the picker:\n  1  {KEEPS} · changed after shown")
+        self.assertEqual(answered(scene, 0), f"I answered in the picker:\n  1  {KEEPS} · {words.ANSWERS['moved']}")
         row = next(each for each in claims.load(scene.project).frames[""]["claims"] if each["words"] == KEEPS)
         self.assertEqual(row["state"], "open")
 

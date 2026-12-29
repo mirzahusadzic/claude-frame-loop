@@ -408,12 +408,13 @@ asks one question a step, with what keeps the step from passing under it.
   fails for another reason.
 - **Your answers go to the agent at once,** in one message in your voice, as an OK does. It begins with «I answered in
   the picker» and names each step with what you said of it.
+- **A step that changed since the question** does not take your answer. The agent reads «changed after the question ·
+  answer not used · asked again while open», and a later turn's end asks you anew while the step stands so.
 - **Words under a step** go to the agent as your message, and the question stays closed until the check after them.
 - **A secret** is told by its file, its line and its kind, never by its text. One the step took out, or that stands in
   the lines around its change, is asked about at once, as the agent cannot take it out.
-- **Closed by esc,** or in a window too narrow for the pane, it waits. The line above the prompt then says «a question
-  waits», and `/frame-loop` opens it.
-- **Opened again.** Once you closed it, it opens by itself only for a step you have not seen in it.
+- **Closed by esc,** or in a window too narrow for the pane, it waits as «a question waits» above the prompt, and
+  `/frame-loop` opens it. By itself it opens again only for a step you have not seen in it.
 - **A plan comes first.** While a plan waits in the picker nothing new is asked, and one proposed meanwhile stands in
   front of the question.
 

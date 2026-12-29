@@ -240,6 +240,18 @@ class LateApprovalTests(unittest.TestCase):
         self.assertIn(f"1  {KEEPS} · left open", late["said"])
         self.assertIn(f"2  {FINDS} · accepted without a review", late["said"])
 
+    def test_an_answer_about_a_step_that_changed_is_told_as_not_used_here_too(self):
+        scene, *_ = silent(self)
+        worked(scene, FINDS, "found = []\n")
+        scene.hook("Stop", stop_hook_active=False)
+        ref = scene.by_hand("line", scene.session)[1]["asks"]
+        digest = scene.by_hand("show", ref)[1]["shown"]
+        scene.write("keep.py", "notes = list()\n")  # after the picker asked about its step
+        until, answer = self.given(scene, ref, digest, "0,1")
+        code, late = asked(scene, ref, digest, until, "0,1")
+        self.assertEqual((code, late["said"]), (0, answer["said"]))
+        self.assertIn(f"1  {KEEPS} · changed after the question · answer not used", late["said"])
+
     def test_answers_that_were_all_no_are_found_too(self):
         scene, *_ = silent(self)
         ref = scene.by_hand("line", scene.session)[1]["asks"]

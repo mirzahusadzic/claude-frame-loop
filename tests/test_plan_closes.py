@@ -94,7 +94,7 @@ class AskedAtTheEndTests(unittest.TestCase):
         self.assertEqual(answered(scene, 0), f"I answered in the picker:\n  1  {LEFT} · closed")
         self.assertEqual(scene.framed(), frame)  # the row closes by the person's tick alone
         again = scene.approving(ident, "--ticked", "0")[1]
-        self.assertIn(f"{LEFT} · changed after shown", again["said"])
+        self.assertIn(f"{LEFT} · {words.ANSWERS['moved']}", again["said"])
         self.assertEqual((states(scene)[KEEPS], states(scene)[ONE]), ("fulfilled", "fulfilled"))  # by its command
 
 

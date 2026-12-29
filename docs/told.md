@@ -564,6 +564,7 @@ no work serves it, asked of the person whether to leave it for later
 ````text
 closed
 left open
+changed after the question · answer not used · asked again while open
 asked at the end
 ````
 
@@ -619,7 +620,7 @@ no digests shown
 proposal {id} changed after shown · shown again
 would be left out · {fault}
 what it names is no longer in the plan
-changed after shown
+a step changed after the question
 a plan in the frame changed meanwhile
 ````
 

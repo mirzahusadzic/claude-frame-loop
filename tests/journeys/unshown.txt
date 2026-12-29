@@ -334,6 +334,7 @@ not in this plan, leaves once it is approved · unassigned
 no work serves it, asked of the person whether to leave it for later · unassigned
 closed · test_settled_by_you.AnsweredTests
 left open · test_settled_by_you.AnsweredTests
+changed after the question · answer not used · asked again while open · test_answers_told.ChangedSinceTests
 AT_END · test_plan_closes.AskedAtTheEndTests
 {when} read by the review · unassigned
 {when} answered at the approval and read by the review · unassigned
@@ -365,7 +366,7 @@ no digests shown · test_proposal.ShownTests
 proposal {id} changed after shown · shown again · test_proposal.ShownTests
 would be left out · {fault} · test_proposal.BoundTests
 what it names is no longer in the plan · unassigned
-changed after shown · test_settled_by_you.AnsweredTests
+a step changed after the question · test_answers_told.ChangedSinceTests
 a plan in the frame changed meanwhile · unassigned
 this session's own model · unassigned
 {model} at {effort} · unassigned

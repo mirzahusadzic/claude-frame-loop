@@ -1,0 +1,37 @@
+{
+ "what": "A step changed after the picker asked about it",
+ "start": {"approved": "two-tasks", "size": [165, 70]},
+ "cases": [
+  {"case": "asked about, as its review failed",
+   "do": [
+    ["reviews", [{"exit": 1, "is_error": true, "result": "Not signed in"}]],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "It is done."]],
+    ["type", "Go on."]
+   ],
+   "see": ["Accept this step as it stands, without a review?"],
+   "seconds": 45},
+  {"case": "Claude changes the step while the question is open, and the answer says so",
+   "do": [
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text.strip())\n"}, {"run": "sleep 6"}, {"run": "sleep 6"}, "I trimmed the notes."]],
+    ["type", "Trim each note."],
+    ["until", "sleep 6"],
+    ["pause", 1.5],
+    ["type", "/frame-loop"],
+    ["until", "Accept this step"],
+    ["pause", 1.5],
+    ["press", "y"], ["pause", 0.5], ["press", "o"]
+   ],
+   "see": ["1 The list keeps the order notes came in · changed after the question · answer not used · asked again while open"],
+   "not": ["changed after shown"],
+   "seconds": 30,
+   "brief": true},
+  {"case": "done again and still not reviewed, it is asked about again",
+   "do": [
+    ["until", "I trimmed the notes."], ["pause", 3],
+    ["session", [{"done": "The list keeps the order notes came in"}, "It is done again."]],
+    ["type", "Finish it."]
+   ],
+   "see": ["It is done again.", "Accept this step as it stands, without a review?"],
+   "seconds": 45}
+ ]
+}

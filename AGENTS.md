@@ -1195,6 +1195,7 @@ These keep [the question's place in the picker](docs/checking.md#what-the-picker
 - **An ask is no plan.** A line typed at the prompt while it is open is a message like any other, and the session can neither change nor withdraw it (`frameloop.isAsk`, `picker.withdrawable`). Words typed under a step go to the session with that step, and it stays closed until the check after them has ended (`checked`).
 - **Opened by itself,** its OK is no OK within `SEEN_MS`, as for a plan drawn in another's place. Closed by esc, it opens again by itself only for a step the person has not seen, or where an OK of theirs waited, which a step asked about anew never takes over (`picker.askedAnew`).
 - **Its answers are sent at once,** as an approval is, a no too (`words.steps_answered`, `sentNow`). Left for the person's next message, a session at rest went on knowing nothing of a step they had closed.
+- **A step that changed since the question** takes no answer (`settle.still`), and the message says so with what follows (`words.ANSWERS`). As «changed after shown» alone, it told the session neither that the yes was not used nor that it is asked again.
 - **Who answered** stands in the first words of that message alone, and each step reads «closed» or «left open». As «closed by you» the session would take it for its own act.
 
 #### The picker's keys and its OK

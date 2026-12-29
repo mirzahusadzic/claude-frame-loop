@@ -898,10 +898,15 @@ AMEND_SWAPS = "Run this command in place of the one there now?"
 AMEND_ASKS = {"seen": AMEND_ENDS, "person": AMEND_ENDS, "command": AMEND_SWAPS}
 ACCEPTED_WHY = "accepted without a review"
 # The person's answers about the steps the picker asked about by itself, as the band sends them in the person's voice,
-# and what each came to: closed, or left open, so neither asked about nor sent back until it changed. By whom stands in
-# the first words alone, or the session takes «closed by you» for its own act.
+# and what each came to: closed, or left open, so neither asked about nor sent back until it changed; or, of a step that
+# changed meanwhile, that the answer was not used. By whom stands in the first words alone, or the session takes «closed
+# by you» for its own act.
 ANSWERED = "I answered in the picker:"
-ANSWERS = {"closed": "closed", "open": "left open"}
+ANSWERS = {
+    "closed": "closed",
+    "open": "left open",
+    "moved": "changed after the question · answer not used · asked again while open",
+}
 ACCEPTED = "accepted without a review, {words}"
 RECOIL_DISMISSED = "dismissed at approval, {words}"  # the ground of a task so closed: no dot, as a frame holds it
 # The writer's refusals, in the one shape of a fault: nothing is written but what the person was shown and ticked, and
@@ -916,7 +921,7 @@ APPROVE_WHY = {
     "changed": "proposal {id} changed after shown · shown again",
     "left-out": "would be left out · {fault}",
     "amended": "what it names is no longer in the plan",
-    "closing": "changed after shown",
+    "closing": "a step changed after the question",
     "moved": "a plan in the frame changed meanwhile",
 }
 FRAME_FULL = APPROVE_REFUSED.format(why=APPROVE_WHY["full"])

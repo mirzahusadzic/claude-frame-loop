@@ -781,7 +781,7 @@ def _answers_kept(project: Path, where: Path, held: dict, ticked: list[int]) -> 
     as one that changed since; and whether they said no to each and each no is kept."""
     kept, closed, told = machine.left_open(where), proposal.settled_now(project, where, held), []
     for n, (item, ask) in enumerate(zip(held["items"], held[proposal.ASKS])):
-        state = words.APPROVE_WHY["closing"]
+        state = words.ANSWERS["moved"]
         if n in ticked and n in closed:
             state = words.ACCEPTED_WHY if item[proposal.ASK] == words.ACCEPT_ASK else words.ANSWERS["closed"]
         elif n not in ticked and kept.get(ask["plan"], {}).get(settle.name(item, ask)) == settle.mark(ask):
@@ -817,7 +817,7 @@ def _settled(project: Path, where: Path, asked: tuple, ticked: list[int], seen: 
     marks, yes, told = {}, [], []
     for n, (item, ask) in enumerate(zip(held["items"], held[proposal.ASKS])):
         if not settle.still(now, item, ask):
-            state = words.APPROVE_WHY["closing"]
+            state = words.ANSWERS["moved"]
         elif n in ticked:
             yes.append(n)
             state = words.ACCEPTED_WHY if item[proposal.ASK] == words.ACCEPT_ASK else words.ANSWERS["closed"]

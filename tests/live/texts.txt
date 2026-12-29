@@ -391,6 +391,7 @@ claude · report-split · not in this plan, leaves once it is approved
 claude · picker-every-row · no work serves it, asked of the person whether to leave it for later
 screen · asks-closed · closed
 screen · asks-no · left open
+screen · asks-changed · changed after the question · answer not used · asked again while open
 screen · asks-at-the-end · AT_END
 screen · picker-amend · {when} read by the review
 screen · picker-every-row · {when} answered at the approval and read by the review
@@ -430,7 +431,7 @@ screen · hand-at-a-terminal · no digests shown
 screen · approve-refused · proposal {id} changed after shown · shown again
 none · guard; tests/test_proposal.py · would be left out · {fault}
 screen · close-queued · what it names is no longer in the plan
-screen · approve-refused · changed after shown
+none · race; tests/test_answers_told.py · a step changed after the question
 none · race; tests/test_changed_meanwhile.py · a plan in the frame changed meanwhile
 screen · settings-no-router · this session's own model
 screen · hand-at-a-terminal · {model} at {effort}
