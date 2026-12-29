@@ -57,6 +57,7 @@ MARKER = re.compile(
     r"[\x20\t]*(?:\s\#[^\n]*)?(?:\n|;|&&|$)\s*"
 )
 # What the shell reads as text and never runs as it stands: a heredoc's body, what is quoted or escaped, and a comment.
+CLIMBS = re.compile(r"(?<![\w.])\.\.(?![\w.])")  # a step up out of a folder, never the dots of a range of commits
 QUOTED = re.compile(
     r"""<<-?[\x20\t]*(['"]?)(\w+)\1.*?^\t*\2$|'[^']*'|"(?:\\.|[^"\\])*"|\\.|(?<!\S)\#[^\n]*""", re.S | re.M
 )
@@ -358,10 +359,28 @@ def _elsewhere(project: Path, event: dict) -> list[str]:
 
 def _touches(event: dict, project: Path) -> bool:
     """Whether a call of a session at work in another project may reach this one: its shell stands in it, or what the
-    call was given names this project's folder or its machine folder as a whole step of a path."""
+    call was given names this project's folder or its machine folder as a whole step of a path. A shell in a worktree
+    inside this one stands in a place of its own, so there only a name of this project's own or a step up reaches it."""
     names = "|".join(re.escape(each) for each in (project.name, machine.folder(project).name))
     step = re.compile(rf"(?<![\w.-])(?:{names})(?![\w-]|\.\w)", re.IGNORECASE)
-    return _stands_in(event.get("cwd"), project) or any(step.search(text) for text in _texts(event.get("tool_input")))
+    texts, inside = _texts(event.get("tool_input")), _worktree_inside(event.get("cwd"), project)
+    if inside is None:
+        return _stands_in(event.get("cwd"), project) or any(step.search(text) for text in texts)
+    for top in (inside, os.path.realpath(inside)):  # its own folder lies below this project's, so it holds that name
+        texts = [re.sub(rf"{re.escape(top)}(?![\w-]|\.\w)", "", text) for text in texts]
+    return any(step.search(text) or CLIMBS.search(text) for text in texts)
+
+
+def _worktree_inside(shell, project: Path) -> Optional[str]:
+    """The folder, as the shell names it, of another worktree of the project's own repository that lies below the
+    project and that a shell stands in, as Claude Code makes one for a session; None where it stands in none."""
+    top = os.path.realpath(project)
+    for folder in (Path(shell), *Path(shell).parents) if isinstance(shell, str) and shell else ():
+        if os.path.realpath(folder) == top or not _stands_in(str(folder), project):
+            break
+        if work._own_worktree(project, folder):
+            return str(folder)
+    return None
 
 
 def _texts(given) -> list[str]:

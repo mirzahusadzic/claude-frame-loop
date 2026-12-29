@@ -164,6 +164,9 @@ These keep [your ticks and your switch](docs/trust.md#n29) and [your word put ba
 - **Another project's calls.** A session is watched in each project it worked in, but a call it begins elsewhere is out
   here only where its shell stands here or it names this project's folder or machine folder (`hooks._touches`). Else a
   long command there would keep the person's OK waiting here.
+- **A worktree inside** the project is such a place too, though its folder lies below this one
+  (`hooks._worktree_inside`). A call begun there is out here only where it names a path outside that worktree by this
+  project's name, or steps up by `..`, or each long test run there would keep their OK waiting here.
 - **A session that moved.** The host goes on naming the folder a session began in once it entered a worktree, so the
   band names the one it works in now with each event it passes on (`band.tsx`'s `rooted`, `hooks.ROOT`). Before a call
   the host passes nothing added on, so that event goes where the session's last one went (`hooks._works_in`).
