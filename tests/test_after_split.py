@@ -12,7 +12,7 @@ from test_footprint import handle_for
 from test_passage import begun, edit, mark, over, prompted, sent
 from test_unreviewed import NORTH, SOUTH, approved, offered, split_plan, table
 
-from frameloop import claims, piece, review, work
+from frameloop import claims, compare, piece, review, work
 
 LINES = 90
 MATCHER = difflib.SequenceMatcher
@@ -108,7 +108,7 @@ class AfterSplitTests(unittest.TestCase):
             return MATCHER(junk, one, other, autojunk=autojunk)
 
         with (
-            mock.patch.object(piece.difflib, "SequenceMatcher", compared),
+            mock.patch.object(compare.difflib, "SequenceMatcher", compared),
             mock.patch.object(piece.work, "lines", lambda project, where, tree, path: texts[int(tree)]),
             mock.patch.object(piece.work, "entries", lambda *given: {"notes.py": ("100644", "0")}),
             mock.patch.object(piece.work, "blob", lambda project, where, text: text),
@@ -137,7 +137,7 @@ class AfterSplitTests(unittest.TestCase):
             return MATCHER(junk, one, other, autojunk=autojunk)
 
         with (
-            mock.patch.object(piece.difflib, "SequenceMatcher", compared),
+            mock.patch.object(compare.difflib, "SequenceMatcher", compared),
             mock.patch.object(piece.work, "lines", lambda project, where, tree, path: texts[int(tree)]),
             mock.patch.object(piece.work, "entries", lambda *given: {"notes.py": ("100644", "0")}),
             mock.patch.object(piece.work, "blob", lambda project, where, text: text),

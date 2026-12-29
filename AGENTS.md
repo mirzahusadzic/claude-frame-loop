@@ -483,6 +483,15 @@ These keep [a piece's own lines](docs/working.md#n13): which work is a piece's o
 - **Of a retired plan** nothing taken out is kept, so the chain does not grow with old plans, but for what left its file gone. One whose file is only away keeps its own (`piece.stored_cuts`).
 - **Kept with the done.** A piece declared done has its address committed under `addresses` beside `done` (`piece.done_addresses`), and where a turn's commands moved it from there, the address they left it at under `left`. An earlier done's pair by that release and this one is kept in `addresses.json`, newest `machine.ADDRESSES_KEEP`, read only where the watch vouches for its bytes (`piece._translated`, `watch.own`), so a pair another hand writes is worked out again.
 
+#### A large file, line by line
+
+These keep [a file followed through later changes](docs/working.md#n13) where it is large. Held whole past the size a review may read, one that two steps of a turn changed let neither pass, and no split of a step helped.
+
+- **Followed up to `work.TEXT_BYTES`.** That bound stands well over `review.LIMIT_BYTES`, so each step's own part of such a file can be cut out for its review (`tests/test_large_file.py`).
+- **Compared within a bound.** Past `compare.FINE` two texts are matched by the lines that stand once in each, and only a stretch between them within `compare.GAP` goes to `difflib`. Given a large text of lines that repeat, `difflib` alone took over a minute.
+- **An ordinary file as before.** Up to `compare.FINE` a change is told as every release told it, so no owner or address there is worked out in another way.
+- **One held whole before** is followed again as a turn ends, each line its last window's, once every step that held it left with its plan (`piece._by_lines`). Where one held it unknown it waits until no step of the frame was done before, so no done step opens by it.
+
 #### Edits made before a piece is named
 
 These keep [edits made before a marker](docs/working.md#n12) to the step they were made for, and any other hand's change to none.
@@ -1277,6 +1286,7 @@ Which file holds what, and the names to look for.
 | `frameloop/__init__.py` | The package, with its docstring alone. |
 | `frameloop/words.py` | Every sentence, as a template; `TOLD` sets them out in order. |
 | `frameloop/cells.py` | Text measured in a terminal's cells, as the band's `cells.ts` measures it: the table of wide characters, the characters a person sees, and a cut between them. |
+| `frameloop/compare.py` | What changed between two texts as `difflib`'s opcodes, and a large text's within a bound on its time. |
 | `frameloop/host.py` | The system's forms: the home, held folders, no-follow reads, locks, processes and when each began, shells, whole replacement, Windows ACLs. |
 | `frameloop/claims.py` | The frame file read and checked; ids, digests and ticks; the tree by place. |
 | `frameloop/ledger.py` | The ledger: its prompt, its form, the plan built from it, and what a task reaches. |

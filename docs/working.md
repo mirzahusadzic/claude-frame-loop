@@ -112,7 +112,7 @@ What counts as a piece's work, from its first line to its last change.
   ask the agent to make them again under this one, or close this one as it stands.
 - **A file held whole** counts as work of the piece that last changed it.
 - **Followed through later changes.** A line left as it was keeps its piece. A file that is not text or is larger than
-  256 KiB cannot be followed line by line, so the piece whose work changed it last holds it whole.
+  2 MiB cannot be followed line by line, so the piece whose work changed it last holds it whole.
 - **Known again.** A piece is known by its rows, its plan, and the text of its own lines. So the same lines under the
   same rows of the same plan are the same piece.
 

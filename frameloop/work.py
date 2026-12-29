@@ -1508,7 +1508,7 @@ def mark(
 
 
 UNREAD = "*"  # a path whose lines are not followed and whose owner is not known, as past a tree gone from the store
-TEXT_BYTES = 262144  # a file larger than this is not read line by line for who changed which line
+TEXT_BYTES = 2097152  # a file larger than this is not read line by line for who changed which line
 
 
 class Whole:

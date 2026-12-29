@@ -5,14 +5,13 @@ here calls a model; git is asked through work, on the hooks' own snapshots."""
 from __future__ import annotations
 
 import collections
-import difflib
 import functools
 import itertools
 import json
 from pathlib import Path
 from typing import Optional
 
-from frameloop import beside, claims, intent, ledger, machine, recoil, watch, words, work
+from frameloop import beside, claims, compare, intent, ledger, machine, recoil, watch, words, work
 
 UNSAID = "?"  # the owner of a line changed outside every piece's window: outside the plan, no piece's for good
 # Before a plan's id, in owners an earlier release kept: a line changed while none of that plan's pieces was carried,
@@ -604,7 +603,7 @@ def _put_in(old: list, olds: list, new, news, cid: str) -> set:
     if isinstance(news, work.Whole):
         return {news.by} if owned(news) else set()
     found = set()
-    for kind, i1, i2, j1, j2 in difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes():
+    for kind, i1, i2, j1, j2 in compare.opcodes(old, new):
         if kind == "replace" and cid in olds[i1:i2]:
             found |= {tag for tag in news[j1:j2] if tag is not None and not _nobody(tag)}
     return found
@@ -659,6 +658,8 @@ def own_step(
             continue
         old, new = work.lines(project, where, before, path), work.lines(project, where, after, path)
         tags = [_tags(olds, path, old), _tags(news, path, new)]
+        if isinstance(olds.get(path), work.Whole) and work.UNREAD not in (old, tags[1]):  # held whole till then
+            tags[0] = _by_last(olds[path], old)
         texts = [(by, work.lines(project, where, tree, path)) for by, tree in windows or ()]
         shut = work.is_shut(old), work.is_shut(new)
         if shut[1]:  # nobody could read it at the end: as it was first read since
@@ -763,7 +764,7 @@ def _woven(old: list, olds: list, windows: list, mine: frozenset) -> list:
         if new == [each[0] for each in there]:
             continue
         made, last = [], 0
-        change = difflib.SequenceMatcher(None, [each[0] for each in there], new, autojunk=False).get_opcodes()
+        change = compare.opcodes([each[0] for each in there], new)
         at = [n for n, each in enumerate(found) if each[2] is None] + [len(found)]
         for kind, i1, i2, j1, j2 in change:
             if kind != "equal":
@@ -773,9 +774,9 @@ def _woven(old: list, olds: list, windows: list, mine: frozenset) -> list:
             last = at[i2]
         found = made + found[last:]
         there = [each for each in found if each[2] is None]
-    same = difflib.SequenceMatcher(None, old, [each[0] for each in there], autojunk=False).get_matching_blocks()
-    for i, j, count in same:
-        for tag, was, now in zip(olds[i : i + count], first[i : i + count], there[j : j + count]):
+    same = [each[1:] for each in compare.opcodes(old, [each[0] for each in there]) if each[0] == "equal"]
+    for i1, i2, j1, j2 in same:
+        for tag, was, now in zip(olds[i1:i2], first[i1:i2], there[j1:j2]):
             if (tag is None or tag in mine) and was[2] is not None and was[2] not in mine and now[1] in mine:
                 now[1] = None
             elif was[2] in mine and now[1] not in mine:
@@ -801,7 +802,7 @@ def _mine(old: list, olds: list, new: list, news: list, mine: frozenset) -> tupl
     was theirs or no window's, and stands nowhere else. A line that reads the same and is theirs now, where another
     window or none had last changed it, was set aside and landed again as theirs, so it stands after alone."""
     before: list = []
-    for kind, i1, i2, j1, j2 in difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes():
+    for kind, i1, i2, j1, j2 in compare.opcodes(old, new):
         if kind == "equal":
             passed = [tag in mine and was is not None and was not in mine for was, tag in zip(olds[i1:i2], news[j1:j2])]
             before += [line for line, landed in zip(new[j1:j2], passed) if not landed]
@@ -1040,7 +1041,7 @@ def _steps(old: list, new: list) -> list:
     """A change between two texts as difflib's opcodes, the line over a file nobody can read (`work.SHUT`) set apart
     as an opcode `shut` of its own: it is no line of the file's, put in the place of one or taken out."""
     was, now = int(work.is_shut(old)), int(work.is_shut(new))
-    found = difflib.SequenceMatcher(None, old[was:], new[now:], autojunk=False).get_opcodes()
+    found = compare.opcodes(old[was:], new[now:])
     moved = [(kind, i1 + was, i2 + was, j1 + now, j2 + now) for kind, i1, i2, j1, j2 in found]
     return [("shut", 0, was, 0, now), *moved] if was or now else moved
 
@@ -1171,7 +1172,7 @@ def _still_out(cut: work.Cut, text: list, new: list, place: range, known=frozens
     telling = said - {line.strip() for n, line in enumerate(new) if n not in place} or said
     if text and not telling & set(there):
         return [cut], set()
-    runs = difflib.SequenceMatcher(None, lines, there, autojunk=False).get_opcodes()
+    runs = compare.opcodes(lines, there)
     out = [(i1, i2, "".join(text[i1:i2])) for kind, i1, i2, _, _ in runs if kind in ("delete", "replace")]
     left = [
         cut._replace(start=cut.start + i1, end=cut.start + i2, said=claims.digest("taken", said) if cut.alone else "")
@@ -1565,6 +1566,7 @@ def turn_owners(
     tree, owners = _kept_owners(held, upto if ended is None else since + 1)
     if tree is None:
         return Owners(), frozenset()
+    owners = _by_lines(project, where, held, owners, tree, stands) if stands is not None else owners
     began_with = tree, owners
     split = split_steps(project, where, owners, stands) if stands is not None else frozenset()
     replaced = dropped(project, owners, stands) - split if stands is not None else split
@@ -1615,6 +1617,29 @@ def turn_owners(
     owners.beside = frozenset((parted.alone.keys() | earlier) - strayed - parted.left)
     told = parted.left | {path for path in strayed if not _theirs(owners.get(path))}
     return owners, frozenset(path for path in told if outside(owners, path))
+
+
+def _by_lines(project: Path, where: Path, held: work.Chain, owners: Owners, tree: str, stands: claims.Tree) -> Owners:
+    """The owners with each file held whole that can be read by its lines now, as an earlier release held one past its
+    lower bound, followed by them again, each line its last window's. Only where every step that held it left with its
+    plan, and, where one held it unknown, no step of the frame was done before: so none that is done opens by it."""
+    whole = {path: _left(tags) for path, tags in owners.items() if isinstance(tags, work.Whole)}
+    if not whole:
+        return owners
+    here = {cid for _, cid in of(stands)}
+    gone = claims.retired_steps(project) - here
+    if not any(last_done(held, cid) for cid in here):
+        gone |= {work.UNREAD}
+    for path in (path for path, holders in whole.items() if holders <= gone):
+        lines = work.lines(project, where, tree, path)
+        if lines != work.UNREAD:
+            owners[path] = _by_last(owners[path], lines)
+    return owners
+
+
+def _by_last(tags: work.Whole, lines: list) -> list:
+    """Each line of a file held whole till now as its last window's."""
+    return [tags.by] * len(lines)
 
 
 def _theirs(tags) -> bool:

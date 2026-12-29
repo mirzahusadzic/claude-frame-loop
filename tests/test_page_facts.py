@@ -123,7 +123,7 @@ def facts() -> dict:
             f"Your newest {newest} messages or {size} KB",
             f"A message of more than {folded} lines",
             f"at most {most} KB of a piece's code change",
-            f"A file over {work.TEXT_BYTES // KB} KB is named whole",
+            f"A file over {work.TEXT_BYTES // MIB} MB is named whole",
             f"tried again within about {WORDS[band('band.tsx', 'WAIT_AGAIN_MS') // 1000]} seconds",
             f"Not known after {band('band.tsx', 'UNSURE_MS') // 1000} more seconds",
             *(["in the first second after a plan opens"] if band("band.tsx", "SEEN_MS") == 1000 else []),
@@ -148,7 +148,7 @@ def facts() -> dict:
             f"waits longer, up to {'a minute' if machine.PATIENT_SECONDS == 60 else machine.PATIENT_SECONDS}",
         ],
         "docs/words.md": [],
-        "docs/working.md": [f"larger than {work.TEXT_BYTES // KB} KiB"],
+        "docs/working.md": [f"larger than {work.TEXT_BYTES // MIB} MiB"],
         "AGENTS.md": [
             f"lines at {re.search(r'line-length = (.*)', written('ruff.toml')).group(1)}",
             f"is within {each} seconds for each command, and within {together} for all of a plan together",
