@@ -1,5 +1,6 @@
 """A step declared done with nothing done for it is told so, also where documents changed in the same turn: they are the
-work of the step that wrote them, or of none. A step that wrote documents, or only commits them, ends as ever."""
+work of the step that wrote them, or of none. A step that wrote documents, or only commits them, ends as ever. And where
+no other step holds code to look in, nobody is asked and the report names no reviewer."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
@@ -14,6 +15,7 @@ from frameloop import hooks, machine, words
 GUIDED, FOUND = "The guide tells how notes are sorted.", "Notes are found by a word."  # the tasks
 PAGE, SEARCH = "The guide says how the list sorts.", "A search gives each note that holds a word."  # the steps
 UNCHANGED = "not reviewed · no lines changed"
+NAMED = "reviewer Opus"  # as the report's last line begins
 
 
 class Desk(unittest.TestCase):
@@ -129,6 +131,26 @@ class EmptyTests(Desk):
                 self.ended(scene)
                 self.assertEqual((states(scene)[PAGE], states(scene)[again]), ("documents", "documents"))
                 self.assertEqual(self.finished(scene), 1)
+
+
+class NamedTests(Desk):
+    """The report names a reviewer only where one was asked."""
+
+    def test_nobody_is_named_where_no_other_step_holds_code(self):
+        scene = self.desk()
+        self.step(scene, PAGE, {"guide.md": "By day.\n"})
+        self.step(scene, SEARCH)
+        _, block = self.ended(scene)
+        self.assertIn(UNCHANGED, block.replace(f" {SEARCH}", ""))
+        self.assertEqual(scene.calls(), [])
+        self.assertNotIn(NAMED, block)
+
+    def test_who_looked_in_another_steps_code_is(self):
+        scene = self.desk()
+        self.step(scene, PAGE, {"find.py": "def find(word): ...\n"})
+        self.step(scene, SEARCH)
+        _, block = self.ended(scene)
+        self.assertIn(NAMED, block)
 
 
 if __name__ == "__main__":

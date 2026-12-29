@@ -36,6 +36,7 @@ class ReportPageTests(unittest.TestCase):
             held_open=True,
             looked=[("concurrency", FOUND), ("security", {})],
             shares=SHARES,
+            by=["Opus 5.6 at medium"],
         )
         self.assertEqual(shown().partition("```text\n")[2].partition("```")[0], f"{drawn}\n")
 

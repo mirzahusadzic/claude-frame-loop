@@ -202,7 +202,8 @@ def settled(record: dict, closed: tuple) -> bool:
 def ask(project: Path, where: Path, held: work.Chain, looks: list, who: tuple, deadline: float, named) -> tuple:
     """The rows of `looks`, all of one plan, asked about in one call, beside the change of every step they may be looked
     for in, and what it said kept with each step's own review. Gives what it took, as (model calls, tokens), and its
-    record, for who answered; nothing is kept where it could not be asked now, so the next turn's end asks it."""
+    record, for who answered, none where none of those steps holds code to ask about; nothing is kept where it could
+    not be asked now, so the next turn's end asks it."""
     order = {cid: at for look in looks for cid, at in ((look.cid, look.address), *look.others.items())}
     before = frozenset().union(*(look.before for look in looks))
     text, spans = _changes(project, where, held, order, {look.cid for look in looks}, before)
@@ -227,7 +228,8 @@ def ask(project: Path, where: Path, held: work.Chain, looks: list, who: tuple, d
         ]
         among = [] if failed else sorted(look.others.values())
         _keep(where, look, {**found, "among": among, "patch": patch, "rows": rows})
-    return (found["tries"], sum(found["tokens"].values())), {**found, **({"instead": instead} if instead else {})}
+    record = {**found, **({"instead": instead} if instead else {})}
+    return (found["tries"], sum(found["tokens"].values())), record if found["tries"] else None
 
 
 def _changes(
