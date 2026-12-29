@@ -68,8 +68,9 @@ const ticksOf = (o: Open): string[] => {
 // many plans are open as there may be, '' where it can; `blocking`: then each row still open in those plans, by which a
 // close can make room; `filters`: each Git filter they never answered for;
 // `lenses`: what its reviews may look for, each ticked or not, with who reviews it; none where the plan offers none;
-// `ticked`: what the picker says of the calls those take
-export type Shown = { id: string; proposal: Proposal; shown: string; check: 'on' | 'off'; settled: string[]; leaves: string[]; full: string; blocking: string[]; filters: string[]; lenses: Lens[]; ticked: Record<string, string>; revision?: Revision }
+// `ticked`: what the picker says of the calls those take; `sieve`: the request it answers with the sieve under it, which
+// a change to it is sent with, '' for a proposal no sieve sorted
+export type Shown = { id: string; proposal: Proposal; shown: string; check: 'on' | 'off'; settled: string[]; leaves: string[]; full: string; blocking: string[]; filters: string[]; lenses: Lens[]; ticked: Record<string, string>; sieve: string; revision?: Revision }
 const count = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x > 0 ? Math.floor(x) : 0)
 const pair = (x: unknown): [number, number] => [count(list(x)[0]), count(list(x)[1])]
 export const revisionOf = (x: unknown): Revision | undefined => {
@@ -98,7 +99,7 @@ export const shownOf = (ran: Ran, id: string): Shown | null => {
   const proposal = ran.exitCode === 0 ? proposalOf(out?.proposal, now) : null
   return proposal && typeof out?.shown === 'string'
     ? { id: now, proposal, shown: out.shown, check: out.check === 'on' ? 'on' : 'off', settled: settledOf(out.settled), leaves: wordsOf(out.leaves), full: str(out.full), blocking: wordsOf(out.blocking), filters: wordsOf(out.filters),
-      lenses: lensesOf(out.lenses), ticked: tickedOf(out.ticked), ...(revisionOf(out.revision) ? { revision: revisionOf(out.revision) } : {}) }
+      lenses: lensesOf(out.lenses), ticked: tickedOf(out.ticked), sieve: str(out.sieve), ...(revisionOf(out.revision) ? { revision: revisionOf(out.revision) } : {}) }
     : null
 }
 // Why a proposal can be approved no more, as one whose every row left the plan since; '' for any other answer.

@@ -445,6 +445,7 @@ class CheckTests(unittest.TestCase):
             "revision",
             "settled",
             "shown",
+            "sieve",
             "ticked",
         ]
         self.assertEqual((code, sorted(shown)), (0, given))

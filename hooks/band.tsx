@@ -588,10 +588,10 @@ const submitted = async ($: $, message: ReturnType<typeof sentNow>, wrote?: () =
   }
 }
 // How the picker stands, for the session to be told now: read and marked as told in one, as a write may end between.
-const toldNow = async ($: $): Promise<string[]> => {
+const toldNow = async ($: $, theirs = false): Promise<string[]> => {
   let told: string[] = []
   await update($, picker, s => {
-    told = pickerTold(s)
+    told = pickerTold(s, theirs)
     return told.length ? stepOf(s, { type: 'told' }).state : s
   })
   return told
@@ -1416,7 +1416,8 @@ export const register: Register = on => {
   // told to the session once.
   on('prompt.submit', async ($, e, next) => {
     if (e.command || !(await where($))) return next(e)
-    if (e.origin && !BY_HAND.has(e.origin.kind) && !('asUser' in e.origin)) byItself = [...byItself, e.text].slice(-MOST_WAITING)
+    const theirs = !e.origin || BY_HAND.has(e.origin.kind) || 'asUser' in e.origin
+    if (!theirs) byItself = [...byItself, e.text].slice(-MOST_WAITING)
     let change: string[] = []
     let being = '' // the plan being written as they sent it: what their line is to it hangs on how that write ends
     if (e.origin?.kind === 'composer') {
@@ -1449,7 +1450,7 @@ export const register: Register = on => {
     const say = found || (held.line && !held.told ? held.line : '')
     await update($, witnessed, () => (say ? { line: say, told: true } : { line: held.told ? '' : held.line, told: false }))
     // the picker as the person sees it, and each proposal closed with nothing written since the last prompt
-    const told = await toldNow($)
+    const told = await toldNow($, theirs)
     const context = [...change, ...(say ? [say] : []), ...told]
     const done = await next(context.length ? { ...e, context: [...(e.context ?? []), ...context] } : e)
     if (change.length && 'drop' in done) await dispatch($, { type: 'reopen' }) // their line never entered: no answer comes

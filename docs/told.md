@@ -814,7 +814,7 @@ OK, save your answers
 No to these rows:
 frame-loop · the person’s message is a change to proposal
 row
-frame-loop · next: propose it again with the change · build nothing until approved · a message not about it → answer it; it opens again unchanged · asked to drop it → withdraw it
+frame-loop · next: sort the request again with every change so far, on the lists given here if any, then propose it again · build nothing until approved · a message not about it → answer it; it opens again unchanged · asked to drop it → withdraw it
 writing…
  · {n} left to answer
 OK given · goes through once the running command ends
@@ -932,7 +932,7 @@ proposal
 closed for now by the person
 closed until this turn ends
 waiting:
-frame-loop · nothing of it approved → build nothing toward it; a message answering it → propose it again with that change; one that drops it → withdraw it
+frame-loop · nothing of it approved → build nothing toward it; a message answering it → sort the request again with that change, on the lists given here if any, and propose it again; one that drops it → withdraw it
 frame-loop · whether it is approved is not known yet → build nothing toward it; the result follows
 closed · nothing written
 not shown here

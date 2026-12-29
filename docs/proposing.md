@@ -17,8 +17,8 @@ asked for, what it only assumed, and what it cannot know yet.
   the plan, where it came from and how it stands. So it has thought your request through before it settles on a plan.
 - **Those labels are the agent's.** Code sorts the rows by them, and never makes one up or changes one for another. A
   row with a label left out goes back to the agent.
-- **Once for each request.** What you add before your yes, and a plan sent again with a mistake put right, bring the
-  sieve no second time. What you ask after an approval does.
+- **Once for each request.** A plan sent again with a mistake put right brings the sieve no second time. What you ask
+  after an approval does, and [your change to a plan that waits](#changing-it) takes it along.
 - **With no new message of yours** that asks for a plan, one opens all the same, and the picker asks you each of its
   tasks.
 - <a id="n2"></a>**You see a plan built by code.** frame-loop builds it from what the agent laid out, with no model in
@@ -397,6 +397,10 @@ without reading.
 - <a id="n7"></a>**Your change goes to the agent, and the plan comes back to you.** A line you type under a row changes
   that row, and a line you send at the prompt while the picker is open changes the whole plan. The picker closes while
   the agent answers, and the agent is told it is your change and that nothing of the plan is approved.
+- **Your change is sorted too.** It goes to the agent with your request and the sieve, all in one message, so the
+  agent can take the whole apart again. While a plan waits closed by esc, each message of yours goes to it so.
+- **Asked, never enforced.** The agent is told to sort first and then propose. frame-loop refuses no plan for having
+  skipped that.
 - **The plan comes back.** The agent proposes it again, and the new plan takes the old one's place in the picker. If
   your message was not about the plan, the same plan opens again unchanged once the agent's turn ends.
 - **Withdrawn only at your word.** The agent can withdraw the open plan only at your newest message since it opened,

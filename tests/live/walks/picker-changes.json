@@ -28,6 +28,9 @@
     "2a Do you want the date on its first line?",
     "Yes Review",
     "OK, build it · 1 left to answer"
+   ],
+   "told": [
+    "asked to drop it → withdraw it Keep the notes in the order they came, and let me export them. Lay everything you propose or find on these."
    ]},
   {"case": "rows marked no go back as they stand",
    "do": [["pause", 1], ["press", "n"], ["session", ["I will ask again."]], ["pause", 2], ["press", "o"]],

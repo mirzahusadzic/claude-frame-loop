@@ -846,10 +846,11 @@ def show(ref: str) -> int:
     laid out again, the checks it held before and what it adds, revises and carries; `full`, why it cannot be
     approved while the root holds as many plans open as it may, '' where it can, and `blocking`, the rows still open in
     those plans, by which a close can make room; `filters`, each Git filter command the person has not answered for;
-    `lenses`, each lens the person may tick for it; and `ticked`, what the picker says of the calls the ticks take. A
-    close whose rows moved since it was kept, as another plan was approved before it, is built again and shown as it
-    then is, under an id of its own, and so is an amend whose plan moved or a check of which was answered since; with
-    nothing left of it, `gone` says why."""
+    `lenses`, each lens the person may tick for it; and `ticked`, what the picker says of the calls the ticks take;
+    and `sieve`, the request and the sieve a change to it goes to the agent with (`_sieve_of`). A close whose rows
+    moved since it was kept, as another plan was approved before it, is built again and shown as it then is, under an
+    id of its own, and so is an amend whose plan moved or a check of which was answered since; with nothing left of
+    it, `gone` says why."""
     project, refused = _project()
     held = proposal.read(machine.folder(project), ref) if refused is None else None
     if held is None:
@@ -874,9 +875,20 @@ def show(ref: str) -> int:
             "filters": _filters_to_ask(project, where, held[0]),
             "lenses": _lenses_told(project, where, held[0]),
             "ticked": _ticked_told(project, where, held[0]),
+            "sieve": _sieve_of(held[0]),
         },
         0,
     )
+
+
+def _sieve_of(held: dict) -> str:
+    """The request a plan answers with the sieve under it, word for word as `propose` gave it, for the band to send
+    with each change the person makes to that plan; the sieve alone where no message asked for the plan, as their
+    change is one now; '' for a proposal that was not sorted by it."""
+    if "ledger" not in held or proposal.AMEND in held:
+        return ""
+    asked = held["ledger"]["asked"]
+    return words.lay_out(asked) if asked else words.LAY_OUT.format(asked="").lstrip()
 
 
 def _reviewers_told(where: Path) -> list[dict]:

@@ -19,7 +19,7 @@ import { LABELS } from './labels'
 import { answerKey, bare, changesOf, declinedOf, firstCursor, firstGroup, groupOf, groupRows, groupsOf, INPUT, isAnswer, isOffered, noesOf, openCursor, rowsOf, shown, stopsOf, toReview } from './view'
 import type { RowView } from './view'
 
-type Shown = { id: string; proposal: Proposal; shown: string; check: 'on' | 'off'; settled?: string[]; leaves?: string[]; full?: string; blocking?: string[]; filters?: string[]; lenses?: Lens[]; ticked?: Open['ticked']; revision?: Open['revision'] }
+type Shown = { id: string; proposal: Proposal; shown: string; check: 'on' | 'off'; settled?: string[]; leaves?: string[]; full?: string; blocking?: string[]; filters?: string[]; lenses?: Lens[]; ticked?: Open['ticked']; sieve?: string; revision?: Open['revision'] }
 export type Event =
   | ({ type: 'proposed'; was?: string } & Shown) // stored, read back; `was`, the one it was built again from
   | ({ type: 'front' } & Shown) // a close that waits, read back to step in front of a plan held back (`inFront`)
@@ -149,7 +149,7 @@ const opened = (e: Shown, previous?: Open): Open => {
   const anew = !!e.proposal.amend || (e.proposal.kind === 'close' && e.proposal.reason?.words !== previous?.proposal.reason?.words)
   const kept = previous && !previous.proposal.amend && !anew ? keptOf(previous) : []
   const o: Open = {
-    id: e.id, proposal: e.proposal, shown: e.shown, check: e.check, settled: e.settled ?? [], leaves: e.leaves ?? [], ...(e.full ? { full: e.full, blocking: e.blocking ?? [] } : {}), ...(e.filters?.length ? { filters: e.filters } : {}), ...(e.lenses?.length ? { lenses: ticksKept(e.lenses, previous?.lenses), ticked: e.ticked ?? {} } : {}), ...(e.revision ? { revision: e.revision } : {}), cursor: '', answered: [], kept,
+    id: e.id, proposal: e.proposal, shown: e.shown, check: e.check, settled: e.settled ?? [], leaves: e.leaves ?? [], ...(e.full ? { full: e.full, blocking: e.blocking ?? [] } : {}), ...(e.filters?.length ? { filters: e.filters } : {}), ...(e.lenses?.length ? { lenses: ticksKept(e.lenses, previous?.lenses), ticked: e.ticked ?? {} } : {}), ...(e.revision ? { revision: e.revision } : {}), ...(e.sieve ? { sieve: e.sieve } : {}), cursor: '', answered: [], kept,
     changing: '', typed: '', changed: '', details: '', help: false, aside: false, writing: false, failed: '',
   }
   const answered = previous && sameAmend(previous.proposal, o.proposal) ? previous.answered : keptAnswers(o)
@@ -385,7 +385,7 @@ const stepped = (s: Picker, e: Event): Step => {
       // an OK that waits is for the bytes it was pressed on: asked for by those alone, the writer refuses it and says why
       if (o.given && other) return set(writing(o), [{ kind: 'approve', id: o.id, args: approveArgs(o) }])
       // `show` answers what the plan revises, so none given is none: what was shown before is dropped, never kept stale
-      const next: Open = { ...o, proposal: e.proposal, shown: e.shown, check: e.check, settled: e.settled ?? o.settled, leaves: e.leaves ?? o.leaves, full: e.full ?? o.full, blocking: e.blocking ?? o.blocking, filters: e.filters ?? o.filters, lenses: e.lenses ? ticksKept(e.lenses, o.lenses) : o.lenses, ticked: e.ticked ?? o.ticked, revision: e.revision }
+      const next: Open = { ...o, proposal: e.proposal, shown: e.shown, check: e.check, settled: e.settled ?? o.settled, leaves: e.leaves ?? o.leaves, full: e.full ?? o.full, blocking: e.blocking ?? o.blocking, filters: e.filters ?? o.filters, lenses: e.lenses ? ticksKept(e.lenses, o.lenses) : o.lenses, ticked: e.ticked ?? o.ticked, sieve: e.sieve ?? o.sieve, revision: e.revision }
       if (other) {
         const fresh = { ...next, kept: next.proposal.amend || o.proposal.amend ? [] : next.kept, declined: keptNoes(o, next), answered: [], changing: '', typed: '', details: '' }
         const answered = keptAnswers(fresh)
@@ -638,8 +638,11 @@ export const askHeld = (s: Picker): string => (s.open && isAsk(s.open.proposal) 
 // the picker stands; while it holds one, that nothing of it is approved, what to build toward it (nothing), and
 // what a message of the person's that answers it means; or, while their OK is being written, that nobody knows yet. Nothing where this session's picker never held a proposal,
 // and of the picker itself nothing where it holds none.
-export const pickerTold = (s: Picker): string[] =>
-  s.ever ? [...s.told, ...(held(s).length ? [`${LABELS.pickerNow} ${pickerLine(s)}`, underWriter(s) ? LABELS.unknownTold : LABELS.unapprovedTold] : [])] : []
+// `theirs`, beside a message of the person's own: a plan closed by esc is then told with what a change is sorted by, as
+// their message may be one; beside any other message, as a notice of the host's, it would be read for nothing.
+export const pickerTold = (s: Picker, theirs = false): string[] =>
+  s.ever ? [...s.told, ...(held(s).length ? [`${LABELS.pickerNow} ${pickerLine(s)}`, underWriter(s) ? LABELS.unknownTold : LABELS.unapprovedTold] : []),
+    ...(theirs && s.open?.aside && !underWriter(s) ? sortedAgain(s.open) : [])] : []
 // What the session is told beside their change: to the row they chose in the pane or to the whole proposal, and what to do
 // with it. A line they send at the host's prompt is a change to the whole, `whole`.
 // The change OK sends where rows are marked no: the lead, then each row they said no to, quoted, in their order.
@@ -653,5 +656,8 @@ export const changeTold = (o: Open, whole = false): string[] => {
   // what its heading says of it in the picker goes with its words, as the session sees no heading
   const kind = row?.risk ? LABELS.risk : row?.leave ? LABELS.leftOut : ''
   const to = row ? `${o.id}, ${LABELS.row} “${row.text.replace(/^\s*(?:\d+[a-z]?\s+)?/, lead => `${lead}${kind}`)}”` : o.id
-  return [`${LABELS.change} ${to}`, LABELS.changeTold]
+  return [`${LABELS.change} ${to}`, LABELS.changeTold, ...sortedAgain(o)]
 }
+// What a change to a plan is sorted by, as its request was before it: the request again with the sieve under it, sent
+// beside the message itself, so the agent need not ask for it by a call of its own.
+const sortedAgain = (o: Open): string[] => (o.sieve ? [o.sieve] : [])

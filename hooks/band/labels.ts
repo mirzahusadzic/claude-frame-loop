@@ -50,7 +50,8 @@ export const LABELS = {
   change: 'frame-loop · the person’s message is a change to proposal',
   row: 'row',
   changeTold:
-    'frame-loop · next: propose it again with the change · build nothing until approved · a message not about it → ' +
+    'frame-loop · next: sort the request again with every change so far, on the lists given here if any, then propose ' +
+    'it again · build nothing until approved · a message not about it → ' +
     'answer it; it opens again unchanged · asked to drop it → withdraw it',
   writing: 'writing…',
   okLeft: ' · {n} left to answer', // after OK, until none is
@@ -205,8 +206,8 @@ export const LABELS = {
   pickerChanged: 'closed until this turn ends',
   pickerWaiting: 'waiting:',
   unapprovedTold:
-    'frame-loop · nothing of it approved → build nothing toward it; a message answering it → propose it again with ' +
-    'that change; one that drops it → withdraw it',
+    'frame-loop · nothing of it approved → build nothing toward it; a message answering it → sort the request again ' +
+    'with that change, on the lists given here if any, and propose it again; one that drops it → withdraw it',
   unknownTold: // in its place while an OK is being written, or gave no answer in its time
     'frame-loop · whether it is approved is not known yet → build nothing toward it; the result follows',
   closedUnwritten: 'closed · nothing written',

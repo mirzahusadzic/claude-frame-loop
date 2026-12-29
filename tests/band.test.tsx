@@ -63,6 +63,7 @@ type Given = {
   gate?: boolean // the Python side gives the prompt for a request before it keeps a ledger, as `propose` does
   refusing?: string // `propose` refuses with this sentence
   aside?: string // `where` refuses with this sentence, as outside a git repository
+  sieve?: string // the request and the sieve `show` answers with each plan
   whereHangs?: boolean // `where` answers nothing, as a Python start that is stuck
   slowRead?: number // the band's read of a proposal answers this many real milliseconds late, as on a slow runner
   moved?: Record<string, string> // a proposal whose rows moved since: the id `show` answers it under now, or '' for gone
@@ -191,7 +192,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
       const held = seen.files[`${at}/proposals/${now}.json`]
       if (held === undefined) return ok({ proposal: null, said: 'No such proposal.' }, 1)
       const full = JSON.parse(held).kind === 'close' ? '' : given.full ?? '' // a close opens no plan
-      return ok({ proposal: JSON.parse(held), shown: await shownNow(held), check: given.takes ? seen.taken : seen.check, full, blocking: full ? given.blocking ?? [] : [], filters: given.filters ?? [],
+      return ok({ proposal: JSON.parse(held), shown: await shownNow(held), check: given.takes ? seen.taken : seen.check, full, blocking: full ? given.blocking ?? [] : [], filters: given.filters ?? [], ...(given.sieve ? { sieve: given.sieve } : {}),
         lenses: (given.lenses ?? []).map(l => ({ ...l, ...(l.name === 'security' && seen.security === 'scope' ? { by: 'same as Scope' } : { by: named(l.name === 'security' ? seen.security : seen.reviewer), apart: l.name === 'security' }) })) })
     }
     if (verb === 'approve') {
@@ -2192,6 +2193,27 @@ test('a row taller than the pane is turned by the page keys to its end before th
     await see()
   }
   expect(words.filter(word => !seen.has(word))).toEqual([])
+})
+
+test('a change goes with the plan’s request and the sieve in the one message, at the prompt and after esc', async ($, on) => {
+  const { propose, gone, clock } = await world($, on, { sieve: 'add tags\n\nLay it out.' })
+  const sorted = 'add tags\n\nLay it out.'
+  await propose()
+  const open = await $.prompt.submit(said('sort them by name'))
+  expect(open.context!.filter(each => each === sorted)).toEqual([sorted])
+  await clock.settle()
+  await $.turn.complete(ended)
+  await clock.settle()
+  await gone()
+  const notice = await $.prompt.submit({ text: 'A task ended.', wait: false, origin: { kind: 'task-notification' } } as any)
+  expect(notice.context).toContain(LABELS.unapprovedTold)
+  expect(notice.context).not.toContain(sorted) // nobody typed it, so it changes nothing
+  const aside = await $.prompt.submit(said('and newest first'))
+  expect(aside.context!.filter(each => each === sorted)).toEqual([sorted])
+  await clock.settle()
+  await $.command.run(typed(''))
+  await clock.settle()
+  expect((await look($)).lines[0]).toBe(`${HEAD} · notes`) // a question or a change not proposed: the plan as it was
 })
 
 test('answers kept through a prompt sent while the picker is set aside, and the picker reopened', async ($, on) => {

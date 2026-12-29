@@ -79,6 +79,8 @@ export type Open = {
   full?: string
   // then each row still open in the plans that take the places up, by which a close can make room for it
   blocking?: string[]
+  // the request it answers with the sieve under it, sent with a change to it; none where no sieve sorted it
+  sieve?: string
   // each Git filter that waits for the person's yes, by its name and what it runs, asked once
   filters?: string[]
   // the lenses the person may tick for this plan, `scope`, its own rows, the first; none where the plan offers none

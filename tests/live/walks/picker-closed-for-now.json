@@ -19,7 +19,10 @@
     ["type", "What now?"]
    ],
    "see": ["It waits for you.", "/frame-loop opens it"],
-   "told": ["closed for now by the person"],
+   "told": [
+    "closed for now by the person",
+    "one that drops it → withdraw it The list says how many notes there are. Lay everything you propose or find on these."
+   ],
    "seconds": 30},
   {"case": "a part of their message drops nothing",
    "do": [

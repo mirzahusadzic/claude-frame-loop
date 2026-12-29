@@ -45,6 +45,7 @@ SHOWN = (
     "filters",
     "lenses",
     "ticked",
+    "sieve",
 )
 
 

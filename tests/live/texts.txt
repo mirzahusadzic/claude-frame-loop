@@ -550,7 +550,7 @@ screen · asks-behind-plan · OK, save your answers
 screen · picker-changes · No to these rows:
 claude · hand-at-a-terminal · frame-loop · the person’s message is a change to proposal
 claude · picker-changes · row
-claude · hand-at-a-terminal · frame-loop · next: propose it again with the change · build nothing until approved · a message not about it → answer it; it opens again unchanged · asked to drop it → withdraw it
+claude · hand-at-a-terminal · frame-loop · next: sort the request again with every change so far, on the lists given here if any, then propose it again · build nothing until approved · a message not about it → answer it; it opens again unchanged · asked to drop it → withdraw it
 screen · hand-refused · writing…
 screen · asks-at-the-end ·  · {n} left to answer
 screen · picker-ok-waits · OK given · goes through once the running command ends
@@ -662,7 +662,7 @@ screen · approve-refused · proposal
 claude · picker-closed-for-now · closed for now by the person
 claude · hand-at-a-terminal · closed until this turn ends
 screen · close-queued · waiting:
-screen · close-queued · frame-loop · nothing of it approved → build nothing toward it; a message answering it → propose it again with that change; one that drops it → withdraw it
+screen · close-queued · frame-loop · nothing of it approved → build nothing toward it; a message answering it → sort the request again with that change, on the lists given here if any, and propose it again; one that drops it → withdraw it
 none · time; tests/band.test.tsx · frame-loop · whether it is approved is not known yet → build nothing toward it; the result follows
 screen · close-queued · closed · nothing written
 none · race; tests/test_words.py · not shown here
