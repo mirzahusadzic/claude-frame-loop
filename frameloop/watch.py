@@ -6,7 +6,7 @@ told, whoever made it. Every hook event compares the files with the state the to
 and how, and appends an entry of its own. Each entry carries the digest of the one before, and the head is kept again
 in the session's live file and in the log, so a watch removed, cut short or rewritten is told as such.
 
-The person's own hand (machine.approve and machine.set_switch) appends an entry for each write, naming what it wrote
+The person's own hand (proposal.tick and machine.set_switch) appends an entry for each write, naming what it wrote
 and the calls that were out. A write made while a call was out never counts; one made between calls counts from the
 person's next prompt, or at once where no turn is under way. What counts is kept in the watch: the ticks, the sets
 and the switch as the tool took them, so a tick another hand wrote into approved.json counts for nothing.

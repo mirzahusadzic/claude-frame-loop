@@ -1,6 +1,6 @@
 """Whose word: what the person ticked, as this machine keeps it, by digest, and each frame file as a set.
 
-This module reads approved.json and never writes it: only the person's own hand does, through machine.approve. A
+This module reads approved.json and never writes it: only the person's own hand does, through proposal.tick. A
 thing that arrives in a frame file is the project's until its digest is here, so no shipped file approves itself.
 Beside the digests, the file keeps the set of claims and of holds at each place as the person last ticked them, so a
 member gone or come by another hand is seen and named, and a hold the person ticked is held though its file lost it.
