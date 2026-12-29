@@ -43,6 +43,8 @@ Files changed with no piece carried are told, so nothing is built beside the pla
 - **What no step takes in.** Your own edits between turns or between the agent's calls, another session's, and what a
   pull or a change of branch brought go to no step. Nor does work from before a plan's approval, or from an earlier turn
   once another session's turn has ended since.
+- **What git brought in,** by a pull, a merge or a change of branch, is nobody's work here and is not told, a merge of
+  another worktree's commits included. A file of it that is changed again here is told like any other.
 - **Work before the turn.** Work that changed between turns, before this turn began, is counted in the same line. What
   changed while no session was at work is told by the first turn to end after it, whichever session's, and by no other.
 - **Beside a step's lines.** Work of no step stands around a piece's lines as context when it is reviewed, never as its

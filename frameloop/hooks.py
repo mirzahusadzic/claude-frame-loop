@@ -1071,7 +1071,8 @@ def _stop(
         began = piece.began(held, rows, session, asked)  # its prompt, or where the work stood where none was kept
         found = None if asked else piece.found(rows, session, now)  # by its own calls, where it began with no prompt
         asks = settle.last(rows, session)  # until this one's end finds what is to be asked now
-        base, gone = _base(held, began), None
+        kept_since = _base(held, began)
+        base, gone = getattr(kept_since, "tree", None), None
         if base is None and held.lost:  # the chain is there and cannot be followed: the work before is not found
             base, gone = work.fallback(project, where)
         try:
@@ -1319,8 +1320,11 @@ def _stop(
         prior = [path for path in prior if path not in theirs] if _pieced(seen) and not _all_apart(seen) else []
         since = next((n for n in range(len(rows), 0, -1) if rows[n - 1].get("tree") == base), len(rows))
         trees = [row["tree"] for row in rows[since:] if isinstance(row.get("tree"), str)]
-        opened = _only_opened(project, where, [base, *trees, now], [*undeclared, *prior])
-        loose = {path for path in (*undeclared, *prior) if path not in opened}  # changed for no step, now or before
+        for_none = [*undeclared, *prior]  # changed for no step, now or before
+        opened = _only_opened(project, where, [base, *trees, now], for_none)
+        # what a pull or a change of branch brought is nobody's work here
+        brought = work.brought_since(project, where, kept_since.commit, now, for_none) if kept_since else set()
+        loose = {path for path in for_none if path not in opened and path not in brought}
 
         def outside_by(rows: list, kept: dict) -> tuple:
             """The files outside the plan as this turn leaves them, by what the rows say was kept of them: those told
@@ -3375,14 +3379,14 @@ def _held_unkept(rows: list, now: str) -> tuple[set, set]:
     return {key for row in rows if row.get(machine.UNKEPT) for key in row.get("held", ())}, {*same}
 
 
-def _base(held: work.Chain, began: Optional[str]) -> Optional[str]:
-    """The tree the last turn's end saw, of any session, so work that landed between turns counts too; before any,
+def _base(held: work.Chain, began: Optional[str]) -> Optional[work.Snap]:
+    """The work the last turn's end saw, of any session, so work that landed between turns counts too; before any,
     where this session's turn `began`: from the chain of the hooks' own snapshots, never from a log row."""
     for snap in reversed(held.snaps):
         if snap.kind == "turn":
-            return snap.tree
+            return snap
     at = held.index(began)
-    return None if at is None else held.snaps[at].tree
+    return None if at is None else held.snaps[at]
 
 
 def _began(held: work.Chain, session: str):

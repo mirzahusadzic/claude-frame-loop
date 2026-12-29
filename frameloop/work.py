@@ -1270,16 +1270,33 @@ def moved_since(project: Path, where: Path, since: float, was: str, now: str, pa
 
 def by_calls(project: Path, where: Path, since: float, was: str, now: str, paths: list[str]) -> list[str]:
     """Those of the `paths` changed from `was` to `now` that calls out since a moment changed themselves: each the disk
-    shows touched since then (`moved_since`), less each that git brought in meanwhile (`_brought`), as a pull or a
-    change of branch does, which stands as HEAD has it, and each a merge still open brought (`_merging`)."""
+    shows touched since then (`moved_since`), less each that git brought in meanwhile (`_brought_in`)."""
     found, after = moved_since(project, where, since, was, now, paths)
     if not found:
         return []
-    found -= {path for path, entry in _merging(project, where, found).items() if after.get(path) == entry}
-    brought = _brought(project, where, since)
-    theirs = found if brought is None else found & brought
+    log = _brought(project, where, since)
+    brought = _as_brought(project, where, found if log is None else log, found, after)
+    return [path for path in paths if path in found and path not in brought]
+
+
+def brought_since(project: Path, where: Path, commit: str, now: str, paths: list[str]) -> set:
+    """Those of the paths that git brought in since a snapshot was committed, and that stand in `now` as it did. None
+    of them where git's log goes on past the moves read, as one committed here may be among them."""
+    held = git(project, "cat-file", "--batch", more=store(project, where), given=f"{commit}\n") if paths else None
+    made = re.search(r"^committer\s.*\s(\d+)\s[+-]\d+$", held or "", re.M)
+    if made is None:
+        return set()
+    log = _brought(project, where, float(made.group(1))) or set()
+    return _as_brought(project, where, log, set(paths), entries(project, where, now, paths))
+
+
+def _as_brought(project: Path, where: Path, brought: set, paths: set, after: dict) -> set:
+    """Those of the paths that stand as git brought them: as HEAD has it, each it `brought` in, as a pull or a change
+    of branch does, and each a merge still open brought (`_merging`)."""
+    merging = {path for path, entry in _merging(project, where, paths).items() if after.get(path) == entry}
+    theirs = (paths - merging) & brought
     head = entries(project, where, "HEAD", sorted(theirs)) if theirs else {}
-    return [path for path in paths if path in found and (path not in theirs or after.get(path) != head.get(path))]
+    return merging | {path for path in theirs if after.get(path) == head.get(path)}
 
 
 def _merging(project: Path, where: Path, touched: set) -> dict:

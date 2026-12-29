@@ -12,6 +12,7 @@
     ["type", "Merge side in, then go on."]
    ],
    "see": ["✓ passed 1 Notes are listed in the order they came."],
+   "not": ["linked to a task"],
    "told": ["done «The list keeps the order notes came in» · with notes.py · its check"],
    "seconds": 40},
   {"case": "the merge committed after it opens nothing again",
@@ -23,7 +24,7 @@
     ["type", "/frame-loop"]
    ],
    "see": ["1 of 2 tasks passed · 1 open"],
-   "not": ["open again"],
+   "not": ["open again", "linked to a task"],
    "seconds": 30}
  ]
 }
