@@ -5,6 +5,7 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import json
 import os
+import re
 import subprocess
 import time
 import unittest
@@ -93,7 +94,7 @@ class WhileCheckedTests(unittest.TestCase):
         self.assertIsNone(hook.poll())
         go.touch()
         read, _ = self.ended(scene, hook)
-        self.assertIn(f"passed  1  {ONE}", read)
+        self.assertRegex(read, rf"passed +1  {re.escape(ONE)}")
         self.assertEqual(len(scene.calls()), 1)  # asked once
         self.assertIn(STEP, [row["words"] for row in scene.framed()["claims"]])
 
@@ -110,7 +111,8 @@ class WhileCheckedTests(unittest.TestCase):
         self.assertNotIn("failed", self.ended(scene, hook)[0])
         self.assertEqual(len(piece.gave_way(work.chain(scene.project, scene.where))), 1)  # for the next turn's end
         (scene.project / "go").touch()
-        self.assertIn(f"passed  1  {ONE}", scene.hook("Stop", stop_hook_active=False)["systemMessage"])
+        read = scene.hook("Stop", stop_hook_active=False)["systemMessage"]
+        self.assertRegex(read, rf"passed +1  {re.escape(ONE)}")
 
 
 if __name__ == "__main__":
