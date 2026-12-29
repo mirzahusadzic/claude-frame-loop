@@ -205,8 +205,8 @@ What goes to the reviewer for a piece, and what never does.
 - **Known by name alone.** A test or a document is told by its name, its ending or its folder, never by what it holds.
   One under another name is read as code.
 - **Work on documents alone.** A piece whose own work is documents alone is not reviewed: once its commands hold it
-  stands as «documents, not reviewed», never as passed. A task whose every piece is so is told that way in your block,
-  and lets its plan finish as a passed task would.
+  stands as «documents, not reviewed», never as passed. Its task reads the same and lets its plan finish,
+  as a command that holds on documents is no proof that the task passed.
 - **Files a program made.** A file your project marks `linguist-generated` in its `.gitattributes` never reaches the
   reviewer, as what makes it is read in its place. A review made late goes by the marks as the step left them.
 - **What else stays out.** A file git hides, a file named as one that holds keys, any stretch that holds a known secret,
@@ -490,7 +490,8 @@ Lines that stand there only where they bear on what you do next.
 - **A reviewer asked once per step** says there why it was not asked, or that it saw an earlier version only. Its lens is
   never told as having read a version it did not see.
 - **A task of documents alone** is listed as «documents, not reviewed», and the head counts it apart from those passed,
-  as «1 of 2 tasks passed · 1 of documents alone».
+  as «1 of 2 tasks passed · 1 of documents alone». It reads passed only where other work passed for it, never for a risk
+  you took or a row you closed beside it.
 - **What else it found** stands under the tasks, without the tool's name, as «3 files’ changes weren’t linked to a
   task» for work changed while no piece was carried and a task stood open.
 - **Until no such line is left.** Those files come back in each later block, and are counted on the band while a task is

@@ -227,7 +227,7 @@ def above(place: str, frame: dict, claim: dict, pieces: dict, reach: Optional[di
     """How a row above the pieces of a frame stands, by the pieces under it alone, as no model is asked about it:
     open until an item of the work or more rests on it, at any depth, and no piece holds it open (`holding`), each
     row or command resting on it passed, whatever else its piece holds. Then fulfilled, where one of its own passed
-    (`_shown`), documents where every piece under it is documents alone, and rest where nothing but what the person
+    (`_shown`), else documents where a piece under it is documents alone, and rest where nothing but what the person
     settled is under it, a row they closed or a risk they took. Where only rows no review was asked about hold it, it
     is skipped, and unreviewed where only those and rows no review could answer for do."""
     ident = (claim.get("ledger") or {}).get("id")
@@ -245,19 +245,19 @@ def above(place: str, frame: dict, claim: dict, pieces: dict, reach: Optional[di
             if not any(ident in holding(place, frame, each, pieces, reach, given) for each in resting):
                 return tension
         return "open"
-    known = [pieces.get((place, claims.row_id(place, each))) for each in resting]
-    papers = [now is not None and now.documents for now in known]
-    if not all(papers) and any(_shown(place, frame, each, pieces, reach, ident) for each in resting):
+    if any(_shown(place, frame, each, pieces, reach, ident) for each in resting):
         return "fulfilled"
-    return "documents" if any(papers) else "rest"
+    known = [pieces.get((place, claims.row_id(place, each))) for each in resting]
+    return "documents" if any(now is not None and now.documents for now in known) else "rest"
 
 
 def _shown(place: str, frame: dict, row: dict, pieces: dict, reach: dict, ident: str) -> bool:
     """Whether a piece that holds a row above it open no more shows that very row: an item of it that rests there, at
     any depth, was answered yes or held, or, where the row above rests on the piece as a whole, a row of the piece
-    passed. Another row's answer in the same piece shows nothing of it, nor does what the person closed or took."""
+    passed. Another row's answer in the same piece shows nothing of it, nor does what the person closed or took, nor a
+    piece of documents alone, whose commands held and which nobody read."""
     now = pieces.get((place, claims.row_id(place, row)))
-    if now is None or row["state"] == "rest":
+    if now is None or row["state"] == "rest" or now.documents:
         return False
     mine = [(is_part, item) for at, is_part, item in _items(frame, row) if ident in reach.get(at, set())]
     if not mine:
