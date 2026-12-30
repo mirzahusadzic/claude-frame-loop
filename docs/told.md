@@ -50,7 +50,7 @@ Beside each proposed item say how it is checked. Mark the ones that cannot be
 checked in one go as needing opening.
 
 Close with the order of work, each step naming the items it carries.
-Nothing of this call is kept, and the brief above asks for no plan yet. Think the request through with it first, and keep apart what they asked for, what you assume and what you do not know yet. Then look up the code and the evidence that bears on it, go back over the gaps, and lay everything out as you find it, the order of work last. Send that matrix in the next propose call, with a title and, where a mismatch brought it, the reason. frame-loop builds the plan from it.
+Nothing of this call is kept, and the brief above asks for no plan yet. Think the request through with it first, and keep apart what they asked for, what you assume and what you do not know yet. Then look up the code and the evidence that bears on it, go back over the gaps, and lay everything out as you find it, the order of work last. Send that matrix in the next propose call, with a title and, for a change to approved work, the reason. frame-loop builds the plan from it.
 
 The propose tool and its fields say how to word a row and which check fits. The rest is here.
 
@@ -76,6 +76,17 @@ Checks
 - Keep every item the work needs, and drop none to make a task pass.
 - A document they ask for gets a step of its own, checked by a command, as a search for its words. Where a step changes documents and code, only the code is reviewed, while commands and path rules hold over both.
 - Where other steps use what one step makes, as an interface, a file format or a message, check that they fit by a contract. Its command runs as any step it names is done.
+Approved, the tasks of this plan as they stand now:
+{tasks}
+
+The request it was approved under. It may hold thanks or other work too, so the tasks say what was approved:
+{asked}
+
+Sent in this session since then, approved for this plan by nobody. Some of it may be thanks or about other work, so sort what of it changes this plan, and ask where you cannot tell.
+Before another plan was approved, so it may belong to that one:
+{before}
+Since the newest approval:
+{since}
 frame-loop: propose · no new message asks for this plan · the picker asks the person each task
   handle: {handle}
 ````
@@ -469,6 +480,7 @@ a list of one or more lines of words
 a list
 a list of one or more
 words no other claim here has
+the words of a task of a plan approved here
 words no other plan has, approved or waiting
 «It is not so that » and the claim
 the number 2
@@ -584,6 +596,7 @@ why: {reason}
 I approved the plan: {counted}.
 frame-loop: approve · nothing written · {why}
 {n} plans are open, {names} · finish or close one of them first
+to change one of them, name a task of it in `change` beside a title alone
 frame-loop: {verb} · refused · {why}
 Is reading the change enough for this row?
 taken as a risk at approval, since nothing here could settle it
@@ -946,13 +959,13 @@ Each change names its `target`, the new `command` and the `reason`, and says wha
 
 A change that does not fit its target is sent back with nothing kept. Every other row keeps its review and its answers, and the new command runs at the next turn’s end where the step is done.
 refused · only at the person’s newest message, whole, with no answer of theirs after it · proposal
-This ledger has a reason, so it is laid out under the request its plan was approved under; a new plan carries no reason.
 frame-loop: look · approvals and switch not put back
 Bring the person’s request to them as a plan in frame-loop’s picker, where they approve it. Call this before the first edit when they ask for work that no approved plan covers, however small, and again, with a `reason`, when approved work turns out wrong or is to change. Don’t call it for a question, or for work an approved plan already covers.
 
 You sort the request, and frame-loop builds the plan from that. It takes two calls:
 1. A title alone. For new work, send it before you look into the code. It keeps nothing, and answers with their request and the sieve, the lists to sort it on. Keep apart what they asked for, what you assume and what you do not know yet. Then look up what bears on it and go back over the gaps, before you settle on any plan.
 2. The matrix that gives: each thing they asked for, each you read into it, propose or found, and each you cannot know yet, as an item with its four labels, what it rests on and how it is checked, and last the order of work.
+For a change to approved work, call 1 is `change` beside the title: the words of a task of that plan. It shows what they approved of it apart from what they sent since. The `reason` comes with the matrix, as one with no items closes what it names.
 frame-loop mends small slips in it, and answers with what to do next or what to put right.
 
 What becomes of the items

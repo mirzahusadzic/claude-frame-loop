@@ -196,7 +196,7 @@ class ProposeTests(unittest.TestCase):
                 self.assertIn(form, asked)
         tops = re.findall(r"^    (\w+): ", schema, re.M)
         drafted = [key for key in ledger.DRAFT_KEYS if key not in ("asked", "laid")]
-        self.assertEqual(tops, drafted)
+        self.assertEqual(tops, ["title", "change", *drafted[1:]])  # `change` names a plan and is no part of a ledger
         for field, allowed in (
             *ledger.LISTS.items(),
             ("kind", ledger.REF_KINDS),

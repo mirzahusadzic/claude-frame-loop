@@ -96,7 +96,8 @@ class TwoOpenPlansTests(unittest.TestCase):
         said = words.third_plan([PA, PB], "propose")
         self.assertEqual(
             said,
-            f"frame-loop: propose · not kept · 2 plans are open, «{PA}», «{PB}» · finish or close one of them first",
+            f"frame-loop: propose · not kept · 2 plans are open, «{PA}», «{PB}» · finish or close one of them first · "
+            "to change one of them, name a task of it in `change` beside a title alone",
         )
 
     def test_an_ok_adds_no_third_plan_that_was_kept_while_there_was_room(self):

@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
 import { cells } from './band/cells'
-import { againOf, argvOf, whyOf, keepsAt, parsed, goneOf, countedOf, digestsOf, isAsk, isUnsure, failure, waitFor, droppedOf, letBe, lockedOf, lostOf, markOf, faultLine, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, retiredOf, saidOf, sameDigests, sentNow, switchOf, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
+import { againOf, sentMore, okPressed, okWritten, argvOf, whyOf, keepsAt, parsed, goneOf, countedOf, digestsOf, isAsk, isUnsure, failure, waitFor, droppedOf, letBe, lockedOf, lostOf, markOf, faultLine, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, retiredOf, saidOf, sameDigests, sentNow, switchOf, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
 import type { Proposed, Ran, Word } from './band/frameloop'
 import { AMEND_SCHEMA, LABELS, SCHEMA } from './band/labels'
 import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, completions, hung, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restTail, waitingRows, type Line } from './band/line'
@@ -13,7 +13,7 @@ import type { Line as SettingsLine, Press } from './band/settings'
 import { closingOf, fit, heightOf, helpLines, helpNext, keyText, MAX_WIDTH, pageTo, paneScreen, screen, shown, stopsOf } from './band/view'
 import type { Screen, ScreenLine, Seg } from './band/view'
 import { answeredBy, keyOf, oneAtATime, untilWritten, verbOf, without } from './band/waits'
-import type { Answer, Laid, Lens, Open, Picker, Place, Seat } from '../types'
+import type { Answer, Laid, Lens, Open, Picker, Place, Seat, Sent } from '../types'
 
 // The shell: host events into the picker's events, its effects carried out, the picker drawn in a pane of its own and
 // the line in the band above the prompt. What it decides is in hooks/band/, plain functions; the Python side, run
@@ -24,7 +24,7 @@ const WITHDRAW = 'mcp__frame-loop__withdraw'
 const AMEND = /^mcp__frame-loop__amend$/
 // What an amend may be sent with: its changes, or one of them by itself, each passed on as it came for `amend` to judge.
 const AMEND_FIELDS = ['changes', 'target', 'now', 'ends_review', 'command', 'reason', 'check'] as const
-const FIELDS = ['title', 'items', 'order', 'reason'] // the ledger, as the session answers the prompt with it
+const FIELDS = ['title', 'items', 'order', 'reason', 'change'] // the ledger, as the session answers the prompt with it
 // The picker's pane: one, by this id, opened with the keyboard asked for, closed by esc as the person's own close.
 const PANE = 'picker'
 const SETTINGS = 'settings' // the settings pane, by its own id, so a picker open keeps its place beside it
@@ -47,10 +47,10 @@ const asked = atom({ plugin: 'frame-loop', key: 'asked' } as const, '')
 // Whether the plan the request answered has finished, approved or withdrawn: the request stands for the session to
 // propose that plan again with a reason, and the person's next line starts the next request afresh.
 const fresh = atom({ plugin: 'frame-loop', key: 'fresh' } as const, false)
-// The request the last plan approved was laid out under: a plan the session proposes again with a reason, as the turn's
-// end sends a mismatch back, is laid out under it again, never under lines typed since. Empty where no message of
-// theirs asked for that plan.
-const approvedAsked = atom({ plugin: 'frame-loop', key: 'approvedAsked' } as const, '')
+// The newest messages of theirs in each project, and by each plan they approved how many there were by then: a change of
+// an approved plan is sorted on what was approved and on what they sent since that very approval, apart. So another
+// plan's approval takes none of it, nor does a close or a withdrawal.
+const since = atom({ plugin: 'frame-loop', key: 'since' } as const, {} as Record<string, Sent>, { shape: 'since-1' })
 // The requests of the person's the band gave the session a prompt for: the digest `propose` answered each with, and that
 // of each kept plan's own words, the newest last. Sent with each ledger, so one is built only where the prompt of its
 // request was given. What they add to a request leaves it the same one, until they approve or withdraw its plan.
@@ -701,6 +701,7 @@ const carry = async ($: $, fx: Effect, drawnAt: number, mine: Place, wrote?: () 
     else pendingChange = null
   }
   if (fx.kind === 'approve') {
+    if (!fx.again) await update($, since, all => ({ ...all, [mine.folder]: okPressed(all[mine.folder], fx.id) }))
     let ended = () => {}
     okEnds[mine.folder] = new Promise<void>(end => { ended = end })
     let held = null as Open | null // the plan as the writer is given it, in its own project: what they press after is no part of it
@@ -798,9 +799,10 @@ const became = async ($: $, fx: Try, ran: Ran, held: Open | null, mine: Place, e
     return dispatch($, { ...done, closing: '', sent: held }, mine, wrote)
   }
   if (done.type === 'written') { // the plan finished: their next line starts afresh, and the request it was laid out
-    await update($, fresh, () => true) // under is kept to bring it back, none where no message of theirs asked for it
+    await update($, fresh, () => true) // under stands till then, none where no message of theirs asked for it
     const under = held?.proposal.asked ?? requestOf(await read($, asked))
-    await update($, approvedAsked, () => under)
+    const plan = held?.proposal.kind === 'piece' && !held.proposal.amend ? held.proposal.plan ?? held.shown : ''
+    if (plan) await update($, since, all => ({ ...all, [mine.folder]: okWritten(all[mine.folder], fx.id, plan) }))
     await update($, asked, () => under)
     for (const each of sentSince) await requested($, each)
   }
@@ -903,6 +905,7 @@ const regain = async ($: $) => {
 let pendingChange: { text: string; told: string[] } | null = null
 const sendWords = async ($: $, { text, told, asks }: Extract<Effect, { kind: 'words' }>, of: Place, wrote?: () => void) => {
   if (asks) await requested($, text) // a message of theirs like any other, which a plan may answer
+  await sent($, text, of, asks ? null : pickerOf(await read($, picker), of).open)
   await dispatch($, { type: 'spoke', mark: await markOf(text) }, of) // and the pane follows the picker, closed by them
   if (of.folder in okOut) (meanwhile[of.folder] ??= []).push(text)
   pendingChange = { text, told: [...told, ...(await toldNow($))] } // taken by the classic prompt event of this text, once
@@ -919,12 +922,16 @@ const requested = async ($: $, text: string) => {
   await update($, asked, before => (anew || !before ? folded(text) : `${before}\n${folded(text)}`))
   if (anew) await update($, fresh, () => false)
 }
+// And each message of theirs is kept with the plan it is a change to, where it is one.
+const sent = async ($: $, text: string, of: Place, to: Open | null) =>
+  void (await update($, since, all => ({ ...all, [of.folder]: sentMore(all[of.folder], text, to?.proposal.plan ?? '') })))
 // OK with rows marked no: their noes go as their own change to the whole proposal, read bare, as a typed change goes,
 // and the picker closes while the session answers it; one that never entered opens the picker again at once.
 const sendDeclined = async ($: $, text: string, of: Place, wrote?: () => void) => {
   const o = pickerOf(await read($, picker), of).open
   if (!o || o.changed) return
   const told = changeTold(o, true)
+  await sent($, text, of, o)
   await dispatch($, { type: 'changed', text, noes: true }, of)
   pendingChange = { text, told: [...told, ...(await toldNow($))] } // taken by the classic prompt event of this text, once
   if (await submitted($, sentNow(text, true), wrote).catch(() => false)) return taken($)
@@ -1191,18 +1198,18 @@ export const register: Register = on => {
     const fields = Object.fromEntries(FIELDS.filter(k => k in given).map(k => [k, given[k]]))
     const session = await $.session.id()
     const draft = pathOf((await $.process.hookEnv()).CLAUDE_PLUGIN_DATA ?? '', 'drafts', `${isPlain(session, windowsNow()) ? session : 'session'}.json`)
-    const back = given.reason !== null && typeof given.reason === 'object' ? await read($, approvedAsked) : ''
-    const request = back || requestOf(await read($, asked))
+    const change = (given.reason ?? null) !== null || Boolean(given.change) // sorted with what they sent since its approval
+    const beside = change ? { since: (await read($, since))[at.folder] ?? null } : {}
+    const request = requestOf(await read($, asked))
     const gave = await read($, laid)
     const prompts = gave.session === session ? gave.given : []
-    await $.fs.write(draft, `${JSON.stringify({ ...fields, asked: request, laid: prompts }, null, 2)}\n`)
-    const beside = held(pickerOf(await read($, picker), at)) // it is held to those of them that stay in the picker beside it
-    const got = proposedOf(await run($, 'propose', [draft, ...(beside.length ? ['--waiting', beside.join(',')] : [])], 60000, undefined, at.root))
+    await $.fs.write(draft, `${JSON.stringify({ ...fields, asked: request, ...beside, laid: prompts }, null, 2)}\n`)
+    const waits = held(pickerOf(await read($, picker), at)) // it is held to those of them that stay in the picker beside it
+    const got = proposedOf(await run($, 'propose', [draft, ...(waits.length ? ['--waiting', waits.join(',')] : [])], 60000, undefined, at.root))
     const met = got.kind === 'lay' || got.kind === 'stored' ? got.laid : undefined // the prompt given, or its request
     if (met) await update($, laid, () => ({ session, given: [...prompts.filter(each => each !== met), met].slice(-LAID_KEPT) }))
     if (got.kind === 'lay') { // the first call of a request: nothing kept, and the prompt that lays it out its answer
-      // laid under the request its plan was approved under: said, so a session that meant a new plan can tell
-      return { result: `${got.lay}\n\n${got.said}${back ? `\n${LABELS.laidUnderApproved}` : ''}` }
+      return { result: `${got.lay}\n\n${got.said}` }
     }
     if (got.kind !== 'stored') return { deny: got.kind === 'failed' ? faultLine('propose', `${LABELS.cannotRun}: ${got.text}`) : got.text }
     return placed($, 'propose', got, at)
@@ -1437,10 +1444,12 @@ export const register: Register = on => {
       if (s.open && isWriting(s.open)) being = s.open.id
       if (s.open && !isAsk(s.open.proposal) && !s.open.aside && !s.open.changed && !s.open.writing && !s.open.tried?.late) {
         change = changeTold(s.open, true)
+        await sent($, e.text, placeNow(), s.open)
         await dispatch($, { type: 'changed', text: e.text })
       } else {
         // a change of one that may be approved by now, which the picker's line beside it says
         if (s.open?.tried?.late && !isAsk(s.open.proposal) && !s.open.aside) change = changeTold(s.open, true)
+        await sent($, e.text, placeNow(), null)
         if (!being) await requested($, e.text)
         if (s.closing) await dispatch($, { type: 'prompted' })
       }

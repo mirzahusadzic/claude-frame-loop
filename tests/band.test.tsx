@@ -1079,20 +1079,91 @@ test('a plan approved with no request of theirs is brought back under none, neve
   expect(JSON.parse(seen.files[`${DATA}/drafts/s1.json`] ?? '{}').asked).toBe('')
 })
 
-test('a plan brought back with a reason is laid out under the request it was approved under, never a line typed since', async ($, on) => {
-  const { seen, propose } = await world($, on, { gate: true, check: 'off' })
-  await $.prompt.submit(said(SAID))
-  await propose(QUIET)
-  await propose(QUIET)
+const REASON = { words: 'The list is not sorted.', about: 'Notes are listed in order.' }
+const PRINTING = { ...QUIET, title: 'print', items: QUIET.items.map((it: any) => ({ ...it, words: `${it.words} In print.` })) }
+const sinceOf = (seen: any) => JSON.parse(seen.files[`${DATA}/drafts/s1.json`] ?? '{}')
+const approvedOne = async ($: any, propose: any, text = SAID, plan: any = QUIET) => {
+  await $.prompt.submit(said(text))
+  await propose(plan)
+  await propose(plan)
   const { ui } = await pane($)
   await ui.press({ key: 'key-o' }) // approved
   await ui.unmount()
   await $.turn.complete(ended)
-  await $.prompt.submit(said('looks good, thanks')) // a line of theirs after the approval
-  const again = await propose({ ...QUIET, reason: { words: 'The list is not sorted.', about: 'Notes are listed in order.' } })
-  expect(again.result).toMatch(/^Stored as p\d\./)
-  expect(JSON.parse(seen.files[`${DATA}/drafts/s1.json`] ?? '{}').asked).toBe(SAID)
+}
+
+test('a change of an approved plan goes with each line of theirs and how many came before its approval, a new plan with none', async ($, on) => {
+  const { seen, propose } = await world($, on, { gate: true, check: 'off' })
+  await approvedOne($, propose)
+  await $.prompt.submit(said('looks good, thanks'))
+  await $.prompt.submit(said('Leave the old ones out.'))
+  await propose({ title: 'Leave old ones out', change: REASON.about })
+  expect(sinceOf(seen).change).toBe(REASON.about)
+  expect(sinceOf(seen).since.sent).toEqual([SAID, 'looks good, thanks', 'Leave the old ones out.'].map((each, i) => ({ said: each, on: '', n: i + 1 })))
+  expect(Object.values(sinceOf(seen).since.approved)).toEqual([1])
+  await propose({ ...QUIET, reason: REASON })
+  expect(sinceOf(seen).since.n).toBe(3)
+  await propose({ title: 'Something new' })
+  expect('since' in sinceOf(seen) || 'change' in sinceOf(seen)).toBe(false)
+  expect(sinceOf(seen).asked).toBe('looks good, thanks\nLeave the old ones out.')
 })
+
+test('a line sent since an approval stays with that plan through another approved, a third dropped and a close', async ($, on) => {
+  const { seen, propose } = await world($, on, { gate: true, check: 'off' })
+  await approvedOne($, propose)
+  await $.prompt.submit(said('Leave the old ones out.'))
+  await approvedOne($, propose, 'Print the notes.', PRINTING)
+  await $.prompt.submit(said('Count them too.'))
+  await propose(QUIET)
+  const third = String((await propose(QUIET)).result).match(/p\d+/)![0]
+  await $.prompt.submit(said('Drop that one.')) // while it is open, so a change to it
+  await dropping($, third, 'Drop that one.')
+  await propose({ ...CLOSING, title: 'Close both' })
+  await propose({ ...CLOSING, title: 'Close both' }) // the stand-in gives each request its prompt first
+  await pressed($, 'key-y', 'key-y', 'key-o')
+  expect(verbs(seen).filter(verb => verb === 'approve').length).toBe(3)
+  await propose({ title: 'Leave old ones out', change: REASON.about })
+  const { sent, approved } = sinceOf(seen).since
+  expect(sent.map((each: any) => each.said)).toEqual([SAID, 'Leave the old ones out.', 'Print the notes.', 'Count them too.', 'Drop that one.'])
+  expect(Object.values(approved)).toEqual([1, 3]) // the second plan's approval left the first one's count as it was
+})
+
+test('a line sent while an OK waits came after that approval', async ($, on) => {
+  let running = true
+  const { seen, propose, clock } = await world($, on, { gate: true, check: 'off', approve: () => (running ? REFUSED : WRITTEN) })
+  await approvedOne($, propose)
+  await $.prompt.submit(said('Leave the old ones out.')) // the OK is kept, and nothing of the plan is written yet
+  running = false
+  await clock.advance(2000)
+  expect(asksFor(seen)).toBeGreaterThan(1)
+  await propose({ title: 'Leave old ones out', change: REASON.about })
+  expect(sinceOf(seen).since.n).toBe(2)
+  expect(Object.values(sinceOf(seen).since.approved)).toEqual([1])
+})
+
+const BACK = { ...QUIET, plan: 'a1b2', reason: REASON }
+for (const [how, sends] of [
+  ['typed at the prompt', async ($: any) => $.prompt.submit(said('And the drafts.'))],
+  ['typed under a row', async ($: any) => {
+    await pressed($, 'group-work', 'c0')
+    const { ui } = await pane($)
+    await ui.input({ key: INPUT, text: 'And the drafts.' })
+    await ui.unmount()
+  }],
+  ['sent as a no', async ($: any) => pressed($, 'group-work', 'key-n', 'ok')],
+] as const) {
+  test(`a change ${how} is kept as one to the plan that was open`, async ($, on) => {
+    const { seen, propose, clock } = await world($, on, { gate: true, check: 'off' })
+    await approvedOne($, propose)
+    await $.prompt.submit(said('Leave the old ones out.'))
+    await propose(BACK)
+    await propose(BACK)
+    await sends($)
+    await clock.settle()
+    await propose({ title: 'Leave old ones out', change: REASON.about })
+    expect(sinceOf(seen).since.sent.map((each: any) => each.on)).toEqual(['', '', 'a1b2'])
+  })
+}
 
 test('a plan brought back meets its prompt once, whatever other request had one since', async ($, on) => {
   const { seen, propose } = await world($, on, { gate: true, check: 'off' })
@@ -1107,26 +1178,8 @@ test('a plan brought back meets its prompt once, whatever other request had one 
   await $.prompt.submit(said(other))
   expect((await propose(QUIET)).result).toMatch(/^Keep them in the order they came\.\n\nLay it out\./) // a new request, sorted anew
   const again = await propose({ ...QUIET, reason: { words: 'The list is not sorted.', about: 'Notes are listed in order.' } })
-  expect(again.result).toMatch(/^Stored as p\d\./) // its own request had the prompt before
+  expect(again.result).toMatch(/^Stored as p\d\./) // each prompt given goes with it, that of its own request too
   expect(JSON.parse(seen.files[`${DATA}/drafts/s1.json`] ?? '{}').laid).toEqual([`laid:${SAID}`, `laid:${other}`])
-})
-
-test('a ledger with a reason laid out under its approved request says so; a first call with no reason does not', async ($, on) => {
-  const { seen, propose } = await world($, on, { gate: true, check: 'off' })
-  await $.prompt.submit(said(SAID))
-  await propose(QUIET)
-  await propose(QUIET)
-  const { ui } = await pane($)
-  await ui.press({ key: 'key-o' }) // approved
-  await ui.unmount()
-  await $.turn.complete(ended)
-  await $.prompt.submit(said('Keep them in the order they came.')) // a newer line of theirs
-  const first = await propose(QUIET) // a new plan: no reason, laid out under their newer line
-  expect(first).toEqual({ result: 'Keep them in the order they came.\n\nLay it out.\n\nNothing of this call is kept.' })
-  seen.session = 's2' // the conversation cleared: the agent of the new one saw no prompt of the old
-  const back = await propose({ ...QUIET, reason: { words: 'The list is not sorted.', about: 'Notes are listed in order.' } })
-  expect(back).toEqual({ result: `${SAID}\n\nLay it out.\n\nNothing of this call is kept.\n${LABELS.laidUnderApproved}` })
-  expect(LABELS.laidUnderApproved).toBe('This ledger has a reason, so it is laid out under the request its plan was approved under; a new plan carries no reason.')
 })
 
 test('a request gathers each line of theirs until a plan is approved, and the next starts afresh', async ($, on) => {

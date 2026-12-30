@@ -175,6 +175,9 @@ export type Answer = { to: string; at: number; root: string; folder: string; wai
 // open, where the keys go back; and the `place` it was opened in, where Save writes though the session has moved since,
 // none in one a reload of the module found from before; and `ring`, the row the host's ring is on.
 export type Choice = { model: string; who: string; costs: string; said: string; efforts: string[]; priced: boolean }
+// What they sent in this session to one project: how many messages, the newest of them, each with the plan it was typed to
+// as a change, by each plan approved how many there were as they pressed its OK, and of an OK under way the same.
+export type Sent = { n: number; sent: { said: string; on: string; n: number }[]; approved: Record<string, number>; ok?: { id: string; n: number } }
 // One limit, by the name the verb takes: what it is of, the words for none, and each amount to pick, alone and in a line.
 export type Limit = { name: string; asked: string; none: string; offers: { value: string; said: string; whole: string }[] }
 // An arrangement of who reviews to fill in: what it does, or what of it the router does not serve, `needs`; and who it
@@ -200,7 +203,7 @@ declare module 'claude-code' {
   interface PluginState {
     'frame-loop': {
       picker: Shaped<Picker>; live: string; witness: Shaped<Witness>; beat: number; asked: string; drafted: boolean; seat: Shaped<Seat>
-      laid: Shaped<Laid>; fresh: boolean; approvedAsked: string; blocks: Record<string, string[]>; answers: Shaped<Record<string, Answer>>
+      laid: Shaped<Laid>; fresh: boolean; since: Shaped<Record<string, Sent>>; blocks: Record<string, string[]>; answers: Shaped<Record<string, Answer>>
       settings: Shaped<Offer>; turnEnded: number
     }
   }

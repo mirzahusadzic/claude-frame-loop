@@ -34,12 +34,17 @@ class ChangeSortedTests(unittest.TestCase):
         self.assertEqual(first["lay"], words.lay_out(asked))
         self.assertEqual(self.sieve(scene, scene.propose(self.plan(asked))), first["lay"])
 
-    def test_one_brought_back_is_sorted_under_the_request_it_was_approved_under(self):
-        scene = Scene(self)
+    def test_one_brought_back_is_sorted_on_what_was_approved_and_on_what_was_sent_since(self):
+        scene, asks = Scene(self), "What does the list show?"
         approve(scene, self.plan(PA), "0,1")
-        scene.sent("What does the list show?")
-        again = scene.propose(self.plan(PA, {"words": "Sort by name.", "about": PA}))
-        self.assertEqual(self.sieve(scene, again), words.lay_out(PA))
+        again = self.plan(PA, {"words": "Sort by name.", "about": PA})
+        self.assertEqual(self.sieve(scene, scene.propose(again)), words.lay_out(words.brought_back(PA, [PA], "", "")))
+        scene.sent(asks, again=True)
+        sent = {"n": 1, "sent": [{"said": asks, "on": "", "n": 1}], "approved": {}}
+        first = scene.propose({**again, "since": sent, "laid": []})
+        self.assertEqual(first["lay"], words.lay_out(words.brought_back(PA, [PA], "", asks)))
+        kept = scene.propose({**again, "since": sent, "laid": [first["laid"]]})
+        self.assertEqual(self.sieve(scene, kept), first["lay"])
 
     def test_a_close_and_a_changed_check_have_none(self):
         scene = Scene(self)

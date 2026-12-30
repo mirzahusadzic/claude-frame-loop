@@ -1,0 +1,51 @@
+{
+ "what": "A change to approved work, sorted beside what was approved",
+ "start": {"approved": "two-tasks"},
+ "cases": [
+  {"case": "sent first it is not kept, and the sieve shows what was approved and what was sent since",
+   "do": [
+    ["session", [{"propose": {"title": "Print the notes", "change": "Notes can be printed."}}, {"propose": "again", "first": false}, "I will sort it first."]],
+    ["type", "Export them as one file instead."]
+   ],
+   "see": ["I will sort it first."],
+   "not": ["OK, build it"],
+   "told": [
+    "the words of a task of a plan approved here",
+    "Approved, the tasks of this plan as they stand now: - Notes are listed in the order they came. - Notes can be exported. The request it was approved under.",
+    "approved for this plan by nobody",
+    "Before another plan was approved, so it may belong to that one: none Since the newest approval: Export them as one file instead."
+   ],
+   "seconds": 30},
+  {"case": "another plan is approved in between",
+   "do": [
+    ["session", [{"propose": "one-task"}, "It is in the picker."]],
+    ["type", "The list says how many notes there are."],
+    ["until", "It is in the picker.", "OK, build it"],
+    ["session", ["Begun the count."]],
+    ["pause", 2],
+    ["press", "o"]
+   ],
+   "see": ["Begun the count."],
+   "seconds": 30},
+  {"case": "the wish from before it still stands beside the first plan, and none of the other plan's tasks",
+   "do": [
+    ["session", [{"propose": "again"}, "It is laid out again."]],
+    ["type", "Thanks!"]
+   ],
+   "see": ["It is laid out again.", "Why it is back", "The notes leave as one file now."],
+   "told": [
+    "Approved, the tasks of this plan as they stand now: - Notes are listed in the order they came. - Notes can be exported. The request it was approved under.",
+    "it may belong to that one: Export them as one file instead. The list says how many notes there are. Since the newest approval: Thanks!"
+   ],
+   "seconds": 30},
+  {"case": "a yes to each builds the change",
+   "do": [
+    ["press", "1"],
+    ["press", "y", "y", "y"],
+    ["session", ["I will begin again."]],
+    ["pause", 2],
+    ["press", "o"]
+   ],
+   "see": ["I approved the plan", "I will begin again."]}
+ ]
+}

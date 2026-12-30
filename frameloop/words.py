@@ -168,8 +168,8 @@ LAY_ANSWER = (
     "Nothing of this call is kept, and the brief above asks for no plan yet. Think the request through with it first, "
     "and keep apart what they asked for, what you assume and what you do not know yet. Then look up the code and the "
     "evidence that bears on it, go back over the gaps, and lay everything out as you find it, the order of work last. "
-    "Send that matrix in the next propose call, with a title and, where a mismatch brought it, the reason. frame-loop "
-    "builds the plan from it.\n\n"
+    "Send that matrix in the next propose call, with a title and, for a change to approved work, the reason. "
+    "frame-loop builds the plan from it.\n\n"
     "The propose tool and its fields say how to word a row and which check fits. The rest is here.\n\n"
     "Labels\n"
     "- The four labels of an item are yours to give, each as you find it, never to fit a plan you have in mind. "
@@ -204,6 +204,16 @@ LAY_ANSWER = (
     "changes documents and code, only the code is reviewed, while commands and path rules hold over both.\n"
     "- Where other steps use what one step makes, as an interface, a file format or a message, check that they fit by "
     "a contract. Its command runs as any step it names is done."
+)
+# What a change of approved work is sorted on, in the place of the request: what was approved, and what was sent since.
+BROUGHT_BACK = (
+    "Approved, the tasks of this plan as they stand now:\n{tasks}\n\n"
+    "The request it was approved under. It may hold thanks or other work too, so the tasks say what was approved:\n"
+    "{asked}\n\n"
+    "Sent in this session since then, approved for this plan by nobody. Some of it may be thanks or about other work, "
+    "so sort what of it changes this plan, and ask where you cannot tell.\n"
+    "Before another plan was approved, so it may belong to that one:\n{before}\n"
+    "Since the newest approval:\n{since}"
 )
 # In the request's place in that prompt, and under the sentence of a plan kept, where no message of the person's stands.
 NO_REQUEST = "frame-loop: propose · no new message asks for this plan · the picker asks the person each task"
@@ -742,6 +752,7 @@ EXPECTED = {
     "list": "a list",
     "claims": "a list of one or more",  # a frame file's claims, and a ledger's items
     "unique": "words no other claim here has",
+    "change": "the words of a task of a plan approved here",
     "unshared": "words no other plan has, approved or waiting",
     "reversed": "«It is not so that » and the claim",
     "version": "the number 2",
@@ -928,6 +939,7 @@ APPROVE_WHY = {
 FRAME_FULL = APPROVE_REFUSED.format(why=APPROVE_WHY["full"])
 # Why a plan that would be one more than a root holds open is neither kept nor approved, and what the picker says of it.
 THIRD_PLAN = "{n} plans are open, {names} · finish or close one of them first"
+CHANGE_ONE = "to change one of them, name a task of it in `change` beside a title alone"
 PIECE_WHOLE = APPROVE_REFUSED.format(why=APPROVE_WHY["whole"])
 NO_PROPOSAL = APPROVE_REFUSED.format(why=APPROVE_WHY["none"])
 UNWRITTEN = APPROVE_REFUSED.format(why=APPROVE_WHY["unwritten"])
@@ -1176,6 +1188,7 @@ TOLD = (
             MORE_LINES,
             LAY_OUT,
             LAY_ANSWER,
+            BROUGHT_BACK,
             NO_REQUEST,
             HANDLE,
         ),
@@ -1373,7 +1386,7 @@ TOLD = (
     ),
     (
         "The writer, the switch and filter trust: the person's own hand, which the band calls",
-        (PLAN_APPROVED, APPROVE_REFUSED, THIRD_PLAN, HAND_REFUSED)
+        (PLAN_APPROVED, APPROVE_REFUSED, THIRD_PLAN, CHANGE_ONE, HAND_REFUSED)
         + (
             READ_ASK,
             RISK_TAKEN,
@@ -2122,6 +2135,12 @@ def mended(said: str, what: str, **slots: str) -> str:
     return MENDED.format(words=inert(said), now=MENDS[what].format(**{key: inert(each) for key, each in slots.items()}))
 
 
+def brought_back(asked: str, tasks: list, before: str, since: str) -> str:
+    """What a change of approved work is sorted on: what was approved, and what was sent since, apart."""
+    told = {"tasks": "\n".join(f"- {each}" for each in tasks), "asked": asked, "before": before, "since": since}
+    return BROUGHT_BACK.format(**{key: each or "none" for key, each in told.items()})
+
+
 def lay_out(asked: str) -> str:
     """The prompt that lays a request out, word for word, the person's request in place of its first line, or that no
     message asks for it."""
@@ -2195,9 +2214,10 @@ def frame_full(n: int) -> str:
 
 def third_plan(names: list[str], verb: str = "") -> str:
     """Why a plan waits for one of those open to end, each named by a task of it: alone, as the picker says it, or in
-    the refusal of `propose` or `approve`."""
+    the refusal of `propose`, which also says how one of them is changed, or of `approve`."""
     why = THIRD_PLAN.format(n=len(names), names=listed([f"«{name}»" for name in names]))
-    return {"propose": f"{NOT_PROPOSED} · {why}", "approve": APPROVE_REFUSED.format(why=why)}.get(verb, why)
+    propose = f"{NOT_PROPOSED} · {why} · {CHANGE_ONE}"
+    return {"propose": propose, "approve": APPROVE_REFUSED.format(why=why)}.get(verb, why)
 
 
 def _open_plans(n: int) -> str:
@@ -2920,6 +2940,11 @@ _left_out = re.compile(r"\(\d+ earlier lines? left out\)")
 def pasted(first: str, n: int) -> str:
     """A paste in the person's request as the band keeps it: its first line, and how many lines it held."""
     return _pasted.format(first=first, n=n)
+
+
+def left_out(n: int) -> str:
+    """The count of earlier lines left out, as the band writes it."""
+    return f"({n} earlier line{'' if n == 1 else 's'} left out)"
 
 
 def left_out_note(line: str) -> bool:

@@ -18,7 +18,8 @@ asked for, what it only assumed, and what it cannot know yet.
 - **Those labels are the agent's.** Code sorts the rows by them, and never makes one up or changes one for another. A
   row with a label left out goes back to the agent.
 - **Once for each request.** A plan sent again with a mistake put right brings the sieve no second time. What you ask
-  after an approval does, and [your change to a plan that waits](#changing-it) takes it along.
+  after an approval does, [a change to approved work](#a-change-to-work-you-approved) too, and [your change to a plan
+  that waits](#changing-it) takes it along.
 - **With no new message of yours** that asks for a plan, one opens all the same, and the picker asks you each of its
   tasks.
 - <a id="n2"></a>**You see a plan built by code.** frame-loop builds it from what the agent laid out, with no model in
@@ -65,8 +66,9 @@ the plan that wrote it, and only what the frame holds now is listed or read.
 - **A full frame.** A plan that would make the frame larger than frame-loop reads goes back to the agent before you see
   it. Where the frame grew while the plan waited, OK is refused with how many plans are still open: finish one, or close
   its tasks.
-- **More than two plans.** A plan past two open ones never reaches your picker, and the agent is told to finish or close
-  one of the two first. Where a second one opened while this one waited, OK builds nothing until one of them ends.
+- **More than two plans.** A plan past two open ones never reaches your picker. The agent is told to finish or close one
+  of the two first, and how to change one, as a change to an open plan is no third.
+- **A second one opened while this one waited.** OK then builds nothing until one of the two ends.
 - **A new plan starts fresh.** A plan approved after one left does not take up its rows by their words: the same words
   laid out again are a new row, reviewed again.
 - **A task's words stand once while its plan stays.** A task or a piece whose words another plan in the frame already
@@ -108,6 +110,27 @@ What the agent brings back changes its own plan, and nothing you approved leaves
 - **A row moved in its own words.** A row of such work laid out again in the same words moves under the task the new
   plan lays out. A step it leaves empty is offered to leave.
 
+#### A change to work you approved
+
+You approved a search, and later you write «Exclude archived messages». The agent gets the sieve again before it can
+bring the changed plan, with what you approved and what you sent since kept apart.
+
+- **What you approved.** The tasks of that plan as they stand now, and the request it was approved under. A request may
+  hold thanks or other work too, so the agent is told that the tasks say what you approved.
+- **What you sent since.** Your messages in this session since your OK on that plan, as many as a request holds. They
+  are marked as approved for that plan by nobody.
+- **Approved another plan since?** Your messages from before that approval stand apart, as they may belong to the other
+  plan. They are still shown, or a wish you sent before it would be lost.
+- **The right plan.** The agent names a task of the plan it changes, and the sieve shows no other plan's tasks or
+  request. Your messages may be about other work all the same, so it is to sort them, and ask where it cannot tell.
+- **No way around it.** A changed plan sent without this sieve, or with one from before your newest message or approval,
+  is not kept. A change you send while that plan is open in the picker takes the sieve along by itself.
+- **One call more after any message.** A «Thanks!» has the agent sort once more too before it changes a plan, as nothing
+  here can tell it from a change. Where you sent nothing since, as when the check found the mismatch, it needs none.
+- **What it does not show.** A message you sent in another window, or in a session you closed. Nor a wish that a changed
+  plan left out, once you approved that plan.
+- **A close needs none.** To close a row, or to change a check for a command, is to sort nothing.
+
 #### What your request is
 
 frame-loop keeps your words as you sent them, as the request any plan must answer.
@@ -118,7 +141,7 @@ frame-loop keeps your words as you sent them, as the request any plan must answe
 | How much | Your newest twenty messages or 4 KB, whichever is less, your newest message always whole, and how many earlier ones were left out. |
 | A paste | A message of more than ten lines, blank ones aside, is kept as its first line and how many lines it held. |
 | Too much to keep | A request that would make the kept proposal larger than its read limit is sent back, never kept where the picker cannot open it. |
-| A plan brought back | It is laid out under the request it was approved under, never a line you typed since. |
+| A plan brought back | It answers the request it was approved under. What you sent since is shown beside that, and never becomes part of it. |
 
 A line of a request counts as yours only where you sent it, and for a new plan none sent before your last approval
 counts. With none that counts, the picker asks you each task, since you asked for none of them. The agent's tool gathers

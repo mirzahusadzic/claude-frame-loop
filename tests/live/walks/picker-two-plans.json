@@ -24,7 +24,7 @@
    "do": [["session", [{"propose": "third"}, "Two are open already."]], ["type", "Notes can be searched."]],
    "see": ["Two are open already."],
    "not": ["A word gives each note that holds it."],
-   "told": ["not kept · 2 plans are open, «Notes are listed in the order they came.», «The list says how many notes there are.» · finish or close one of them first"]},
+   "told": ["not kept · 2 plans are open, «Notes are listed in the order they came.», «The list says how many notes there are.» · finish or close one of them first · to change one of them, name a task of it in `change` beside a title alone"]},
   {"case": "one of the two is closed",
    "do": [
     ["session", [{"propose": {"title": "Leave the count", "reason": {"words": "Nobody counts notes.", "about": ["The list says how many notes there are."]}}}, "I asked to close it."]],

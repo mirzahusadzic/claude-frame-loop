@@ -205,15 +205,26 @@ def propose(file: Path, waiting=()) -> int:
 def _laid(project: Path, draft: dict, waiting=()) -> int:
     """A ledger the session sent through the band, its request less every line no message of the person's holds or an
     approval has finished; with none left the plan is laid out all the same, and the picker asks each of its tasks. A
-    plan brought back with a reason is laid out under the request it was approved under (`_asked_before`).
+    plan brought back with a reason is laid out under the request it was approved under (`_approved`).
     The first call for a request keeps nothing and answers with the prompt, whatever it holds, so no plan is built that
     the agent did not sort by it. A request is all they said since the newest approval, so what they add to it before
     the next brings no prompt again, and one a plan was kept under is known by its words too (`ledger.laid_of`), as
     that plan may come back once another was approved. A title alone brings it again however often it is sent, as a long
     session may have lost what an earlier call gave, and a reason with no rows, which sorts none, needs none. Any other
     ledger is held to its form and to the files it names, and the proposal it builds is kept as any proposal is, with
-    the ledger in it. A draft with no reason is one no mismatch brought, as a reason of null says."""
+    the ledger in it. A draft with no reason is one no mismatch brought, as a reason of null says.
+    A change of approved work is sorted on what was approved and what was sent since, and is known by that text alone
+    (`_sorted_on`), so any message since, or another plan approved, brings it anew. `change` beside a title alone names
+    the plan, for that text before anything is written."""
     root = claims.load(project).frames.get("")
+    change, sent = draft.get("change") or None, draft.get(ledger.SINCE)
+    draft = {key: value for key, value in draft.items() if key not in ("change", ledger.SINCE)}
+    rows = bool(draft.get("items") or draft.get("order"))
+    if change is not None and not rows:  # with a reason too: it closes nothing
+        return _change_laid(project, root, change, sent)
+    if change is not None and draft.get("reason") is None:  # read as new work, the plan it names would stay as it is
+        lacks = words.unformed(claims.Unformed("reason", "keys", None, (("words", "about"), ())))
+        return _answer({"id": None, "path": None, "faults": [lacks], "said": words.NOT_PROPOSED}, 1)
     draft, told, faults = mends.reasoned(draft if "reason" in draft else {**draft, "reason": None}, root)
     if faults:  # a name that fits two rows, which one alone is the agent's to say
         return _answer({"id": None, "path": None, "faults": faults, "said": words.NOT_PROPOSED}, 1)
@@ -221,20 +232,75 @@ def _laid(project: Path, draft: dict, waiting=()) -> int:
     current = draft.get("reason") is None  # a new plan answers the request since the last approval
     if current and (full := _full(project)):  # a title alone too: nothing is laid out that nobody could approve
         return _answer(full, 1)
-    asked = None if current else _asked_before(project, draft["reason"])
-    if asked is None:
-        asked = ledger.standing(draft.get("asked"), hooks.prompts(machine.folder(project), current=current))
-    draft = {**draft, "asked": asked}
-    known = [ledger.laid_of(asked)] if asked or not current else []
+    since, shown = (), None
     if current:
-        known.insert(0, claims.digest("laid", watch.request_boundary(machine.folder(project))))
-    rows = bool(draft.get("items") or draft.get("order"))
+        asked = ledger.standing(draft.get("asked"), hooks.prompts(machine.folder(project)))
+        known = [claims.digest("laid", watch.request_boundary(machine.folder(project)))]
+        known += [ledger.laid_of(asked)] if asked else []
+    else:
+        plan = _about_plan(root, draft["reason"].get("about") if isinstance(draft["reason"], dict) else None)
+        asked, tasks = _approved(project, root, plan) or ("", [])
+        known = [ledger.laid_of(asked)]
+        rows = rows and plan is not None  # a name of no one plan goes back by the form, before any sieve
+        if rows and not _close_draft(draft, root):
+            sorted_on = _sorted_on(project, asked, tasks, sent, plan)
+            shown, since = sorted_on[0]
+            known = [*(ledger.laid_of(each) for each, _ in sorted_on), *([] if any(since) else known)]
+    draft = {**draft, "asked": asked, **({ledger.SINCE: list(since)} if any(since) else {})}
     given = draft.get("laid")  # what the band holds of each prompt it gave this session
     met = any(each in known for each in (given if isinstance(given, list) else [given]))
     if not met if rows else draft.get("reason") is None:
-        lay = {"lay": words.lay_out(asked), "laid": known[0]}
+        lay = {"lay": words.lay_out(shown or asked), "laid": known[0]}
         return _answer({"id": None, "path": None, "faults": [], **lay, "said": words.LAY_ANSWER}, 0)
     return _answer(*_built(project, {**draft, "laid": ledger.laid_of(asked)}, told=told, waiting=waiting))
+
+
+def _change_laid(project: Path, root: Optional[dict], change, sent) -> int:
+    """The sieve for a change of the plan that holds the row `change` names, before anything is written of it."""
+    named, _, faults = mends.reasoned({"reason": {"about": change}}, root)
+    about = named["reason"]["about"]
+    plan = _about_plan(root, about)
+    if faults or plan is None:
+        many = faults or ledger.named_plans(root, about)  # its words fit rows of more than one plan, or none
+        fault = words.unformed(claims.Unformed("change", "unique" if many else "change", change))
+        return _answer({"id": None, "path": None, "faults": [fault], "said": words.NOT_PROPOSED}, 1)
+    shown = _sorted_on(project, *(_approved(project, root, plan) or ("", [])), sent, plan)[0][0]
+    lay = {"lay": words.lay_out(shown), "laid": ledger.laid_of(shown)}
+    return _answer({"id": None, "path": None, "faults": [], **lay, "said": words.LAY_ANSWER}, 0)
+
+
+def _sorted_on(project: Path, asked: str, tasks: list, sent, plan: str) -> list:
+    """What a change of `plan` is sorted on, as the text the agent gets and its messages apart: those sent since that
+    plan was last approved, before another one was and after. The newest first, then as each change they typed to this
+    very plan in the picker found it, as the text went with that message."""
+    held = sent if isinstance(sent, dict) else {}
+    marks: dict = {}  # a new plan by the digest it was shown by, which gives it its id
+    for its, n in (held.get("approved") or {}).items():
+        marks[its[:16]] = max(n, marks.get(its[:16], 0))
+    own, other = marks.pop(plan, 0), max(marks.values(), default=0)
+    kept = hooks.prompts(machine.folder(project), current=False)
+    said = [each for each in held.get("sent") or [] if each["n"] > own and ledger.standing(each["said"], kept)]
+    left = max(held.get("n", 0) - own - len(said), 0)
+    texts = []
+    while True:
+        parts = tuple("\n".join(each["said"] for each in said if (each["n"] > other) == late) for late in (False, True))
+        if left:
+            parts = ("\n".join(filter(None, (words.left_out(left), parts[0]))), parts[1])
+        texts.append((words.brought_back(asked, tasks, *parts), parts))
+        if not said or said[-1]["on"] != plan or said[-1]["n"] <= other:
+            return texts
+        said = said[:-1]
+
+
+def _approved(project: Path, root: Optional[dict], plan: Optional[str]) -> Optional[tuple]:
+    """The request a plan was approved under and its tasks as they stand; None where no row of it is the person's."""
+    where = machine.folder(project)
+    ticks = approval.read(where).ticks & watch.trust(where).ticks
+    held = claims.only(root, plan) if root is not None and plan is not None else {"claims": []}
+    if not any(approval.claim_is_persons(ticks, "", root, claim) for claim in held["claims"]):
+        return None
+    tasks = [each["words"] for each in proposal._tasks(held).values() if each["state"] != "rest"]
+    return proposal.request_of(where, plan) or "", tasks
 
 
 def _full(project: Path, plan: Optional[str] = None, seen: Optional[hooks.Seen] = None) -> Optional[dict]:
@@ -258,20 +324,6 @@ def _beside(project: Path, held: dict, seen: Optional[hooks.Seen] = None) -> Opt
     if len(named) < proposal.OPEN_PLANS or held["kind"] not in ("piece", proposal.TAKE):
         return None
     return seen or hooks.see_anyway(project)
-
-
-def _asked_before(project: Path, reason) -> Optional[str]:
-    """The request the plan a reason is about was approved under, which stands for that plan brought back whatever was
-    approved since. None where the reason names no one plan, its proposal is no longer kept, or no row of it stands as
-    the person ticked it, as the watch took their ticks: another hand can write a proposal, and give a row its id."""
-    about = reason.get("about") if isinstance(reason, dict) else None
-    where, root = machine.folder(project), claims.load(project).frames.get("")
-    plan = _about_plan(root, about)
-    if not plan:
-        return None
-    ticks = approval.read(where).ticks & watch.trust(where).ticks
-    ticked = any(approval.claim_is_persons(ticks, "", root, row) for row in claims.only(root, plan)["claims"])
-    return proposal.request_of(where, plan) if ticked else None
 
 
 def _fresh(project: Path, draft: dict) -> dict:
@@ -907,19 +959,22 @@ def show(ref: str) -> int:
             "filters": _filters_to_ask(project, where, held[0]),
             "lenses": _lenses_told(project, where, held[0]),
             "ticked": _ticked_told(project, where, held[0]),
-            "sieve": _sieve_of(held[0]),
+            "sieve": _sieve_of(project, held[0]),
         },
         0,
     )
 
 
-def _sieve_of(held: dict) -> str:
+def _sieve_of(project: Path, held: dict) -> str:
     """The request a plan answers with the sieve under it, word for word as `propose` gave it, for the band to send
     with each change the person makes to that plan; the sieve alone where no message asked for the plan, as their
     change is one now; '' for a proposal that was not sorted by it."""
     if "ledger" not in held or proposal.AMEND in held:
         return ""
-    asked = held["ledger"]["asked"]
+    asked, plan = held["ledger"]["asked"], held.get("plan")
+    if plan is not None:
+        kept = _approved(project, claims.load(project).frames.get(""), plan) or ("", [])
+        return words.lay_out(words.brought_back(*kept, *held["ledger"].get(ledger.SINCE, ("", ""))))
     return words.lay_out(asked) if asked else words.LAY_OUT.format(asked="").lstrip()
 
 

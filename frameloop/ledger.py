@@ -52,6 +52,7 @@ CONTRACT_KEYS = ("provider", "dependents")  # a contract's: the step whose work 
 KEYS = ("asked", "laid", "items", "order")  # the ledger as a proposal keeps it
 DRAFT_KEYS = ("title", "items", "order", "reason", "asked", "laid")  # as the band writes the session's answer
 PAIRS = ("observations",)  # the pairs of facts a release before took beside a ledger's items: left out, never read
+SINCE = "since"  # beside them, for a plan brought back: what they sent since its approval, before another's and after
 PAIR_SET = "pointing"  # where a part of a plan it saved keeps its own, which stay in the frame and are read by nothing
 PAIRS_MOST = 4
 ITEM_KEYS = ("id", "words", "layer", "role", "provenance", "status", "rests", "check", "opening")
@@ -120,10 +121,13 @@ def form_faults(ledger, where: str = "ledger") -> list:
     list of items, is told alone, and so are an item's, as what comes after reads every item whole. Steps stand in
     whatever order they came, as `mends` has set them right where one order is."""
     try:
-        claims.keys_of(ledger, where, KEYS, PAIRS)
+        claims.keys_of(ledger, where, KEYS, (*PAIRS, SINCE))
         asked = ledger["asked"]
         claims.need(claims.is_text(asked), f"{where}.asked", "asked", asked)  # empty where no message asks for it
         claims.need(ledger["laid"] == laid_of(asked), f"{where}.laid", "laid", ledger["laid"])
+        since = ledger.get(SINCE, ["", ""])
+        two = isinstance(since, list) and len(since) == 2 and all(claims.is_text(each) for each in since)
+        claims.need(two, f"{where}.{SINCE}", "asked", since)
         items = ledger["items"]
         claims.need(isinstance(items, list) and len(items) > 0, f"{where}.items", "claims", items)
     except claims.Unformed as unformed:
@@ -928,7 +932,7 @@ def proposal_of(draft: dict) -> dict:
 def draft_faults(draft) -> list[str]:
     """What is not in a draft's form, the band's ledger draft: its keys, then every fault of the ledger's own."""
     try:
-        claims.keys_of(draft, words.PROPOSAL_ITSELF, DRAFT_KEYS, (*PAIRS, LATER))  # pairs sent all the same refuse none
+        claims.keys_of(draft, words.PROPOSAL_ITSELF, DRAFT_KEYS, (*PAIRS, SINCE, LATER))  # pairs sent refuse none
         if draft["reason"] is not None:  # held to its form before the build reads it
             claims.keys_of(draft["reason"], "reason", ("words", "about"), ("kept",))
             claims.reason_line(draft["reason"]["words"], "reason.words")
@@ -940,8 +944,8 @@ def draft_faults(draft) -> list[str]:
 
 
 def _held(draft: dict) -> dict:
-    """The ledger a draft holds: its request, prompt, items and order."""
-    return {key: draft[key] for key in KEYS if key in draft}
+    """The ledger a draft holds: its request, prompt, items and order, and what was sent since for one brought back."""
+    return {key: draft[key] for key in (*KEYS, SINCE) if key in draft}
 
 
 def unpaired(row: dict) -> dict:

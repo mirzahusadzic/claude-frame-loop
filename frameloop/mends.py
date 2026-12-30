@@ -36,7 +36,7 @@ def mended(
     sent, any made here after them, so the form names a row by the place the agent gave it; one sent twice is kept
     once, but without `once`."""
     told: list = []
-    out = _fields(draft, (*ledger.DRAFT_KEYS, *ledger.PAIRS), str(draft.get("title")), told)
+    out = _fields(draft, (*ledger.DRAFT_KEYS, *ledger.PAIRS, ledger.SINCE), str(draft.get("title")), told)
     rows = out.get("items")
     if not isinstance(rows, list):
         return _title(out, [], told), told

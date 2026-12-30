@@ -168,9 +168,12 @@ def steps_of(desk: Desk, said: list) -> list:
 
 def _sorted_first(plan: dict, first: bool = True) -> list:
     """The calls that send a plan: with a title alone before one that lays rows out, as a request is sorted by the sieve
-    first, but where a walk says it goes out at once."""
+    first, and with a task of the plan beside it where the rows change an approved one, but where a walk says it goes
+    out at once."""
     call = "mcp__frame-loop__propose"
-    return [(call, {"title": plan["title"]})] * (first and "items" in plan) + [(call, plan)]
+    about = (plan.get("reason") or {}).get("about")
+    named = {"change": about[0] if isinstance(about, list) else about} if about else {}
+    return [(call, {"title": plan["title"], **named})] * (first and "items" in plan) + [(call, plan)]
 
 
 def keyed(text: str) -> str:

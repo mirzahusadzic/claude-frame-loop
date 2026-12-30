@@ -233,10 +233,6 @@ export const LABELS = {
     'A change that does not fit its target is sent back with nothing kept. Every other row keeps its review and its ' +
     'answers, and the new command runs at the next turn’s end where the step is done.',
   withdrawRefused: 'refused · only at the person’s newest message, whole, with no answer of theirs after it · proposal',
-  // Beside the prompt that lays a ledger out, where the band laid it under the request its plan was approved under.
-  laidUnderApproved:
-    'This ledger has a reason, so it is laid out under the request its plan was approved under; a new plan carries ' +
-    'no reason.',
   cannotLook: 'frame-loop: look · approvals and switch not put back',
   tool:
     'Bring the person’s request to them as a plan in frame-loop’s picker, where they approve it. Call this ' +
@@ -249,6 +245,9 @@ export const LABELS = {
     'not know yet. Then look up what bears on it and go back over the gaps, before you settle on any plan.\n' +
     '2. The matrix that gives: each thing they asked for, each you read into it, propose or found, and each you cannot ' +
     'know yet, as an item with its four labels, what it rests on and how it is checked, and last the order of work.\n' +
+    'For a change to approved work, call 1 is `change` beside the title: the words of a task of that plan. It shows ' +
+    'what they approved of it apart from what they sent since. The `reason` comes with the matrix, as one with no items ' +
+    'closes what it names.\n' +
     'frame-loop mends small slips in it, and answers with what to do next or what to put right.\n\n' +
     'What becomes of the items\n' +
     'Each item says one thing. Its labels are yours to give: frame-loop makes none up, and sorts the items by them.\n' +
@@ -298,6 +297,7 @@ export const SCHEMA = {
   type: 'object',
   properties: {
     title: text,
+    change: text,
     items: {
       type: 'array',
       description: 'the matrix the sieve gives: one entry for each thing they asked for, each you read into it, each ' +

@@ -1,6 +1,6 @@
 // The Python side as the band speaks to it: the command line of each verb, and what its answers
 // and stored files mean. Plain functions; the shell runs the commands and reads the files.
-import type { Hold, Item, Lens, Open, Proposal, Revision } from '../../types'
+import type { Hold, Item, Lens, Open, Proposal, Revision, Sent } from '../../types'
 import { LABELS, many } from './labels'
 import type { Event } from './picker'
 
@@ -269,6 +269,23 @@ export const folded = (text: string): string => {
   const lines = linesOf(text)
   if (!isPasted(text)) return lines.join(' ')
   return `${lines[0]} … (${lines.length} ${LABELS.pastedLines})`
+}
+// What they sent, one message more, held to the bounds of a request: the newest whole, and of the rest how many there were.
+export const sentMore = (before: Sent | undefined, text: string, on: string): Sent => {
+  const n = (before?.n ?? 0) + 1
+  const sent = [...(before?.sent ?? []), { said: folded(text), on, n }].slice(-REQUEST_LINES)
+  while (sent.length > 1 && new TextEncoder().encode(sent.map(each => each.said).join('\n')).length > REQUEST_BYTES) sent.shift()
+  return { ...before, n, sent, approved: before?.approved ?? {} }
+}
+// An OK pressed, and the plan it approved once it is written: what they sent up to the press was there to be sorted, and
+// what they sent since then, also while that OK waited, was not.
+export const okPressed = (before: Sent | undefined, id: string): Sent => {
+  const had = before ?? { n: 0, sent: [], approved: {} }
+  return { ...had, ok: { id, n: had.n } }
+}
+export const okWritten = (before: Sent | undefined, id: string, plan: string): Sent => {
+  const { ok, ...had } = before ?? { n: 0, sent: [], approved: {} }
+  return { ...had, approved: { ...had.approved, [plan]: ok?.id === id ? ok.n : had.n } }
 }
 export const requestOf = (gathered: string): string => {
   const lines = gathered.split('\n').filter(line => line.trim())
