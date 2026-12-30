@@ -1,4 +1,4 @@
-"""What the last look at a step whose code later steps replaced costs a turn's end."""
+"""What a step whose code later steps replaced says while it waits for its last look, and what looking for it costs."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
@@ -6,10 +6,26 @@ import collections
 import unittest
 from unittest import mock
 
-from reviewed import answers, asked, planned
-from test_replaced_code import Replaced
+from reviewed import FINDS, KEEPS, answers, asked, planned, session_told, states
+from test_replaced_code import MORE, SAME, THIRD, Replaced
 
-from frameloop import piece, work
+from frameloop import piece, review, words, work
+
+
+class WaitsTests(Replaced):
+    def test_while_another_step_keeps_the_plan_open_its_check_is_still_to_come_everywhere(self):
+        scene = self.kept(**MORE)
+        self.next(scene, FINDS, SAME)
+        self.assertEqual(states(scene)[KEEPS], "fulfilled")
+        with mock.patch.object(review, "LIMIT_BYTES", 400):  # a step too large to review: the plan has no end yet
+            _, shown = self.next(scene, THIRD, "".join(f"line_{n} = {n}\n" for n in range(60)), path="cut.py")
+            told = scene.by_hand("status")[1], session_told(scene)
+        self.assertEqual(len(asked(scene)), 2)  # each of the first two steps' own review, and no last look
+        line = f"{KEEPS}{words.SEP}{words.BLOCK_TO_RUN}"
+        self.assertIn(line, shown)
+        self.assertIn(line, told[0])
+        self.assertIn(words.BLOCK_TO_RUN, told[1])
+        self.assertNotIn("taken over", "\n".join((shown, *told)))
 
 
 class CostTests(Replaced):

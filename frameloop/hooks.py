@@ -3253,6 +3253,8 @@ def _why_unread(seen: Seen, key: tuple, unread: dict) -> Optional[str]:
         return words.BLOCK_TO_RUN if _to_run(seen, key) else "undone"
     if not seen.on:
         return "off"
+    if any(why == words.BLOCK_TO_RUN for _, _, why in getattr(seen.pieces.get(key), "parts", ())):
+        return words.BLOCK_TO_RUN  # what it passed on was changed or replaced since, so it is looked at once more
     place, cid = key
     claim = next(each for each in seen.tree.frames[place]["claims"] if claims.row_id(place, each) == cid)
     why = unread[key][1] if key in unread else None
