@@ -538,13 +538,20 @@ def _walk(project: Path, where: Path, windows, tree: Optional[str], owners: Owne
 def _walks(project: Path, where: Path, held: work.Chain, since: int, upto: int, turn: tuple = ()) -> Optional[list]:
     """Each window of the turns that ended after snapshot `since`, up to `upto`, and of a `turn` that ends now, as (its
     work, its owners), as `_walk` gives them. None where they do not lead to a turn's end, as one an earlier release
-    kept with none."""
-    ends = [n for n in range(since + 1, upto + 1) if held.snaps[n].kind == "turn"]
-    walks = [(held.snaps[n].tree, held.snaps[n].windows or (), *_walked(held, n)) for n in ends]
-    walks += [(turn[0], turn[1].windows, *turn[1].walked)] if turn else []
+    kept with none. A turn the chain holds is followed once an event, as each step replaced since asks for it."""
+
+    def walk(windows, tree, before) -> tuple:
+        return tree, list(_walk(project, where, windows, tree, before))
+
+    walks = []
+    for n, snap in enumerate(held.snaps[: upto + 1]):
+        if n > since and snap.kind == "turn":
+            key = "turn", str(where), snap.commit, snap.windows  # a head nobody vouches for is read with none
+            walks.append((snap.tree, *work.once(key, lambda n=n, w=snap.windows or (): walk(w, *_walked(held, n)))))
+    if turn:
+        walks.append((turn[0], *walk(turn[1].windows, *turn[1].walked)))
     found: list = []
-    for end, windows, tree, before in walks:
-        walked = list(_walk(project, where, windows, tree, before))
+    for end, tree, walked in walks:
         if (walked[-1][2][0] if walked else tree) != end:
             return None
         found += walked
@@ -707,7 +714,7 @@ def _loses(project: Path, where: Path, cid: str, path: str, owners: Owners, befo
     old, new = work.lines(project, where, before, path), work.lines(project, where, after, path)
     return any(
         tag == cid and _worded(line)
-        for kind, i1, i2, _, _ in _steps(old, new)
+        for kind, i1, i2, _, _ in _changed(where, path, (before, old), (after, new))
         if kind != "equal"
         for line, tag in zip(old[i1:i2], tags[i1:i2])
     )
@@ -1170,6 +1177,12 @@ def _steps(old: list, new: list) -> list:
     return [("shut", 0, was, 0, now), *moved] if was or now else moved
 
 
+def _changed(where: Path, path: str, before: tuple, after: tuple) -> list:
+    """The change of a path between two trees, each given with its lines there, as `_steps` gives it: worked out once an
+    event, as each look at a step follows the same windows again."""
+    return work.once(("change", str(where), path, before[0], after[0]), lambda: _steps(before[1], after[1]))
+
+
 def _carry(tags: list, change: list, owner: Optional[str]) -> list:
     """Each line's owner after a change, given as difflib's opcodes: a line unchanged keeps its owner, and each line
     the change made is `owner`'s."""
@@ -1348,9 +1361,9 @@ def _followed(
         else:
             tags = [None] * len(old) if tags is None else tags
             read = work.is_shut(old) and not work.is_shut(new)
-            change, by = _steps(old, new), _writer(tags[0], owner, new) if read else owner
-            found[path] = _carry(tags, change, by)
             sides = (before, old), (after, new)
+            change, by = _changed(where, path, *sides), _writer(tags[0], owner, new) if read else owner
+            found[path] = _carry(tags, change, by)
             found.taken[path] = _taken(project, where, path, found.taken.get(path, ()), sides, change, by, split)
             if not new:
                 del found[path]

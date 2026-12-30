@@ -255,6 +255,7 @@ def _lacks(args: tuple, said: str) -> bool:
 _KEPT: dict = {}
 _TREES: dict = {}
 _CHAINS: dict = {}
+_ONCE: dict = {}
 UNSERVED = object()  # what `_served` gives where git itself must answer
 HEX = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?")  # a whole object id, of SHA-1 or of SHA-256
 NAME = re.compile(r"([0-9a-f]{40}(?:[0-9a-f]{24})?)(?::(.+)|\^\{commit\})?", re.S)  # an object, a path in it, a peel
@@ -275,9 +276,17 @@ def forget() -> None:
     _TREES.clear()
     _CHAINS.clear()
     _SHUT.clear()
+    _ONCE.clear()
     for reader in list(_READERS.values()):
         reader.close()
     _READERS.clear()
+
+
+def once(key: tuple, made):
+    """What `made` works out from whole object ids alone, kept by its `key` for the rest of the event."""
+    if key not in _ONCE:
+        _ONCE[key] = made()
+    return _ONCE[key]
 
 
 def _pure(cwd, args: tuple, more: Optional[dict], given: Optional[str]) -> Optional[tuple]:

@@ -960,7 +960,7 @@ These keep [the checks never write into the repository](docs/trust.md#n33): the 
 - **Read in part.** Who changed which line is nearly all of a long history's text, so each snapshot keeps it unread until it is asked for (`work.Kept`), or every prompt would wait for all of it. Its record is cut by the keys beside it, in the order `work.mark` writes them, and read whole where that cut is no JSON (`work._record`).
 - **Past the chain.** Work further back than `work.CHAIN_COMMITS` is not followed. A head no commit here answers to, or one gone that a hook wrote (`work._headed`), is told after the turn's line, with what the change was read against (`words.BASE_GONE`).
 - **No log row adds work,** nor any bound of the watch's entries; the base of a turn's end is the chain's.
-- **One reader an event.** Each object lookup goes to one long-lived `git cat-file --batch` or `--batch-check`, and each answer of object ids alone is kept until the next event's `work.root` (`work.git`, `work._pure`, `work.forget`). A reader that ends or is stuck past `work.GIT_SECONDS`, a submodule, and a path git would rewrite leave the question to git itself (`work._served`).
+- **One reader an event.** Each object lookup goes to one long-lived `git cat-file --batch` or `--batch-check`, and each answer of object ids alone, with what is worked out from them (`work.once`), is kept until the next event's `work.root` (`work.git`, `work._pure`, `work.forget`). A reader that ends or is stuck past `work.GIT_SECONDS`, a submodule, and a path git would rewrite leave the question to git itself (`work._served`).
 
 #### A file nobody can read
 
