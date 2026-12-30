@@ -12,11 +12,11 @@ from unittest import mock
 
 from desk import Desk
 from reviewed import FINDS, HITS, KEEPS, LISTED, ONE, SORTED, TWO, answers, ends, planned, work
-from scene import declared, entry, lay, on_item
+from scene import SEEN, Scene, by_command, declared, entry, lay, on_item
 from test_finished_stays_closed import COUNTED, COUNTS, FIND_PY, KEEP_PY, THREE, close, next_plan
 from test_settled_by_you import SILENT, answered
 
-from frameloop import finish, hooks, machine, words
+from frameloop import finish, hooks, ledger, machine, proposal, words
 
 NAME = "Crossings"
 
@@ -153,6 +153,46 @@ class HowItEndedTests(unittest.TestCase):
         ends(scene)
         self.assertEqual(len(asked(scene)), 1)
         self.assertEqual(asked(scene), [])
+
+
+class ExtraTests(unittest.TestCase):
+    def test_an_extra_is_counted_as_it_ended_and_breaks_no_message(self):
+        for on, ended in ((True, "passed"), (False, "skipped")):
+            for check in (SEEN, by_command("Run them.", "true")):
+                for beside in (False, True):
+                    with self.subTest(on=on, check=check["how"], beside=beside):
+                        scene = self._finished(on, check, beside)
+                        said = asked(scene)
+                        self.assertNotIn("broke", [row.get("event") for row in hooks._recorded(scene.where)])
+                        total = "2 of 2 tasks" if beside else "1 of 1 task"
+                        self.assertEqual([f"{total} {ended}" in each for each in said], [True], said)
+                        self.assertEqual(asked(scene), [])
+
+    def test_one_that_an_earlier_build_noted_as_unread_is_told_as_skipped(self):
+        scene = self._finished(False, SEEN, False)
+        rows = json.loads(json.dumps(hooks._recorded(scene.where)))
+        (noted,) = (row for row in rows if row.get("event") == finish.NOTED)
+        noted["plans"] = {plan: [[FINDS, "unread"]] for plan in noted["plans"]}  # as that build logged it
+        self.assertEqual(finish.brought_up(hooks.see(scene.project), scene.session, rows, {}), [[[FINDS, "skipped"]]])
+
+    def _finished(self, on, check, beside):
+        """A plan of one extra, alone or `beside` a task, that finished in one turn with the check on or off."""
+        items, order = [entry("W1", HITS, check)], [(FINDS, ["W1"])]
+        if beside:
+            items = [declared("T1", ONE), entry("R1", SORTED, rests=[on_item("T1")]), *items]
+            order = [(KEEPS, ["R1"]), *order]
+        scene = Scene(self)
+        scene.write("README.md", "A list of notes.\n")
+        plan = ledger.proposal_of(lay(items, order))
+        ident, path = proposal.keep(scene.where, plan)
+        scene.ticked(ident, range(len(plan["items"])), proposal.shown(path.read_bytes()))
+        machine.set_switch(scene.where, on)
+        scene.hook("UserPromptSubmit", prompt="Made up.")
+        answers(scene, "yes")
+        for step, text in ((KEEPS, KEEP_PY), (FINDS, FIND_PY))[not beside :]:
+            work(scene, step, text)
+        ends(scene)
+        return scene
 
 
 class WhoseTests(unittest.TestCase):

@@ -63,7 +63,11 @@ def brought_up(seen: hooks.Seen, session: str, rows: list, noted: dict) -> list[
     others = watch.still_open(seen.where) - {session}
     ended = [row["plans"] for row in rows if row.get("event") == NOTED and row["session"] not in others]
     found = {plan: tasks for plans in (*ended, noted) for plan, tasks in plans.items()}
-    found = {plan: tasks for plan, tasks in found.items() if plan not in _before(rows)}
+    found = {
+        plan: [[said, _named(state)] for said, state in tasks]  # an earlier build logged an extra's as it stood
+        for plan, tasks in found.items()
+        if plan not in _before(rows)
+    }
     if not found:
         return []
     held = claims.plans(seen.tree.frames.get("") or {})
@@ -94,13 +98,16 @@ def _before(rows: list) -> set:
 
 
 def _tasks(seen: hooks.Seen, root: dict, plan: str) -> list:
-    """The person's tasks of a finished plan as they ended, each its words and its state as the block names it. One
-    that stands open there was finished with the check off, so it was skipped."""
+    """The person's tasks and extras of a finished plan as they ended, each its words and its state (`_named`)."""
     mine = {claim["words"]: claims.row_id("", claim) for claim in root["claims"] if claims.plan_of(claim) == plan}
     said = [each for _, _, each in piece.numbered(seen.tree)[0] if each in mine]
-    states = {"fulfilled": "rests", "open": "skipped"}
-    now = {each: seen.shown[("", mine[each])].tension for each in said}
-    return [[each, states.get(now[each], now[each])] for each in said]
+    return [[each, _named(seen.shown[("", mine[each])].tension)] for each in said]
+
+
+def _named(tension: str) -> str:
+    """A state of a finished plan's task by the block's own name for it. An extra that no review read stands unread, a
+    task open: both finished with the check off."""
+    return {"fulfilled": "rests", "open": "skipped", "unread": "skipped"}.get(tension, tension)
 
 
 def _as_it_stands(seen: hooks.Seen, root: dict, plan: str) -> dict:
