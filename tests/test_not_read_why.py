@@ -128,18 +128,27 @@ class TakenOverTests(WhyTests):
         gone = lambda: ((scene.project / "keep.py").unlink(), scene.write("find.py", "found = 1\n"))  # noqa: E731
         self.assertIn(self.ROW, flat(turn(scene, (KEEPS, lambda: scene.write("keep.py", "a = 1\n")), (FINDS, gone))))
 
-    def test_lines_of_an_earlier_turn_and_of_this_one_name_the_step_that_took_the_last(self):
+    def test_lines_of_an_earlier_turn_and_of_this_one_name_the_steps_that_took_them(self):
         third = "The list is shown on a page."
-        scene = planned(self, steps=[*PLAN, (third, {"The page holds the list.": "T1"})])
 
-        def writes(*lines):
+        def writes(scene, *lines):
             return lambda: scene.write("keep.py", "".join(f"{line}\n" for line in lines))
 
-        turn(scene, (KEEPS, writes("a = 1", "z = 1")))
-        answers(scene, "yes", "yes", "no")
-        ours, theirs = writes("a = 1", "z = 1", "more = 1"), writes("a = 2", "z = 2", "more = 1")
-        block = flat(turn(scene, (KEEPS, ours), (FINDS, theirs), (third, writes("a = 2", "z = 2", "less = 3"))))
-        self.assertIn(f"! not reviewed {KEEPS} · work taken over by «{third}»", block)
+        for passed in (False, True):
+            with self.subTest(passed=passed):
+                scene = planned(self, steps=[*PLAN, (third, {"The page holds the list.": "T1"})])
+                answers(scene, "yes" if passed else "no")
+                turn(scene, (KEEPS, writes(scene, "a = 1", "z = 1")))
+                answers(scene, "yes", "yes", "no")
+                ours, theirs = (writes(scene, *each, "more = 1") for each in (("a = 1", "z = 1"), ("a = 2", "z = 2")))
+                last = writes(scene, "a = 2", "z = 2", "less = 3")
+                block = flat(turn(scene, (KEEPS, ours), (FINDS, theirs), (third, last)))
+                if passed:  # what it had passed on is gone, so the last look counts, with each step that took a line
+                    row = next((line for line in block if SORTED in line), "")
+                    self.assertTrue(row.startswith(f"✗ failed {SORTED}"), block)
+                    self.assertTrue(row.endswith(f"work taken over by «{FINDS}», «{third}»"), block)
+                else:
+                    self.assertIn(f"! not reviewed {KEEPS} · work taken over by «{third}»", block)
 
     def test_a_step_that_took_its_own_lines_out_again_has_no_work(self):
         scene = begun(self)

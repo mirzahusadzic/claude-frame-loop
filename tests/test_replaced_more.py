@@ -115,11 +115,11 @@ class CodeTests(Replaced):
 
 
 class OrderTests(Replaced):
-    def test_a_row_that_failed_elsewhere_comes_first(self):
+    def test_a_row_that_just_failed_is_looked_for_in_the_same_call(self):
         scene = self.kept(**MORE)
         self.next(scene, FINDS, SAME)
         self.next(scene, THIRD, "def cut(note):\n    return note\n", "no", path="cut.py")
-        self.assertNotIn([SORTED, LISTED], asked(scene)[1:])
+        self.assertEqual(asked(scene)[1:], [[HITS], [SHORT], [SORTED, LISTED, SHORT]])
         self.next(scene, THIRD, "def cut(note):\n    return note[:9]\n", "yes", path="cut.py")
         self.assertEqual(asked(scene)[-1], [SORTED, LISTED])
         self.assertEqual({states(scene)[said] for said in (ONE, TWO, THREE)}, {"fulfilled"})

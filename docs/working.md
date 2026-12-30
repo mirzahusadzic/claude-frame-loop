@@ -167,5 +167,5 @@ Later work can replace every line a piece had, and what then stands for the piec
   open again.
 - **A piece that had not passed** has its rows looked for in the plan's other pieces, at the end of that same turn. Where
   none shows them, it reads not reviewed and names the pieces that took its lines over.
-- **Such a piece counts as settled.** Its lines are the later pieces' now, and those are reviewed, so nothing is asked of
+- **It counts as settled.** Its lines are the later pieces' now, and those are reviewed, so nothing is asked of
   you.
