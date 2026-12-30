@@ -39,7 +39,7 @@
     ["type", "Go on with the smaller steps."]
    ],
    "see": [
-    "2 lines, 2 taken out, 1 file of a split step, read by no review · names.py:1-2, notes.py, table.py",
+    "9002 lines, 2 taken out of a split step, read by no review · names.py:1-2, notes.py, table.py:1-9000",
     "Claude goes on with these.",
     "I made the table again.",
     "1 of 2 tasks passed"
