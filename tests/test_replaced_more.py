@@ -174,9 +174,12 @@ class OrderTests(Replaced):
 
 class PassTests(Replaced):
     def test_the_kept_reviews_tell_the_look_and_the_history_its_no(self):
-        with mock.patch.dict("os.environ", {"CLAUDE_RECOIL": "memory"}):
-            scene = self.kept()
-            self.next(scene, FINDS, TURNED, "yes", TURNS)
+        # the scene puts the environment back as it found it once the test is over, so this is let go after it
+        keeping = mock.patch.dict("os.environ", {"CLAUDE_RECOIL": "memory"})
+        keeping.start()
+        self.addCleanup(keeping.stop)
+        scene = self.kept()
+        self.next(scene, FINDS, TURNED, "yes", TURNS)
         code, out = run(str(scene.project), cwd=scene.outside)
         self.assertEqual(code, 0, out)
         self.assertIn(f"  no · {SORTED} · It is so.", out)

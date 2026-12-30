@@ -25,10 +25,12 @@ echo late > late.txt"""  # the first command of a plan writes twice, the second 
 class Running(unittest.TestCase):
     """A session's check whose command has written once and waits, as other work goes on."""
 
+    last = None  # the session whose check tells what it found only once `self.tell` is there
+
     def desk(self, sessions=(FIRST, SECOND), script=SCRIPT, **more):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.began, self.go = Path(folder.name, "began"), Path(folder.name, "go")
+        self.began, self.go, self.tell = (Path(folder.name, name) for name in ("began", "go", "tell"))
         run = Path(folder.name, "run.sh")
         run.write_text(script.format(began=self.began, go=self.go), "utf-8")
         self.told = 0
@@ -41,7 +43,7 @@ class Running(unittest.TestCase):
         self.until((desk.scene.project / EARLY).exists)
 
     def check(self, desk, session):
-        child = checked(desk, session)
+        child = checked(desk, session, self.tell if session == self.last else None)
         self.addCleanup(child.wait)
         self.addCleanup(child.kill)
         return child
@@ -112,12 +114,20 @@ class OverlapTests(Running):
         self.assertEqual(self.kept(desk), [EARLY])
 
     def test_what_the_other_session_changed_for_no_step_is_told_there_alone(self):
-        desk = self.desk()
-        self.runs(desk)
-        desk.write(SECOND, "loose.py", "a = 1\n")
-        self.both(desk)
-        self.assertEqual(self.reports(desk), [(FIRST, self.ran(2)), (SECOND, words.not_linked(1).partition(" · ")[2])])
-        self.assertEqual(self.kept(desk), ["loose.py"])
+        told = {FIRST: self.ran(2), SECOND: words.not_linked(1).partition(" · ")[2]}
+        for first, self.last in ((FIRST, SECOND), (SECOND, FIRST)):
+            with self.subTest(f"{first} tells first"):
+                desk = self.desk()
+                self.runs(desk)
+                desk.write(SECOND, "loose.py", "a = 1\n")
+                checks = {FIRST: self.one, SECOND: self.check(desk, SECOND)}
+                time.sleep(2)
+                self.over(checks[first])
+                self.assertEqual(self.reports(desk), [(first, told[first])])
+                self.tell.touch()
+                self.over(checks[self.last])
+                self.assertEqual(self.reports(desk), [(self.last, told[self.last])])
+                self.assertEqual(self.kept(desk), ["loose.py"])
 
     def test_a_file_both_changed_is_told_and_the_other_sessions_lines_stay_its_steps(self):
         desk = self.desk()

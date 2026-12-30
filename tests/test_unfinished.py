@@ -3,8 +3,10 @@
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import json
+import os
 import shlex
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -32,11 +34,32 @@ def left(desk):
     return [(session, desk.scene.snapped("show", f"{tree}:keep.py")) for session, tree in trees]
 
 
-def checked(desk, session):
-    """The session's turn's end as the host runs it, marked due and then checked in a process of its own."""
+# A check that has found all it tells, and tells it once a file is there: as `hooks/run.sh` starts it, but for that.
+HELD = """import os, sys, time
+sys.path.insert(0, sys.argv[1])
+from frameloop import hooks
+told, there = hooks._close, sys.argv.pop()
+def held(*given):
+    while not os.path.exists(there):
+        time.sleep(0.05)
+    return told(*given)
+hooks._close = held
+hooks.main()"""
+
+
+def checked(desk, session, there=None):
+    """The session's turn's end as the host runs it, marked due and then checked in a process of its own, which tells
+    what it found only once the file `there` is, where one is named."""
     event = {"hook_event_name": "Stop", "cwd": str(desk.scene.project), "session_id": session, hooks.BEHIND: True}
     hooks.respond(json.dumps(event))
-    child = subprocess.Popen([str(RUN), hooks.CHECKS], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, text=True)
+    held = [sys.executable, "-I", "-c", HELD, str(RUN.parent.parent), hooks.CHECKS, str(there)]
+    child = subprocess.Popen(
+        held if there else [str(RUN), hooks.CHECKS],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.DEVNULL,
+        text=True,
+        env={**os.environ, machine.IN_HOOK: "1"},
+    )
     child.stdin.write(json.dumps(event))
     child.stdin.close()
     return child
