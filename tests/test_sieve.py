@@ -3,6 +3,7 @@ sorts it by, and each label of a row is the agent's own: one it left out sends t
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
+import hashlib
 import json
 import unittest
 from pathlib import Path
@@ -197,6 +198,74 @@ class TextTests(unittest.TestCase):
         shown = json.JSONDecoder().raw_decode(FRONT.split("\nExample\n`", 1)[1])[0]
         for row in shown["items"]:
             self.assertLessEqual(set(ledger.LISTS), set(row))
+
+
+class OrderTests(unittest.TestCase):
+    """For new work Claude is asked to get the sieve before it looks into the code, in the three texts it reads: as a
+    session starts, in few words, and in the tool and the answer that brings the sieve, with each stage. A text alone
+    is held here, as code cannot tell what Claude looked at before the call."""
+
+    PARTS = "what they asked for, what you assume and what you do not know yet"
+
+    def in_order(self, text: str, *stages: str):
+        at = 0
+        for stage in stages:
+            found = text.find(stage, at)
+            self.assertGreaterEqual(found, 0, f"{stage!r} is missing, or comes too early")
+            at = found + len(stage)
+
+    def test_a_session_is_told_it_as_it_starts(self):
+        self.in_order(
+            words.PROPOSE,
+            "call mcp__frame-loop__propose",
+            "Get the sieve with a title alone",
+            "before you look into the code",
+            "Sort by it, look, then send the matrix",
+            "frame-loop builds the plan from it",
+        )
+
+    def test_the_tool_tells_its_two_calls_in_that_order(self):
+        self.in_order(
+            FRONT,
+            "1. A title alone. For new work, send it before you look into the code",
+            "the sieve, the lists to sort it on",
+            self.PARTS,
+            "Then look up what bears on it",
+            "go back over the gaps",
+            "before you settle on any plan",
+            "2. The matrix that gives",
+            "its four labels",
+            "and last the order of work",
+        )
+
+    def test_the_answer_that_brings_the_sieve_asks_for_the_look_after_it(self):
+        self.in_order(
+            words.LAY_ANSWER,
+            "Think the request through with it first",
+            self.PARTS,
+            "Then look up the code and the evidence",
+            "go back over the gaps",
+            "lay everything out as you find it, the order of work last",
+            "Send that matrix in the next propose call",
+            "The four labels of an item are yours to give",
+        )
+
+    def test_when_a_plan_is_needed_is_told_as_before(self):
+        self.assertIn(
+            "When they ask for work that changes the project, call mcp__frame-loop__propose before your first edit, "
+            "for a small change too, without asking whether to. A question needs no plan, nor does measuring, a try "
+            "that leaves the project's files as they were, or pushing, nor work that an approved plan covers. An edit "
+            "that a step turns out to need for its rows to hold, as an import or a line of `.gitignore`, is covered "
+            "too: tell the person of it in your last message.\n",
+            words.PROPOSE,
+        )
+        self.assertIn("Don’t call it for a question, or for work an approved plan already covers.", FRONT)
+
+    def test_the_sieve_itself_keeps_every_byte(self):
+        self.assertEqual(
+            hashlib.sha256(words.LAY_OUT.encode("utf-8")).hexdigest(),
+            "a34150cda6d52a95a2e62d888ad77db762a87725571cf729e32bda814446049c",
+        )
 
 
 if __name__ == "__main__":

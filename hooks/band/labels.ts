@@ -244,10 +244,11 @@ export const LABELS = {
     '`reason`, when approved work turns out wrong or is to change. Don’t call it for a question, or for work an ' +
     'approved plan already covers.\n\n' +
     'You sort the request, and frame-loop builds the plan from that. It takes two calls:\n' +
-    '1. A title alone. It keeps nothing, and answers with their request and the sieve, the lists to sort it on. Think ' +
-    'the request through with it before you settle on any plan.\n' +
+    '1. A title alone. For new work, send it before you look into the code. It keeps nothing, and answers with their ' +
+    'request and the sieve, the lists to sort it on. Keep apart what they asked for, what you assume and what you do ' +
+    'not know yet. Then look up what bears on it and go back over the gaps, before you settle on any plan.\n' +
     '2. The matrix that gives: each thing they asked for, each you read into it, propose or found, and each you cannot ' +
-    'know yet, as an item with its four labels, what it rests on and how it is checked, and the order of work.\n' +
+    'know yet, as an item with its four labels, what it rests on and how it is checked, and last the order of work.\n' +
     'frame-loop mends small slips in it, and answers with what to do next or what to put right.\n\n' +
     'What becomes of the items\n' +
     'Each item says one thing. Its labels are yours to give: frame-loop makes none up, and sorts the items by them.\n' +

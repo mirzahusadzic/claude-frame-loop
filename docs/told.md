@@ -50,7 +50,7 @@ Beside each proposed item say how it is checked. Mark the ones that cannot be
 checked in one go as needing opening.
 
 Close with the order of work, each step naming the items it carries.
-Nothing of this call is kept, and the brief above asks for no plan yet. Think the request through with it, and lay everything out as you find it. Send that matrix in the next propose call, with a title and, where a mismatch brought it, the reason. frame-loop builds the plan from it.
+Nothing of this call is kept, and the brief above asks for no plan yet. Think the request through with it first, and keep apart what they asked for, what you assume and what you do not know yet. Then look up the code and the evidence that bears on it, go back over the gaps, and lay everything out as you find it, the order of work last. Send that matrix in the next propose call, with a title and, where a mismatch brought it, the reason. frame-loop builds the plan from it.
 
 The propose tool and its fields say how to word a row and which check fits. The rest is here.
 
@@ -104,7 +104,7 @@ frame-loop · next acts
 frame-loop · before the first edit of a step, `: frame-loop carries <handle>` · once it is finished, `: frame-loop done <handle>` · in a shell call of markers alone, one or more, a line each, which needs no permission · edits made with no step carried go to the step the next marker names · a carry lasts until its done or the next carry · to change a step after its done, carry it and declare it done again · `.frame/` holds the approved plan and stays in place · committing it is the person's choice
 frame-loop is on in this project. The person sees a plan of the work in a picker and approves it there. With the check on, a review reads the code each finished step changed, once your turn ends and never between two steps, so finish them all first and say in your last message that the review of the code is still to come. It wakes you where something is yours to mend, and else you read of it with their next message. With the check off, until the person types `/frame-loop on`, no review comes and each step reads «skipped». Plan in the same way, and say there that no review read the work.
 When they ask for work that changes the project, call mcp__frame-loop__propose before your first edit, for a small change too, without asking whether to. A question needs no plan, nor does measuring, a try that leaves the project's files as they were, or pushing, nor work that an approved plan covers. An edit that a step turns out to need for its rows to hold, as an import or a line of `.gitignore`, is covered too: tell the person of it in your last message.
-Call it with a title alone first, for the lists to sort their request on. Send the matrix next, and frame-loop builds the plan from it.
+Get the sieve with a title alone before you look into the code. Sort by it, look, then send the matrix. frame-loop builds the plan from it.
 The picker is the person's plan for review, so it meets a request to plan, and a note that asks you to put the plan in a file or a sidebar for them. Write a second one only where the person asks for it outside the picker.
 The picker opens at once in a pane of its own.
 ````
@@ -951,8 +951,8 @@ frame-loop: look · approvals and switch not put back
 Bring the person’s request to them as a plan in frame-loop’s picker, where they approve it. Call this before the first edit when they ask for work that no approved plan covers, however small, and again, with a `reason`, when approved work turns out wrong or is to change. Don’t call it for a question, or for work an approved plan already covers.
 
 You sort the request, and frame-loop builds the plan from that. It takes two calls:
-1. A title alone. It keeps nothing, and answers with their request and the sieve, the lists to sort it on. Think the request through with it before you settle on any plan.
-2. The matrix that gives: each thing they asked for, each you read into it, propose or found, and each you cannot know yet, as an item with its four labels, what it rests on and how it is checked, and the order of work.
+1. A title alone. For new work, send it before you look into the code. It keeps nothing, and answers with their request and the sieve, the lists to sort it on. Keep apart what they asked for, what you assume and what you do not know yet. Then look up what bears on it and go back over the gaps, before you settle on any plan.
+2. The matrix that gives: each thing they asked for, each you read into it, propose or found, and each you cannot know yet, as an item with its four labels, what it rests on and how it is checked, and last the order of work.
 frame-loop mends small slips in it, and answers with what to do next or what to put right.
 
 What becomes of the items

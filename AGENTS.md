@@ -287,6 +287,7 @@ These keep [a plan before work](docs/proposing.md#whether-a-message-gets-a-plan)
 - **What a state asks, with that state.** Where the band runs, each act of `words.NEXT_ACTS` stands under the lines that show its state, as a session starts and at each prompt, one that wakes it after a check too (`words.acts`). Told whole at an approval, sixteen acts were read by every new session, which then met one or two of them.
 - **Told whole with no band,** as nothing comes back to the session there but the stop itself (`hooks._banded`, `words.briefing`). A new act has its sign in `words.ACT_SIGNS`, in the table's order, or no session with the band is ever told it.
 - **The tool says the same** of small work (`LABELS.tool`), as a session may look at its tools and not at its start.
+- **The sieve before the code.** For new work a session is asked to get the sieve before it looks into the code, in `words.PROPOSE`, `LABELS.tool` and `words.LAY_ANSWER` alike (`tests/test_sieve.py`), or it may have a plan in mind by the time it sorts the request. This is asked and never enforced, as code holds a plan to having met the sieve, never to when.
 - **The switch, told again.** Where the person switched the check after the session's last start or message, their next message tells it (`watch.switched_untold`, `hooks.prompt`). Else the start's «check off» stood in the session beside the person's own on, and it told them that no review read the work.
 
 #### The sieve

@@ -40,6 +40,8 @@ with no plan.
 
 - **What each session is told first.** As it starts, the agent reads what frame-loop is and when to propose. That is
   before its first change, for a small one too, and without asking you whether to.
+- **The sieve before the code.** For new work the agent is asked to get the sieve before it looks into the code, and to
+  sort your request on it first. This is asked and never enforced, so it may still look first.
 - **With no plan yet,** frame-loop checks nothing. The work is not read, and neither the band nor a turn's end tells
   anything of it.
 - **With a plan approved,** work the agent declares for no piece is told as changes not linked to a task. Once every
