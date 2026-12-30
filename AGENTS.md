@@ -543,6 +543,9 @@ These keep [two sessions' steps apart](docs/working.md#which-piece-the-work-is-f
 - **A session that ended** with its turn unfinished and no step in hand, or went on in another project (`watch.left`),
   tells nothing more here, so the next turn's end of another tells its files (`Parted.left`).
 - **A turn with no prompt kept** leaves a `stray` row at its first change, whatever it carries (`hooks._strayed`), so its end knows where it began. What others at work had changed before that is theirs (`piece._found_at`).
+- **Told while this one still reviews,** the files another turn's end left outside the plan are kept by this one's row
+  too, whichever was saved first (`hooks._outside_since`, `tests/test_two_windows_outside.py`). Every reader takes the
+  newest row alone, so a file the other found was forgotten and the plan read ready with it still there.
 - **A step in another's hands,** as the newest marker that names it is another session's still open, holds no turn open here, or two would mend it at once (`hooks._in_others_hands`). One this turn's own change opened again does, and so does any once that session has ended or the watch keeps no entry of it (`watch.still_open`).
 
 #### A turn its session never finished

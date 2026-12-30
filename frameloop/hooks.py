@@ -1043,6 +1043,7 @@ def _stop(
     acted = False  # the turn changed the work, declared a piece or missed a row owed to it: only such a turn holds open
     worked, sent = False, _sent(where, session)  # whether it changed the work, and how often it was sent back before
     aways: list = []  # the lines for work no piece was declared for, where any
+    heard: Optional[list] = None  # the log's rows this turn's end goes by: what another tells after them is kept too
     unplanned = None  # the files outside the plan as this turn's end leaves them, which its row keeps for the next
     unlinked: list = []  # of those, each changed while a task of the plan stood open: its line kept with the event
     stood: dict = {}  # each file changed outside the plan as it stood before that, so one put back is told no more
@@ -1068,6 +1069,7 @@ def _stop(
     try:
         held = work.chain(project, where)
         rows, asked = _recorded(where), getattr(_began(held, session), "commit", None)
+        heard = rows
         began = piece.began(held, rows, session, asked)  # its prompt, or where the work stood where none was kept
         found = None if asked else piece.found(rows, session, now)  # by its own calls, where it began with no prompt
         asks = settle.last(rows, session)  # until this one's end finds what is to be asked now
@@ -1379,6 +1381,7 @@ def _stop(
         ):  # what that one found stands now, and what its row keeps for the next is this one's to go on with
             deadline += waited_for
             known = [*rows, *(row for row in _recorded(where) if row.get("event") == "turn" and row not in rows)]
+            heard = known
             on = seen.on  # an off typed while it waited stops it as it does a check that reviews, and owes nothing
             seen = see(project, _newest_work(project, where, commit, now), trust)._replace(on=on)
             told_before = standing = _standing(where, session)
@@ -1460,7 +1463,10 @@ def _stop(
             borne = {unread[key][0] for key in unread if key in ways}
             aside = [*aside, *(line for line in read if line in borne), *([words.UNDECLARED_HOW] if undeclared else [])]
             read = [line for line in read if line not in borne]
-            own = _turn_told(seen, changed, checks, spend, ways, unread, outside=unplanned)
+            # never ready over a file another window's turn told outside the plan meanwhile
+            since = _told_since(_recorded(where), heard)
+            also = _outside_kept(seen, [since]) if since else []
+            own = _turn_told(seen, changed, checks, spend, ways, unread, outside=[*unplanned, *also])
             undeclared_ = aways
             failing = [
                 *filter(None, [_failed_work(unapproved)]),  # work done while a proposal waited, first of the faults
@@ -1612,6 +1618,8 @@ def _stop(
                 if isinstance(unapproved, dict)
                 else None
             )
+            mine = _outside_row(unplanned or [], unlinked, _pieces_now(seen), stood) if seen is not None else None
+            outside = _outside_since(where, heard, mine, ended)
             return {
                 "event": "turn",
                 "session": session,
@@ -1621,11 +1629,7 @@ def _stop(
                 **({"standing": standing} if standing else {}),
                 **({"owed": kept} if kept else {}),
                 **({"unapproved": waited} if waited else {}),
-                **(
-                    {"outside": _outside_row(unplanned or [], unlinked, _pieces_now(seen), stood)}
-                    if unplanned or stood
-                    else {}
-                ),
+                **({"outside": outside} if outside and (outside["paths"] or outside.get("before")) else {}),
                 # the way on, told with the next prompt where it waited, and what it is sent back for
                 **({"way": text_of(late), "sent": back} if back else {}),
                 **({"asks": asks} if asks else {}),
@@ -2796,9 +2800,11 @@ def _outside_of(tree: claims.Tree, row: dict) -> dict:
 def _outside_held(tree: claims.Tree, rows: list) -> dict:
     """What the newest turn's end kept of them, and beside it what each kept that died before it told them."""
     last, died = _outside_last(tree, rows), [_outside_of(tree, row) for row in steps.died(rows)]
-    if not any(died):
-        return last
-    held = [last, *died]
+    return _outside_joined([last, *died]) if any(died) else last
+
+
+def _outside_joined(held: list) -> dict:
+    """What several turns' ends kept of them as one, each file as it stood before by the first of those that says so."""
     return {
         **{
             name: sorted({path for each in held for path in each.get(name) or [] if isinstance(path, str)})
@@ -2806,6 +2812,31 @@ def _outside_held(tree: claims.Tree, rows: list) -> dict:
         },
         "before": {path: at for each in reversed(held) for path, at in _outside_before(each).items()},
     }
+
+
+def _told_since(rows: list, heard: Optional[list]) -> Optional[dict]:
+    """The newest turn's end the log holds now, where it was told after the rows `heard` were read; else None."""
+    newest, last = (
+        next((row for row in reversed(those) if row.get("event") == "turn"), None) for those in (rows, heard or [])
+    )
+    return None if heard is None or newest == last else newest
+
+
+def _outside_since(where: Path, heard: Optional[list], mine: Optional[dict], ended: Optional[str]) -> Optional[dict]:
+    """What a turn's end keeps of the files outside the plan: `mine`, by the rows `heard` it read as it began, and what
+    the newest turn's end told since kept, as another window's does while this one reviews. Each reader takes the newest
+    row alone, so what either left out would be forgotten. How a file stood before is told by the one saved first, and
+    the plan's pieces by the one saved last: what the other kept is let go where a plan was approved between them."""
+    rows = _recorded(where)
+    told = _told_since(rows, heard) or {}
+    theirs = told.get("outside")
+    if not isinstance(theirs, dict) or not isinstance(theirs.get("pieces"), list) or mine is None:
+        return mine
+    saved = {row.get("commit"): n for n, row in enumerate(rows) if row.get("event") == "ended"}
+    first, last = sorted(((theirs, told.get("ended")), (mine, ended)), key=lambda one: saved.get(one[1], len(rows)))
+    held = [each for each, _ in (first, last) if {*last[0]["pieces"]} <= {*each["pieces"]}]
+    joined = _outside_joined(held)
+    return _outside_row(joined["paths"], joined["unlinked"], last[0]["pieces"], joined["before"])
 
 
 def _never_told(tree: claims.Tree, rows: list) -> set:
