@@ -37,17 +37,18 @@ def planned(test, steps=PLAN, tasks=(ONE, TWO), on=True, command="true", rule=()
     return scene
 
 
-def approve_plan(scene, steps=PLAN, tasks=(ONE, TWO), command="true", rule=(), finished=()):
+def approve_plan(scene, steps=PLAN, tasks=(ONE, TWO), command="true", rule=(), finished=(), lead=""):
     """The plan of `planned` kept and approved in a scene, as a plan of its own; each plan of `finished`, by its id,
-    leaves the frame with that approval."""
-    items = [declared(f"T{n}", said) for n, said in enumerate(tasks, 1)]
-    items += [entry("U", RULE, by_paths(RULE, rule))] if rule else []
+    leaves the frame with that approval. Beside a plan still in the frame, each id of its own begins with `lead`."""
+    items = [declared(f"{lead}T{n}", said) for n, said in enumerate(tasks, 1)]
+    items += [entry(f"{lead}U", RULE, by_paths(RULE, rule))] if rule else []
     order = []
     for n, (said, rows) in enumerate(steps, 1):
-        mine = [entry(f"R{n}{m}", row, rests=[on_item(task)]) for m, (row, task) in enumerate(rows.items(), 1)]
+        on = [on_item(lead + task) for task in rows.values()]
+        mine = [entry(f"{lead}R{n}{m}", row, rests=[on[m - 1]]) for m, row in enumerate(rows, 1)]
         if command is not None:
             check = by_command("Run them.", command)
-            mine.append(entry(f"C{n}", f"The tests of step {n} pass.", check, [on_item(next(iter(rows.values())))]))
+            mine.append(entry(f"{lead}C{n}", f"The tests of step {lead}{n} pass.", check, on[:1]))
         items += mine
         order.append((said, [each["id"] for each in mine]))
     plan = ledger.proposal_of(lay(items, order))
