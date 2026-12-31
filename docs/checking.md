@@ -68,9 +68,9 @@ flowchart TD
 4. **Pieces are reviewed** where the check is on, once their commands held, each in one call for its rows and the lenses
    you ticked. A lens with a reviewer of its own gets a call apart, and one asked once per step comes last, where every
    row passed.
-5. **Your tasks are asked about last.** As the last piece of a plan is done, one more call asks about each task in the
-   words you approved, beside all the plan's changes. Until then a task whose pieces passed reads «done, check still to
-   come».
+5. **The plan is asked about last.** As its last piece is done, one call asks about each task in the words you
+   approved, and a second about what the work added beyond them. Until then a task whose pieces passed reads «done,
+   check still to come».
 6. **Path rules are held** against the files as you left them, so one broken in an earlier turn counts until its files
    are put back.
 7. **What does not hold goes back to the agent**, and you read the outcome in one block.
@@ -87,7 +87,7 @@ against the last commit. Before the first commit it is read against nothing. You
 The reviewer, your commands and frame-loop's own code make a check, and only the reviewer is a model. It sees both what
 changed and the rows the change is held to.
 
-- **The reviewer.** One fresh call for each piece done and one for a plan's tasks, by Opus on your own sign-in or by a
+- **The reviewer.** One fresh call for each piece done and two as a plan ends, by Opus on your own sign-in or by a
   reviewer you name (see [setup](setup.md#who-reviews)). It sees nothing of the conversation, and nothing of yours is
   loaded in it (see [trust](trust.md#n37)).
 - **A lens's own reviewer,** where you gave it one, makes one call more.
@@ -280,6 +280,28 @@ done, each task whose pieces passed is asked about once more, by its own words.
   you closed. Nor is any task with the check or Scope off, or of a plan that an earlier release had finished.
 - **What stays out of the call.** Whatever a review of one piece is never sent, as files and lines with keys, files git
   hides, tests and documents. A task can pass all the same, and the report names each file held back.
+
+#### What goes beyond what you approved
+
+A task can be done and the software still do more than you asked for. So as a plan ends, a call of its own asks what
+the plan's changes newly make the software do beyond what you approved.
+
+- **What counts as approved.** Each task, piece and row of that plan you said yes to, among them an extra you kept, a
+  row a command checks, and one you closed as it stood. An approval covers what it names, in the place it names.
+- **What does not.** A risk you took says that you know of it, and what was found or left for later asks for nothing.
+  Nor does a row that has left the plan count, one written by another hand, or a path rule, which allows nothing new.
+- **Only this plan.** What you approved in another plan, or asked for in a message alone, is not known to this call. It
+  can be kept as an addition.
+- **Whose work.** Only a line that the plan's own pieces put in can show an addition. The reviewer is told to leave out
+  what approved work needs, as a helper, and a change that leaves what the software does as it was.
+- **Where it is kept.** In frame-loop's records alone, each addition with what is new and the lines that do it. No task,
+  piece or plan changes by it, the agent is not told, and your block counts the call and says nothing of its answer.
+- **Not examined is not clean.** A piece checked by commands alone, a file held back, changes too large for one review
+  and an answer that names no added line are kept as not examined.
+- **Not certain.** Where the words of an approved row could not be sent, what is found is kept as not certain, as that
+  row may allow it.
+- **Never asked twice.** The same changes under the same approval keep their answer. After a mend, or once you approved
+  a change of the plan, it is asked again, and with the check or Scope off never.
 
 #### Lenses
 
@@ -507,7 +529,8 @@ Claude goes on with these.
 - **Then the checks,** commands, path rules and contracts alike: those that held in one count, and each that did not,
   whole.
 - **What each review took.** Where two or more were made, a line for each stands after the checks under «review», with
-  its own model calls and tokens. The one of your tasks names the first of them, as «… and 2 more».
+  its own model calls and tokens. The one of your tasks names the first of them, as «… and 2 more», and the one after
+  it reads «beyond what you approved».
 - **Who reviewed** stands last under «reviewer», as «Opus 5.6 at medium», also where you chose nobody. Where another
   model answered in its place, the line says which and why, and that `/frame-loop settings` is where you pick.
 

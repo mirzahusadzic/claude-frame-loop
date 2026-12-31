@@ -155,7 +155,7 @@ What frame-loop writes, and where, in the project and outside it.
 | `.frame/retired/`, in the project | Finished plans, and what a plan laid out again left out. |
 | `.frame/frame-before-0.3.json`, in the project | The frame of an older release, where there was one. |
 | `approved.json`, `switch`, `lenses`, `reviewer`, `filters`, `left-open`, in your machine folder | Your word: what you approved, whether the check is on, your choices, and the steps you left open. |
-| `reviews/`, `attempts.json`, `finished.json`, `replaced.json`, `log.jsonl`, there too | Each review's answer, the looks reviewers asked once per step have had, how each finished plan stood, which steps took another's place, and what each event found. |
+| `reviews/`, `attempts.json`, `finished.json`, `replaced.json`, `log.jsonl`, there too | Each review's answer and what was added beyond your approval, the looks reviewers asked once per step have had, how each finished plan stood, which steps took another's place, and what each event found. |
 | `objects/`, there too | The snapshots, which hold your work whole, files Git hides among them. |
 | `proposals/`, there too | The plans you were shown, each with your request in your own words, and a changed one with what you sent since. |
 | `models.json`, beside your machine folders | Which version each of your Claude models is, as Claude Code last told it. |
@@ -182,7 +182,6 @@ The text of one review, and what never goes into it.
   few lines where that is long.
 - **A row the piece's own change does not show** goes once more, with the changes of the plan's other finished pieces.
   What still stands of a piece it replaced goes too, finished or not, and all of it is screened in the same way.
-- **As a plan ends,** its tasks go in one call, in the words you approved, with the changes of all its pieces.
 - **What a lens adds.** Its question goes with the same text, and nothing more of your project. A piece checked by
   commands alone is sent too once you tick a lens beside Scope, with the words you approved for those commands.
 - **A reviewer asked once per step** gets one version of a piece, after its rows passed, and never the mend. Another
@@ -194,12 +193,24 @@ The text of one review, and what never goes into it.
   system and shell, the model and the date. That folder is frame-loop's own, and its path holds the names of your user
   account and of your project's folder.
 - **What it is never sent.** Tests, documents but for the tick above, files your project marks as made by a program,
-  files git hides, and files [named as holding keys](#files-held-back-by-their-names). Nor is a row you closed,
-  your conversation, or the rest of your project's code.
+  files git hides, and files [named as holding keys](#files-held-back-by-their-names). Nor is your conversation, the
+  rest of your project's code or, but for what is asked [as a plan ends](#as-a-plan-ends), a row you closed.
 - **Nothing from outside the project.** A link in it is sent, where it is sent at all, as the path it points to, never
   as what lies there.
 - **Known by name and folder alone.** A file is taken for a test or a document by its name, its ending or its folder. So
   a test under another name, or one written inside a code file, is sent as code.
+
+#### As a plan ends
+
+Two calls more go to the reviewer of your rows, each with the changes of the plan's pieces together, screened in the
+same way.
+
+- **Your tasks** go in the first, in the words you approved.
+- **What goes beyond what you approved** is asked in the second. It gets the words of all you approved in that plan,
+  among them a row a command checks and a row you closed.
+- **What the second never holds.** A command, what one printed, or the code of a piece checked by commands alone. A line
+  of that code around another change reads «…».
+- **Words held back.** An approved row whose words hold a secret, or one of the plan's commands, is not sent.
 
 #### Files held back by their names
 

@@ -98,6 +98,7 @@ class WordsTests(unittest.TestCase):
             *words.RECIPE.values(),
             *words.AGAIN.values(),
             *words.LENSES.values(),
+            *words.ADDED.values(),
             *words.LENS_ASKS.values(),
             *words.PAPERS.values(),
             *words.TICKED.values(),
@@ -382,6 +383,7 @@ STATES = ("not run", "last run", "still run", "closed by you", " · set ", "kept
 ADVICE_LISTS = {
     "Names: the rules a proposal's field keeps": "rules a model mends a ledger by, measured with the propose prompt",
     "Names: what each lens asks the model that reviews": "questions to a model, measured as they are",
+    "Names: what the model that reviews is asked about that": "a question to a model, as it is sent",
     "Names: what each lens looks for": "what each lens looks for, as the person ticks it",
 }
 # Each entry said after an act that needs an exception, by name, and why.
@@ -391,6 +393,7 @@ FACT_EXCEPTIONS = {
 # And a name that holds a word of the rule's and explains nothing, by itself.
 FACT_NAMES = {
     words.REVIEWERS["scope"]: "who reviews a lens with no reviewer of its own: whoever reviews the plan's rows",
+    words.ADDED["step"]: "what the call is named by in a report, which speaks to the person who approved",
     words.ANSWERS["moved"]: "when the question comes back, which the person who answered it waits for",
 }
 

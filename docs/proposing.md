@@ -317,7 +317,7 @@ rows, is ticked at first. Beside it stand Security, Concurrency and Failures, ea
   [checking](checking.md#documents-for-the-lenses)). It counts for this plan alone, and a new plan starts with it as
   you set it in the settings, off until then.
 - **What they cost** stands under them, as «2 model calls for each finished step», with the most the whole plan can
-  take, the call about your tasks among it. Who makes each call, and when a lens adds one, is yours to set (see
+  take, the calls as it ends among it. Who makes each call, and when a lens adds one, is yours to set (see
   [setup](setup.md#a-reviewer-for-each-lens)).
 - **Over a plan laid out again,** that most counts the steps it keeps too, each that has not passed yet. One that passed
   counts where a reviewer asked once per step has not looked, and one you closed never does.

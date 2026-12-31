@@ -250,7 +250,7 @@ def _less(text: str, theirs: Theirs) -> str:
         if mark or line.startswith(" "):
             lead = line[: mark.end()] if mark else " "
             if (mark is None or mark[1] == "-") and theirs.holds(path, line[len(lead) :]):
-                line = lead + words.ADDED["hidden"]
+                line = lead + words.ADDED_HIDDEN
         elif named:
             path = named[1]
         found.append(line)
@@ -290,7 +290,7 @@ def request(rows: tuple, text: str) -> dict:
     session's, of a command or of anything the person did not approve."""
     data = {"approved": [{"id": f"A{n}", "item": said} for n, said in enumerate(rows, 1)], "patch": text}
     return {
-        "instructions": words.ADDED["ask"],
+        "instructions": words.ADDED_ASK,
         "prompt": json.dumps(data, ensure_ascii=False, separators=(",", ":"), sort_keys=True),
         "schema": {
             "type": "object",
