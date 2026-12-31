@@ -7,7 +7,7 @@ import functools
 import unittest
 from unittest import mock
 
-from reviewed import FINDS, KEEPS, answers, states
+from reviewed import FINDS, KEEPS, answers, requests, states
 from scene import never_finished
 from test_plan_waits import reviews
 from test_taken_lines import LESS, OLD, begun, turn
@@ -33,7 +33,7 @@ class StaysDoneTests(unittest.TestCase):
 
         turn(scene, (KEEPS, one))
         turn(scene, (FINDS, two))
-        self.assertEqual((states(scene)[KEEPS], len(scene.calls())), ("fulfilled", 2))
+        self.assertEqual((states(scene)[KEEPS], len(requests(scene))), ("fulfilled", 2))
         turn(scene, (FINDS, lambda: scene.write("app.py", OLD.replace("return 1", "return 12"))))
         self.assertEqual(reviews(scene, KEEPS), 2)  # its own code this time
 
@@ -43,7 +43,7 @@ class StaysDoneTests(unittest.TestCase):
         there = LESS.replace("def f8", OTHER + "def f8")
         turn(scene, (KEEPS, lambda: scene.write("app.py", LESS)))
         turn(scene, (FINDS, lambda: scene.write("app.py", there)))
-        self.assertEqual((states(scene)[KEEPS], len(scene.calls())), ("fulfilled", 2))
+        self.assertEqual((states(scene)[KEEPS], len(requests(scene))), ("fulfilled", 2))
         turn(scene, (FINDS, lambda: scene.write("app.py", OLD.replace("def f8", OTHER + "def f8"))))
         self.assertEqual(reviews(scene, KEEPS), 2)  # what it deleted is back, before the other code
 

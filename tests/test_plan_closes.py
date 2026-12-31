@@ -81,7 +81,8 @@ class AskedAtTheEndTests(unittest.TestCase):
         scene = marked(self, more=True, extra=True)
         done(scene, FINDS, "found = []\n")
         _, block = done(scene)
-        self.assertEqual(block[1:3], [f"· open 2 Extra: {KEEPS}", WAITS])  # never passed with a row of it open
+        # the task whose work ended a turn before is asked about now; the extra never passes with a row of it open
+        self.assertEqual(block[1:4], [f"✓ passed 1 {TWO}", f"· open 2 Extra: {KEEPS}", WAITS])
         self.assertEqual((asks(scene), finished(scene)), ([ASKED], 0))
         self.assertEqual(answered(scene, 0), f"I answered in the picker:\n  1  {LEFT} · closed")
         self.assertEqual((states(scene)[KEEPS], finished(scene)), ("fulfilled", 1))

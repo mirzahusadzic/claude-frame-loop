@@ -14,7 +14,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from reviewed import FINDS, KEEPS, ONE, planned
+from reviewed import FINDS, KEEPS, ONE, TWO, planned, requests, tasks_asked
 from scene import Scene, by_command, declared, entry, lay, never_finished, on_item
 from test_footprint import handle_for
 
@@ -61,9 +61,13 @@ def prompted(scene):
 
 
 def sent(scene, since=0) -> str:
-    """Each line the reviews since that call were sent as change, which its number marks."""
-    given = "\n".join(json.loads(call["stdin"])["patch"] for call in scene.calls()[since:])
-    return "\n".join(line for line in given.split("\n") if line.startswith("["))
+    """Each line the steps' reviews since that one were sent as change."""
+    return changed("\n".join(given["patch"] for given in requests(scene)[since:]))
+
+
+def changed(patch) -> str:
+    """The lines of it that are change, which its number marks."""
+    return "\n".join(line for line in patch.split("\n") if line.startswith("["))
 
 
 def state(scene, said) -> str:
@@ -120,7 +124,7 @@ class TakenInTests(unittest.TestCase):
         mark(scene, f"carries {self.finds}")
         mark(scene, f"done {self.finds}")
         scene.ended()
-        given = [json.loads(call["stdin"]) for call in scene.calls()]
+        given = requests(scene)
         self.assertEqual(["FOUND" in each["patch"] for each in given], ["KEPT" not in each["patch"] for each in given])
         self.assertEqual(len(given), 2)
 
@@ -329,11 +333,11 @@ class TakenInTests(unittest.TestCase):
         mark(scene, f"done {self.finds}")
         scene.ended()
         prompted(scene)
-        since = len(scene.calls())
+        since = len(requests(scene))
         scene.call(lambda: (scene.project / "old").rename(scene.project / "new"), call="moved")
         self.assertIn("new/list.py, old/list.py", mark(scene, f"done {self.keeps}"))
         scene.ended()
-        own = json.loads(scene.calls()[since]["stdin"])["patch"]  # its own review: out of one folder, into the other
+        own = requests(scene)[since]["patch"]  # its own review: out of one folder, into the other
         self.assertEqual(sum(line.endswith("LISTED = 1") for line in own.split("\n") if line.startswith("[")), 2)
 
     def test_an_edit_committed_in_its_own_call_is_the_next_steps(self):
@@ -364,7 +368,7 @@ class TakenInTests(unittest.TestCase):
         mark(scene, f"done {self.finds}")
         scene.ended()
         prompted(scene)
-        since = len(scene.calls())
+        since = len(requests(scene))
         scene.call(lambda: (scene.project / "old.py").unlink(), call="gone")
         self.assertIn("old.py", mark(scene, f"done {self.keeps}"))
         scene.ended()
@@ -394,7 +398,7 @@ class TakenInTests(unittest.TestCase):
         edit(scene, "keep.py", "FIRST = 1\nSECOND = 2\n")
         scene.ended()
         prompted(scene)
-        since = len(scene.calls())
+        since = len(requests(scene))
         mark(scene, f"done {self.keeps}")
         scene.ended()
         given = sent(scene, since)
@@ -416,18 +420,15 @@ class TakenInTests(unittest.TestCase):
                 if apart:  # another hand saves a file between the turns
                     scene.write("mine.py", "THEIRS = 1\n")
                 prompted(scene)
-                before = len(scene.calls())
+                before = len(requests(scene))
                 mark(scene, f"done {keeps}")
                 mark(scene, f"carries {finds}")
                 edit(scene, "both.py", "B1 = 1\nB2 = 2\n\nA1 = 1\n")
                 mark(scene, f"done {finds}")
                 scene.ended()
-                asked = {json.loads(call["stdin"])["task"]: sent(scene, n) for n, call in self.after(before)}
+                asked = {each["task"]: changed(each["patch"]) for each in requests(scene)[before:]}
                 lines = [line.split("] ")[1] for line in asked[FINDS].splitlines()]
                 self.assertEqual(lines, ["+B1 = 1", "+B2 = 2"])  # and no line of the other taken out
-
-    def after(self, since) -> list:
-        return [(n, call) for n, call in enumerate(self.scene.calls()) if n >= since]
 
     def test_a_plan_file_gone_after_a_done_breaks_no_turns_end(self):
         scene = self.scene
@@ -828,7 +829,7 @@ class UnreadableTests(unittest.TestCase):
         mark(scene, f"done {self.finds}")
         mark(scene, f"done {self.keeps}")
         scene.ended()
-        given = [json.loads(call["stdin"])["patch"] for call in scene.calls()]
+        given = [each["patch"] for each in requests(scene)]
         self.assertEqual([("FOUND" in each, "+MINE = 1" in each) for each in given], [(False, True), (True, False)])
         self.assertNotIn("+FIRST", "".join(given))
         self.assertEqual((state(scene, KEEPS), state(scene, FINDS)), ("fulfilled", "fulfilled"))
@@ -998,7 +999,8 @@ class PlanFileTests(unittest.TestCase):
         prompted(scene)
         self.assertEqual(state(scene, KEEPS), "fulfilled")
         self.whole(self.finds, "find.py")
-        self.assertEqual((len(scene.calls()), state(scene, FINDS), state(scene, ONE)), (3, "fulfilled", "fulfilled"))
+        self.assertEqual((len(requests(scene)), state(scene, FINDS), state(scene, ONE)), (3, "fulfilled", "fulfilled"))
+        self.assertEqual(tasks_asked(scene), [[ONE, TWO]])  # the other plan has a step alone, and no task
         self.assertNotIn("ready", hooks.told(hooks.see(scene.project), whole=True))
 
     def test_a_row_taken_out_of_a_plan_opens_that_plan_alone(self):

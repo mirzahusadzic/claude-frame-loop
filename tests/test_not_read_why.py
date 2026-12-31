@@ -4,10 +4,9 @@ the work before that is gone."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
-import json
 import unittest
 
-from reviewed import FINDS, KEEPS, LISTED, PLAN, SORTED, answers, asked, ends, planned, states, told
+from reviewed import FINDS, KEEPS, LISTED, PLAN, SORTED, answers, asked, ends, planned, requests, states, told
 from routed import MODEL, Router
 from scene import told_rows
 from test_taken_lines import begun, turn
@@ -119,8 +118,8 @@ class TakenOverTests(WhyTests):
         answers(scene, "yes", "no")
         block = flat(turn(scene, (KEEPS, first("a = 1\nb = 1\n")), (FINDS, first(second))))
         self.assertIn(self.ROW, block)
-        calls = [json.loads(each["stdin"]) for each in scene.calls()]
-        self.assertEqual([call["task"] for call in calls], [FINDS, KEEPS])  # the last in the change of the other
+        # the last in the change of the other
+        self.assertEqual([each["task"] for each in requests(scene)], [FINDS, KEEPS])
 
     def test_a_file_another_step_took_away_in_the_same_turn_is_told_as_its(self):
         scene = begun(self)

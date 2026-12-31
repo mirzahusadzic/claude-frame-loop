@@ -2,10 +2,11 @@
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
+import json
 import unittest
 
 import scale
-from reviewed import asked
+from reviewed import rows_of
 
 from frameloop import claims
 
@@ -71,12 +72,13 @@ class OneDoneTests(unittest.TestCase):
         scene.shell(f": frame-loop done {handle}", call="done-one")
         scene.hook("Stop", stop_hook_active=False)
 
-        self.assertEqual(asked(scene), [["Piece 0.0 holds."]])
         (call,) = scene.calls()
+        self.assertEqual(rows_of(json.loads(call["stdin"])), ["Piece 0.0 holds."])
         self.assertIn("piece.py", call["stdin"])
         for other in ("Piece 99.99 holds.", "Task 99.99 is done.", "Task 0.0 is done."):  # nor the task above it
             self.assertNotIn(other, call["stdin"])
-        self.assertEqual(scene.standing("", "Task 0.0 is done.").tension, "fulfilled")  # which passes with it
+        self.assertEqual(scene.standing("", "Piece 0.0 holds.").tension, "fulfilled")
+        self.assertEqual(scene.standing("", "Task 0.0 is done.").tension, "open")  # until the other steps are done too
         self.assertEqual(len(claims.load(scene.project).frames[""]["claims"]), 200)
 
 

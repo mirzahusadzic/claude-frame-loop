@@ -5,10 +5,9 @@ its own step is carried it is that step's again, and its pass comes back with no
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
-import json
 import unittest
 
-from reviewed import FINDS, KEEPS, answers, asked, ends, planned, states, work
+from reviewed import FINDS, KEEPS, answers, asked, ends, planned, requests, states, work
 
 BASE = "a = 1\nb = 2\nc = 3\n"
 DONE = "a = 1\nb = 20\nc = 3\nd = 4\n"
@@ -39,8 +38,8 @@ def next_step(scene):
 
 
 def files_shown(scene):
-    """The files of the change each review was given, a list a call."""
-    patches = [json.loads(call["stdin"])["patch"].split("\n") for call in scene.calls()]
+    """The files of the change each review of a step was given, a list a call."""
+    patches = [given["patch"].split("\n") for given in requests(scene)]
     return [[line[len("+++ b/") :] for line in patch if line.startswith("+++ b/")] for patch in patches]
 
 

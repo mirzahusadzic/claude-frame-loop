@@ -18,9 +18,11 @@ from reviewed import (
     SORTED,
     TWO,
     answers,
+    asked,
     ends,
     planned,
     states,
+    tasks_asked,
     told,
     work,
 )
@@ -53,13 +55,17 @@ def row(ident: str, said: str, task: str) -> dict:
 
 class BroughtBackTests(unittest.TestCase):
     def begun(self, steps=PLAN, **plan):
-        """The first step done and passed, and with it the first task; the second task still open."""
+        """The first step done and passed, which is all the first task needs; the second step still to do."""
         scene = planned(self, steps=steps, **plan)
         work(scene, KEEPS, "def kept(notes):\n    return notes\n")
         ends(scene)
         scene.hook("UserPromptSubmit", prompt="Leave the case aside.")
-        self.assertEqual((states(scene)[ONE], states(scene)[TWO]), ("fulfilled", "open"))
+        self.assertEqual((states(scene)[KEEPS], states(scene)[FINDS]), ("fulfilled", "unread"))
         return scene
+
+    def stands(self, scene):
+        """The first task's step stands as passed, and the task waits for the last step of its plan alone."""
+        self.assertEqual((states(scene)[KEEPS], states(scene)[ONE]), ("fulfilled", "open"))
 
     def back(self, scene, items, order, why=WHY):
         """The plan brought back, as the picker shows it."""
@@ -97,7 +103,10 @@ class BroughtBackTests(unittest.TestCase):
         self.assertEqual(shown["revision"]["counts"]["carried"], [1, 2])
         self.approve(scene, kept, shown)
         self.assertEqual(self.step(scene, KEEPS), ([SORTED, LISTED], [KEPT]))
-        self.assertEqual((states(scene)[ONE], states(scene)[KEEPS]), ("fulfilled", "fulfilled"))
+        self.stands(scene)
+        work(scene, FINDS, "def find(notes, word):\n    return [each for each in notes if word in each]\n")
+        ends(scene)
+        self.assertEqual({states(scene)[each] for each in (ONE, TWO, KEEPS, FINDS)}, {"fulfilled"})
 
     def test_a_finished_task_stays_beside_a_path_rule_and_a_row_that_rests_on_it_twice(self):
         scene = self.begun(rule=("README.md",))
@@ -108,7 +117,7 @@ class BroughtBackTests(unittest.TestCase):
         self.assertEqual((shown["leaves"], words.mended(ONE, "stays") in kept["said"]), ([], True))
         self.approve(scene, kept, shown)
         self.assertIn(RULE, [each["words"] for each in claims.load(scene.project).frames[""]["holds"]])
-        self.assertEqual((states(scene)[ONE], states(scene)[KEEPS]), ("fulfilled", "fulfilled"))
+        self.stands(scene)
 
     def test_a_finished_task_the_plan_changes_is_laid_out_and_asked_about(self):
         scene = self.begun()
@@ -140,15 +149,16 @@ class BroughtBackTests(unittest.TestCase):
 
     def test_a_shared_step_that_only_loses_a_row_stays_passed_with_no_new_review(self):
         scene = self.begun(SHARED)
-        made = len(scene.calls())
+        made = len(asked(scene))
         kept, shown = self.back(scene, [declared("T2", TWO), row("R22", ANY, "T2")], [(CASE, ["R22"])])
         self.assertEqual(shown["leaves"], [FINDS, LISTED, "The tests of step 2 pass."])
         self.approve(scene, kept, shown)
         self.assertEqual(self.step(scene, KEEPS), ([SORTED], [KEPT]))
-        self.assertEqual((states(scene)[ONE], states(scene)[KEEPS]), ("fulfilled", "fulfilled"))
+        self.stands(scene)
         work(scene, CASE, "def case(notes):\n    return notes\n")
         self.assertNotIn(words.TENSIONS["opened"], ends(scene)[1])
-        self.assertEqual((len(scene.calls()) - made, states(scene)[TWO]), (1, "fulfilled"))
+        self.assertEqual(asked(scene)[made:], [[ANY]])  # the step the plan added, and nothing of the one it kept
+        self.assertEqual((tasks_asked(scene), states(scene)[TWO]), ([[ONE, TWO]], "fulfilled"))
 
     def test_a_step_that_loses_a_row_is_opened_where_a_command_of_its_words_runs_something_else(self):
         for case, command, stands in (("the same command", "true", "fulfilled"), ("another", "test -d .", "opened")):
@@ -173,9 +183,7 @@ class BroughtBackTests(unittest.TestCase):
         made = len(scene.calls())
         scene.done(KEEPS)
         ends(scene)
-        self.assertEqual(
-            (states(scene)[KEEPS], states(scene)[ONE], states(scene)[TWO]), ("fulfilled", "fulfilled", "open")
-        )
+        self.assertEqual((states(scene)[KEEPS], states(scene)[ONE], states(scene)[TWO]), ("fulfilled", "open", "open"))
         self.assertLessEqual(len(scene.calls()) - made, 1)
 
     def off(self, scene):
@@ -198,7 +206,7 @@ class BroughtBackTests(unittest.TestCase):
         self.assertEqual(len(scene.calls()), made)  # no review for any of it
         machine.set_switch(scene.where, True)
         scene.hook("UserPromptSubmit", prompt="Go on.")
-        self.assertEqual((states(scene)[ONE], states(scene)[KEEPS]), ("fulfilled", "fulfilled"))
+        self.stands(scene)
 
     def test_a_task_no_review_passed_or_whose_work_changed_since_is_asked_about_with_the_check_off(self):
         def never_read(scene):  # the second step, done with the check off alone
@@ -290,7 +298,7 @@ class ReplacedTests(unittest.TestCase):
                 self.assertIn(f"[1] {STILL}", more)
                 self.assertIn("[2] -def kept(notes):", more)  # and the new step's own change after it
                 self.assertNotIn("+def kept(notes):", more)  # never a line that is gone
-                self.assertEqual((states(scene)[DAYS], states(scene)[ONE]), ("fulfilled", "fulfilled"))
+                self.assertEqual((states(scene)[DAYS], states(scene)[ONE]), ("fulfilled", "open"))  # as FINDS is to do
                 self.assertNotIn("decision", out)
                 self.assertNotIn(OWN, shown)
 
@@ -363,7 +371,7 @@ class ReplacedTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="Go on.")
         text = "def kept(notes, date):\n    return [*notes]\n"  # the new step's line alone, the old one's as it was
         _, _, calls = self.made(scene, "yes", step=FINDS, text=text)
-        self.assertEqual((rows_of(calls), states(scene)[DAYS]), ([[HITS], [DATED]], "fulfilled"))
+        self.assertEqual((rows_of(calls), states(scene)[DAYS]), ([[HITS], [DATED], [TWO, ONE]], "fulfilled"))
 
     def test_a_finished_plan_that_passed_so_stays_finished_whatever_that_work_becomes(self):
         scene = self.built()

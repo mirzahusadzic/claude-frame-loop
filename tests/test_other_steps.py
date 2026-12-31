@@ -19,6 +19,7 @@ from reviewed import (
     asked,
     ends,
     planned,
+    requests,
     states,
     told,
     work,
@@ -63,7 +64,7 @@ class OtherStepsTests(Both):
             told(("yes", "So."), ("no", "It only adds a list.")), "yes", by_lines(("yes", [3]))
         )
         self.assertEqual(asked(scene), [[SORTED, LISTED], [HITS], [LISTED]])
-        last = sent(scene.calls()[-1])
+        last = requests(scene)[-1]
         self.assertEqual(last["task"], KEEPS)
         self.assertIn("[1] +NOTES = []", last["patch"])
         self.assertIn("[2] +def find(word):", last["patch"])  # numbered on through both steps' changes
@@ -203,7 +204,7 @@ class EdgeTests(Both):
         work(scene, KEEPS, KEEP)
         work(scene, FINDS, FIND)
         ends(scene)
-        asks = [sorted(set(sent(call)) & {"items", "lenses"}) for call in scene.calls()]
+        asks = [sorted(set(each) & {"items", "lenses"}) for each in requests(scene)]
         self.assertEqual(asks, [["items"], ["items"], ["items"], ["lenses"], ["lenses"]])  # each step's one look, last
 
     def test_a_row_whose_ground_left_the_plan_falls_back_to_its_steps_own_answer(self):

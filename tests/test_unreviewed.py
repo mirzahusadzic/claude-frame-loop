@@ -22,10 +22,12 @@ from reviewed import (
     row,
     session_told,
     states,
+    tasks_asked,
     work,
 )
 from scene import Scene, declared, entry, lay, on_item
 from test_propose_text import FIELDS
+from test_settled_by_you import answered, asks
 
 from frameloop import claims, hooks, recoil, words
 
@@ -81,7 +83,7 @@ class FailedTests(unittest.TestCase):
         answers(scene, "yes")
         scene.done(KEEPS)
         ends(scene)
-        cls.again, cls.last = len(scene.calls()) - cls.before, states(scene)
+        cls.again, cls.last, cls.tasks = len(scene.calls()) - cls.before, states(scene), tasks_asked(scene)
 
     def test_a_review_that_fails_twice_reads_as_not_reviewed_with_its_reason(self):
         self.assertEqual((self.after[KEEPS], self.after[ONE]), ("unreviewed", "unreviewed"))
@@ -100,11 +102,12 @@ class FailedTests(unittest.TestCase):
         self.assertFalse(self.ready)
 
     def test_a_new_done_asks_again_and_a_turns_end_alone_does_not(self):
-        self.assertEqual((self.idle, self.again), (2, 3))
+        self.assertEqual((self.idle, self.again), (3, 5))  # the step's two and the other task's; its own and its task's
+        self.assertEqual(self.tasks, [[TWO], [ONE]])  # and the task that passed is not asked about again
         self.assertEqual((self.last[KEEPS], self.last[ONE]), ("fulfilled", "fulfilled"))
 
     def test_a_failure_asks_once_more_for_every_row_together(self):
-        self.assertEqual([rows_asked(call) for call in self.calls], [[SORTED, LISTED]] * 2)
+        self.assertEqual([rows_asked(call) for call in self.calls], [[SORTED, LISTED]] * 2 + [[TWO]])
 
 
 def table(name, lines):
@@ -206,6 +209,9 @@ class LargeTests(unittest.TestCase):
         work(scene, NAMES, table("name", 9001))
         cls.later_out, cls.later = ends(scene)
         cls.at_last, cls.count = states(scene), len(scene.calls()) - cls.before
+        cls.asks = [each[:2] for each in asks(scene)]
+        answered(scene, 0)
+        cls.settled = finished(scene)
 
     def test_a_step_past_the_limit_is_held_open_with_advice_and_no_call(self):
         self.assertEqual(self.asked, 0)
@@ -229,7 +235,8 @@ class LargeTests(unittest.TestCase):
             self.assertIn(f"+++ b/{name}.py", patch)
             self.assertNotIn(f"+++ b/{other}.py", patch)
             self.assertLessEqual(len(patch.encode("utf-8")), LIMIT)
-        self.assertEqual((self.landed[NORTH], self.landed[SOUTH], self.landed[ONE]), ("fulfilled",) * 3)
+        self.assertEqual((self.landed[NORTH], self.landed[SOUTH]), ("fulfilled", "fulfilled"))
+        self.assertEqual(self.landed[ONE], "open")  # as the other step past the limit is still to be settled
 
     def test_a_step_not_held_gives_way_to_none(self):
         self.assertNotIn("split", self.whole["proposal"])
@@ -239,8 +246,11 @@ class LargeTests(unittest.TestCase):
         asks = [(item["words"], item["ask"]) for item in self.accept["proposal"]["items"] if "ask" in item]
         self.assertEqual(asks, [(NAMES, words.ACCEPT_ASK)])
         self.assertEqual(self.answer["said"], f"{words.ANSWERED}\n  1  {NAMES} · accepted without a review")
-        self.assertEqual((self.waits, self.finished), (set(), {plan_of(self.scene, NAMES)}))
         self.assertEqual((self.accepted[NAMES], self.accepted[TWO]), ("unreviewed", "unreviewed"))
+        # with that step's code past what a review reads, nobody can say of the other task that all its plan did it
+        self.assertEqual((self.waits, self.finished, self.at_last[ONE]), (set(), set(), "unreviewed"))
+        self.assertEqual(self.asks, [(ONE, words.ACCEPT_ASK)])
+        self.assertEqual(self.settled, {plan_of(self.scene, NAMES)})
         for said in (NAMES, TWO):
             self.assertIn(words.STATE_NOT_REVIEWED, line_of(self.status, said))
         # changed after it was accepted, it stays as the person took it

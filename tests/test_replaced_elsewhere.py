@@ -3,7 +3,6 @@ step cannot be read, is past what a review reads or stood so before."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
-import json
 import unittest
 from unittest import mock
 
@@ -20,6 +19,7 @@ from reviewed import (
     asked,
     ends,
     planned,
+    requests,
     states,
     work,
 )
@@ -45,7 +45,10 @@ class SecondPlanTests(Replaced):
         approve_plan(scene, steps if more else steps[:1], (QUICK, SHOWN) if more else (QUICK,), lead="B")
         self.next(scene, ADDS, *given)
         self.assertEqual(asked(scene), [[SORTED, LISTED], [PUTS]])  # its own plan has a step to do
-        self.assertEqual((states(scene)[KEEPS], states(scene)[QUICK]), ("fulfilled", "fulfilled"))
+        self.assertEqual((states(scene)[KEEPS], states(scene)[ADDS]), ("fulfilled", "fulfilled"))
+        self.assertEqual(
+            states(scene)[QUICK], "open" if more else "fulfilled"
+        )  # with a step of its plan to do, or none
         return scene
 
     def test_beside_a_plan_still_open_it_waits_while_that_step_is_worked_on(self):
@@ -57,15 +60,15 @@ class SecondPlanTests(Replaced):
         self.assertIn(words.BLOCK_TO_RUN, shown)
         out, shown = self.next(scene, ADDS, TURNED, "yes", TURNS)
         self.assertEqual(asked(scene)[-1], [SORTED, LISTED])
-        self.assertIn("+    entries.insert(0, entry)", json.loads(scene.calls()[-1]["stdin"])["patch"])
-        self.assertEqual((states(scene)[KEEPS], states(scene)[QUICK], out["decision"]), ("open", "fulfilled", "block"))
+        self.assertIn("+    entries.insert(0, entry)", requests(scene)[-1]["patch"])
+        self.assertEqual((states(scene)[KEEPS], states(scene)[ADDS], out["decision"]), ("open", "fulfilled", "block"))
         self.assertIn(words.replaced("It is so.", [ADDS]), " ".join(shown.split()))
 
     def test_beside_one_that_is_over_it_is_looked_at_with_that_step_as_it_was_done(self):
         scene = self.beside(SAME, "yes", more=False)
         out, _ = self.next(scene, FINDS, FIND, "yes", path="find.py")
         self.assertEqual(asked(scene)[2:], [[HITS], [SORTED, LISTED]])
-        self.assertIn("+def add(entries, entry):", json.loads(scene.calls()[-1]["stdin"])["patch"])
+        self.assertIn("+def add(entries, entry):", requests(scene)[-1]["patch"])
         self.assertEqual({states(scene)[said] for said in (ONE, TWO)}, {"fulfilled"})
         self.assertNotIn("decision", out)
 
@@ -115,7 +118,7 @@ class CodeTests(Replaced):
         work(scene, KEEPS, TURNED)
         ends(scene)
         self.assertEqual(asked(scene)[2:], [[SORTED, LISTED]] * 2)
-        looked = json.loads(scene.calls()[-1]["stdin"])["patch"]
+        looked = requests(scene)[-1]["patch"]
         self.assertIn("+def cut(note):", looked)
         self.assertNotIn("found_1", looked)
         self.assertEqual((states(scene)[KEEPS], states(scene)[THIRD]), ("open", "fulfilled"))

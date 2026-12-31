@@ -3,7 +3,6 @@ that took its place, in one call, whose no counts as any other."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
-import json
 import unittest
 
 from reviewed import (
@@ -19,7 +18,9 @@ from reviewed import (
     asked,
     ends,
     planned,
+    requests,
     states,
+    tasks_asked,
     work,
 )
 from test_other_steps import by_lines
@@ -74,7 +75,7 @@ class LastLookTests(Replaced):
         scene = self.kept()
         out, shown = self.next(scene, FINDS, SAME)
         self.assertEqual(asked(scene), [[SORTED, LISTED], [HITS], [SORTED, LISTED]])
-        last = json.loads(scene.calls()[-1]["stdin"])
+        last = requests(scene)[-1]
         self.assertEqual(last["task"], KEEPS)
         self.assertIn("+def add(entries, entry):", last["patch"])
         self.assertIn("-def keep(notes, note):", last["patch"])
@@ -86,7 +87,8 @@ class LastLookTests(Replaced):
         scene = self.kept()
         out, shown = self.next(scene, FINDS, TURNED, "yes", TURNS)
         self.assertEqual((out["decision"], states(scene)[KEEPS]), ("block", "open"))
-        self.assertEqual((states(scene)[ONE], states(scene)[TWO]), ("open", "fulfilled"))
+        self.assertEqual((states(scene)[ONE], states(scene)[TWO]), ("open", "open"))
+        self.assertEqual(tasks_asked(scene), [])  # no task is asked about while a step of the plan is to be mended
         self.assertIn(words.replaced("It is so.", [FINDS]), " ".join(shown.split()))
         self.assertIn(f"«{FINDS}»", shown)
         self.assertNotIn(LISTED, shown)  # the row that still holds is no failure

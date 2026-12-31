@@ -6,7 +6,7 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 import unittest
 from unittest import mock
 
-from reviewed import FINDS, KEEPS, ONE, PLAN, TWO, ends, planned, work
+from reviewed import FINDS, KEEPS, LISTED, ONE, PLAN, SORTED, TWO, asked, ends, planned, tasks_asked, work
 from scene import never_finished
 
 from frameloop import hooks, machine, review, words
@@ -137,7 +137,7 @@ class OnAgainTests(unittest.TestCase):
         machine.set_switch(scene.where, True)
         scene.hook("UserPromptSubmit", prompt="Made up.")
         self.assertIn("1 of 1 task passed", rows(ends(scene)[1])[0])
-        self.assertEqual(len(scene.calls()), 1)
+        self.assertEqual((asked(scene), tasks_asked(scene)), ([[SORTED, LISTED]], [[ONE]]))
 
 
 if __name__ == "__main__":

@@ -10,7 +10,7 @@ import os
 import unittest
 from unittest import mock
 
-from reviewed import KEEPS, ONE, SORTED, planned
+from reviewed import KEEPS, ONE, SORTED, asked, planned
 from scene import declared, entry, lay, on_item, shown
 
 from frameloop import claims, hooks, machine, steps, watch
@@ -69,14 +69,14 @@ class MovedTests(unittest.TestCase):
         return told, [sum(row["event"] == "turn" for row in machine.logged(each.where)) for each in (scene, self.main)]
 
     def test_work_in_the_worktree_is_checked_there_and_work_after_it_where_the_session_began(self):
-        before = len(self.main.calls())
+        before = len(asked(self.main))
         self.moves(self.side)
         self.marks(self.side, "carries")
         self.call("Write", lambda: self.side.write("keep.py", "def add(notes, one):\n    notes.append(one)\n"))
         self.marks(self.side, "done")
         told, ended = self.ends(self.side)
         self.assertIn("1 of 1 task passed", told)
-        self.assertEqual((ended, len(self.main.calls()) - before), ([1, 0], 1))
+        self.assertEqual((ended, len(asked(self.main)) - before), ([1, 0], 1))
         self.event("UserPromptSubmit", prompt="Now leave it.")
         self.moves(self.main)
         self.call("Write", lambda: self.main.write("aside.py", "one = 1\n"))

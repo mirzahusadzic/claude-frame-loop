@@ -4,6 +4,7 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import unittest
 
+from desk import WAITS
 from reviewed import FINDS, KEEPS, answers, states, told
 from test_plan_waits import reviews
 from test_taken_lines import LESS, OLD, begun, turn
@@ -21,7 +22,8 @@ class AgainTests(unittest.TestCase):
         scene = begun(self)
         answers(scene, told(("yes", "It is kept."), ("no", "f7 is still there.")), "yes")
         self.assertIn("f7 is still there.", turn(scene, (KEEPS, lambda: scene.write("app.py", changed(OLD)))))
-        self.assertIn("1 of 2 tasks passed", turn(scene, (KEEPS, lambda: scene.write("app.py", changed(LESS)))))
+        block = turn(scene, (KEEPS, lambda: scene.write("app.py", changed(LESS))))
+        self.assertIn(WAITS, " ".join(block.split()))
         self.assertEqual(len(scene.calls()), 2)
 
     def test_the_step_that_deleted_code_is_read_again_where_it_comes_back(self):

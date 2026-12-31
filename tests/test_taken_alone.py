@@ -4,6 +4,7 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import unittest
 
+from desk import WAITS
 from reviewed import FINDS, KEEPS, answers, states, told
 from test_taken_lines import LESS, OLD, begun, sent, turn
 
@@ -37,7 +38,8 @@ class MoreTests(unittest.TestCase):
         scene = begun(self)
         answers(scene, told(("yes", "It is kept."), ("no", "f7 is still there.")), "yes")
         self.assertIn("f7 is still there.", turn(scene, (KEEPS, lambda: (scene.project / "old.py").unlink())))
-        self.assertIn("1 of 2 tasks passed", turn(scene, (KEEPS, lambda: scene.write("app.py", LESS))))
+        block = turn(scene, (KEEPS, lambda: scene.write("app.py", LESS)))
+        self.assertIn(WAITS, " ".join(block.split()))
         self.assertIn("f7 is still there.", turn(scene, (FINDS, lambda: scene.write("app.py", OLD))))
         self.assertEqual(states(scene)[KEEPS], "open")  # as its review said of that very version
 

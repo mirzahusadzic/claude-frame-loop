@@ -8,7 +8,7 @@ import json
 import unittest
 from unittest import mock
 
-from desk import FIRST, SECOND, Desk
+from desk import FIRST, SECOND, WAITS, Desk
 from reviewed import FILES, KEEPS, planned, states, work
 from reviewed import ends as ended_turn
 from routed import MODEL, Router, ended, message, priced, verdicts
@@ -179,7 +179,7 @@ class WorkTests(Asked):
         desk.carry(FIRST, KEEPS)
         desk.scene.write("old.py", OLD)  # by what a call of the first's started and left running, so no call tells it
         desk.done(FIRST, KEEPS)
-        self.assertIn("passed 1", desk.ends(FIRST))
+        self.assertIn(WAITS, desk.ends(FIRST))
         desk.ends(SECOND)  # to that turn the file stands as it began, and the line is the step's all the same
         self.assertEqual(states(desk.scene)[KEEPS], "fulfilled")
 

@@ -22,8 +22,10 @@ from reviewed import (
     answers,
     ends,
     planned,
+    rows_of,
     session_told,
     states,
+    tasks_asked,
     told,
     work,
 )
@@ -75,7 +77,7 @@ class WalkTests(unittest.TestCase):
         work(scene, KEEPS, "notes = [*notes, new]\n")
         cls.mended, cls.mended_block = ends(scene)
         cls.after_mended = states(scene)
-        cls.mended_calls = len(scene.calls())
+        cls.mended_calls, cls.tasks = len(scene.calls()), tasks_asked(scene)
 
     def test_a_yes_passes_a_row_and_a_no_keeps_its_step_open(self):
         self.assertEqual((self.after_first[KEEPS], self.after_first[FINDS]), ("open", "fulfilled"))
@@ -90,11 +92,12 @@ class WalkTests(unittest.TestCase):
         self.assertIn(f"«Yes. {WHY}»", self.next)  # and again at its next prompt
         self.assertNotIn(SORTED, self.block)  # the row it passed is not told as one to mend
 
-    def test_a_task_passes_with_its_steps_and_no_call_of_its_own(self):
-        self.assertEqual((self.after_first[ONE], self.after_first[TWO]), ("open", "fulfilled"))
-        self.assertEqual(self.after_mended[ONE], "fulfilled")
+    def test_the_tasks_pass_once_every_step_has_by_one_call_for_both(self):
+        self.assertEqual((self.after_first[ONE], self.after_first[TWO]), ("open", "open"))
+        self.assertEqual((self.after_mended[ONE], self.after_mended[TWO]), ("fulfilled", "fulfilled"))
         self.assertEqual(len(self.first_calls), 3)  # a review a step, and the no looked for in the other step
-        self.assertEqual(self.mended_calls, 4)
+        self.assertEqual(self.mended_calls, 5)  # the mended step's, and then the tasks'
+        self.assertEqual(self.tasks, [[ONE, TWO]])
 
     def test_the_words_of_the_sentence_never_change_the_answer(self):
         self.assertNotIn("«No, the change does not do this.»", self.block)
@@ -110,8 +113,9 @@ class WalkTests(unittest.TestCase):
         at = said.index(f"{KEEPS}{words.SEP}2 model calls, 9.4k tokens")
         self.assertEqual(said[at : at + 2], [f"{step}{words.SEP}{used} tokens" for step, used in shares])
         self.assertIn(words.WHO["review"], self.block.split("\n")[at])  # what they are, once, before the first
-        self.assertIn(f"{words.SEP}1 model call, 110 tokens", self.mended_block.split("\n")[0])
-        self.assertNotIn(KEEPS, self.mended_block)  # one step alone is the whole: no share
+        self.assertIn(f"{words.SEP}2 model calls, 220 tokens", self.mended_block.split("\n")[0])
+        shares = [f"{said}{words.SEP}1 model call, 110 tokens" for said in (KEEPS, words.tasks_asked([ONE, TWO]))]
+        self.assertEqual([line.split("  ")[-1].strip() for line in self.mended_block.split("\n")][-3:-1], shares)
 
     def test_each_verdict_reaches_the_history_crossings_reads(self):
         rows = self.history["rows"]
@@ -168,8 +172,7 @@ class LaterTests(unittest.TestCase):
         calls, before = self.off
         self.assertEqual((calls, before[KEEPS]), ([], "unread"))
         self.assertEqual(self.on[KEEPS], "fulfilled")
-        self.assertEqual(len(self.calls), 1)
-        self.assertIn(SORTED, self.calls[0]["stdin"])
+        self.assertEqual([rows_of(json.loads(call["stdin"])) for call in self.calls], [[SORTED, LISTED], [ONE, TWO]])
 
     def test_a_row_the_older_check_passed_stays_passed(self):
         self.assertEqual((self.on[FINDS], self.on[TWO]), ("fulfilled", "fulfilled"))

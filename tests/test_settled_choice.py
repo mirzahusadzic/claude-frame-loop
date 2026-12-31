@@ -5,10 +5,9 @@ task alone: a guide that must list Vis first, a command that only finds Vis in i
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
-import json
 import unittest
 
-from reviewed import ends, states, told
+from reviewed import ends, requests, states, told
 from scene import Scene, by_command, declared, entry, lay, on_item
 
 from frameloop import machine
@@ -33,7 +32,8 @@ def guided(test, items, guide, said, rows=1):
     code, answer = scene.approving(ident, "--ticked", "0,1")
     assert code == 0, answer
     machine.set_switch(scene.where, True)
-    scene.fakes(claude={"reviews": [told(*[(said, "Hvar is written before Vis." if said == "no" else "")] * rows)]})
+    said_ = told(*[(said, "Hvar is written before Vis." if said == "no" else "")] * rows)
+    scene.fakes(claude={"reviews": [said_], "tasks": ["yes"]})
     scene.hook("UserPromptSubmit", prompt="On.")
     scene.declare("", STEP)
     scene.write("guide.py", guide)
@@ -55,8 +55,7 @@ class SettledChoiceTests(unittest.TestCase):
     def judged(self, items, guide, said):
         """How the step and the task stand once the review answered `said`, the choice asked in its own words."""
         scene = guided(self, items, guide, said)
-        [call] = scene.calls()
-        sent = json.loads(call["stdin"])
+        [sent] = requests(scene)
         self.assertEqual([each["item"] for each in sent["items"]], [VIS_FIRST])  # in its own words, never as a question
         shown = states(scene)
         return shown[STEP], shown[items[0]["words"]]

@@ -6,7 +6,7 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 import json
 import unittest
 
-from reviewed import KEEPS, LISTED, SORTED, answers, ends, planned, told, work
+from reviewed import KEEPS, LISTED, SORTED, answers, ends, planned, states, told, work
 
 from frameloop import review, screen, words
 
@@ -31,7 +31,7 @@ class WrittenTests(unittest.TestCase):
         _, block = ends(scene)
         (call,) = scene.calls()
         self.assertIn("aB.cD.xYq", call["stdin"])
-        self.assertIn("passed", block)
+        self.assertEqual(states(scene)[KEEPS], "fulfilled")
         self.assertNotIn("not reviewed", block)
 
     def test_a_quoted_key_in_the_words_of_a_step_keeps_the_request_back(self):

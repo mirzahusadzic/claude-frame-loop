@@ -7,7 +7,7 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 import unittest
 
 import test_killed_in_mid_turn as killed
-from desk import FIRST, FOUND, HAND, KEPT, SECOND, Desk, taken_up
+from desk import FIRST, FOUND, HAND, KEPT, SECOND, WAITS, Desk, taken_up
 from reviewed import FINDS, KEEPS
 from test_finished_stays_closed import next_plan
 
@@ -75,7 +75,7 @@ class LeftOutTests(unittest.TestCase):
         self.off(desk)
         desk.scene.by_hand("switch", "on")
         said = taken_up(desk, SECOND)
-        self.assertIn("✓ passed 1", said)
+        self.assertIn(WAITS, said)  # its step passed, the plan goes on
         self.assertEqual(desk.sent("kept", "by_hand"), [["kept"]])  # and none of what a hand changed since
 
     def test_a_session_whose_process_lives_holds_their_answer(self):

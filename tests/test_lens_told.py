@@ -69,7 +69,7 @@ class LensToldTests(unittest.TestCase):
         work(scene, KEEPS, "notes = []\nnotes.sort()\n")
         _, block = ends(scene)
         self.assertEqual(lines(block), [f"◦ {FIRST} «{SENTENCE}» · keep.py:1, 2", f"◦ {SECOND} {NONE}"])
-        self.assertIn(f"✓ passed 1 {ONE}", " ".join(block.split()))  # a finding fails nothing
+        self.assertEqual(states(scene)[KEEPS], "fulfilled")  # a finding fails nothing
         self.assertLess(block.index(ONE), block.index(SENTENCE))  # under the tasks
 
     def test_a_finding_stands_before_what_a_lens_did_not_find(self):

@@ -6,7 +6,7 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 import json
 import unittest
 
-from reviewed import FINDS, KEEPS, LISTED, SORTED, answers, ends, planned, states, work
+from reviewed import FINDS, KEEPS, LISTED, SORTED, answers, ends, planned, requests, states, work
 from scene import Scene, declared, entry, lay, on_item, shown
 
 from frameloop import lens, machine, proposal, words
@@ -164,7 +164,7 @@ class LensReviewTests(unittest.TestCase):
         machine.set_lenses(scene.where, scene.framed()["claims"][0]["plan"], names, ())
 
     def asked(self, scene):
-        return [json.loads(call["stdin"]) for call in scene.calls()]
+        return requests(scene)
 
     def ids(self, sent):
         return [each["id"] for each in sent.get("lenses", ())]

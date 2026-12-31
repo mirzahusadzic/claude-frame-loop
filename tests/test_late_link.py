@@ -5,7 +5,7 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import unittest
 
-from desk import FIRST, Desk
+from desk import FIRST, WAITS, Desk
 from reviewed import FINDS, KEEPS
 
 from frameloop import machine, words
@@ -44,7 +44,7 @@ class LateLinkTests(unittest.TestCase):
         self.desk.write(FIRST, "keep.py", KEPT)
         self.assertIn(unlinked(1), self.ended())
         said = self.finished(KEEPS)
-        self.assertIn("✓ passed 1", said)
+        self.assertIn(WAITS, said)  # its step passed, the plan goes on
         self.assertNotIn("linked", said)
         self.assertEqual(self.outside(), [[], []])
 

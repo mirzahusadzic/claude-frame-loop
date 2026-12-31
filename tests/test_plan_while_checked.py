@@ -11,10 +11,10 @@ import time
 import unittest
 
 import launch
-from reviewed import KEEPS, ONE, planned
+from reviewed import KEEPS, ONE, planned, states
 from scene import ROOT, SEEN, declared, entry, lay, on_item
 
-from frameloop import machine, piece, work
+from frameloop import machine, piece, words, work
 
 NEXT, STEP = "Notes can be printed.", "A print of the list."
 WAITS = "test -f go || { touch began; while ! test -f go; do sleep 0.05; done; }"  # a command that waits for a file
@@ -26,6 +26,11 @@ def another():
 
 
 class WhileCheckedTests(unittest.TestCase):
+    def stands(self, scene, read):
+        """The first task's step passed, and the task waits for the plan's other step alone."""
+        self.assertRegex(read, rf"open +1  {re.escape(ONE)} · {words.BLOCK_TO_RUN}")
+        self.assertEqual(states(scene)[KEEPS], "fulfilled")
+
     def begun(self, scene, there):
         """The turn's end as the band runs it, a process of its own, once `there` says that it is under way."""
         event = {"hook_event_name": "Stop", "cwd": str(scene.project), "session_id": scene.session}
@@ -94,7 +99,7 @@ class WhileCheckedTests(unittest.TestCase):
         self.assertIsNone(hook.poll())
         go.touch()
         read, _ = self.ended(scene, hook)
-        self.assertRegex(read, rf"passed +1  {re.escape(ONE)}")
+        self.stands(scene, read)
         self.assertEqual(len(scene.calls()), 1)  # asked once
         self.assertIn(STEP, [row["words"] for row in scene.framed()["claims"]])
 
@@ -112,7 +117,7 @@ class WhileCheckedTests(unittest.TestCase):
         self.assertEqual(len(piece.gave_way(work.chain(scene.project, scene.where))), 1)  # for the next turn's end
         (scene.project / "go").touch()
         read = scene.hook("Stop", stop_hook_active=False)["systemMessage"]
-        self.assertRegex(read, rf"passed +1  {re.escape(ONE)}")
+        self.stands(scene, read)
 
 
 if __name__ == "__main__":
