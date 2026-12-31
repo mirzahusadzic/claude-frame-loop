@@ -244,7 +244,8 @@ of it before.
 #### What a check costs
 
 The check makes one model call for each finished piece that changed code, one for each other reviewer of a lens, and two
-as a plan ends. It makes a piece's calls again where a later piece changed its lines. A plan takes one more where a piece's own change does not show a row, or where later pieces replaced all its code.
+as a plan ends. It makes a piece's calls again where a later piece changed its lines. A plan takes one more where a
+piece's own change does not show a row, or where later pieces replaced all its code.
 
 The check spends your own Claude usage, or your router's account where you picked one of its models.
 
