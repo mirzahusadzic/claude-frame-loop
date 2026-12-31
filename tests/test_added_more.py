@@ -4,6 +4,7 @@ that changed, work nobody can show, and what no report, task or session is told 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import json
+import re
 import unittest
 from unittest import mock
 
@@ -100,6 +101,14 @@ class HeldBackTests(Case):
         with_theirs = CLEAN.replace("  return", "  const hidden = 4417;\n  return")
         scene = self.ended(items, order, (KEEPS, "search.js", with_theirs), (STEP, "search.js", with_theirs + "// x\n"))
         self.assertIn("\n …\n", added_asked(scene)[0]["patch"])
+        self.assertNotIn("4417", json.dumps(added_asked(scene)))
+
+    def test_a_line_they_put_in_the_place_of_another_is_hidden_too(self):
+        items = [R, entry("C1", "The second file loads.", by_command("Run it.", "true"), T)]
+        theirs = CLEAN.replace("n.title.includes(word)", "n.title.includes(word, 4417)")
+        order = [(STEP, ["R1"]), (KEEPS, ["C1"])]
+        scene = self.ended(items, order, (STEP, "search.js", CLEAN), (KEEPS, "search.js", theirs))
+        self.assertRegex(added_asked(scene)[0]["patch"], r"\+export function search.*\n …\n")
         self.assertNotIn("4417", json.dumps(added_asked(scene)))
 
     def test_where_their_code_cannot_be_told_no_line_around_a_change_is_sent(self):
@@ -342,7 +351,8 @@ class ToldTests(Case):
             made(scene, (STEP, "search.js", text))
             out, block = ends(scene)
             told.append((out, block, scene.hook("UserPromptSubmit", prompt="Go on."), hooks.frame_told(scene.project)))
-        self.assertEqual(json.dumps(told[0]), json.dumps(told[1]))
+        one, other = (re.sub(r"\b\d+ s\b", "n s", json.dumps(each)) for each in told)  # the time each took aside
+        self.assertEqual(one, other)
         self.assertIn("3 model calls", told[0][1])
         self.assertIn(words.ADDED["step"], told[0][1])
 
