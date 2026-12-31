@@ -269,8 +269,8 @@ export const LABELS = {
     'change. A limit they accept in code you leave as it is shows in no change, so it is an unknown.\n' +
     '- `untouched`: files that must stay as they are.\n' +
     '- A task passes once the work under it has and, as its plan ends, a review finds it in the plan’s changes. One ' +
-    'no code change shows, as «It comes with a test.» or «Old notes stay.», takes a command as its own check, with ' +
-    'no work under it, and passes by it. Tests added unasked need no item.\n\n' +
+    'no code change shows, as «It comes with a test.» or «Old notes stay.», takes a command as its own check with ' +
+    'no work under it, and passes by it. Tests you add unasked need no item.\n\n' +
     'Give each other task about what the software does an item checked `seen`, even where commands cover it too. No ' +
     'review reads tests or documents: check those by a command, and never call them verified.\n\n' +
     'Example\n' +

@@ -982,7 +982,7 @@ With the check on, one review reads each finished step’s code change and answe
 - `command`: something only a run shows, such as tests that pass, an exact number, or old behaviour that stays. It proves only what it tests.
 - `person`: a choice only they can make, such as what a word of theirs means. The check’s words ask them as they approve. The item says what the software does if they say yes, and the review looks for that in your change. A limit they accept in code you leave as it is shows in no change, so it is an unknown.
 - `untouched`: files that must stay as they are.
-- A task passes once the work under it has and, as its plan ends, a review finds it in the plan’s changes. One no code change shows, as «It comes with a test.» or «Old notes stay.», takes a command as its own check, with no work under it, and passes by it. Tests added unasked need no item.
+- A task passes once the work under it has and, as its plan ends, a review finds it in the plan’s changes. One no code change shows, as «It comes with a test.» or «Old notes stay.», takes a command as its own check with no work under it, and passes by it. Tests you add unasked need no item.
 
 Give each other task about what the software does an item checked `seen`, even where commands cover it too. No review reads tests or documents: check those by a command, and never call them verified.
 
