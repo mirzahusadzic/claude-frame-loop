@@ -1409,7 +1409,7 @@ def _stop(
                 )
                 if recorded:
                     ran = [*hold.checks(seen.tree, seen.ticks, changed, seen.sets, ruled), *done_checks]
-                    asked = _ask_whole(seen, commit, kept_at, trust, ran, finished, event, deadline)
+                    asked = _ask_whole(seen, commit, kept_at, ran, finished, event, deadline)
                     if asked is not None:
                         block["whole"] = asked.given
                         block["shares"] = [*block.get("shares", ()), *((said, *t) for said, (t, _) in asked.spent)]
@@ -1957,15 +1957,16 @@ def see(
 
 
 def _ask_whole(
-    seen: Seen, commit: Optional[str], tree: str, trust: watch.Trust, checks: list, finished: dict, event: dict, ends
+    seen: Seen, commit: Optional[str], tree: str, checks: list, finished: dict, event: dict, ends
 ) -> Optional[tuple]:
     """Each plan whose last step ended now asked about, task by task in its own words (`whole.ask`), with the frame as
-    the reviews of this turn's end left it and what its commands gave; None where no plan is near its end."""
+    the reviews of this turn's end left it and what its commands gave; None where no plan is near its end. The person's
+    word is taken anew, as for what is told next, or a step they settled in this turn would hold its plan a turn."""
     if not whole.near(seen):
         return None
     lasts = _lasts_after(seen, checks, _done_words(seen, finished))
     at = _newest_work(seen.project, seen.where, commit, tree)
-    return whole.ask(see(seen.project, at, trust, lasts=lasts), event, ends)
+    return whole.ask(see(seen.project, at, watch.trust(seen.where), lasts=lasts), event, ends)
 
 
 def _unmade(project: Path, where: Path, tree: claims.Tree, now: str, shown: dict) -> dict:

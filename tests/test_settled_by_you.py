@@ -194,7 +194,7 @@ class AnsweredTests(unittest.TestCase):
         answers(scene, "yes")
         work(scene, FINDS, "found = []\n")
         block = ends(scene)[1]
-        self.assertIn("1 of 2 tasks passed", block)
+        self.assertIn("1 of 2 tasks passed", block)  # in the very turn they answered in, before any other message
         self.assertNotIn("passed  1", block)
         self.assertEqual(asks(scene), [])
 
