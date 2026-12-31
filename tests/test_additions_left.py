@@ -77,6 +77,16 @@ class LeftTests(Case):
         found = self.tries(self.turned_down(), HALF, None, None)
         self.assertEqual(found, [(True, 0, []), (False, 1, [SAVED]), (False, 1, [])])
 
+    def test_a_turn_that_only_looks_for_additions_says_what_the_call_took_and_who_answered(self):
+        scene = self.turned_down()
+        self.tries(scene, HALF)
+        head, *rows = ends(scene, stop_hook_active=True)[1].split("\n")
+        self.assertRegex(head, r"^frame-loop · none of 1 task passed · 1 addition · \d+ s · 1 model call$")
+        self.assertRegex(rows[-1], "^ +reviewer +Opus at medium$")
+        scene = laid(self, [R], [(STEP, ["R1"])])
+        made(scene, (STEP, "search.js", SAVING))  # beside the reviews of its step and its task, on a line of its own
+        self.assertRegex(ends(scene)[1], r"(?m)^ +beyond what you approved · 1 model call$")
+
     def test_the_persons_answer_about_the_failed_step_brings_no_other_look(self):
         for yes, state in (([0], "rest"), ([], "open")):
             scene = self.turned_down()

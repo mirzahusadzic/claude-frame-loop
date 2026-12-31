@@ -89,7 +89,6 @@ TOUCHED · test_hooks.StopTests
 UNTICKED · test_approval.ApprovalTests
 UNCOVERED · test_hooks.StopTests
 HIDDEN_CHANGED · test_work.SnapshotTests
-STILL · test_band.BandTests
 STILL_FAILED · test_faults.StandingTests
 COUNT_DOCUMENTS · test_counted_words.CountedWordsTests
 CHECK_FAILED · test_judged.JudgedOnceTests
@@ -440,6 +439,7 @@ only the lenses read documents · accuracy not yet measured · unassigned
 design finding · unassigned
 code · unassigned
 code and documents · unassigned
+beyond what you approved · test_additions_left.LeftTests
 {n} addition{s} · unassigned
 {n} possible addition{s} · unassigned
 not certain · unassigned

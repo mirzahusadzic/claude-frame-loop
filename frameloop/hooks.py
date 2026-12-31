@@ -2010,10 +2010,10 @@ def _plans_named(seen: Seen, causes) -> set:
 
 def _ask_added(seen: Seen, going: set, stay: frozenset, event: dict, ends) -> tuple[list, set]:
     """Each plan the agent is done with asked about for what its work added beyond what the person approved
-    (`added.ask`), as what each call took, with the plans still to be asked about that a report has a row for, whatever
-    came of it."""
+    (`added.ask`), as what each call took and who answered, with the plans still to be asked about that a report has a
+    row for, whatever came of it."""
     due = added.due(seen, going, stay)
-    more = [(words.ADDED["step"], (took, None)) for took in added.ask(seen, going, stay, event, ends)]
+    more = [(words.ADDED["step"], took) for took in added.ask(seen, going, stay, event, ends)]
     return more, {each.plan for each in added.standing(seen) if each.plan in due and words.added_rows([each])}
 
 
@@ -2476,7 +2476,7 @@ def _pieces_block(
     now_told = [each for each in stand if each.plan in beyond]
     settled += [] if held_open else [*words.lens_told(looked), *words.told_back(back), *words.added_told(now_told)]
     settled += words.added_left(now_told)
-    read = bool(parts or rows or any(words.lens_read(said) or "why" in said for _, said in looked))
+    read = bool(parts or rows or now_told or any(words.lens_read(said) or "why" in said for _, said in looked))
     # spent for none: no step reviewed passed, and no row of one either, as a step takes its worst row's
     passed = any(outcome == "rests" for _, outcome, _ in rows)
     passed = passed or any(got == "rests" for each in (parts or {}).values() for _, got, _ in each)

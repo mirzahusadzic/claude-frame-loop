@@ -274,9 +274,9 @@ def _less(text: str, theirs: Theirs) -> str:
 
 def ask(seen: hooks.Seen, going: set, stays: frozenset, event: dict, deadline: float) -> list[tuple]:
     """Each plan the agent is done with asked about once (`_todo`), under the reviews' own lock, and what came of it
-    kept: for each call what it took, as (model calls, tokens). Where the lock cannot be had in time nothing is kept,
-    and the next turn's end asks while the plan is in the frame. A call that breaks is kept with what broke, as it is
-    not worth that end."""
+    kept: for each call what it took and who answered (`whole.took`). Where the lock cannot be had in time nothing is
+    kept, and the next turn's end asks while the plan is in the frame. A call that breaks is kept with what broke, as
+    it is not worth that end."""
     spent = []
     try:
         with (
@@ -315,8 +315,8 @@ def request(rows: tuple, text: str) -> dict:
 
 
 def _ask(seen: hooks.Seen, look: Look, event: dict, deadline: float) -> tuple[dict, Optional[tuple]]:
-    """One plan asked about: what its record keeps, with why it says nothing where it does, and what the call took,
-    None where none was made. The very same words beside the very same lines keep the answer they had."""
+    """One plan asked about: what its record keeps, with why it says nothing where it does, and what the call took with
+    who answered, None where none was made. The very same words beside the very same lines keep the answer they had."""
     where, theirs = seen.where, _theirs(seen)
     runs = {row.command for row in approved(seen, look.plan) if row.command is not None}
     kept = {"unread": sorted(_named(seen, cid, runs) for cid in look.alone & theirs.coded), "left": {}}
@@ -339,8 +339,8 @@ def _ask(seen: hooks.Seen, look: Look, event: dict, deadline: float) -> tuple[di
         return {**kept, "why": words.secret(secret)}, None
     named = machine.arranged(where)[0][router.ROLE]  # read as each review is asked
     spent, late = review._asked(where, sent, review.reviewer(event), deadline, named)
-    took = (spent["tries"], sum(spent["tokens"].values())) if spent["tries"] else None
     said, why = spent.pop("found", None), late or spent.pop("why", None)
+    took = whole.took(spent, words.reviewed_by({**spent, "why": why}, named))
     spent = {name: each for name, each in spent.items() if name not in ("answers", "instead")}
     if why is not None:
         return {**spent, **kept, "why": why}, took

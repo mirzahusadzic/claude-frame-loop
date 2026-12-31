@@ -169,18 +169,26 @@ class Band:
         kept = self.frames[-1]["files"]
         calls = self.frames[-1]["calls"]
         calls[:] = [call for call in calls if call["verb"] != "line"]  # the band asks it once, at the frame's end
-        self.times += [
-            each["at"] for each in machine.reports(self.scene.where, SESSION) if each["at"] not in self.times
-        ]
+        self.told_at()
         code, line = self.run("line", SESSION)
         if code == 0 and line and line.get("line") is not None:
-            if line["reports"]:
-                self.run("drawn", SESSION, repr(line["reports"][-1]["at"]))
+            self.draws(line)
             kept[f"{MACHINE}/live/{SESSION}.json"] = self.names(_compact(line))  # read only to see it changed
             self.asks = self.shown(line["asks"]) if line.get("asks") else None  # the picker opens it by itself
         if self.open:
             path = self.scene.where / "proposals" / f"{self.open['id']}.json"
             kept[f"{MACHINE}/proposals/{self.open['id']}.json"] = path.read_text("utf-8")
+
+    def told_at(self):
+        """When each report that waits for the band was told, so the record can name it."""
+        self.times += [
+            each["at"] for each in machine.reports(self.scene.where, SESSION) if each["at"] not in self.times
+        ]
+
+    def draws(self, line):
+        """The band draws the reports of a line, and says so."""
+        if line["reports"]:
+            self.run("drawn", SESSION, repr(line["reports"][-1]["at"]))
 
     # The host's events, each as the band and the hooks meet it.
 
@@ -284,7 +292,8 @@ class Band:
         """machine.set_now, and as each run of the turn's end first writes what runs, the line the band then reads: kept
         in order under the frame's `running`, its times and its process fixed, so the record is the same on every
         machine. A run's first write is the first after the last run was taken out, so the person's commands and the
-        reading after them are each kept."""
+        reading after them are each kept. A report that stands there is drawn then, as one before a turn's second end
+        is."""
         between = [True]  # no run is in the live file now
 
         def caught(where, session, now, spent=None):
@@ -297,10 +306,14 @@ class Band:
                 code, line = self._line()
                 if code == 0 and line and line.get("now"):
                     line["now"] = {**line["now"], "began": BEGAN, "at": BEGAN, "until": BEGAN + 600, "pid": 1}
-                    stdout = self.names(json.dumps(line, ensure_ascii=False))
+                    self.told_at()
+                    stdout, asked = self.names(json.dumps(line, ensure_ascii=False)), len(frame["calls"])
+                    self.draws(line)
+                    drawn, frame["calls"][asked:] = frame["calls"][asked:], []
+                    asks = {"verb": "line", "args": [SESSION], "stdin": None, "answer": _ran(0, stdout)}
                     frame.setdefault("running", []).append(
                         {
-                            "calls": [{"verb": "line", "args": [SESSION], "stdin": None, "answer": _ran(0, stdout)}],
+                            "calls": [asks, *drawn],
                             "files": {f"{MACHINE}/live/{SESSION}.json": self.names(_compact(line))},
                         }
                     )

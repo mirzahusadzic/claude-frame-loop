@@ -248,9 +248,9 @@ def ask(seen: hooks.Seen, event: dict, deadline: float) -> Asked:
             due = [(look, todo) for look in looks(seen) if look.address is not None and (todo := _todo(seen, look))]
             for n, (look, todo) in enumerate(due, 1):
                 now.doing(words.now_review(n, len(due)))
-                said, took, files = _ask(seen, look, todo, event, deadline)
+                said, cost, files = _ask(seen, look, todo, event, deadline)
                 given.update(said)
-                spent += [(words.tasks_asked(todo), took)] if took is not None else []
+                spent += [(words.tasks_asked(todo), cost)] if cost is not None else []
                 back.update(files)
     except (machine.Locked, machine.Linked):
         pass
@@ -279,7 +279,7 @@ def _ask(seen: hooks.Seen, look: Look, todo: list, event: dict, deadline: float)
         sent = review.Sent(text, "", {})
         found, late = review._once(where, step, sent, (), True, review.reviewer(event), deadline, named)
         if late is not None:  # out of time or stopped: nothing is kept, and the next turn's end asks
-            return {}, _took(found, None), left
+            return {}, took(found, None), left
         answers, why = found.pop("answers", None) or (), found.pop("why", None)
         rows.update({said: _counted(answer, count) for said, answer in zip(asked, answers)})
         if why is not None and not found["tries"]:  # never sent, as a secret stands in it: no later call could be
@@ -296,16 +296,17 @@ def _ask(seen: hooks.Seen, look: Look, todo: list, event: dict, deadline: float)
     record.update({"cause": review.ASKED} if any("why" in row for row in kept) else {})
     name = look.name()
     if not watch.kept(where, (name,), lambda: machine.keep_json(where / name, record), optional=True):
-        return {}, _took(found, None), left
+        return {}, took(found, None), left
     said = {each: _said(record, each) for each in todo}
     fresh = {each: said[each][0] for each in asked if said[each][0] in ("rests", "gap")}
     if fresh:
         history.remember(where, plan, fresh, review.digest(where, review.Step(plan, "", look.address, ())))
     by = words.reviewed_by({**record, **({"instead": instead} if instead else {})}, named) if fresh else None
-    return said, _took(found, by), left
+    return said, took(found, by), left
 
 
-def _took(found: dict, by: Optional[str]) -> Optional[tuple]:
+def took(found: dict, by: Optional[str]) -> Optional[tuple]:
+    """What a call took, as ((model calls, tokens), who answered); None where none was made."""
     return ((found["tries"], sum(found["tokens"].values())), by) if found["tries"] else None
 
 

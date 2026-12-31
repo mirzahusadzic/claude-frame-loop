@@ -12,13 +12,15 @@ you see       frame-loop · 2 of 2 tasks passed · {time} · {spent}
                 ◦ failures     «{what the lens found}»
                                notes.py:37
                 ◦ security     nothing found in this change
-                ◦ addition     none found
                 ✓ held         checks 1 of 1
                   review       The list keeps the order notes came in. · {spent}
                                Notes leave as files. · {spent}
                                Notes are listed in the order they came and 1 more · {spent}
               Claude goes on with these.
 the session   is told the finding once, in the same turn
+you see       frame-loop · 2 of 2 tasks passed · {time} · {spent}
+                ◦ addition  none found
+                  reviewer  Opus 5.6 at medium
 at rest
 
 you type      thanks, later
