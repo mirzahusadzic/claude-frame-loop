@@ -1,0 +1,33 @@
+{
+ "what": "Where two plans are open an addition names its own, by its first task",
+ "start": {
+  "approved": "one-task",
+  "asked": "The list says how many notes there are.",
+  "size": [165, 190]
+ },
+ "cases": [
+  {"case": "a second plan is approved beside the first",
+   "do": [
+    ["session", [{"propose": "third"}, "It is in the picker."]],
+    ["type", "Notes can be searched."],
+    ["until", "OK, build it"],
+    ["pause", 1.5],
+    ["session", ["Begun."]],
+    ["press", "o"]],
+   "see": ["I approved the plan: 1 task", "Begun."],
+   "seconds": 30,
+   "brief": true},
+  {"case": "the first one ends with an addition, and the report says whose it is",
+   "do": [
+    ["reviews", ["yes"], {"added": [[{"lines": [4], "sentence": "Each count is now printed too."}]]}],
+    ["session", [{"carries": "The list counts its notes"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.insert(0, text)\n\n\ndef count():\n    print(len(notes))\n    return len(notes)\n"}, {"done": "The list counts its notes"}, "Counted."]],
+    ["type", "Go on."]],
+   "see": ["1 of 2 tasks passed · 1 addition", "addition «Each count is now printed too.»", "the plan of «The list says how many notes there are.»"],
+   "not": ["the plan of «Notes can be searched.»"],
+   "seconds": 45},
+  {"case": "/frame-loop names it too",
+   "do": [
+    ["type", "/frame-loop"]],
+   "see": ["1 addition", "the plan of «The list says how many notes there are.»"]}
+ ]
+}

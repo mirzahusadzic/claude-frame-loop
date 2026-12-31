@@ -509,10 +509,20 @@ screen · picker-documents · design finding
 screen · agent-works · code
 screen · picker-documents · code and documents
 screen · report-added · beyond what you approved
-none · kept; tests/test_added_more.py · addition
-none · kept; tests/test_added_more.py · not certain
-none · kept; tests/test_added_more.py · no addition found
-none · kept; tests/test_added_more.py · not examined
+screen · report-added · addition
+screen · report-added · {n} addition{s}
+screen · report-added-partly · {n} possible addition{s}
+screen · report-added-partly · not certain
+screen · report-passed · none found
+screen · report-added-partly · none found in what was reviewed
+screen · report-added-after-an-answer · check still to come
+screen · report-added-partly · checked by commands alone
+screen · report-added-partly · generated
+screen · report-added-partly · no line to show
+screen · report-added · file changed later
+screen · report-added-two-plans · the plan of «{words}»
+screen · report-added-partly · not Claude’s to change
+claude · report-added · leave each as it is until the person asks for a change, and tell them of it
 none · kept; tests/test_added_more.py · approved description not sent
 none · kept; tests/test_added_more.py · a task
 claude · report-added · ADDED_ASK

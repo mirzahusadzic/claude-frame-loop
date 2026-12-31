@@ -440,10 +440,18 @@ only the lenses read documents · accuracy not yet measured · unassigned
 design finding · unassigned
 code · unassigned
 code and documents · unassigned
-addition · unassigned
+{n} addition{s} · unassigned
+{n} possible addition{s} · unassigned
 not certain · unassigned
-no addition found · unassigned
-not examined · unassigned
+none found in what was reviewed · unassigned
+check still to come · unassigned
+checked by commands alone · unassigned
+generated · unassigned
+no line to show · unassigned
+file changed later · unassigned
+the plan of «{words}» · unassigned
+not Claude’s to change · unassigned
+leave each as it is until the person asks for a change, and tell them of it · unassigned
 approved description not sent · unassigned
 a task · unassigned
 ADDED_ASK · unassigned

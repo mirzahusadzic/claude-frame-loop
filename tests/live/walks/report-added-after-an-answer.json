@@ -1,0 +1,43 @@
+{
+ "what": "A plan that ends by the person's own answer is looked at for additions as Claude's next turn ends",
+ "start": {
+  "approved": "two-tasks",
+  "size": [165, 190]
+ },
+ "cases": [
+  {"case": "one step fails for good, so the person is asked, and nothing is said of additions yet",
+   "do": [
+    ["reviews", ["yes", "no"], {"added": [[{"lines": [6], "sentence": "Each export is now kept in a list of its own."}]]}],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, {"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export(kept=[]):\n    kept.append(list(notes))\n    return list(notes)\n    # try 1\n"}, {"done": "Notes leave as files"}, "Try 1 is done.", {"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export(kept=[]):\n    kept.append(list(notes))\n    return list(notes)\n    # try 2\n"}, {"done": "Notes leave as files"}, "Try 2 is done.", {"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export(kept=[]):\n    kept.append(list(notes))\n    return list(notes)\n    # try 3\n"}, {"done": "Notes leave as files"}, "Try 3 is done."]],
+    ["type", "Go on."]],
+   "see": ["Try 3 is done.", "What did not pass", "failed · The export holds each note once."],
+   "not": ["addition"],
+   "times": {"Claude goes on with these.": 2},
+   "seconds": 90},
+  {"case": "their yes ends the plan, and while Claude reads it /frame-loop says the look is still to come",
+   "do": [
+    ["hold"],
+    ["session", ["The plan is finished."]],
+    ["pause", 1.2],
+    ["press", "y"],
+    ["pause", 1.2],
+    ["press", "o"],
+    ["until", "I answered in the picker:"],
+    ["pause", 1],
+    ["type", "/frame-loop"],
+    ["pause", 1.5],
+    ["go"]],
+   "see": ["1 of 2 tasks settled · 1 closed by you · 1 task open", "addition  not reviewed · check still to come"],
+   "seconds": 45},
+  {"case": "that turn's end says what the work added",
+   "do": [
+],
+   "see": ["2 of 2 tasks settled · 1 passed · 1 closed by you · 1 addition", "addition «Each export is now kept in a list of its own.»", "beyond what you approved · 1 model call"],
+   "seconds": 45},
+  {"case": "and /frame-loop from then on",
+   "do": [
+    ["type", "/frame-loop"]],
+   "see": ["1 closed by you · 1 addition", "«Each export is now kept in a list of its own.»"],
+   "not": ["check still to come"]}
+ ]
+}

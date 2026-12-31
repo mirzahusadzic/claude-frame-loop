@@ -32,6 +32,7 @@ SENTENCE = "The list is read again for each note."
 FOUND = {"lines": [1], "sentence": SENTENCE}
 NOTHING = {"lines": [], "sentence": ""}
 NONE = "nothing found in this change"
+ADDITION = f"◦ {words.ADDED['found']} "
 
 
 def answer(rows=(), **lenses):
@@ -57,9 +58,8 @@ def tick(scene, *names):
 
 
 def lines(block):
-    """The block's lines that tell of a lens, the space of its column taken together."""
-    said = told_rows(block)
-    return [line for line in said if line.startswith("◦")]
+    """The block's lines that tell of a lens, the space of its column taken together, and none of the additions."""
+    return [line for line in told_rows(block) if line.startswith("◦") and not line.startswith(ADDITION)]
 
 
 class LensToldTests(unittest.TestCase):

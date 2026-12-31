@@ -8,7 +8,7 @@ import unittest
 
 from reviewed import KEEPS, LISTED, SORTED, answers, asked, ends, planned, states, told
 from routed import MODEL, Router, ended, message
-from scene import told_rows
+from test_lens_told import lines
 
 from frameloop import lens, machine, review, router, words
 
@@ -24,10 +24,6 @@ def says(**lenses):
     """What the stand-in answers to a request that asks the lenses alone."""
     held = told(tokens=110)
     return {**held, "structured_output": {"lenses": lenses}}
-
-
-def lines(block):
-    return [line for line in told_rows(block) if line.startswith("◦")]
 
 
 class Documents(unittest.TestCase):

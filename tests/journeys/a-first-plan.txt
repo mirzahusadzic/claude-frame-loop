@@ -26,6 +26,7 @@ the session   changes the list and declares its piece done
 you see       {spinner} frame-loop · running command 1 of 1 · {time}
 you see       frame-loop · 1 of 1 task passed · {time} · {spent}
                 ✓ passed    1  Notes are listed in the order they came.
+                ◦ addition     none found
                 ✓ held         checks 1 of 1
                   review       The list keeps the order notes came in. · {spent}
                                Notes are listed in the order they came. · {spent}

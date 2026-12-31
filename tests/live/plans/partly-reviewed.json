@@ -1,0 +1,112 @@
+{
+ "title": "Keep and export the notes with a page of help",
+ "items": [
+  {
+   "id": "T1",
+   "words": "Notes are listed in the order they came.",
+   "layer": "user_posture",
+   "role": "commitment",
+   "provenance": "declared",
+   "status": "established"
+  },
+  {
+   "id": "T2",
+   "words": "Notes can be exported.",
+   "layer": "user_posture",
+   "role": "commitment",
+   "provenance": "declared",
+   "status": "established"
+  },
+  {
+   "id": "W1",
+   "words": "A new note goes after the last one.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T1"
+    }
+   ],
+   "check": {
+    "how": "seen"
+   }
+  },
+  {
+   "id": "C1",
+   "words": "The list keeps its order, as test -f pass shows.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T1"
+    }
+   ],
+   "check": {
+    "how": "command",
+    "command": "test -f pass"
+   }
+  },
+  {
+   "id": "W2",
+   "words": "The export holds each note once.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T2"
+    }
+   ],
+   "check": {
+    "how": "seen"
+   }
+  },
+  {
+   "id": "C2",
+   "words": "The page of help is there.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T2"
+    }
+   ],
+   "check": {
+    "how": "command",
+    "command": "test -f README.md"
+   }
+  }
+ ],
+ "order": [
+  {
+   "words": "The list keeps the order notes came in",
+   "carries": [
+    "W1",
+    "C1"
+   ]
+  },
+  {
+   "words": "Notes leave as files",
+   "carries": [
+    "W2"
+   ]
+  },
+  {
+   "words": "The help tells how to export",
+   "carries": [
+    "C2"
+   ]
+  }
+ ]
+}

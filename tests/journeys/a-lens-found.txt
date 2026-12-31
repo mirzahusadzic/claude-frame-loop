@@ -12,6 +12,7 @@ you see       frame-loop · 2 of 2 tasks passed · {time} · {spent}
                 ◦ failures     «{what the lens found}»
                                notes.py:37
                 ◦ security     nothing found in this change
+                ◦ addition     none found
                 ✓ held         checks 1 of 1
                   review       The list keeps the order notes came in. · {spent}
                                Notes leave as files. · {spent}
