@@ -14,7 +14,7 @@ PAGE = (DOCS / "checking.md").read_text("utf-8")
 SHARES = [("The list keeps the order notes came in.", 1, 6_100), ("Notes leave as files.", 1, 6_200)]
 ROWS = [("gap", "The export writes one file per note.\n«The changed lines write every note into one file.»")]
 TASKS = [
-    (1, False, "Notes are listed in the order they came.", "rests", None, []),
+    (1, False, "Notes are listed in the order they came.", "open", words.BLOCK_TO_RUN, []),
     (2, False, "Notes can be exported.", "failed", None, ROWS),
     (3, False, "Notes can be searched.", "open", None, [("undone", "A search finds a note by its words.")]),
 ]

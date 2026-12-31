@@ -29,7 +29,7 @@
     "↳ Keep this row as it stands, closed by you?",
     "OK, save your answers · 1 left to answer"
    ],
-   "not": ["Steps that did not pass", "Claude goes on with these."],
+   "not": ["What did not pass", "Claude goes on with these."],
    "seconds": 45},
   {"case": "a yes closes the row, and Claude reads it with nothing typed",
    "do": [["session", ["The plan is finished."]], ["pause", 1.2], ["press", "y"], ["pause", 0.8], ["press", "o"]],

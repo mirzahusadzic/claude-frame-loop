@@ -16,6 +16,6 @@
    "seconds": 45},
   {"case": "/frame-loop opens it",
    "do": [["type", "/frame-loop"]],
-   "see": ["Steps that did not pass", "↳ Accept this step as it stands, without a review?"]}
+   "see": ["What did not pass", "↳ Accept this as it stands, without a review?"]}
  ]
 }

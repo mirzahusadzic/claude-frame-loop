@@ -602,7 +602,7 @@ Is reading the change enough for this row?
 taken as a risk at approval, since nothing here could settle it
 The check found: {words}. Keep this row as it stands, closed by you?
 Keep this row as it stands, closed by you?
-Accept this step as it stands, without a review?
+Accept this as it stands, without a review?
 End the review of this row, and check it by the command alone?
 Run this command in place of the one there now?
 accepted without a review
@@ -879,7 +879,7 @@ At least one must stay ticked. /frame-loop off stops all reviews.
 To answer
 Risks you take
 Taken out of the plan
-Steps that did not pass
+What did not pass
 ↑ ↓, tab, shift+tab  move between the rows of the group shown, and OK, build it in Decide, round again at either end
 pgup pgdn  move a page up or down the list
 a digit  show the tab of that number, as the bar counts the tabs that hold anything
@@ -982,9 +982,9 @@ With the check on, one review reads each finished step’s code change and answe
 - `command`: something only a run shows, such as tests that pass, an exact number, or old behaviour that stays. It proves only what it tests.
 - `person`: a choice only they can make, such as what a word of theirs means. The check’s words ask them as they approve. The item says what the software does if they say yes, and the review looks for that in your change. A limit they accept in code you leave as it is shows in no change, so it is an unknown.
 - `untouched`: files that must stay as they are.
-- A task with no check passes once all the work under it has. One that no code change shows, as «It comes with a test.», takes the command as its own check, with no work under it for the same. Tests you add unasked need no item.
+- A task passes once the work under it has and, as its plan ends, a review finds it in the plan’s changes. One no code change shows, as «It comes with a test.» or «Old notes stay.», takes a command as its own check, with no work under it, and passes by it. Tests added unasked need no item.
 
-Give each task about what the software does an item checked `seen`, even where commands cover it too. No review reads tests or documents: check those by a command, and never call them verified.
+Give each other task about what the software does an item checked `seen`, even where commands cover it too. No review reads tests or documents: check those by a command, and never call them verified.
 
 Example
 `{"title":"Count the notes","items":[{"id":"T1","words":"The list says how many notes there are.","layer":"user_posture","role":"commitment","provenance":"declared","status":"established"},{"id":"W1","words":"The count follows each note added or removed.","layer":"implementation","role":"implementation","provenance":"proposed","status":"proposed","rests":[{"kind":"item","id":"T1"}],"check":{"how":"seen"}},{"id":"W2","words":"The tests of the count pass.","layer":"evidence","role":"evidence","provenance":"proposed","status":"proposed","rests":[{"kind":"item","id":"T1"}],"check":{"how":"command","command":"python3 -m unittest tests.test_count"}}],"order":[{"words":"The list counts its notes","carries":["W1","W2"]}]}`

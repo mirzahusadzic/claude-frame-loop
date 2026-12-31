@@ -422,8 +422,8 @@ you press     o
 def _two_tasks(band, missing=(), failing=False, reviews=(), lenses=()):
     """The storyboards' plan, laid out, proposed and approved before their first frame, with the check on; the rows
     named in `missing` answered no by the stand-in reviewer and every other yes, or its calls answered as `reviews`
-    says, in turn. `failing`, the first piece's command fails, as the file it looks for is not there. `lenses`, those
-    ticked for the plan beside Scope."""
+    says, in turn, and each task asked about in its own words yes. `failing`, the first piece's command fails, as the
+    file it looks for is not there. `lenses`, those ticked for the plan beside Scope."""
     scene = band.scene
     for name in ("notes.py", "README.md"):
         scene.write(name, (NOTES / "before" / name).read_text("utf-8"))
@@ -504,7 +504,7 @@ def _two_tasks(band, missing=(), failing=False, reviews=(), lenses=()):
 
     return {
         "setup": TWO_TASKS,
-        "claude": {"no": list(missing), **({"reviews": list(reviews)} if reviews else {})},
+        "claude": {"no": list(missing), **({"reviews": list(reviews), "tasks": ["yes"]} if reviews else {})},
         "actions": {
             "lays the request out": lambda: band.propose({"title": fields["title"]}, "p1"),
             "proposes its plan": lambda: band.propose(fields, "p2"),

@@ -18,7 +18,8 @@ What you approve, and what it is made of.
 - **A row.** One line of a plan that says one thing: a task, a piece, or a part of a piece. The agent is asked to
   split a row that says several things ([each row says one thing](proposing.md#n3)).
 - **A task.** Something you asked for, written by the agent as a plain row that you approve. It passes once every piece
-  of work under it has passed, and a check of its own too where it has one ([a task above its pieces](checking.md#n21)).
+  of work under it has, and a review of its own words said yes as its plan ended ([a task above its
+  pieces](checking.md#n21)).
 - **A piece.** A step of the work, under the task it serves. It is checked once, when the agent declares it done
   ([a piece checked once](checking.md#n17)).
 - **A part.** One thing a piece makes so: one thing a person using or running the software could then see, or one thing

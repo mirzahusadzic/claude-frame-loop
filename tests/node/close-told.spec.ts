@@ -9,7 +9,7 @@ import { closingOf, rowsOf } from '../../hooks/band/view'
 import type { Open } from '../../types'
 import { opened, QUIET_FILE, run } from './fixtures'
 
-const KEEP = 'Keep this row as it stands, closed by you?', ACCEPT = 'Accept this step as it stands, without a review?'
+const KEEP = 'Keep this row as it stands, closed by you?', ACCEPT = 'Accept this as it stands, without a review?'
 const task = (words: string, ask = KEEP) => ({ words, of: words, narrows: null, owner: 'parts', step: null, predicts: 'fulfilled', ask,
   ledger: { id: 'UP1', layer: 'user_posture', role: 'commitment', provenance: 'declared', status: 'established', rests: [] } })
 const extra = (words: string, ask = KEEP) => ({ words, of: words, narrows: null, owner: 'work', step: null, predicts: 'fulfilled', ask, ledger: { step: 1, rests: [], parts: [] } })

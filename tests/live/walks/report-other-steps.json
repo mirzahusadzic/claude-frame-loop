@@ -20,7 +20,7 @@
     ["session", [{"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export():\n    return sorted(notes)\n"}, {"done": "Notes leave as files"}, "The export is sorted.", "It is as it was."]],
     ["type", "Sort the export."]
    ],
-   "see": ["The export is sorted.", "1 of 3 tasks passed", "✗ failed 1 Notes are listed in the order they came.", "Steps that did not pass"],
+   "see": ["The export is sorted.", "1 of 3 tasks passed", "✗ failed 1 Notes are listed in the order they came.", "What did not pass"],
    "seconds": 60}
  ]
 }

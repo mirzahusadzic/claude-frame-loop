@@ -29,10 +29,10 @@ flowchart TD
     snap["<b>The snapshot</b><br/>the work as it stands, in a store of frame-loop's own"]
     cmds["<b>Commands</b><br/>for each piece done, and each contract joining one"]
     read["<b>The review</b><br/>one call for each piece done, a yes or no for each row"]
-    tasks["<b>Your tasks</b><br/>each passes once every piece under it has"]
+    tasks["<b>Your tasks</b><br/>as the last piece of their plan is done, one call, each in the words you approved"]
     rules["<b>Path rules</b><br/>against the files as you left them, once the review is done"]
     back["<b>Back to the agent</b><br/>what did not hold, twice at most for a message of yours"]
-    block["<b>Your block</b><br/>the outcome, and in the picker a question about each step the agent cannot clear"]
+    block["<b>Your block</b><br/>the outcome, and in the picker a question about each step or task the agent cannot clear"]
 
     rows --> work --> snap --> cmds
     cmds -. with the check on .-> read
@@ -42,6 +42,7 @@ flowchart TD
     rules --> block
     cmds -. what did not hold .-> back
     read -. what the reviewer said no to .-> back
+    tasks -. a task the reviewer said no to .-> back
     rules -. a rule this turn broke .-> back
     back --> work
 
@@ -49,10 +50,10 @@ flowchart TD
     classDef agent fill:#3584e433,stroke:#3584e4
     classDef code fill:#2ec27e33,stroke:#2ec27e
     classDef model fill:#9141ac33,stroke:#9141ac
-    class rows,tasks,block yours
+    class rows,block yours
     class work,back agent
     class snap,cmds,rules code
-    class read model
+    class read,tasks model
 ```
 
 <p align="center"><em>A turn's end, from your rows to your block. The review runs only with the check on, and what a command, the review or a path rule does not bear out goes back to the agent.</em></p>
@@ -67,7 +68,9 @@ flowchart TD
 4. **Pieces are reviewed** where the check is on, once their commands held, each in one call for its rows and the lenses
    you ticked. A lens with a reviewer of its own gets a call apart, and one asked once per step comes last, where every
    row passed.
-5. **Tasks stand by their pieces.** A task passes once every piece under it has, with no call of its own.
+5. **Your tasks are asked about last.** As the last piece of a plan is done, one more call asks about each task in the
+   words you approved, beside all the plan's changes. Until then a task whose pieces passed reads «done, check still to
+   come».
 6. **Path rules are held** against the files as you left them, so one broken in an earlier turn counts until its files
    are put back.
 7. **What does not hold goes back to the agent**, and you read the outcome in one block.
@@ -84,9 +87,9 @@ against the last commit. Before the first commit it is read against nothing. You
 The reviewer, your commands and frame-loop's own code make a check, and only the reviewer is a model. It sees both what
 changed and the rows the change is held to.
 
-- **The reviewer.** One fresh call for each piece done, by Opus on your own sign-in or by a reviewer you name (see
-  [setup](setup.md#who-reviews)). It sees nothing of the conversation, and nothing of yours is loaded in it (see
-  [trust](trust.md#n37)).
+- **The reviewer.** One fresh call for each piece done and one for a plan's tasks, by Opus on your own sign-in or by a
+  reviewer you name (see [setup](setup.md#who-reviews)). It sees nothing of the conversation, and nothing of yours is
+  loaded in it (see [trust](trust.md#n37)).
 - **A lens's own reviewer,** where you gave it one, makes one call more.
 - **Your commands.** They run first, on your machine as you. Where one of a piece's commands fails, no model is asked
   about that piece.
@@ -239,18 +242,44 @@ What a row or a task can read, and when:
 
 | State | When |
 | --- | --- |
-| passed | the reviewer said yes, or its commands held where they alone check it |
+| passed | the reviewer said yes, for a task as its plan ends, or its commands held where they alone check it |
 | failed | the reviewer said no, no other piece shows it either, and its sentence follows the row; or a command failed |
 | documents, not reviewed | its own work is documents alone, whether the check is on or off |
 | not reviewed | no review could be made, and the reason follows the row; the picker asks you about it (see [what it asks](#what-the-picker-asks-by-itself)) |
 | not read | the review is still to come: no time, cut short, or a file of the piece nobody can read (see [each case](#when-a-check-cannot-run-or-is-switched-off)) |
 | not done | a row whose piece is not done yet |
 | not read, «done, check still to come» | a step declared done, its turn or its check still going on, or a row that passed by another step that changed since |
-| open | a task whose work is not done yet, or a row whose change is too large to review |
+| open | a task whose work is not done yet, or a row whose change is too large to review; or, as «done, check still to come», a task whose plan has a piece to do |
 | open again | you, or a piece not done yet, changed its piece's own lines after its done, or a contract that joins it failed |
 | skipped, the check off | a task whose work is done, and which no review read as the check is off; the head says the switch once |
 | skipped, Scope off | a row, or its task, that no review was asked about, as you ticked other lenses alone |
 | closed by you | you settled it in the picker |
+
+#### Each task, in the words you approved
+
+A piece can pass though the task above it asks for more than the rows of the piece say. So as the last piece of a plan is
+done, each task whose pieces passed is asked about once more, by its own words.
+
+- **What is asked.** Each task in the words you approved and nothing more. One call asks about all tasks of the plan,
+  with a yes or no for each.
+- **Beside which work.** The changes of all the plan's pieces together, as they stand now. What another plan or session
+  wrote, or you by hand between two turns, stands around them as context and is credited to no task.
+- **A yes has to point at a line.** It counts only where it names a line the plan's own pieces changed. Else the task
+  reads "not reviewed", with «review failed (a yes that names no changed line)».
+- **A task that only keeps something as it was** often has no changed line to point at, so it reads "not reviewed" and
+  the picker asks you. Have it checked by a command alone: the task then passes as the command holds, and no review
+  reads its words.
+- **A no fails that task alone.** The agent is sent back for it with the reviewer's sentence, and after two tries the
+  picker asks you.
+- **Never asked twice.** The same words beside the same changes keep their answer. After a mend the changes are others,
+  so one call asks about the plan's tasks again.
+- **Where the changes cannot be shown,** the plan's tasks read "not reviewed" and the picker asks you. That is so where
+  they are more than one review is sent, git cannot show them, or a file over 2 MB was changed outside the plan too.
+- **Where no answer came,** the task stays open, and the next turn's end asks again.
+- **What is not asked about.** A task checked by commands alone, one of documents alone, and one with a row or a piece
+  you closed. Nor is any task with the check or Scope off, or of a plan that an earlier release had finished.
+- **What stays out of the call.** Whatever a review of one piece is never sent, as files with keys, files git hides,
+  tests and documents.
 
 #### Lenses
 
@@ -339,15 +368,15 @@ An answer counts for one row of one plan, over one state of the work.
 - **A pass from before an upgrade.** A row that passed under an earlier release's check stays passed while its piece's
   work stands as it was done. A row that had not passed is told with «no review kept», and is reviewed at its piece's
   next done.
-- <a id="n21"></a>**A task passes once every piece under it has passed.** It takes no call of its own, since you approved
-  those pieces as what the task needs, and it falls with any of them. Where some of them were not reviewed, it reads
-  "not reviewed", never passed.
+- <a id="n21"></a>**A task passes once every piece under it has, and a review of its own words said yes.** It falls with
+  any of them, as you approved those pieces as what the task needs. Where some of them were not reviewed, it reads "not
+  reviewed", never passed.
 - **Passed on its own work.** A task reads "passed" only where a row or command of its own passed. Where you closed each
   of its rows, or took them as risks, it reads "closed by you", whatever else its piece shows.
-- **A task with a check of its own.** A task a piece also checks, by a command or as one of its rows, passes by that
-  check once the work under it has passed.
-- **A task of commands alone.** Where its pieces are checked by commands alone, it passes once those have held. No
-  model is asked but for a lens you ticked.
+- **A task with a check of its own.** A task a piece also checks, by a command or as one of its rows, needs that check
+  to pass too. Where that piece's change is all its plan changed, the answer to the row stands for the task.
+- **A task of commands alone.** Where its pieces are checked by commands alone, it passes once those have held, and no
+  review reads its words. No model is asked but for a lens you ticked.
 - **After a split.** Where a piece too large to review was split, its task also waits until a review read that piece's
   code (see [what a split leaves to be read](proposing.md#what-a-split-leaves-to-be-read)).
 
@@ -361,7 +390,7 @@ What a turn's end found goes two ways: back to the agent while it still has the 
 
 What goes back, and what the agent does with it.
 
-- <a id="n22"></a>**What does not hold goes back to the agent.** A row the reviewer said no to, a piece opened again,
+- <a id="n22"></a>**What does not hold goes back to the agent.** A row or task the reviewer said no to, a piece opened again,
   too large to review or whose command failed, or a contract that broke holds the turn open. So does a path rule broken
   in that turn, and an extra you kept whose own command failed in it, with no task above it.
 - **What holding a turn open means.** The agent goes on by itself with what did not hold. Where you sent a message
@@ -398,17 +427,17 @@ A turn is held open only for what it did itself, and what the agent can mend.
 
 #### What the picker asks by itself
 
-So that you never have to pass a failure on by hand, the picker opens by itself for a step the agent cannot clear. It
-asks one question a step, with what keeps the step from passing under it.
+So that you never have to pass a failure on by hand, the picker opens by itself for a step or a task the agent cannot
+clear. It asks one question each, with what keeps it from passing under it.
 
-- **What it asks about.** A step no review could answer for, as where no model gave an answer. And a step that still
-  does not hold once the agent was sent back twice, or changed nothing when it was.
-- **«Accept this step as it stands, without a review?»** is asked of a step with no review. At your yes it reads "not
-  reviewed" for good, never passed, and its task waits for it no longer.
-- **«Keep this row as it stands, closed by you?»** is asked of a step the reviewer said no to, or whose command failed.
-  Your yes closes it, and it counts as closed by you.
-- **A no leaves the step open.** It is not asked about again, nor sent back to the agent, until its work changes or it
-  fails for another reason.
+- **What it asks about.** A step or a task no review could answer for, as where no model gave an answer. And one that
+  still does not hold once the agent was sent back twice, or changed nothing when it was.
+- **«Accept this as it stands, without a review?»** is asked of a step or a task with no review. At your yes it reads
+  "not reviewed" for good, never passed, and nothing waits for it any longer.
+- **«Keep this row as it stands, closed by you?»** is asked of one the reviewer said no to, or a step whose command
+  failed. Your yes closes it, and it counts as closed by you.
+- **A no leaves it open.** It is not asked about again, nor sent back to the agent, until its work changes or it fails
+  for another reason.
 - **Your answers go to the agent at once,** in one message in your voice, as an OK does. It begins with «I answered in
   the picker» and names each step with what you said of it.
 - **A step that changed since the question** does not take your answer. The agent reads «changed after the question ·
@@ -442,8 +471,8 @@ marks such a row, and the plan shows it to you as «Asked at the end».
 path rule or holds the turn open shows one. So does one where a piece was declared done or opened again:
 
 ```text
-frame-loop · 1 of 3 tasks passed · 1 m 40 s · 2 model calls, 12.3k tokens
-  ✓ passed       1  Notes are listed in the order they came.
+frame-loop · none of 3 tasks passed · 1 m 40 s · 2 model calls, 12.3k tokens
+  · open         1  Notes are listed in the order they came. · done, check still to come
   ✗ failed       2  Notes can be exported.
     ✗ failed        The export writes one file per note.
                     «The changed lines write every note into one file.»
@@ -469,15 +498,16 @@ Claude goes on with these.
   while the head counts them all. Where it sends work back to Claude, it lists each task still to settle.
 - **Then each task,** numbered as the picker numbered them, with its state: passed, failed, not reviewed, open, skipped
   with the check or Scope off, «documents, not reviewed», or closed by you. A task fails only where the reviewer said no
-  to a row under it or a command failed.
+  to it or to a row under it, or a command failed.
 - **Then the rows under it.** Each row of its work that did not hold stands under the task with its own state, and
-  nothing stands under one you closed. The reviewer's sentence stands on a line of its own under its row.
+  nothing stands under one you closed. The reviewer's sentence stands on a line of its own under its row, or under the
+  task it said no to.
 - **Then the lenses you ticked,** each under `◦`: a finding, with the file and its lines under it, or «nothing found in
   this change». A lens with a reviewer of its own names it last.
 - **Then the checks,** commands, path rules and contracts alike: those that held in one count, and each that did not,
   whole.
-- **What each piece took.** Where two or more pieces were reviewed, a line for each stands after the checks under
-  «review», with its own model calls and tokens.
+- **What each review took.** Where two or more were made, a line for each stands after the checks under «review», with
+  its own model calls and tokens. The one of your tasks names the first of them, as «… and 2 more».
 - **Who reviewed** stands last under «reviewer», as «Opus 5.6 at medium», also where you chose nobody. Where another
   model answered in its place, the line says which and why, and that `/frame-loop settings` is where you pick.
 

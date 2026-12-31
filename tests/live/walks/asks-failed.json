@@ -13,7 +13,7 @@
    ],
    "see": [
     "Try 3 is done.",
-    "Steps that did not pass",
+    "What did not pass",
     "failed · A new note goes after the last one.",
     "↳ Keep this row as it stands, closed by you?"
    ],
@@ -30,7 +30,7 @@
     ["press", "Enter"]
    ],
    "see": ["leave the count out", "The count is gone.", "1 of 2 tasks passed"],
-   "not": ["Steps that did not pass"],
+   "not": ["What did not pass"],
    "seconds": 45}
  ]
 }

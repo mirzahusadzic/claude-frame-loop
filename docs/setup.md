@@ -243,9 +243,9 @@ of it before.
 
 #### What a check costs
 
-The check makes one model call for each finished piece that changed code, and one more for each other reviewer you gave
-a lens. It makes them again where a later piece changed a finished one's lines. A plan takes one more where a piece's
-own change does not show a row, or where later pieces replaced all its code.
+The check makes one model call for each finished piece that changed code, one for each other reviewer of a lens, and one
+for your tasks as their plan ends. It makes a piece's calls again where a later piece changed its lines. A
+plan takes one more where a piece's own change does not show a row, or where later pieces replaced all its code.
 
 The check spends your own Claude usage, or your router's account where you picked one of its models.
 
@@ -261,7 +261,8 @@ The check spends your own Claude usage, or your router's account where you picke
 - **Documents** take up to one call more for a piece that changes code and documents, where you let the lenses read
   them. A piece of documents alone then takes one for each reviewer of a lens you ticked.
 - **A piece checked by commands alone** takes no call, until you tick a lens beside Scope.
-- **A task takes no call of its own.** It stands by the pieces under it.
+- **Your tasks take one call a plan,** and one more after each mend. It reads all the plan's changes together, so it
+  takes more tokens than the review of one piece.
 - **Told after.** After each check the head of your block tells what it spent, and `/frame-loop` what the session has
   (see [checking](checking.md#n27)).
 - **Nothing while it is off.** The check is off until you turn it on, and with it off no model is called.

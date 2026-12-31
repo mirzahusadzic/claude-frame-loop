@@ -182,6 +182,7 @@ The text of one review, and what never goes into it.
   few lines where that is long.
 - **A row the piece's own change does not show** goes once more, with the changes of the plan's other finished pieces.
   What still stands of a piece it replaced goes too, finished or not, and all of it is screened in the same way.
+- **As a plan ends,** its tasks go in one call, in the words you approved, with the changes of all its pieces.
 - **What a lens adds.** Its question goes with the same text, and nothing more of your project. A piece checked by
   commands alone is sent too once you tick a lens beside Scope, with the words you approved for those commands.
 - **A reviewer asked once per step** gets one version of a piece, after its rows passed, and never the mend. Another

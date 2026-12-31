@@ -13,10 +13,10 @@
     ["pause", 3],
     ["write", "and then"]
    ],
-   "see": ["Steps that did not pass", "ctrl+x tab, then"],
+   "see": ["What did not pass", "ctrl+x tab, then"],
    "seconds": 45},
   {"case": "the line goes to Claude as a message, and the question stays",
    "do": [["session", ["I read it."]], ["write", " list them"], ["press", "Enter"]],
-   "see": ["and then list them", "I read it.", "Steps that did not pass"]}
+   "see": ["and then list them", "I read it.", "What did not pass"]}
  ]
 }

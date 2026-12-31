@@ -20,10 +20,10 @@
   {"case": "esc closes it, and the line above the prompt says a question waits",
    "do": [["press", "Escape"]],
    "see": ["a question waits"],
-   "not": ["Steps that did not pass"]},
+   "not": ["What did not pass"]},
   {"case": "/frame-loop opens it again",
    "do": [["type", "/frame-loop"]],
-   "see": ["Steps that did not pass", "2 left to answer"]},
+   "see": ["What did not pass", "2 left to answer"]},
   {"case": "a yes to one and a no to the other",
    "do": [["press", "y"], ["press", "n"]],
    "see": ["o: confirm"],
@@ -34,6 +34,6 @@
     "I answered in the picker: 1 The list keeps the order notes came in · accepted without a review 2 Notes leave as files · left open",
     "One is accepted, one stays open."
    ],
-   "not": ["Steps that did not pass"]}
+   "not": ["What did not pass"]}
  ]
 }

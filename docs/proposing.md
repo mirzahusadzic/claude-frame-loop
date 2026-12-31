@@ -228,9 +228,9 @@ Only the first road goes through the reviewer.
   So a row that depends on other files is better checked by a command.
 - **A fix of a promise.** Work that makes the software keep what it already claimed takes a command that fails on the
   old code. The reviewer sees that the lines changed, not that the promise was broken before.
-- **What no review shows.** Your rows are answered from code alone, never from a test or a page, and no comment makes a
-  row true. So a task such as «It comes with a test.» or «It has a heading of its own.» takes a command of its own, such
-  as the whole suite passing or a search for the heading.
+- **What no review shows.** Your rows and tasks are answered from changed code alone, never from a test, a page or what
+  stayed as it was. So a task such as «It comes with a test.» or «Old notes stay.» takes a command as its only check,
+  such as the whole suite passing or a count of the notes.
 - **Work outside the repository,** as another service's settings, is seen by no review either. A command you approve can
   ask that service.
 - **The second road: a command.** A command you approved runs
@@ -317,7 +317,8 @@ rows, is ticked at first. Beside it stand Security, Concurrency and Failures, ea
   [checking](checking.md#documents-for-the-lenses)). It counts for this plan alone, and a new plan starts with it as
   you set it in the settings, off until then.
 - **What they cost** stands under them, as «2 model calls for each finished step», with the most the whole plan can
-  take. Who makes each call, and when a lens adds one, is yours to set (see [setup](setup.md#a-reviewer-for-each-lens)).
+  take, the call about your tasks among it. Who makes each call, and when a lens adds one, is yours to set (see
+  [setup](setup.md#a-reviewer-for-each-lens)).
 - **Over a plan laid out again,** that most counts the steps it keeps too, each that has not passed yet. One that passed
   counts where a reviewer asked once per step has not looked, and one you closed never does.
 - **A reviewer asked once per step** may also look at every version for another lens, and so does see the mend. `d` on
@@ -547,8 +548,12 @@ ways:
 - **Split it.** The agent proposes smaller pieces in its place, and the picker asks «Split «…» into smaller steps, as it
   is too large to review?». Once you approve, the large piece leaves, and the agent makes each new one's edits under it,
   to be reviewed on its own.
-- **Accept it without a review.** The picker asks «Accept this step as it stands, without a review?», which suits a
-  change such as a lockfile. On your yes the piece reads "not reviewed", never passed, and its plan can finish.
+- **Accept it without a review.** The picker asks «Accept this as it stands, without a review?», which suits a change
+  such as a lockfile. On your yes the piece reads "not reviewed", never passed, and its plan can finish.
+
+Either way all the plan's changes together may still come to more than one review is sent. Its tasks then read "not
+reviewed" as the plan ends, and the picker asks you about each (see
+[checking](checking.md#each-task-in-the-words-you-approved)).
 
 #### What a split leaves to be read
 
@@ -558,7 +563,7 @@ line it put in or took out was read by no review, even where each smaller piece 
 - **What you see.** The task's row says how much and where, as «180 lines of a split step, read by no review ·
   north.py:1-90». A file over 2 MB is named whole, as its lines are not told apart.
 - **What the agent does.** It undoes those edits and makes them again under the smaller pieces, so each piece's review
-  is given its own part. The task passes once every such line was read.
+  is given its own part. The task can pass once every such line was read.
 - **What is not counted.** A line you or another piece wrote is none of them, and no smaller piece's review is shown it
   as that piece's change.
 - **By commands alone.** A smaller piece that only commands check is never reviewed, here either. Once it has made its

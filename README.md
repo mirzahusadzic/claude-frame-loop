@@ -40,8 +40,8 @@ command.
 1. You ask for work, and the agent lays your request out as a plan.
 2. You answer the plan's questions, change what is wrong, and approve it whole.
 3. The agent works, saying which piece its work is for, and when each is done.
-4. At the end of a turn that finishes a piece, its commands run and its change is reviewed. A task of yours passes once
-   every piece under it has.
+4. At the end of a turn that finishes a piece, its commands run and its change is reviewed. As the plan ends, a last
+   review holds each task, in the words you approved, against all the plan's changes.
 
 [Proposing](docs/proposing.md) tells steps 1 and 2, [working](docs/working.md) step 3, and
 [checking](docs/checking.md) step 4. [Setup](docs/setup.md) tells what frame-loop needs, [trust](docs/trust.md) whose

@@ -122,7 +122,7 @@ export const LABELS = {
   decideAsks: 'To answer',
   decideRisks: 'Risks you take',
   decideLeaves: 'Taken out of the plan',
-  decideSteps: 'Steps that did not pass',
+  decideSteps: 'What did not pass',
   help: [
     '↑ ↓, tab, shift+tab  move between the rows of the group shown, and OK, build it in Decide, round again at either end',
     'pgup pgdn  move a page up or down the list',
@@ -268,11 +268,11 @@ export const LABELS = {
     'as they approve. The item says what the software does if they say yes, and the review looks for that in your ' +
     'change. A limit they accept in code you leave as it is shows in no change, so it is an unknown.\n' +
     '- `untouched`: files that must stay as they are.\n' +
-    '- A task with no check passes once all the work under it has. One that no code change shows, as «It comes with ' +
-    'a test.», takes the command as its own check, with no work under it for the same. Tests you add unasked need no ' +
-    'item.\n\n' +
-    'Give each task about what the software does an item checked `seen`, even where commands cover it too. No review ' +
-    'reads tests or documents: check those by a command, and never call them verified.\n\n' +
+    '- A task passes once the work under it has and, as its plan ends, a review finds it in the plan’s changes. One ' +
+    'no code change shows, as «It comes with a test.» or «Old notes stay.», takes a command as its own check, with ' +
+    'no work under it, and passes by it. Tests added unasked need no item.\n\n' +
+    'Give each other task about what the software does an item checked `seen`, even where commands cover it too. No ' +
+    'review reads tests or documents: check those by a command, and never call them verified.\n\n' +
     'Example\n' +
     '`{"title":"Count the notes","items":[{"id":"T1","words":"The list says how many notes there are.","layer":' +
     '"user_posture","role":"commitment","provenance":"declared","status":"established"},{"id":"W1","words":"The count ' +

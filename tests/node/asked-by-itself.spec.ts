@@ -11,7 +11,7 @@ import { footPieces, groupsOf, paneScreen, plain, rowsOf } from '../../hooks/ban
 import type { Open, Picker } from '../../types'
 import { dropped, opened, PIECES_FILE, proposed, run } from './fixtures'
 
-const ACCEPT = 'Accept this step as it stands, without a review?'
+const ACCEPT = 'Accept this as it stands, without a review?'
 const CLOSE = 'Keep this row as it stands, closed by you?'
 const step = (words: string, ask: string, part: string) => ({
   words, of: 'Notes stay in order.', narrows: null, owner: 'work', step: { maker: 'ledger', lines: [part] }, predicts: 'fulfilled', ask,

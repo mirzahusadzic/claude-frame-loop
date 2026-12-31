@@ -13,7 +13,7 @@
    ],
    "see": [
     "Try 3 is done.",
-    "Steps that did not pass",
+    "What did not pass",
     "failed · A new note goes after the last one.",
     "↳ Keep this row as it stands, closed by you?"
    ],
@@ -27,7 +27,7 @@
     ["press", "o"]
    ],
    "see": ["I answered in the picker: 1 The list keeps the order notes came in · closed", "The step is closed, so I leave it."],
-   "not": ["Steps that did not pass"],
+   "not": ["What did not pass"],
    "told": ["I answered in the picker:"]},
   {"case": "the next message says nothing of it again",
    "do": [["session", ["The export is next."]], ["type", "What is next?"]],

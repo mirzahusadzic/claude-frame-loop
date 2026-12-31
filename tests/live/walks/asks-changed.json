@@ -8,7 +8,7 @@
     ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "It is done."]],
     ["type", "Go on."]
    ],
-   "see": ["Accept this step as it stands, without a review?"],
+   "see": ["Accept this as it stands, without a review?"],
    "seconds": 45},
   {"case": "Claude changes the step while the question is open, and the answer says so",
    "do": [
@@ -17,7 +17,7 @@
     ["until", "sleep 6"],
     ["pause", 1.5],
     ["type", "/frame-loop"],
-    ["until", "Accept this step"],
+    ["until", "Accept this as"],
     ["pause", 1.5],
     ["press", "y"], ["pause", 0.5], ["press", "o"]
    ],
@@ -31,7 +31,7 @@
     ["session", [{"done": "The list keeps the order notes came in"}, "It is done again."]],
     ["type", "Finish it."]
    ],
-   "see": ["It is done again.", "Accept this step as it stands, without a review?"],
+   "see": ["It is done again.", "Accept this as it stands, without a review?"],
    "seconds": 45}
  ]
 }

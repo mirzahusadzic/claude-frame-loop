@@ -907,7 +907,7 @@ RECOIL_DISMISS = "The check found: {words}. Keep this row as it stands, closed b
 CLOSE_ASK = "Keep this row as it stands, closed by you?"
 # A step whose change is past what a review reads, taken by the person as it stands: its ground, which tells it apart
 # from a row closed, so it is told not reviewed and never closed or passed.
-ACCEPT_ASK = "Accept this step as it stands, without a review?"
+ACCEPT_ASK = "Accept this as it stands, without a review?"
 # A check changed by `amend`, by how the row was checked: each its own question, since a review that ends takes with it
 # what it would find later, and a command only gives way to another.
 AMEND_ENDS = "End the review of this row, and check it by the command alone?"

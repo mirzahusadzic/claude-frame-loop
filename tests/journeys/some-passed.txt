@@ -6,8 +6,8 @@ the session   declares both pieces done, with the check on
 
 you see       {spinner} frame-loop · running command 1 of 1 · {time}
 you see       {spinner} frame-loop · checking this turn's work · {spent so far, where any} · {time}
-you see       frame-loop · 1 of 2 tasks passed · {time} · {spent}
-                ✓ passed    1  Notes are listed in the order they came.
+you see       frame-loop · none of 2 tasks passed · {time} · {spent}
+                · open      1  Notes are listed in the order they came. · done, check still to come
                 ✗ failed    2  Notes can be exported.
                   ✗ failed     The export writes one file per note.
                                «{what the reviewer said}»

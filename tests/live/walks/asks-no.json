@@ -11,7 +11,7 @@
     ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "The order is kept."]],
     ["type", "Go on."]
    ],
-   "see": ["2 model calls", "Steps that did not pass", "↳ Accept this step as it stands, without a review?"],
+   "see": ["2 model calls", "What did not pass", "↳ Accept this as it stands, without a review?"],
    "not": ["Claude goes on with these."],
    "seconds": 45},
   {"case": "a no is marked under the row",
@@ -22,17 +22,17 @@
    "do": [["session", ["It stays open."]], ["pause", 1.2], ["press", "o"]],
    "see": ["I answered in the picker: 1 The list keeps the order notes came in · left open", "It stays open."],
    "told": ["I answered in the picker:"],
-   "not": ["Steps that did not pass"]},
+   "not": ["What did not pass"]},
   {"case": "a message about something else asks nothing",
    "do": [["session", ["The file is called notes.py."]], ["type", "What is the file called?"]],
    "see": ["The file is called notes.py."],
-   "not": ["Steps that did not pass"]},
+   "not": ["What did not pass"]},
   {"case": "changed and still with no answer, it is asked about again",
    "do": [
     ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\nCOUNT = 0\n"}, {"done": "The list keeps the order notes came in"}, "It counts now."]],
     ["type", "Count them too."]
    ],
-   "see": ["It counts now.", "Steps that did not pass", "↳ Accept this step as it stands, without a review?"],
+   "see": ["It counts now.", "What did not pass", "↳ Accept this as it stands, without a review?"],
    "seconds": 45},
   {"case": "a check that passes it lets the question go",
    "do": [
@@ -41,7 +41,7 @@
     ["type", "Start it at one."]
    ],
    "see": ["1 of 2 tasks passed"],
-   "not": ["Steps that did not pass"],
+   "not": ["What did not pass"],
    "seconds": 45}
  ]
 }

@@ -14,14 +14,15 @@ you see       frame-loop · 1 of 2 tasks passed · 1 not reviewed · {time} · {
                 ✓ held             checks 1 of 1
                   review           The list keeps the order notes came in. · {spent}
                                    Notes leave as files. · {calls}
+                                   Notes are listed in the order they came. · {spent}
 the session   is sent nothing back
 at rest
 you see        frame-loop · shop
                [1: Decide 1]
-               Steps that did not pass
+               What did not pass
                ❯ 1  Notes leave as files.                                            │ Review
                    not reviewed · review gave no answer                              │
-                   ↳ Accept this step as it stands, without a review?                │
+                   ↳ Accept this as it stands, without a review?                     │
                  OK, save your answers · 1 left to answer
                y: yes · n: no · enter: change · d: details · esc: close
 

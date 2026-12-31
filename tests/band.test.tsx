@@ -4404,7 +4404,7 @@ test('an OK kept as the band was reloaded is asked for again, in the project it 
 
 // What the hooks leave the person to settle: the ask in the machine folder, named by the session's live file.
 const LIVE_AT = `${FOLDER}/live/s1.json`, askAt = (id: string) => `${FOLDER}/proposals/${id}.json`
-const KEPT_BACK = 'not reviewed · line held back (an AWS key) · keep.py:1', SETTLE = 'Accept this step as it stands, without a review?'
+const KEPT_BACK = 'not reviewed · line held back (an AWS key) · keep.py:1', SETTLE = 'Accept this as it stands, without a review?'
 const asking = (id: string, ...words: string[]) => JSON.stringify({
   id, kind: 'settle', place: '', title: 'settle', reason: null, holds: [],
   items: words.map(said => ({ words: said, of: '', narrows: null, owner: 'work', step: null, predicts: 'fulfilled', ask: SETTLE, ledger: { step: 1, rests: [], parts: [] } })),
