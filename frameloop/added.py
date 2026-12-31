@@ -31,6 +31,7 @@ from frameloop import (
 )
 
 MOST = 5  # the additions one answer may name
+UNSENT = (intent.TEST, intent.DOC)  # why a file is left out of every review
 FINDING = {
     "type": "object",
     "additionalProperties": False,
@@ -230,7 +231,7 @@ def _theirs(seen: hooks.Seen) -> Theirs:
             if sign == "+" and lines.setdefault(path, set()) is not None:
                 lines[path].add(line.strip())
         lines.update({path: None for path, why in left.items() if why == "secret"})
-        if text or any(why not in (intent.TEST, intent.DOC) for why in left.values()):
+        if text or any(why not in UNSENT for why in left.values()):
             coded.add(cid)
     return Theirs(lines, every, frozenset(coded))
 
@@ -351,6 +352,38 @@ def _found(said, text: str, certain: bool) -> tuple[list, bool]:
         else:
             found.append({"sentence": sentence, "lines": put, "at": [at[n - 1] for n in put], "certain": certain})
     return found, formed
+
+
+# What is told of it.
+
+
+class Standing(NamedTuple):
+    """What the records say the work of one plan at its end added: its `record`, None while the answer is still to
+    come; and by path, why each file is left out of it, but tests and documents, which no review is ever sent."""
+
+    plan: str
+    record: Optional[dict]
+    left: dict
+
+
+def due(seen: hooks.Seen) -> set:
+    """The plans at their end whose work is still to be asked about as it stands now."""
+    looks = [_look(seen, plan) for plan in _ending(seen)]
+    return {look.plan for look in looks if look and not _settled(review.kept(seen.where, look.plan, look.address))}
+
+
+def standing(seen: hooks.Seen) -> list[Standing]:
+    """What stands of each plan at its end, only what was asked of the very work and approval that stand now: so
+    nothing of what was found before a repair, or before the person changed what they approved."""
+    found = []
+    for look in (_look(seen, plan) for plan in _ending(seen)):
+        if look is None:
+            continue
+        record = review.kept(seen.where, look.plan, look.address)
+        record = record if record is not None and "added" in record else None
+        left = record["left"].items() if record is not None else ()
+        found.append(Standing(look.plan, record, {path: why for path, why in left if why not in UNSENT}))
+    return found
 
 
 # The record.

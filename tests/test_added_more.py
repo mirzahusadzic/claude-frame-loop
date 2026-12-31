@@ -4,7 +4,6 @@ that changed, work nobody can show, and what no report, task or session is told 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import json
-import re
 import unittest
 from unittest import mock
 
@@ -152,7 +151,7 @@ class HeldBackTests(Case):
             self.assertNotIn("4417", json.dumps(added_asked(scene)))
             self.assertEqual(kept(scene)[0]["unread"], [KEEPS])
 
-    def test_a_plan_that_commands_alone_check_is_asked_nothing_and_kept_as_not_examined(self):
+    def test_a_plan_that_commands_alone_check_is_asked_nothing_and_kept_as_not_reviewed(self):
         items = [entry("C1", "The search passes its tests.", by_command("Run them.", "true"), T)]
         scene = self.ended(items, [(STEP, ["C1"])], (STEP, "search.js", SAVING))
         self.assertEqual(
@@ -183,7 +182,7 @@ class HeldBackTests(Case):
         self.assertNotIn(KEY, json.dumps([held, sent]))
         self.assertEqual((held["kept"], held["added"][0]["certain"]), ([words.ADDED["task"]], False))
 
-    def test_a_step_commands_alone_check_that_changed_no_code_leaves_nothing_unexamined(self):
+    def test_a_step_commands_alone_check_that_changed_no_code_leaves_nothing_unreviewed(self):
         items = [R, entry("C1", "The search passes its tests.", by_command("Run them.", "true"), T)]
         order = [(STEP, ["R1"]), (KEEPS, ["C1"])]
         scene = self.ended(items, order, (STEP, "search.js", CLEAN), (KEEPS, "test_search.py", "TESTED = 1\n"))
@@ -283,7 +282,7 @@ class AskedTests(Case):
             self.assertFalse(added.near(hooks.see(scene.project)))
 
 
-class NotExaminedTests(Case):
+class NotReviewedTests(Case):
     def one(self, text=SAVING):
         scene = laid(self, [R], [(STEP, ["R1"])])
         made(scene, (STEP, "search.js", text))
@@ -363,20 +362,6 @@ def locked(*given):
 ASK = added.ask
 
 
-class ToldTests(Case):
-    def test_the_report_counts_the_call_and_neither_it_nor_the_session_is_told_a_finding(self):
-        told = []
-        for text in (CLEAN, SAVING):
-            scene = laid(self, [R], [(STEP, ["R1"])])
-            made(scene, (STEP, "search.js", text))
-            out, block = ends(scene)
-            told.append((out, block, scene.hook("UserPromptSubmit", prompt="Go on."), hooks.frame_told(scene.project)))
-        one, other = (re.sub(r"\b\d+ s\b", "n s", json.dumps(each)) for each in told)  # the time each took aside
-        self.assertEqual(one, other)
-        self.assertIn("3 model calls", told[0][1])
-        self.assertIn(words.ADDED["step"], told[0][1])
-
-
 class ListedTests(Case):
     def listed(self, scene):
         """What the maintainer's list says of what was added, its head without who answered and what it took."""
@@ -386,7 +371,7 @@ class ListedTests(Case):
         end = next((n for n, line in enumerate(lines) if n > at and not line.startswith(" ")), len(lines))
         return [" · ".join(lines[at].split(" · ")[:3]), *lines[at + 1 : end]]
 
-    def test_each_addition_is_listed_with_all_that_was_not_examined_or_not_sent(self):
+    def test_each_addition_is_listed_with_all_that_was_not_reviewed_or_not_sent(self):
         run_, more = "test -n made-up-place", entry("C2", "It loads.", by_command("Load it.", "true"), T)
         items = [R, entry("C1", f"It saves as {run_} shows.", by_command("Run it.", run_), T), more]
         scene = laid(self, items, [(STEP, ["R1", "C1"]), (KEEPS, ["C2"])])
@@ -401,22 +386,22 @@ class ListedTests(Case):
             [
                 "frame-loop reviews · beyond what you approved · opus",
                 "  addition · «The search now saves each query in the browser.» · search.js:2 · not certain",
-                "  not examined · Saving is there.",
-                "  not examined · b.md · doc",
-                "  not examined · a.key · key",
-                "  not examined · test_a.py · test",
-                "  approved description not sent · The search is written.",
+                "  addition · not reviewed · Saving is there.",
+                "  addition · not reviewed · b.md · doc",
+                "  addition · not reviewed · a.key · key",
+                "  addition · not reviewed · test_a.py · test",
+                "  addition · approved description not sent · The search is written.",
             ],
         )
 
     def test_nothing_found_reads_otherwise_than_nothing_said(self):
         head = "frame-loop reviews · beyond what you approved · "
         scene = self.ended([R], [(STEP, ["R1"])], (STEP, "search.js", CLEAN))
-        self.assertEqual(self.listed(scene), [head + "opus", "  no addition found"])
+        self.assertEqual(self.listed(scene), [head + "opus", "  addition · none found"])
         with mock.patch.object(added, "_less", side_effect=OSError):
             scene = self.ended([R], [(STEP, ["R1"])], (STEP, "search.js", CLEAN))
         why = words.REVIEW_BROKEN.format(error="OSError")
-        self.assertEqual(self.listed(scene), [head + why, f"  not examined · {why}"])
+        self.assertEqual(self.listed(scene), [head + why, f"  addition · not reviewed · {why}"])
 
 
 if __name__ == "__main__":

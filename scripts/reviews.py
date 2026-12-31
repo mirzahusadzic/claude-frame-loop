@@ -6,7 +6,7 @@ Each review, the oldest first, starts with its step's words, who answered it and
 Each of its rows then follows with the review's answer, the row's words and the one sentence the review gives, and
 each lens it asked with what that found. The rows its own change did not show follow, as the plan's other steps show
 them. What was asked once as a plan ended, what its work added beyond what its person approved, stands among them with
-each addition and what was not examined. The attempts of the reviewers asked once per step come last, each with the
+each addition and what was not reviewed. The attempts of the reviewers asked once per step come last, each with the
 version it saw. It calls no model and writes nothing.
 """
 

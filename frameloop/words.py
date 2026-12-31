@@ -1155,14 +1155,20 @@ LENS_DOCUMENTS = (  # after the instruction of the lenses, where what the step c
     "software does."
 )
 # What a plan's work added beyond what the person approved: what the call about it is named by, in a report's spend and
-# in the list for a maintainer; and how that list names a finding, one beside an approved description that was not sent,
-# and what was not examined.
+# in the list for a maintainer; how many there are, for a report's head; and each row about it, what it adds after the
+# reviewer's sentence and what was not reviewed. Never «extra», which is work the person agreed to keep.
 ADDED = {
     "step": "beyond what you approved",
     "found": "addition",
-    "unsure": "not certain",
-    "none": "no addition found",
-    "unread": "not examined",
+    "some": "{n} addition{s}",
+    "maybe": "{n} possible addition{s}",
+    "unsure": "not certain",  # an approved description was not sent, which may allow it
+    "none": "none found",
+    "part": "none found in what was reviewed",
+    "due": "check still to come",
+    "alone": "checked by commands alone",
+    "generated": "generated",
+    "unlined": "no line to show",
     "kept": "approved description not sent",
     "task": "a task",
 }
@@ -2095,28 +2101,63 @@ def held_back(paths: list) -> tuple:
     return FOUND["withheld"], listed(paths), []
 
 
+def added_count(stand: list) -> list[str]:
+    """How many additions stand, for a report's head, those that approved words not sent may allow counted apart: each
+    of `stand` is what the records say of one plan (`added.Standing`)."""
+    each = [one for held in stand if held.record for one in held.record["added"] or ()]
+    sure = sum(1 for one in each if one["certain"])
+    counted = (("some", sure), ("maybe", len(each) - sure))
+    return [_many(n, ADDED[key]).format(n=n) for key, n in counted if n]
+
+
+def added_rows(stand: list, but: list = ()) -> list[tuple]:
+    """What a report says of the additions, each row as (what it says, the facts after it): every addition in the
+    reviewer's words with where it stands; that none was found, of what was reviewed alone where a part was not; then
+    what was not reviewed, with why, but the files in `but`, which the same report names already. Tests and documents
+    are named nowhere, as no review is ever sent them, so a plan of those alone has no row."""
+    return [row for held in stand for row in _added_rows(held, but)]
+
+
+def _added_rows(held, but: list) -> list[tuple]:
+    record = held.record
+    if record is None:
+        return [(STATE_NOT_REVIEWED, [ADDED["due"]])]
+    found = []
+    for each in record["added"] or ():
+        found.append(
+            (sentence(each["sentence"]), [places(each["at"]), *([] if each["certain"] else [ADDED["unsure"]])])
+        )
+    why, left = record["why"], {}
+    if why not in (None, ADDED_UNNAMED, ADDED_ALONE, REVIEW_NO_CODE):  # nothing of it was looked at
+        return [(STATE_NOT_REVIEWED, [why])]
+    for path, reason in held.left.items():
+        left.setdefault(ADDED.get(reason, FOUND["withheld"]), []).append(path)
+    apart = [(STATE_NOT_REVIEWED, [why])] if why == ADDED_UNNAMED else []
+    apart += [(STATE_NOT_REVIEWED, [listed(record["unread"]), ADDED["alone"]])] if record["unread"] else []
+    for reason, paths in sorted(left.items()):
+        named = [path for path in sorted(paths) if path not in but]
+        apart += [(STATE_NOT_REVIEWED, [listed(named), reason])] if named else []
+    if why is None and not found:
+        found.append((ADDED["part" if record["unread"] or left else "none"], []))
+    return [*found, *apart]
+
+
 def reviews_added(held: dict) -> list[str]:
     """What is kept of what a plan's work added, a line each: every addition in the reviewer's words with where it
-    stands, or that none was found; then what was not examined, all of it where nothing says what there is, each step
+    stands, or that none was found; then what was not reviewed, all of it where nothing says what there is, each step
     whose code went to nobody and the files no reviewer was sent, by why; and each step an approved description of
-    which was not sent. That nothing was found is said only of what was examined."""
-    found = [
-        [
-            ADDED["found"],
-            sentence(each["sentence"]),
-            places(each["at"]),
-            *([] if each["certain"] else [ADDED["unsure"]]),
-        ]
-        for each in held["added"] or ()
-    ]
+    which was not sent. That nothing was found is said only of what was reviewed."""
+    found = []
+    for each in held["added"] or ():
+        found.append([sentence(each["sentence"]), places(each["at"]), *([] if each["certain"] else [ADDED["unsure"]])])
     found += [] if held["why"] or found else [[ADDED["none"]]]
-    found += [[ADDED["unread"], held["why"]]] if held["why"] else []
-    found += [[ADDED["unread"], inert(step)] for step in held["unread"]]
+    found += [[STATE_NOT_REVIEWED, held["why"]]] if held["why"] else []
+    found += [[STATE_NOT_REVIEWED, inert(step)] for step in held["unread"]]
     left = held["left"]
     for why in sorted(set(left.values())):
-        found.append([ADDED["unread"], listed(sorted(path for path in left if left[path] == why)), inert(why)])
+        found.append([STATE_NOT_REVIEWED, listed(sorted(path for path in left if left[path] == why)), inert(why)])
     found += [[ADDED["kept"], inert(step)] for step in held["kept"]]
-    return [f"  {SEP.join(line)}" for line in found]
+    return [f"  {SEP.join([ADDED['found'], *line])}" for line in found]
 
 
 def reviews_row(row: dict) -> str:
@@ -2416,21 +2457,25 @@ def pieces_block(
     by: list = (),
     looked: list = (),
     back: list = (),
+    stand: list = (),
+    told: list = (),
 ) -> str:
     """What the person reads at a turn's end in a plan, and the session too where the turn is held open. The head counts
-    all their tasks, as `_tasks_head` says, with the time and the spend where anything was `read`. Then each of `tasks`
-    whose number is `listed`, every one where none is given, as (its number, whether it is an extra, its words, its
-    state, a detail or none, and the rows under it that did not hold as (outcome, words)), the state one of TASK_STATES,
-    a task the person closed on its line alone; then what each lens of `looked` said (`lens_lines`), and the files held
-    `back` from what was reviewed, by name, which no row and no lens was answered from; then the checks
-    that held as one count, and each that did not as a row whole; and with `held_open`, that Claude goes on with these,
-    else after each task failed the person's way on. With the check `off`, the head says so, whatever failed; where it
-    spent and `unbought` no row of what it read passed, the head says that after the spend. What each of `shares`, a
-    step's words with its calls and tokens, took stands under them, only where two or more add up to all that was spent,
-    and last who reviewed, a line for each of `by`. The words of all of it start in one column (`_laid`), what
-    a reviewer or a lens said on a line of its own under what it is about. Nothing is cut, and nothing padded after the
-    words."""
+    all their tasks, as `_tasks_head` says, and beside them every addition of the plans in `stand`, which changes none
+    of them, with the time and the spend where anything was `read`. Then each of `tasks` whose number is `listed`, every
+    one where none is given, as (its number, whether it is an extra, its words, its state, a detail or none, and the
+    rows under it that did not hold as (outcome, words)), the state one of TASK_STATES, a task the person closed on its
+    line alone; then what each lens of `looked` said (`lens_lines`), and the files held `back` from what was reviewed,
+    by name, which no row and no lens was answered from; what the work of the plans in `told` added, a row each
+    (`added_rows`); then the checks that held as one count, and each that did not as a row whole; and with `held_open`,
+    that Claude goes on with these, else after each task failed the person's way on. With the check `off`, the head says
+    so, whatever failed; where it spent and `unbought` no row of what it read passed, the head says that after the
+    spend. What each of `shares`, a step's words with its calls and tokens, took stands under them, only where two or
+    more add up to all that was spent, and last who reviewed, a line for each of `by`. The words of all of it start in
+    one column (`_laid`), what a reviewer or a lens said on a line of its own under what it is about. Nothing is cut,
+    and nothing padded after the words."""
     head = [BLOCK_NAME, *([_tasks_head(tasks)] if tasks else [])]  # no task here, as every plan waits apart: no count
+    head += added_count(stand)
     head += [BLOCK_SKIPPED] if off or any(each[3] == "off" for each in tasks) else []  # as the band says it, once
     head += [duration(spent.seconds), spend(spent)] if read and spent.calls else []  # answers kept before cost none
     head += [NOTHING_BOUGHT] if read and unbought else []
@@ -2448,6 +2493,7 @@ def pieces_block(
     if back:
         state, paths, _ = held_back(back)
         found.append((LENS_MARK, state, "", paths, []))
+    found += [(LENS_MARK, ADDED["found"], "", *_beneath(said, facts)) for said, facts in added_rows(told, back)]
     held = [each for each in holds if each[1] == "held" and not each[3] and not each[4]]
     if held:
         found.append((BLOCK_HOLD_MARKS["held"], STATE_HOLDS, "", BLOCK_CHECKS.format(n=len(held), m=len(holds)), []))
@@ -2456,8 +2502,8 @@ def pieces_block(
             mark, state, said, whys = hold_row(*each)
             found.append((mark, state, "", said, whys))
     whole = (sum(calls for _, calls, _ in shares), sum(used for _, _, used in shares))
-    told = shares if len(shares) > 1 and whole == (spent.calls, spent.tokens) else ()
-    for n, (said, calls, used) in enumerate(told):  # a line a step, its cost after its words; named before the first
+    apart = shares if len(shares) > 1 and whole == (spent.calls, spent.tokens) else ()
+    for n, (said, calls, used) in enumerate(apart):  # a line a step, its cost after its words; named before the first
         found.append((" ", "" if n else WHO["review"], "", said, [spent_said(used, calls)]))
     for each in by:
         state, _, who = _unnamed(REVIEWER_SET.format(who=each)).partition(SEP)

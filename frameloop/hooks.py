@@ -1409,9 +1409,9 @@ def _stop(
                 )
                 if recorded:
                     ran = [*hold.checks(seen.tree, seen.ticks, changed, seen.sets, ruled), *done_checks]
-                    asked = _ask_whole(seen, commit, kept_at, ran, finished, event, deadline)
+                    asked, beyond_ = _ask_whole(seen, commit, kept_at, ran, finished, event, deadline)
                     if asked is not None:
-                        block["whole"] = asked.given
+                        block["whole"], block["beyond"] = asked.given, beyond_
                         block["shares"] = [*block.get("shares", ()), *((said, *t) for said, (t, _) in asked.spent)]
                         block["by"] = [
                             *dict.fromkeys([*block.get("by", ()), *(by for _, (_, by) in asked.spent if by)])
@@ -1444,7 +1444,7 @@ def _stop(
             elif seen.tree.frames and judge:  # a piece done with the check off is owed: read once the check is on
                 owed = [list(key) for key in sorted(steps.owed_of(_recorded(where)) | _rows_of(seen.tree, judge))]
         block["ruled"] = rules_broke  # a path rule this turn broke sends it back, once
-        block["others"] = _in_others_hands(seen, session)
+        block["others"], beyond = _in_others_hands(seen, session), block.get("beyond", set())
         unapproved = _unapproved(seen, session, changed, now, waited)
         # only what this turn did sends back what stays open: its own change, a piece it declared done, or a row owed
         # to it that it read now and that did not pass, or a path rule it broke; a carry is no act, said now or left
@@ -1513,7 +1513,7 @@ def _stop(
                 )
                 rowed = _fresh(_turn_faults(seen, checks, gone, hidden, rowed=True), told_before)  # a standing one once
                 heading = _pieces_block(seen, took, [], [], [], None, False, set())[0]
-                if touched or holds or failure or held_open:  # it checked something: the tasks it touched
+                if touched or holds or failure or held_open or beyond:  # it checked something: the tasks it touched
                     parts_ = block.get("parts")
                     person, ways = _pieces_block(
                         seen,
@@ -1531,6 +1531,7 @@ def _stop(
                         block["others"] | settle.left(seen),
                         held_back(seen),
                         theirs_,
+                        beyond,
                     )
                     aside = [*aside, *ways]  # the session's way to close each task the person is told to ask about
                     waited = [*filter(None, [_failed_work(unapproved)]), *undeclared_]  # work while one waited, first
@@ -1599,7 +1600,7 @@ def _stop(
                 )
                 rowed = _fresh([*words.check_faults(checks, rowed=True), *_open_faults(seen, ran)], told_before)
                 heading = _pieces_block(seen, took, [], [], [], None, False, set())[0]
-                if touched or checks or failure or held_open:  # it checked something
+                if touched or checks or failure or held_open or beyond:  # it checked something
                     held_ = _held_rows(seen, checks)
                     parts_ = block.get("parts")
                     person, ways = _pieces_block(
@@ -1618,6 +1619,7 @@ def _stop(
                         block["others"] | settle.left(seen),
                         held_back(seen),
                         theirs_,
+                        beyond,
                     )
                     aside = [*aside, *ways]
                     person = words.alerted(person, [*aways, *written, *rowed])  # faults, last
@@ -1958,20 +1960,22 @@ def see(
 
 def _ask_whole(
     seen: Seen, commit: Optional[str], tree: str, checks: list, finished: dict, event: dict, ends
-) -> Optional[tuple]:
+) -> tuple[Optional[tuple], set]:
     """Each plan whose last step ended now asked about, task by task in its own words (`whole.ask`), then for what its
-    work added beyond what the person approved (`added.ask`), of which what the call took alone is told. The frame is
-    as the reviews of this turn's end left it, with what its commands gave; None where no plan is near its end. The
-    person's word is taken anew, as for what is told next, or a step they settled in this turn would hold its plan a
-    turn."""
+    work added beyond what the person approved (`added.ask`), with the plans it was still to be asked of that a report
+    has a row for, whatever came of it. The frame is as the reviews of this turn's end left it, with what its commands
+    gave; None where no plan is near its end. The person's word is taken anew, as for what is told next, or a step they
+    settled in this turn would hold its plan a turn."""
     if not whole.near(seen) and not added.near(seen):
-        return None
+        return None, set()
     lasts = _lasts_after(seen, checks, _done_words(seen, finished))
     at = _newest_work(seen.project, seen.where, commit, tree)
     seen = see(seen.project, at, watch.trust(seen.where), lasts=lasts)
     asked = whole.ask(seen, event, ends)
+    due = added.due(seen)
     more = [(words.ADDED["step"], (took, None)) for took in added.ask(seen, event, ends)]
-    return asked._replace(spent=(*asked.spent, *more))
+    beyond = {each.plan for each in added.standing(seen) if each.plan in due and words.added_rows([each])}
+    return asked._replace(spent=(*asked.spent, *more)), beyond
 
 
 def _unmade(project: Path, where: Path, tree: claims.Tree, now: str, shown: dict) -> dict:
@@ -2387,6 +2391,7 @@ def _pieces_block(
     others: set = frozenset(),
     held_back: set = frozenset(),
     theirs: set = frozenset(),
+    beyond: set = frozenset(),
 ) -> tuple[str, list[str]]:
     """The person's block at a turn's end in a root of pieces, one line a task of theirs: its state, and under it each
     row the review said no to with its sentence, or a step open again, failed, not done or not reviewed; then what each
@@ -2394,7 +2399,8 @@ def _pieces_block(
     no check ran in the turn, what each review took by `shares`, and who reviewed by `by`. With `touched`, the tasks
     listed are those it names, and where the turn is held open each it sends back, none for a step in another session's
     hands alone or one the person left open (`others`), and each a step in `held_back` serves, which has no review for
-    what its worker can mend; the head counts all. No row of a step in `theirs` stands under a task. Beside it, for
+    what its worker can mend; the head counts all. No row of a step in `theirs` stands under a task. The head counts
+    each addition that stands too, and those of the plans in `beyond`, asked about now, have their rows. Beside it, for
     the session alone, the way to close each task the block tells the person to ask Claude to fix or close, and what
     each lens came to and the files held back where the turn is not held open, whose block it then does not read."""
     if not holds and parts:  # read with no check run in the turn: the checks of the pieces read, as they held there
@@ -2446,6 +2452,8 @@ def _pieces_block(
         by=by,
         looked=looked,
         back=back,
+        stand=(stand := added.standing(seen)),
+        told=[each for each in stand if each.plan in beyond],
     )
     return block, settled
 
