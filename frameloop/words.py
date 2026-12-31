@@ -1171,7 +1171,7 @@ ADDED = {
     "unlined": "no line to show",
     "moved": "file changed later",
     "plan": "the plan of «{words}»",
-    "theirs": "not Claude’s to change",  # while Claude goes on with what failed beside it
+    "theirs": "not Claude’s to change",  # while Claude goes on with another plan
     "leave": "leave each as it is until the person asks for a change, and tell them of it",
     "kept": "approved description not sent",
     "task": "a task",

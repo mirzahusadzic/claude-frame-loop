@@ -725,7 +725,7 @@ These keep [a task above its pieces](docs/checking.md#n21): the person's own com
 These keep [each task asked about in the words the person approved](docs/checking.md#each-task-in-the-words-you-approved) (`whole.py`): a plan whose rows asked for less than its task passed whole, and so did one where a later step undid a part in another file.
 
 - **Which tasks.** Each open one whose items passed with a review's yes among them, where the check and Scope are on (`whole.looks`, `whole._reviewed`). One its commands alone show, one of documents alone, and one with a row or step the person closed stand by their items as before; a risk they took closes nothing.
-- **When.** As the turn's end finds every step of the plan done or settled, by its frame after the reviews and with the person's word taken anew (`hooks._ask_whole`, `whole.near`, `whole._due`). Before that each reads `words.BLOCK_TO_RUN`, so one call answers for all.
+- **When.** As the turn's end finds every step of the plan done or settled, by its frame after the reviews and with the person's word taken anew (`hooks._ask_whole`, `whole.near`, `whole.due`). Before that each reads `words.BLOCK_TO_RUN`, so one call answers for all.
 - **Beside which work.** The changes of all the plan's steps, each as in its own review, with what still stands of the steps it was laid out without (`whole._shown`). What anyone else wrote is on both sides as context.
 - **Never shown in part.** Past `review.LIMIT_BYTES` in all, where git cannot show a step, or where anyone but the plan's steps changed a file held whole (`whole._mixed`), no task is asked about and each stands `unreviewed`. A yes would say nothing of the rest, or credit another's line; what is held back as a key or a secret alone stays out, its file named in the block (`review.held_back`).
 - **A yes names a line of the change,** or it is `words.WHOLE_UNNAMED` and stands `unreviewed` (`whole._counted`), one kept from before too. The instruction lets a yes name none where nothing had to change, as the rows of a step may need; for a whole task that is a pass on nothing, and a command alone under the task is the way.
@@ -740,7 +740,6 @@ These keep [each task asked about in the words the person approved](docs/checkin
 These keep [what a plan's work added beyond what the person approved](docs/checking.md#what-goes-beyond-what-you-approved) (`added.py`) apart from whether its tasks are done. A plan whose software newly saved each search passed with nothing said of the saving.
 
 - **What counts as approved** (`added.approved`) is each task, step, row and part of the plan as the frame holds it now, with the person's tick on it, a command's or a contract's row and one they closed among them. A risk taken, an item found and a path rule allow nothing, and another plan's rows are none of this one's.
-- **When.** Once every step of a plan ended, after its tasks were asked about, where the check and Scope are on (`added.near`, `added._ending`). A plan the person's own answer ended is asked about at the next turn's end, and one an older release ended never (`whole._older`).
 - **Beside which work.** The plan's steps a review reads, shown as for its tasks (`whole._shown` with `apart`). A step its commands alone check goes to nobody, and its lines around another change, or taken out by one, read `words.ADDED_HIDDEN` (`added._theirs`, `added._less`).
 - **What is sent of the approval.** Each description once, and never a command. One that holds a secret or any command of the plan stays here whole, its step alone named in the record under `kept` (`added._told`).
 - **A finding names an added line.** One that cites none is `words.ADDED_UNNAMED`, never nothing found (`added._found`). While a description was not sent each finding is kept with `certain` false, as that row may allow it.
@@ -748,20 +747,30 @@ These keep [what a plan's work added beyond what the person approved](docs/check
 - **Never twice for the same.** The answer is kept at an address of the approved words and the steps' work (`added._look`), and the same words beside the same lines keep it at another address too (`asked`). A call that failed is not made again there; one with no time, or stopped, is (`review.LATER`).
 - **A request of its own** (`added.request`, `words.ADDED_ASK`), known by its `approved`, sent as any review is. No real review has measured its words yet, so nothing says how often it is right.
 
+#### When additions are looked for
+
+These keep [the one call about them](docs/checking.md#what-goes-beyond-what-you-approved) to the moment the agent is done with a plan, whether its work passed or stays failed.
+
+- **When.** Once every step of a plan was declared done or settled, after its tasks were asked about, where the check and Scope are on (`added.near`, `added._ending`). A plan the person's own answer ended is asked about at the next turn's end, and one an older release ended never (`whole._older`).
+- **Once, as nothing of it goes back any more.** A plan with a cause in what this turn's end sends the agent back for is passed over, whichever cause that is, and so is one with a cause while the picker holds a plan (`hooks._going`, `added._todo`). Asked at each try, a task turned down again and again took a call every time and had the same addition told anew.
+- **Work that stays failed** is asked about too: a step that is still a cause but sends nobody back counts as over for this call alone (`whole.due` with `stays`). Before that, unasked saving under a step whose repairs were used up was found only as the person answered for that step (`tests/test_additions_left.py`).
+- **By plan.** A cause names its plan by the words of its step, task, row or contract, and one that names none, as a path rule, holds every plan back (`hooks._plans_named`). So a plan that is done has its additions told while another goes back.
+- **Silent while the agent mends.** A plan with no record is told as still to be checked only where the next turn's end asks about it, never while an open session was sent back for something of it (`added._awaited`). So the report, `/frame-loop` and the session say nothing of additions until the agent is done with that plan.
+
 #### How an addition is told
 
 These keep [an addition told beside the tasks](docs/checking.md#how-an-addition-is-told) for as long as it holds, and left to the person. No standing, tick, step or plan reads any of it, and nothing here asks a model.
 
 - **What stands** is one reading for every place it is told (`added.standing`). Of a finished plan it is the record its entry in `finished.json` names under `added`.
-- **Ended by a repair.** Of any other plan at its end only the record at the address its work and approval have now stands. So a repair or a changed approval ends what was found before it, with nothing deleted.
+- **Ended by a repair.** Of any other plan only the record at the address its work and approval have now stands, also where a step of it stays failed. So a repair or a changed approval ends what was found before it, with nothing deleted.
 - **A plan asked about only since,** as one the person's own answer ended, is noted with that record afterwards (`finish.note`). Its own report comes before that note, so `standing` works the address out until then.
-- **In the block.** The head counts every addition that stands (`words.added_count`), and the plans asked about in this turn's end have a row each for what was found and what was not reviewed (`words.added_rows`, `hooks._ask_whole`). A turn's end that only asked about additions shows a block for that alone.
+- **In the block.** The head counts every addition that stands (`words.added_count`), and the plans asked about in this turn's end have a row each for what was found and what was not reviewed (`words.added_rows`, `hooks._ask_added`). A turn's end that only asked about additions shows a block for that alone.
 - **Never clean where nobody looked.** «none found» is said only where the call answered, and otherwise beside a part it was not given. A file the same block names as held back is named once, and tests and documents never (`added.UNSENT`).
 - **One word for it.** «Addition» is never «extra», which is work the person agreed to keep, and what was not looked at is «not reviewed» as everywhere.
 - **Which plan, and since when.** Where the frame holds more than one plan each row names its own by its first task. One whose file differs from the snapshot in the record's `tree` says so (`added._moved`).
 - **For `/frame-loop`** the live file keeps the count and the rows under `added` (`hooks._beyond`), written anew by a marker as the open tasks are, and carried on where an event saw no frame. The line above the prompt says nothing of them.
 - **The session hears the same rows,** in its next message, or in the block where the turn is held open (`words.added_told`). With them goes the one thing to do, to leave each until the person asks (`words.added_left`).
-- **No act answers one.** `words.acts` leaves out every line about an addition first, as a reviewer's sentence with a place reads like a lens's finding, which a session is told to mend. In a block that sends Claude back its row ends on `words.ADDED["theirs"]`.
+- **No act answers one.** `words.acts` leaves out every line about an addition first, as a reviewer's sentence with a place reads like a lens's finding, which a session is told to mend. In a block that sends Claude back, which is for another plan, its row ends on `words.ADDED["theirs"]`.
 
 #### The recoil of a plan
 

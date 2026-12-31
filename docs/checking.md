@@ -69,8 +69,8 @@ flowchart TD
    you ticked. A lens with a reviewer of its own gets a call apart, and one asked once per step comes last, where every
    row passed.
 5. **The plan is asked about last.** As its last piece is done, one call asks about each task in the words you
-   approved, and a second about what the work added beyond them. Until then a task whose pieces passed reads «done,
-   check still to come».
+   approved, which reads «done, check still to come» until then. A second asks what the work added beyond them, once
+   nothing of that plan goes back to the agent.
 6. **Path rules are held** against the files as you left them, so one broken in an earlier turn counts until its files
    are put back.
 7. **What does not hold goes back to the agent**, and you read the outcome in one block.
@@ -286,6 +286,10 @@ done, each task whose pieces passed is asked about once more, by its own words.
 A task can be done and the software still do more than you asked for. So as a plan ends, a call of its own asks what
 the plan's changes newly make the software do beyond what you approved.
 
+- **When it is asked.** Once, as the agent is sent back no more for anything of that plan. So work that stays failed
+  after the agent's two tries is looked at too, and it stays failed whatever is found.
+- **While the agent still mends,** your reports say nothing of additions. A message of yours in between can bring the
+  call early, and it is then made once more after the mend.
 - **What counts as approved.** Each task, piece and row of that plan you said yes to, among them an extra you kept, a
   row a command checks, and one you closed as it stood. An approval covers what it names, in the place it names.
 - **What does not.** A risk you took says that you know of it, and what was found or left for later asks for nothing.
@@ -323,7 +327,7 @@ frame-loop · 1 of 1 task passed · 1 addition · 24 s · 3 model calls, 9.1k to
 - **A file changed later** says so in its addition's row, as the lines may stand there no longer. With more than one plan
   in the project, each addition names its plan.
 - **What the agent hears.** The same rows, with your next message, and that it is to leave each as it is until you ask
-  for a change. While it goes on with a task that failed, the row reads «not Claude’s to change».
+  for a change. Where it goes on with another plan just then, the row reads «not Claude’s to change».
 - **Yours to decide.** The picker asks you nothing about it. To have one taken out, or kept on purpose, tell the agent in
   a message.
 

@@ -261,8 +261,9 @@ The check spends your own Claude usage, or your router's account where you picke
 - **Documents** take up to one call more for a piece that changes code and documents, where you let the lenses read
   them. A piece of documents alone then takes one for each reviewer of a lens you ticked.
 - **A piece checked by commands alone** takes no call, until you tick a lens beside Scope.
-- **Two calls as a plan ends,** and again after each mend: one for your tasks, one for what goes beyond your approval.
-  Each reads all the plan's changes together, so it takes more tokens than the review of one piece.
+- **Two calls as a plan ends:** one for your tasks, again after each mend, and one for what goes beyond your approval,
+  once the agent mends nothing more. Each reads all the plan's changes together, so it takes more tokens than the review
+  of one piece.
 - **Told after.** After each check the head of your block tells what it spent, and `/frame-loop` what the session has
   (see [checking](checking.md#n27)).
 - **Nothing while it is off.** The check is off until you turn it on, and with it off no model is called.
