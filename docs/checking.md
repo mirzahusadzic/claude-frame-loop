@@ -278,8 +278,8 @@ done, each task whose pieces passed is asked about once more, by its own words.
 - **Where no answer came,** the task stays open, and the next turn's end asks again.
 - **What is not asked about.** A task checked by commands alone, one of documents alone, and one with a row or a piece
   you closed. Nor is any task with the check or Scope off, or of a plan that an earlier release had finished.
-- **What stays out of the call.** Whatever a review of one piece is never sent, as files with keys, files git hides,
-  tests and documents.
+- **What stays out of the call.** Whatever a review of one piece is never sent, as files and lines with keys, files git
+  hides, tests and documents. A task can pass all the same, and the report names each file held back.
 
 #### Lenses
 

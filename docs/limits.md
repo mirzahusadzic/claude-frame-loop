@@ -41,6 +41,8 @@ A review is one model's reading of a change.
   of model that wrote the code, so it can miss what the agent missed, unless you choose one of another.
 - **A lens reads one piece at a time.** A fault that takes two pieces to see, as a value logged in one and filled with
   an address in another, is seen by no lens. Nor is one that shows only in code the piece did not change.
+- **A task is asked about beside its own plan's work.** What a change outside that plan, or a later plan, breaks in it
+  is seen by no review.
 - **A lens can be wrong both ways.** It is a model's judgement, so it can miss a fault or tell one that is none. That is
   why what it finds fails nothing (see [checking](checking.md#lenses)).
 - **A refused request may leave more than once.** Where the API refuses a request, Claude Code sends it again by
