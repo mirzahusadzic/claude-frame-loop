@@ -8,13 +8,13 @@ import json
 import unittest
 from unittest import mock
 
-from reviewed import answers, ends, states, told
-from scene import SEEN, by_command, entry
-from test_added import CLEAN, HALF, KEEPS, NEWLY, SAVING, STEP, TASK, R, T, by_rule, laid
+from reviewed import added_asked, answers, approve_plan, ends, states, told
+from scene import SEEN, by_command, declared, entry, lay
+from test_added import CLEAN, HALF, KEEPS, NEWLY, SAVES, SAVING, STEP, TASK, R, T, by_rule, laid, pressed
 from test_added_more import locked
 from test_whole_task import made
 
-from frameloop import added, machine, review, words
+from frameloop import added, hooks, machine, review, words
 
 SAVED = f"«{NEWLY}» | search.js:2"
 RUNS = entry("C1", "The second file loads.", by_command("Run it.", "true"), T)
@@ -35,9 +35,24 @@ def beyond(block):
     lines, found = block.split("\n"), []
     for n, line in enumerate(lines):
         if line.startswith("  ◦ addition "):
-            under = lines[n + 1] if "«" in line else ""
-            found.append(" | ".join(filter(None, [line[len("  ◦ addition ") :].strip(), under.strip()])))
+            said = line[len("  ◦ addition ") :].strip()
+            found.append(" | ".join([said, lines[n + 1].strip()] if said.startswith("«") else [said]))
     return found
+
+
+def approve(scene, items, order, asked="Made up."):
+    """A new plan of the person's request, approved whole as the picker has it."""
+    kept = scene.propose(lay(items, order, asked=asked))
+    held = scene.by_hand("show", kept["id"])[1]["proposal"]
+    code, said = scene.approving(kept["id"], "--ticked", ",".join(map(str, range(len(held["items"])))))
+    assert code == 0, said
+    scene.hook("UserPromptSubmit", prompt="Go on.")
+
+
+def asked_for(scene):
+    """What a person who types /frame-loop reads of the additions: how many its first line counts, and the rows."""
+    line = scene.by_hand("line", scene.session)[1]
+    return line["added"], beyond("\n".join(line["tasks"]))
 
 
 class ReportTests(unittest.TestCase):
@@ -57,6 +72,21 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(states(scene)[TASK], "open")
 
 
+class StandingTests(unittest.TestCase):
+    def test_a_repair_takes_an_addition_away_and_a_finished_plan_keeps_its_own(self):
+        by_rule(self)
+        scene, half = ended(self, HALF, told(("no", "It looks in the title alone.")), "yes")
+        self.assertEqual((beyond(half)[0][: len(SAVED)], asked_for(scene)), (SAVED, (["1 addition"], [SAVED])))
+        made(scene, (STEP, "search.js", CLEAN))
+        self.assertEqual(asked_for(scene), ([], []))  # the step is under way again
+        self.assertEqual(beyond(ends(scene)[1]), ["none found"])
+        self.assertEqual((asked_for(scene), states(scene)[TASK]), (([], []), "fulfilled"))
+        scene, _ = ended(self, SAVING)
+        scene.write("search.js", CLEAN)  # by the person's own hand, once the plan is over
+        scene.hook("UserPromptSubmit", prompt="Thanks.")
+        self.assertEqual(asked_for(scene), (["1 addition"], [f"{SAVED} · file changed later"]))
+
+
 class Case(unittest.TestCase):
     def setUp(self):
         by_rule(self)
@@ -69,6 +99,96 @@ class Case(unittest.TestCase):
             scene.write(path, text)
         made(scene, *work)
         return ends(scene)[1]
+
+
+class LaterTests(Case):
+    """For how long an addition is shown, and where."""
+
+    def one(self, *more):
+        return ended(self, SAVING, *more)[0]
+
+    def test_a_new_session_and_the_status_tell_it_and_the_line_above_the_prompt_does_not(self):
+        scene = self.one()
+        said = f"frame-loop · addition · «{NEWLY}» · search.js:2"
+        scene.session = "a-made-up-session-after-it"
+        told_first = scene.hook("SessionStart", source="startup")["hookSpecificOutput"]["additionalContext"]
+        self.assertIn(said, told_first.split("\n"))
+        self.assertIn(said, scene.by_hand("status")[1].split("\n"))
+        self.assertEqual(asked_for(scene), (["1 addition"], [SAVED]))
+        line = scene.by_hand("line", scene.session)[1]
+        self.assertNotIn("addition", json.dumps([line["line"], line["alert"], line["flags"], line["tension"]]))
+
+    def test_a_tool_call_carries_it_on_and_nothing_found_is_not_told_again(self):
+        scene = self.one()
+        scene.call(lambda: scene.write("notes.md", "Made up.\n"))
+        self.assertEqual(asked_for(scene), (["1 addition"], [SAVED]))
+        scene, _ = ended(self, CLEAN)
+        self.assertEqual(asked_for(scene), ([], []))
+        self.assertNotIn("addition", scene.by_hand("status")[1])
+
+    def test_the_next_approval_takes_a_finished_plan_and_its_additions_out(self):
+        scene = self.one()
+        approve(scene, [declared("T1", "Queries are kept."), entry("R1", SAVES, rests=T)], [(KEEPS, ["R1"])])
+        self.assertEqual(asked_for(scene), ([], []))
+
+    def test_with_another_plan_in_the_project_each_addition_names_its_plan(self):
+        scene = laid(self, [R], [(STEP, ["R1"])])
+        approve_plan(
+            scene, [(KEEPS, {SAVES: "T1"})], ("Queries are kept " + "for good " * 12 + "here.",), None, lead="X"
+        )
+        scene.hook("UserPromptSubmit", prompt="Go on.")
+        made(scene, (STEP, "search.js", SAVING))
+        self.assertEqual(beyond(ends(scene)[1]), [f"{SAVED} · the plan of «{TASK}»"])
+        self.assertEqual(asked_for(scene), (["1 addition"], [f"{SAVED} · the plan of «{TASK}»"]))
+        made(scene, (KEEPS, "keep.js", "localStorage.setItem('last', '');\n"))
+        block = ends(scene)[1]
+        self.assertRegex(beyond(block)[0], r"^none found · the plan of «Queries are kept (for good )+for goo…»$")
+        self.assertIn("· 1 addition ·", block)  # it stands, though this report is of the other plan
+        self.assertEqual(asked_for(scene), (["1 addition"], [f"{SAVED} · the plan of «{TASK}»"]))
+
+    def test_a_changed_approval_ends_what_was_found_before_it(self):
+        patch = mock.patch.object(hooks.finish, "note", return_value={})  # so its plan can be changed after its end
+        patch.start()
+        self.addCleanup(patch.stop)
+        scene = self.one()
+        self.assertEqual(asked_for(scene)[0], ["1 addition"])
+        more = [declared("T1", TASK), R, entry("R2", SAVES, rests=T)]
+        pressed(scene, more, [(STEP, ["R1", "R2"])], {"words": "Saving is wanted.", "about": TASK})
+        scene.hook("UserPromptSubmit", prompt="Go on.")
+        self.assertEqual(asked_for(scene), ([], []))
+        made(scene, (STEP, "search.js", SAVING))
+        self.assertEqual(beyond(ends(scene)[1]), ["none found"])
+
+    def test_a_plan_the_persons_own_answer_ended_is_told_after_the_next_turn_and_from_then_on(self):
+        scene = laid(self, [R, entry("R2", "The search ends.", rests=T)], [(STEP, ["R1"]), (KEEPS, ["R2"])])
+        made(scene, (STEP, "search.js", SAVING))
+        self.assertEqual(beyond(ends(scene)[1]), [])
+        pressed(scene, [], [], {"words": "Leave the rest.", "about": [KEEPS, TASK]})
+        scene.hook("UserPromptSubmit", prompt="Thanks.")
+        self.assertEqual(asked_for(scene), ([], ["not reviewed · check still to come"]))
+        self.assertEqual(beyond(ends(scene)[1]), [SAVED])
+        scene.write("search.js", CLEAN)
+        scene.hook("UserPromptSubmit", prompt="Thanks.")
+        self.assertEqual(asked_for(scene), (["1 addition"], [f"{SAVED} · file changed later"]))
+        machine.set_switch(scene.where, False)
+        scene.hook("UserPromptSubmit", prompt="Go on.")
+        self.assertEqual(asked_for(scene), (["1 addition"], [f"{SAVED} · file changed later"]))
+
+    def test_with_the_check_off_since_a_finished_plan_still_tells_its_own(self):
+        scene = self.one()
+        machine.set_switch(scene.where, False)
+        scene.hook("UserPromptSubmit", prompt="Go on.")
+        self.assertEqual(asked_for(scene), (["1 addition"], [SAVED]))
+        ends(scene)
+        self.assertEqual((asked_for(scene), len(added_asked(scene))), ((["1 addition"], [SAVED]), 1))
+
+    def test_what_another_hand_wrote_or_took_out_of_the_records_is_not_told(self):
+        for change in (lambda path: path.unlink(), lambda path: path.write_text(path.read_text("utf-8") + "\n")):
+            scene = self.one()
+            paths = [path for path in (scene.where / "reviews").rglob("*.json") if NEWLY in path.read_text("utf-8")]
+            change(*paths)
+            scene.hook("UserPromptSubmit", prompt="Go on.")
+            self.assertEqual(asked_for(scene), ([], []))
 
 
 class RowTests(Case):

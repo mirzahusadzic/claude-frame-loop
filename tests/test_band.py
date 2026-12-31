@@ -244,6 +244,7 @@ class DrawnTests(unittest.TestCase):
                     "faults": [],  # no fault stands
                     # each as the block lists it: two extras, neither done
                     "tasks": [words.open_task(n, said, "open", None, True) for n, said in ((1, C), (2, D))],
+                    "added": [],  # no plan ended whose work added anything
                     "asks": None,  # nothing is left for the person to settle
                     "check": None,  # said only where there is no row yet
                     "reports": [],  # no check ended whose report the band has not drawn

@@ -14,6 +14,7 @@ from typing import Optional
 from frameloop import claims, hooks, machine, piece, watch, work
 
 KEYS = {"plan", "on", "rows", "steps"}
+MAYBE = {"added"}  # the address what its work added is kept at, where a review was asked for that
 NOTED = "finished"  # the log's row of the plans one event noted as finished, with that event's session
 BROUGHT = "brought-up"  # the row of those a prompt has brought up since
 
@@ -30,12 +31,15 @@ def taken(where: Path, tree: claims.Tree, on: bool) -> claims.Tree:
 def note(seen: hooks.Seen, session: str) -> dict:
     """Notes each plan that finished since, as it stands in `seen`, and lets go of those that left the frame. One is not
     kept while a session has a step of it in hand, or may still mend one, nor while a review of it is owed; and one is
-    let go where a lens the person sent there once more found something, as that is to be mended. Where the watch's
-    lock cannot be had, the next event keeps it. Gives each plan it noted, with its tasks as they ended (`_tasks`)."""
+    let go where a lens the person sent there once more found something, as that is to be mended. One asked only since
+    for what its work added, as where the person's own answer ended it, is noted with that. Where the watch's lock
+    cannot be had, the next event keeps it. Gives each plan it noted, with its tasks as they ended (`_tasks`)."""
     over = set(seen.tree.over)
     new = hooks.finished(seen) - over
     again = over and over & _looked_at(seen, hooks._recorded(seen.where))
-    if not again and (not new or not _settled(seen, new)):
+    since = {plan: hooks.added.asked(seen, plan) for plan, held in seen.tree.over.items() if "added" not in held}
+    since = {plan: at for plan, at in since.items() if at is not None}
+    if not again and not since and (not new or not _settled(seen, new)):
         return {}
     ended: dict = {}  # filled under the lock, and logged there
 
@@ -43,6 +47,7 @@ def note(seen: hooks.Seen, session: str) -> dict:
         root = seen.tree.frames[""]
         stay = set(claims.plans(root)) - _looked_at(seen, hooks._recorded(seen.where))
         found = {plan: held for plan, held in _read(seen.where).items() if plan in stay}
+        found.update({plan: {**found[plan], "added": at} for plan, at in since.items() if plan in found})
         ended.update({plan: _tasks(seen, root, plan) for plan in _settled(seen, new)})  # asked under the lock
         found.update({plan: _as_it_stands(seen, root, plan) for plan in ended})
         machine.keep_json(seen.where / machine.FINISHED, {"version": 1, "plans": found})
@@ -112,14 +117,16 @@ def _named(tension: str) -> str:
 
 def _as_it_stands(seen: hooks.Seen, root: dict, plan: str) -> dict:
     """How a plan stands: the digest of its rows and checks, whether the check was on, each row's state, and each step's
-    address, none for one the person closed that was never done."""
+    address, none for one the person closed that was never done; and where what its work added is kept."""
     rows = {claims.row_id("", claim): claim for claim in root["claims"] if claims.plan_of(claim) == plan}
     now = {cid: seen.pieces.get(("", cid)) for cid, claim in rows.items() if claim["owner"] == "work"}
+    added = hooks.added.asked(seen, plan)
     return {
         "plan": _digest(root, plan),
         "on": seen.on,
         "rows": {cid: seen.shown[("", cid)].tension for cid in rows},
         "steps": {cid: each.address if each is not None and each.done else None for cid, each in now.items()},
+        **({"added": added} if added is not None else {}),
     }
 
 
@@ -177,11 +184,13 @@ def _read(where: Path) -> dict:
 
 
 def _formed(held) -> bool:
-    texts: Optional[tuple] = (held["rows"], held["steps"]) if isinstance(held, dict) and set(held) == KEYS else None
+    keyed = isinstance(held, dict) and KEYS <= set(held) <= KEYS | MAYBE
+    texts: Optional[tuple] = (held["rows"], held["steps"]) if keyed else None
     return (
         texts is not None
         and isinstance(held["plan"], str)
         and type(held["on"]) is bool
+        and isinstance(held.get("added", ""), str)
         and all(isinstance(each, dict) for each in texts)
         and all(isinstance(each, str) for each in held["rows"].values())
         and all(each is None or isinstance(each, str) for each in held["steps"].values())

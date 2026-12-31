@@ -1169,6 +1169,8 @@ ADDED = {
     "alone": "checked by commands alone",
     "generated": "generated",
     "unlined": "no line to show",
+    "moved": "file changed later",
+    "plan": "the plan of «{words}»",
     "kept": "approved description not sent",
     "task": "a task",
 }
@@ -1937,9 +1939,13 @@ def landed(lines: list[str]) -> str:
 def plan_ended(tasks: list) -> str:
     """That a line be kept in Crossings about a finished plan: its `tasks`, each its words and its state."""
     counted = _tasks_head([(None, False, said, state, None, []) for said, state in tasks])
-    first = inert(tasks[0][0])  # enough to know the plan by: it stands whole in the plan, and cut it crowds out nothing
-    named = first if cells.cells(first) <= GOT_CELLS else GOT_CUT.format(shown=cells.head_in(first, GOT_CELLS))
-    return PLAN_ENDED.format(words=named, tasks=to_session(counted))
+    return PLAN_ENDED.format(words=known_by(tasks[0][0]), tasks=to_session(counted))
+
+
+def known_by(said: str) -> str:
+    """A plan's first task, enough to know the plan by: it stands whole in the plan, and cut it crowds out nothing."""
+    said = inert(said)
+    return said if cells.cells(said) <= GOT_CELLS else GOT_CUT.format(shown=cells.head_in(said, GOT_CELLS))
 
 
 def when(at: str, tool: str) -> str:
@@ -2110,12 +2116,22 @@ def added_count(stand: list) -> list[str]:
     return [_many(n, ADDED[key]).format(n=n) for key, n in counted if n]
 
 
-def added_rows(stand: list, but: list = ()) -> list[tuple]:
+def added_rows(stand: list, but: list = (), quiet: bool = False) -> list[tuple]:
     """What a report says of the additions, each row as (what it says, the facts after it): every addition in the
-    reviewer's words with where it stands; that none was found, of what was reviewed alone where a part was not; then
-    what was not reviewed, with why, but the files in `but`, which the same report names already. Tests and documents
-    are named nowhere, as no review is ever sent them, so a plan of those alone has no row."""
-    return [row for held in stand for row in _added_rows(held, but)]
+    reviewer's words with where it stands, whether it is certain and whether its file changed since; that none was
+    found, of what was reviewed alone where a part was not; then what was not reviewed, with why, but the files in
+    `but`, which the same report names already. Each names its plan where the frame holds another. Tests and documents
+    are named nowhere, as no review is ever sent them, so a plan of those alone has no row. `quiet` leaves out that
+    none was found, as where the person asks how things stand."""
+    found = []
+    for held in stand:
+        whose = [ADDED["plan"].format(words=known_by(held.named))] if held.named else []
+        rows = _added_rows(held, but)
+        found += [(said, [*facts, *whose]) for said, facts in rows if not (quiet and said in _ADDED_NONE)]
+    return found
+
+
+_ADDED_NONE = (ADDED["none"], ADDED["part"])
 
 
 def _added_rows(held, but: list) -> list[tuple]:
@@ -2124,9 +2140,9 @@ def _added_rows(held, but: list) -> list[tuple]:
         return [(STATE_NOT_REVIEWED, [ADDED["due"]])]
     found = []
     for each in record["added"] or ():
-        found.append(
-            (sentence(each["sentence"]), [places(each["at"]), *([] if each["certain"] else [ADDED["unsure"]])])
-        )
+        moved = any(at.rpartition(":")[0] in held.moved for at in each["at"])
+        facts = [*([] if each["certain"] else [ADDED["unsure"]]), *([ADDED["moved"]] if moved else [])]
+        found.append((sentence(each["sentence"]), [places(each["at"]), *facts]))
     why, left = record["why"], {}
     if why not in (None, ADDED_UNNAMED, ADDED_ALONE, REVIEW_NO_CODE):  # nothing of it was looked at
         return [(STATE_NOT_REVIEWED, [why])]
@@ -2140,6 +2156,11 @@ def _added_rows(held, but: list) -> list[tuple]:
     if why is None and not found:
         found.append((ADDED["part" if record["unread"] or left else "none"], []))
     return [*found, *apart]
+
+
+def added_told(stand: list) -> list[str]:
+    """The same rows a line each, for a session and for the whole frame as text."""
+    return [SEP.join([BLOCK_NAME, ADDED["found"], said, *facts]) for said, facts in added_rows(stand, quiet=True)]
 
 
 def reviews_added(held: dict) -> list[str]:
@@ -2769,15 +2790,17 @@ def open_task(n: int, said: str, state: str = "open", detail: Optional[str] = No
     return open_tasks([(n, said, state, detail, extra)])[0]
 
 
-def open_tasks(rows: list) -> list[str]:
+def open_tasks(rows: list, beyond: list = ()) -> list[str]:
     """The person's tasks not passed nor closed, as the bare /frame-loop lists them: the block's own rows in the
-    block's own columns, state first, then why and the way on. Each of `rows` is what `open_task` takes."""
+    block's own columns, state first, then why and the way on. Each of `rows` is what `open_task` takes. Then what
+    stands of the additions, `beyond`, each as `added_rows` gives it."""
     found = []
     for n, said, *rest in rows:
         state, detail, extra = rest or ("open", None, False)  # as older code wrote it: open
         number = BLOCK_TASK.format(n=n, words="")
         line = task_row(n, inert(said), extra)[len(number) :]
         found.append((TASK_MARKS[state], TASK_STATES[state], number, line, _task_whys(state, detail)))
+    found += [(LENS_MARK, ADDED["found"], "", *_beneath(said, facts)) for said, facts in beyond]
     return _laid("", found).split("\n")[1:]
 
 

@@ -567,7 +567,7 @@ def told(seen: Seen, whole: bool = False, band: bool = False, beside: int = 0) -
     are counted at each place, with the file that holds them, so a frame that arrived in a repository never fills a
     session with its own text."""
     first = words.head(seen.on) if _planned(seen) else words.NO_FRAME.format(switch=words.ON if seen.on else words.OFF)
-    lines = [first, *seen.noted, *seen.tree.faults.values()]
+    lines = [first, *seen.noted, *seen.tree.faults.values(), *words.added_told(added.standing(seen))]
     handles = steps.handles(seen.tree)
     kept = _attempts(seen) if whole else {}
     for place in sorted(seen.tree.frames):
@@ -759,14 +759,16 @@ def after(event: dict, project: Path) -> tuple:
 
 
 def _tasks_marked(project: Path, where: Path, session: str, call: str):
-    """The open tasks as the band lists them once a call's markers declared a step done, or took up again one whose
-    check was to come, by the work its last marker found; AS_WAS for any other marker, or where git cannot say."""
+    """The open tasks as the band lists them, with what stands of the additions, once a call's markers declared a step
+    done, or took up again one whose check was to come, by the work its last marker found; AS_WAS for any other
+    marker, or where git cannot say."""
     named = [row for row in _recorded(where) if row.get("event") == "marker" and row.get("call") == call]
     named = [row for row in named if isinstance(row.get("tree"), str)]
     held = json.dumps(machine.live(where, session).get("tasks"), ensure_ascii=False)
     if named and (words.BLOCK_TO_RUN in held or any(row["verb"] == "done" for row in named)):
         with contextlib.suppress(work.Filters, work.GitFailed):
-            return _open_tasks(see(project, named[-1]["tree"]))
+            seen = see(project, named[-1]["tree"])
+            return _open_tasks(seen), _beyond(seen)
     return AS_WAS
 
 
@@ -3594,8 +3596,8 @@ def _band(
     event saw the frame and otherwise as the last line had them, and the alert the band shows in their place, a
     failure or another hand's change: None for none, AS_WAS for the one the last line had. Work done while a proposal
     waited stays, AS_WAS, while the band's newest look names one of its proposals as still in the picker, and what the
-    last turn's end left to ask the person, `asks`, stays until the next. `tasks`, the open ones where a marker moved
-    them, stand in place of the last line's. `keeps` is this event's alone."""
+    last turn's end left to ask the person, `asks`, stays until the next. `tasks`, the open ones with what stands of
+    the additions where a marker moved them, stand in place of the last line's. `keeps` is this event's alone."""
     where = machine.folder(project)
     held = machine.live(where, session)
     if unapproved is AS_WAS:
@@ -3618,15 +3620,16 @@ def _band(
         stands = [str(each) for each in (alert, line) if each in FILTERED][:1]  # for /frame-loop, with no alert too
         faults = [*(each for each in faults if each not in FILTERED), *stands] if stands else faults
         was = held.get("tasks") if isinstance(held.get("tasks"), list) else []
-        tasks = was if tasks is AS_WAS else tasks
+        beyond = held.get("added") if isinstance(held.get("added"), dict) else None
+        tasks, beyond = (was, beyond) if tasks is AS_WAS else tasks
     else:
         parts, faults = _parts(seen), _open_faults(seen)  # each standing fault, for /frame-loop while it stands
-        tasks = _open_tasks(seen)
+        tasks, beyond = _open_tasks(seen), _beyond(seen)
     if alert is AS_WAS:
         alert = held.get("alert") if isinstance(held.get("alert"), str) else None
     alert = None if isinstance(alert, Aside) else alert
     asks = held.get("asks") if asks is AS_WAS else asks
-    told = (anchor, flags, alert, unapproved, parts, faults, tasks, checked, asks, keeps)
+    told = (anchor, flags, alert, unapproved, parts, faults, tasks, checked, asks, keeps, beyond)
     machine.set_live(where, session, line, tension, time.time(), *told)
 
 
@@ -3681,8 +3684,17 @@ def as_it_stands(project: Path) -> Optional[dict]:
         "flags": flags,
         "faults": _open_faults(seen),
         "tasks": _open_tasks(seen),
+        "added": _beyond(seen),
         "parts": _parts(seen),
     }
+
+
+def _beyond(seen: Seen) -> Optional[dict]:
+    """What stands of what the plans' work added, for /frame-loop: how many as its first line counts them, and a row
+    for each and for what was not reviewed; None where it has nothing to say."""
+    stand = added.standing(seen)
+    rows = words.added_rows(stand, quiet=True)
+    return {"counted": words.added_count(stand), "rows": rows} if rows else None
 
 
 def _open_tasks(seen: Seen) -> list:

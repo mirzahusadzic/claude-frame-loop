@@ -74,7 +74,15 @@ class RecordTests(unittest.TestCase):
     def test_a_record_out_of_its_form_holds_no_plan(self):
         scene = self.finished()
         ((plan, kept),) = held(scene).items()
-        wrong = [[], {}, {**kept, "more": 1}, {**kept, "on": 1}, {**kept, "plan": None}, {**kept, "rows": []}]
+        wrong = [
+            [],
+            {},
+            {**kept, "more": 1},
+            {**kept, "added": None},
+            {**kept, "on": 1},
+            {**kept, "plan": None},
+            {**kept, "rows": []},
+        ]
         wrong += [{**kept, "rows": {"a": 1}}, {**kept, "steps": {"a": 1}}]
         for each in wrong:
             with self.subTest(held=str(each)[:40]):

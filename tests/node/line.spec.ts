@@ -241,6 +241,17 @@ test('/frame-loop never answers with the tool’s name alone, whatever state its
   assert.equal(answered(commandText(lineOf(live('', {}, { check: true })), 0, true)), usageText) // a proposal held: the pane says what waits
 })
 
+test('/frame-loop tells the additions beside the tasks, and the line above the prompt never does', () => {
+  const rows = ['  ◦ addition  «The search now saves each query.»', '              search.js:2']
+  const more = { added: ['1 addition'], tasks: rows, check: true }
+  const held = lineOf(live('frame-loop · 1 of 1 task passed', { fulfilled: 1 }, more))
+  assert.equal(answered(commandText(held, 0)).split('\n').slice(0, 3).join('\n'), ['1 of 1 passed · 1 addition', ...rows].join('\n'))
+  const plain = lineOf(live('frame-loop · 1 of 1 task passed', { fulfilled: 1 }, { check: true }))
+  assert.deepEqual([held.line, restFlags(held)], [plain.line, restFlags(plain)])
+  assert.deepEqual(lineOf(live('', {}, { added: 'one' })).added, []) // anything but a list of texts counts nothing
+  assert.deepEqual(lineOf(live('', {}, { added: [1, '1 addition'] })).added, ['1 addition'])
+})
+
 test('/frame-loop on and off switch only by the person’s hand', () => {
   assert.deepEqual(commandOf('', false), { kind: 'show' })
   assert.deepEqual(commandOf(' OFF ', true), { kind: 'switch', to: 'off' })

@@ -1,7 +1,7 @@
 """What a plan's work added beyond what the person approved of that plan, apart from whether each of its tasks is
 done: once every step of it stands, one call of its own asks a reviewer for it, beside the plan's approved words. It
-goes by what the person said yes to there and by nothing else, and what it finds is kept in the records alone: no
-task, step or report changes by it, and no plan waits for it."""
+goes by what the person said yes to there and by nothing else. What it finds is told beside the tasks for as long as it
+holds, and is the person's to decide on: no task and no step changes by it, and no plan waits for it."""
 
 from __future__ import annotations
 
@@ -155,7 +155,8 @@ def _ending(seen: hooks.Seen) -> list[str]:
             continue
         if not all(row["state"] != "open" or whole._ended(seen, held, row) for row in rows):
             continue
-        if not whole._older(seen, held, plan) and not (plan in seen.tree.over and _any(seen.where, plan)):
+        over = seen.tree.over.get(plan)  # asked about once, whatever its files became since
+        if not whole._older(seen, held, plan) and not (over and ("added" in over or _any(seen.where, plan))):
             found.append(plan)
     return found
 
@@ -280,7 +281,7 @@ def ask(seen: hooks.Seen, event: dict, deadline: float) -> list[tuple]:
                 except Exception as broke:
                     found, took = {"why": words.REVIEW_BROKEN.format(error=type(broke).__name__)}, None
                 spent += [took] if took is not None else []
-                _keep(seen.where, look, found)
+                _keep(seen, look, found)
     except (machine.Locked, machine.Linked):
         pass
     return spent
@@ -359,42 +360,79 @@ def _found(said, text: str, certain: bool) -> tuple[list, bool]:
 
 class Standing(NamedTuple):
     """What the records say the work of one plan at its end added: its `record`, None while the answer is still to
-    come; and by path, why each file is left out of it, but tests and documents, which no review is ever sent."""
+    come; by path, why each file is `left` out of it, but tests and documents, which no review is ever sent; the paths
+    that changed since it was asked, `moved`; and the plan's name where the frame holds another, `named`."""
 
     plan: str
     record: Optional[dict]
     left: dict
+    moved: frozenset
+    named: Optional[str]
 
 
 def due(seen: hooks.Seen) -> set:
     """The plans at their end whose work is still to be asked about as it stands now."""
-    looks = [_look(seen, plan) for plan in _ending(seen)]
+    looks = (_look(seen, plan) for plan in _ending(seen))
     return {look.plan for look in looks if look and not _settled(review.kept(seen.where, look.plan, look.address))}
 
 
+def asked(seen: hooks.Seen, plan: str) -> Optional[str]:
+    """The address an answer about a plan is kept at for its work and approval as they stand now, None where none is:
+    a finished plan is told by it from then on, whatever its files become."""
+    at = _address(seen, plan)
+    return at if at is not None and _settled(review.kept(seen.where, plan, at)) else None
+
+
+def _address(seen: hooks.Seen, plan: str) -> Optional[str]:
+    look = _look(seen, plan) if seen.on and seen.snap is not None and seen.pieces else None
+    return look.address if look is not None else None
+
+
 def standing(seen: hooks.Seen) -> list[Standing]:
-    """What stands of each plan at its end, only what was asked of the very work and approval that stand now: so
-    nothing of what was found before a repair, or before the person changed what they approved."""
-    found = []
-    for look in (_look(seen, plan) for plan in _ending(seen)):
-        if look is None:
+    """What stands of each plan at its end. Of a finished one, what was found as it ended, until an approval takes it
+    out of the frame; of any other, only what was asked of the very work and approval that stand now: so nothing of
+    what was found before a repair, or before the person changed what they approved."""
+    frame, over, found = seen.tree.frames.get(""), seen.tree.over, []
+    ending = _ending(seen) if frame is not None else []
+    for plan in sorted(claims.plans(frame)) if frame is not None else ():
+        at = over.get(plan, {}).get("added")
+        if at is None and (plan in ending or plan in over):  # one asked just now is noted with it only after its report
+            at = _address(seen, plan)
+        record = review.kept(seen.where, plan, at) if at is not None else None
+        if at is None or (record is None and plan not in ending):  # nothing was asked, or another hand took it out
             continue
-        record = review.kept(seen.where, look.plan, look.address)
-        record = record if record is not None and "added" in record else None
-        left = record["left"].items() if record is not None else ()
-        found.append(Standing(look.plan, record, {path: why for path, why in left if why not in UNSENT}))
+        left = {path: why for path, why in (record or {"left": {}})["left"].items() if why not in UNSENT}
+        named = _first(frame, plan) if len(claims.plans(frame)) > 1 else None
+        found.append(Standing(plan, record, left, _moved(seen, record), named))
     return found
+
+
+def _first(frame: dict, plan: str) -> str:
+    """What a plan is known by: its first task, or its first step where it has extras alone."""
+    mine = [row for row in frame["claims"] if claims.plan_of(row) == plan and row["narrows"] is None]
+    return min(mine, key=lambda row: row["owner"] != "parts")["words"]
+
+
+def _moved(seen: hooks.Seen, record: Optional[dict]) -> frozenset:
+    """The files of the additions found that changed since; none where git cannot say."""
+    paths = {at.rpartition(":")[0] for each in (record or {}).get("added") or () for at in each["at"]}
+    if not paths or seen.snap is None:
+        return frozenset()
+    try:
+        return paths & frozenset(work.changed(seen.project, seen.where, record["tree"], seen.snap))
+    except work.GitFailed:
+        return frozenset()
 
 
 # The record.
 
 
-def _keep(where: Path, look: Look, found: dict) -> None:
+def _keep(seen: hooks.Seen, look: Look, found: dict) -> None:
     """What came of it, kept beside the plan's reviews as a hook's own: the additions, None where nothing says what
-    there is, with `why`; each step whose code went to nobody, `unread`; each file no reviewer was sent, with why; and
-    the steps an approved description of which was not sent, `kept`, never the description."""
+    there is, with `why`; each step whose code went to nobody, `unread`; each file no reviewer was sent, with why; the
+    steps an approved description of which was not sent, `kept`, never the description; and the snapshot asked about."""
     record = {"version": review.VERSION, "added": None, "why": None, "step": words.ADDED["step"], "rows": []}
     record.update({"unread": [], "left": {}, "kept": list(look.told.kept), **review._spent(None, None)})
-    record.update({**found, "address": look.address})
+    record.update({**found, "address": look.address, "tree": seen.snap})
     name = look.name()
-    watch.kept(where, (name,), lambda: machine.keep_json(where / name, record), optional=True)
+    watch.kept(seen.where, (name,), lambda: machine.keep_json(seen.where / name, record), optional=True)

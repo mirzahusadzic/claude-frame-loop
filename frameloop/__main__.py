@@ -1401,7 +1401,9 @@ def line(session: str) -> int:
     listed = held.get("tasks") if isinstance(held.get("tasks"), list) else []
     on_now = machine.reading_on(where)
     listed = [each for each in listed if isinstance(each, list) and _task_in_form(each)]
-    tasks = words.open_tasks([_switched(each, on_now) if len(each) == 5 else each for each in listed])  # as the block's
+    beyond = held.get("added") if isinstance(held.get("added"), dict) else {"counted": [], "rows": []}
+    # as the block's, and what stands of the additions under them
+    tasks = words.open_tasks([_switched(each, on_now) if len(each) == 5 else each for each in listed], beyond["rows"])
     return _answer(
         {
             "line": held["line"],
@@ -1415,6 +1417,7 @@ def line(session: str) -> int:
             "parts": parts,
             "faults": faults,
             "tasks": tasks,
+            "added": beyond["counted"],  # how many additions stand, for the first line of /frame-loop
             # what the picker asks the person by itself, while a step of it is open and they left it so not
             "asks": held["asks"] if settle.standing(where, claims.load(project), held.get("asks")) else None,
             "reviewers": _reviewers_told(where),
