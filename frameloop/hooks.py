@@ -1429,7 +1429,7 @@ def _stop(
                         ending, asked = ended_
                         block["whole"] = asked.given
                         weighed(ending)
-                        going = _going(ending, recoiled(ending), sends_back(ending), session)
+                        going = _going(ending, recoiled(ending), sends_back(ending), block["others"], session)
                         more, block["beyond"] = _ask_added(ending, *going, event, deadline)
                         asked = asked._replace(spent=(*asked.spent, *more))
                         block["shares"] = [*block.get("shares", ()), *((said, *t) for said, (t, _) in asked.spent)]
@@ -1988,12 +1988,20 @@ def _ask_whole(
     return whole.laid(seen), asked
 
 
-def _going(seen: Seen, causes: dict, back: list, session: str) -> tuple[set, frozenset]:
+def _going(seen: Seen, causes: dict, back: list, others: set, session: str) -> tuple[set, frozenset]:
     """The plans something of which goes back to the agent now, or may be settled by what the person's picker holds,
-    and the words of each step that is a cause of any: in a plan that is none of those the agent is sent back for it
-    no more."""
+    and the words of each step that did not pass and that, in a plan which is none of those, the agent is sent back for
+    no more: one that is a cause, one whose command failed before where its work stands as it was done, as an extra's,
+    and one that a path rule left broken alone holds open. None in another session's hands."""
     going = _plans_named(seen, causes if watch.waiting(seen.where, session) else back)
-    return going, frozenset(said for mine in causes.values() for said in mine)
+    stay = {said for mine in causes.values() for said in mine}
+    for row in seen.tree.frames[""]["claims"]:
+        if row["owner"] != "work" or row["narrows"] is not None or row["words"] in others:
+            continue
+        state, now = _piece_state(seen, row["words"], {}, {}), seen.pieces.get(("", claims.row_id("", row)))
+        if state is None or (state[0] == "failed" and now is not None and not now.moved):
+            stay.add(row["words"])
+    return going, frozenset(stay)
 
 
 def _plans_named(seen: Seen, causes) -> set:

@@ -168,6 +168,40 @@ class LeftTests(Case):
         (scene.project / "note.md").unlink()
         self.assertEqual(self.tries(scene, None), [(False, 1, [SAVED])])
 
+    def test_a_path_rule_left_broken_or_an_extra_left_failing_is_no_way_out_of_the_look(self):
+        rule = entry("U1", "The notes stay.", by_paths("The notes stay.", ["note.md"]), T)
+        scene = laid(self, [R, rule], [(STEP, ["R1"])])
+        scene.write("note.md", "One.\n")
+        self.assertEqual(self.tries(scene, SAVING, None, None), [(True, 0, []), (False, 1, [SAVED]), (False, 1, [])])
+        logs = entry("X1", "It logs.", by_command("Run it.", "false"))
+        scene = laid(self, [R, logs], [(STEP, ["R1"]), (KEEPS, ["X1"])])
+        made(scene, (KEEPS, "keep.js", "keep();\n"))
+        self.assertEqual(self.tries(scene, SAVING)[0][:2], (True, 0))
+        scene.hook("UserPromptSubmit", prompt="Log it.")
+        scene.declare("", KEEPS)
+        scene.write("keep.js", "keep();\nlog();\n")
+        self.assertEqual(self.tries(scene, None), [(False, 0, [])])  # it is at work on it again, and not done
+        scene.done(KEEPS)
+        self.assertEqual(self.tries(scene, None), [(True, 0, [])])
+        out, block = ends(scene, stop_hook_active=True)  # it changes nothing, so nothing goes back any more
+        self.assertEqual((out.get("decision"), beyond(block)[0], len(added_asked(scene))), (None, SAVED, 1))
+
+    def test_what_another_session_mends_is_looked_at_as_that_one_ends(self):
+        logs = entry("X1", "It logs.", by_command("Run it.", "false"))
+        scene = laid(self, [R, logs], [(STEP, ["R1"]), (KEEPS, ["X1"])])
+        first, second = scene.session, "a-made-up-session-beside-it"
+        made(scene, (KEEPS, "keep.js", "keep();\n"))
+        self.assertEqual(self.tries(scene, SAVING)[0][:2], (True, 0))
+        scene.session = second
+        scene.hook("SessionStart", source="startup")
+        scene.hook("UserPromptSubmit", prompt="Mend the logs.")
+        scene.declare("", KEEPS)
+        scene.session = first
+        self.assertEqual(self.tries(scene, None), [(False, 0, [])])
+        scene.session = second
+        (back, asked, (said, *_)), *_ = self.tries(scene, None)  # it changed nothing either
+        self.assertEqual((back, asked, said), (False, 1, SAVED))
+
     def test_while_the_picker_holds_a_plan_a_failed_step_waits_for_it(self):
         scene = self.turned_down()
         with mock.patch.object(hooks.watch, "waiting", return_value=["2"]):
