@@ -29,7 +29,7 @@
     ["session", ["They are in order."]],
     ["type", "Are they in order?"]
    ],
-   "see": ["1 of 2 tasks passed · ", "1 model call"],
+   "see": ["2 tasks open", "1 model call", "Notes are listed in the order they came. · done, check still to come"],
    "seconds": 40}
  ]
 }

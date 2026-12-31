@@ -12,7 +12,7 @@
     ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
     ["type", "Go on."]
    ],
-   "see": ["1 of 2 tasks passed", "in place of", "set in /frame-loop settings"],
+   "see": ["2 tasks open", "in place of", "set in /frame-loop settings", "Notes are listed in the order they came. · done, check still to come"],
    "seconds": 40},
   {"case": "answering again, it is named",
    "do": [

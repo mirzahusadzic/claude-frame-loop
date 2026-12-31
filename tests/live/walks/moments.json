@@ -30,7 +30,7 @@
    "seconds": 20,
    "brief": true},
   {"case": "and what it found, once it ends",
-   "see": ["1 of 2 tasks passed"],
+   "see": ["2 tasks open", "Notes are listed in the order they came. · done, check still to come"],
    "not": ["checking this turn"],
    "seconds": 40}
  ]

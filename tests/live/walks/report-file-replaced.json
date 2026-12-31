@@ -2,13 +2,13 @@
  "what": "A picture that two steps wrote, one after the other",
  "start": {"approved": "two-tasks"},
  "cases": [
-  {"case": "the first step passes with it",
+  {"case": "the first step's review holds with it",
    "do": [
     ["reviews", ["yes"]],
     ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"run": "printf 'a\\000b' > icon.bin"}, {"done": "The list keeps the order notes came in"}, "Done."]],
     ["type", "Go on."]
    ],
-   "see": ["1 of 2 tasks passed"],
+   "see": ["2 tasks open", "Notes are listed in the order they came. · done, check still to come"],
    "seconds": 60},
   {"case": "the second replaces it, and the first is not read again",
    "do": [

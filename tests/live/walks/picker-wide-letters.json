@@ -16,7 +16,7 @@
     ["session", [{"carries": "新的笔记放在最后"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "新的笔记放在最后"}, "Done."]],
     ["type", "Go on."]
    ],
-   "see": ["1 of 2 tasks passed"],
+   "see": ["2 tasks open", "笔记按到来的顺序排列。 · done, check still to come"],
    "seconds": 40}
  ]
 }

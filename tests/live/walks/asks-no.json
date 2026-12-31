@@ -40,7 +40,7 @@
     ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\nCOUNT = 1\n"}, {"done": "The list keeps the order notes came in"}, "It starts at one."]],
     ["type", "Start it at one."]
    ],
-   "see": ["1 of 2 tasks passed"],
+   "see": ["2 tasks open", "Notes are listed in the order they came. · done, check still to come"],
    "not": ["What did not pass"],
    "seconds": 45}
  ]

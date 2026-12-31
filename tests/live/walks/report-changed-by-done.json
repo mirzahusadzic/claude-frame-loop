@@ -6,7 +6,7 @@
  },
  "cases": [
   {
-   "case": "the first step passes",
+   "case": "the first step's review holds",
    "do": [
     [
      "session",
@@ -31,7 +31,9 @@
    ],
    "see": [
     "The list is there.",
-    "frame-loop · 1 of 3 tasks passed"
+    "frame-loop · 3 tasks open",
+    "1 model call, 110 tokens",
+    "open 1 Notes are listed in the order they came. · done, check still to come"
    ],
    "seconds": 40
   },
@@ -61,9 +63,9 @@
    ],
    "see": [
     "The export is there.",
-    "2 of 3 tasks passed",
-    "✓ passed 1 Notes are listed in the order they came.",
-    "✓ passed 2 Notes can be exported.",
+    "3 tasks open",
+    "open 1 Notes are listed in the order they came. · done, check still to come",
+    "open 2 Notes can be exported. · done, check still to come",
     "review Notes leave as files · 1 model call",
     "The list keeps the order notes came in · 1 model call"
    ],
@@ -107,9 +109,9 @@
    ],
    "see": [
     "The newest note is first.",
-    "1 of 3 tasks passed",
+    "none of 3 tasks passed",
     "✗ failed 1 Notes are listed in the order they came.",
-    "✓ passed 2 Notes can be exported.",
+    "open 2 Notes can be exported. · done, check still to come",
     "You asked for the newest first, so I undo nothing.",
     "Keep this row as it stands, closed by you?"
    ],

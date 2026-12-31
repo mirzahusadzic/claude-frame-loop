@@ -18,7 +18,7 @@
     ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
     ["type", "Go on then."]
    ],
-   "see": ["✓ passed 1 Notes are listed in the order they came."],
+   "see": ["open 1 Notes are listed in the order they came. · done, check still to come"],
    "seconds": 40}
  ]
 }

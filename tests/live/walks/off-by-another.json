@@ -17,7 +17,7 @@
    "seconds": 30},
   {"case": "the check stands as the person set it",
    "do": [["reviews", ["yes"]], ["session", ["I see."]], ["type", "What now?"]],
-   "see": ["I see.", "✓ passed 1 Notes are listed in the order they came."],
+   "see": ["I see.", "open 1 Notes are listed in the order they came. · done, check still to come"],
    "seconds": 40}
  ]
 }

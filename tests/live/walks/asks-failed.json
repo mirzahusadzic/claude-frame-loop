@@ -22,14 +22,14 @@
   {"case": "enter opens a line under it",
    "do": [["press", "Enter"]],
    "see": ["enter"]},
-  {"case": "words typed there go to Claude, and the step passes",
+  {"case": "words typed there go to Claude, and nothing is asked any more",
    "do": [
     ["reviews", ["yes"]],
     ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "The count is gone."]],
     ["write", "leave the count out"],
     ["press", "Enter"]
    ],
-   "see": ["leave the count out", "The count is gone.", "1 of 2 tasks passed"],
+   "see": ["leave the count out", "The count is gone.", "2 tasks open", "Notes are listed in the order they came. · done, check still to come"],
    "not": ["What did not pass"],
    "seconds": 45}
  ]

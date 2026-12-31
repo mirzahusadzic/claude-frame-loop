@@ -168,10 +168,13 @@ class Desk:
         band = self.plugin / "hooks" / "band.tsx"
         band.write_text(band.read_text("utf-8") + "// a later release\n", "utf-8")
 
-    def reviews(self, *said, **more) -> None:
-        """What the reviewer answers from the next review on, the last one for every one after it."""
-        made = len(self.calls())
-        self.scenario.write_text(json.dumps({"reviews": [*(["yes"] * made), *said], **more}), "utf-8")
+    def reviews(self, *said, tasks=("yes",), **more) -> None:
+        """What the reviewer answers from the next review on, the last one for every one after it, and apart from those
+        what it says as a plan ends of the tasks in their own words."""
+        asked = [json.loads(call["stdin"]) for call in self.calls()]
+        whole = sum(each["task"] == "\n".join(row["item"] for row in each.get("items", ())) != "" for each in asked)
+        held = {"reviews": [*(["yes"] * (len(asked) - whole)), *said], "tasks": [*(["yes"] * whole), *tasks], **more}
+        self.scenario.write_text(json.dumps(held), "utf-8")
 
     def calls(self) -> list:
         return [json.loads(line) for line in self.log.read_text("utf-8").splitlines()]

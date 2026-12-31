@@ -8,7 +8,7 @@
     ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"run": "python3 -c 'open(\"README.md\",\"w\").write(\"One more line of the page.\\n\"*12000)'"}, {"done": "The list keeps the order notes came in"}, "Done."]],
     ["type", "Go on."]
    ],
-   "see": ["1 of 2 tasks passed", "KB with its documents, limit"],
+   "see": ["2 tasks open", "KB with its documents, limit", "Notes are listed in the order they came. · done, check still to come"],
    "seconds": 60}
  ]
 }

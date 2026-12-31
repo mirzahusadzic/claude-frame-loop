@@ -55,7 +55,7 @@
     ["session", ["The new command holds."]],
     ["press", "o"]
    ],
-   "see": ["I approved the plan", "The list keeps its order. · command: test -f notes.py", "The new command holds.", "1 of 2 tasks passed", "1 model call"],
+   "see": ["I approved the plan", "The list keeps its order. · command: test -f notes.py", "The new command holds.", "2 tasks open", "1 model call", "Notes are listed in the order they came. · done, check still to come"],
    "seconds": 45}
  ]
 }

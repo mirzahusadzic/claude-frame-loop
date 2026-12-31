@@ -17,7 +17,7 @@
    "times": {"Claude goes on with these.": 1},
    "seconds": 40},
   {"case": "Claude goes on by itself, and mends it",
-   "see": ["1 of 2 tasks passed", "It is mended."],
+   "see": ["2 tasks open", "Notes are listed in the order they came. · done, check still to come", "It is mended."],
    "not": ["Prompt from the frame-loop plugin"],
    "times": {"Claude goes on with these.": 1},
    "seconds": 60}

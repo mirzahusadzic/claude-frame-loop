@@ -4,15 +4,15 @@
   "approved": "two-tasks"
  },
  "cases": [
-  {"case": "the step passes",
+  {"case": "the step's review holds",
    "do": [
     ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
     ["type", "Go on."]
    ],
    "see": [
-    "frame-loop · 1 of 2 tasks passed",
+    "frame-loop · 2 tasks open",
     "1 model call, 110 tokens",
-    "✓ passed 1 Notes are listed in the order they came.",
+    "open 1 Notes are listed in the order they came. · done, check still to come",
     "✓ held checks 1 of 1"
    ],
    "seconds": 40},
@@ -31,12 +31,12 @@
   {"case": "/frame-loop tells it",
    "do": [["type", "/frame-loop"]],
    "see": ["2 tasks open", "Notes are listed in the order they came."]},
-  {"case": "declared done again it is reviewed and passes",
+  {"case": "declared done again it is reviewed again",
    "do": [
     ["session", [{"done": "The list keeps the order notes came in"}, "Now it is done."]],
     ["type", "Is it done?"]
    ],
-   "see": ["Now it is done.", "1 of 2 tasks passed"],
+   "see": ["Now it is done.", "2 tasks open", "Notes are listed in the order they came. · done, check still to come"],
    "seconds": 40},
   {"case": "a finished step rewrites every line of it, and it stands as it passed",
    "do": [

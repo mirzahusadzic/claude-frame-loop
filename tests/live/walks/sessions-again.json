@@ -13,7 +13,7 @@
     ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
     ["type", "Go on."]
    ],
-   "see": ["✓ passed 1 Notes are listed in the order they came."],
+   "see": ["open 1 Notes are listed in the order they came. · done, check still to come"],
    "seconds": 40},
   {"case": "a new session begins with it",
    "do": [
@@ -23,7 +23,7 @@
     ["until", "One is left."],
     ["type", "/frame-loop"]
    ],
-   "see": ["1 of 2 tasks passed · 1 open"],
+   "see": ["2 tasks open", "Notes are listed in the order they came. · done, check still to come"],
    "seconds": 30},
   {"case": "a cleared session keeps it too",
    "do": [["type", "/clear"], ["pause", 2], ["type", "/frame-loop"]],

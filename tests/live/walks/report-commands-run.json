@@ -18,13 +18,13 @@
    "see": ["I am here.", "running command 1 of 1"],
    "seconds": 20,
    "brief": true},
-  {"case": "then the review follows, and the step stands passed",
+  {"case": "then the review follows, and the task waits for the last step of its plan",
    "do": [
-    ["until", "1 of 2 tasks passed"],
+    ["until", "2 tasks open"],
     ["pause", 2],
     ["type", "/frame-loop"]
    ],
-   "see": ["1 of 2 tasks passed · 1 open"],
+   "see": ["2 tasks open", "Notes are listed in the order they came. · done, check still to come"],
    "seconds": 60}
  ]
 }

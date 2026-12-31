@@ -36,7 +36,7 @@
     ["session", [{"carries": "The list keeps each note with its day"}, {"write": "notes.py", "text": "notes = []\ndays = []\n\n\ndef add(text, day):\n    notes.append(text)\n    days.append(day)\n"}, {"done": "The list keeps each note with its day"}, "The day is kept."]],
     ["type", "Go on."]
    ],
-   "see": ["The day is kept.", "✓ passed 3 Notes are listed in the order they came.", "2 model calls"],
+   "see": ["The day is kept.", "open 3 Notes are listed in the order they came. · done, check still to come", "2 model calls"],
    "not": ["It only adds the day.", "Claude goes on with these."],
    "seconds": 40}
  ]

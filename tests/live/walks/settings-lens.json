@@ -82,7 +82,7 @@
     ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Mended.", "I will tell you."]],
     ["type", "Mend it."]
    ],
-   "see": ["◦ security «Anyone can read the notes.»", "1 of 2 tasks passed", "I will tell you."],
+   "see": ["◦ security «Anyone can read the notes.»", "2 tasks open", "I will tell you.", "Notes are listed in the order they came. · done, check still to come"],
    "seconds": 40},
   {"case": "a later version of the step is not sent to it",
    "do": [

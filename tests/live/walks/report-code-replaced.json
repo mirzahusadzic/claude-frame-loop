@@ -4,12 +4,12 @@
   "approved": "two-tasks"
  },
  "cases": [
-  {"case": "the step passes",
+  {"case": "the step's review holds",
    "do": [
     ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "The list is there."]],
     ["type", "Go on."]
    ],
-   "see": ["The list is there.", "1 of 2 tasks passed", "✓ passed 1 Notes are listed in the order they came."],
+   "see": ["The list is there.", "2 tasks open", "open 1 Notes are listed in the order they came. · done, check still to come"],
    "seconds": 40},
   {"case": "as the plan ends its row is checked once more in the new code, and a no counts",
    "do": [
@@ -17,7 +17,7 @@
     ["session", [{"carries": "Notes leave as files"}, {"write": "notes.py", "text": "kept = ()\n\n\ndef put(entry):\n    global kept\n    kept = (entry, *kept)\n\n\ndef export():\n    return list(kept)\n"}, {"done": "Notes leave as files"}, "The export is there.", {"carries": "Notes leave as files"}, {"write": "notes.py", "text": "kept = ()\n\n\ndef put(entry):\n    global kept\n    kept = (*kept, entry)\n\n\ndef export():\n    return list(kept)\n"}, {"done": "Notes leave as files"}, "It is mended."]],
     ["type", "And the export."]
    ],
-   "see": ["The export is there.", "1 of 2 tasks passed", "✗ failed 1 Notes are listed in the order they came.", "«A new note goes before the first one.»", "work taken over by «Notes leave as files»", "✓ passed 2 Notes can be exported.", "2 model calls", "Claude goes on with these."],
+   "see": ["The export is there.", "none of 2 tasks passed", "✗ failed 1 Notes are listed in the order they came.", "«A new note goes before the first one.»", "work taken over by «Notes leave as files»", "open 2 Notes can be exported. · done, check still to come", "2 model calls", "Claude goes on with these."],
    "not": ["open again"],
    "seconds": 60},
   {"case": "mended under the step that replaced it, it is checked once more and passes",

@@ -9,7 +9,7 @@
     ["session", [{"agent": "Keep the order of the notes."}, {"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "The agent is done.", "It is in order now."]],
     ["type", "Let an agent do it."]
    ],
-   "see": ["✓ passed 1 Notes are listed in the order they came."],
+   "see": ["· open 1 Notes are listed in the order they came. · done, check still to come", "reviewer Opus 5.6 at medium"],
    "not": ["weren’t linked"],
    "seconds": 50}
  ]

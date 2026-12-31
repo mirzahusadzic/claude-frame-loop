@@ -12,8 +12,8 @@
    ],
    "see": ["The list keeps its order.", "exit 1", "Claude goes on with these."],
    "seconds": 40},
-  {"case": "once it holds the step is reviewed and passes",
-   "see": ["1 of 2 tasks passed"],
+  {"case": "once it holds the step is reviewed",
+   "see": ["2 tasks open", "Notes are listed in the order they came. · done, check still to come"],
    "seconds": 40}
  ]
 }

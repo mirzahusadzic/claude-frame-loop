@@ -22,9 +22,9 @@
    "see": ["1 Notes are listed in the order they came. · done, check still to come"],
    "seconds": 20,
    "brief": true},
-  {"case": "it runs again as that turn ends, and the step passes",
+  {"case": "it runs again as that turn ends, and the step is reviewed",
    "do": [["until", "checks 1 of 1"], ["pause", 2], ["type", "/frame-loop"]],
-   "see": ["1 of 2 tasks passed", "open 2 Notes can be exported."],
+   "see": ["2 tasks open", "1 model call, 110 tokens", "open 1 Notes are listed in the order they came. · done, check still to come"],
    "seconds": 60}
  ]
 }

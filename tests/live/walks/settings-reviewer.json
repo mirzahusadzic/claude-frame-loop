@@ -62,7 +62,7 @@
     ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
     ["type", "Go on."]
    ],
-   "see": ["1 of 2 tasks passed", "reviewer Sonnet 5.6 at high"],
+   "see": ["2 tasks open", "reviewer Sonnet 5.6 at high", "Notes are listed in the order they came. · done, check still to come"],
    "seconds": 40}
  ]
 }

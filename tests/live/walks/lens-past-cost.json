@@ -12,7 +12,7 @@
     ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
     ["type", "Go on."]
    ],
-   "see": ["◦ security not reviewed · costs up to", "left of $0.50", "✓ passed 1"],
+   "see": ["◦ security not reviewed · costs up to", "left of $0.50", "open 1 Notes are listed in the order they came. · done, check still to come"],
    "seconds": 40}
  ]
 }

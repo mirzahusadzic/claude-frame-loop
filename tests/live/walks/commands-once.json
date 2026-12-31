@@ -7,7 +7,7 @@
     ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
     ["type", "Go on."]
    ],
-   "see": ["checks 1 of 1", "1 of 2 tasks passed"],
+   "see": ["checks 1 of 1", "2 tasks open", "Notes are listed in the order they came. · done, check still to come"],
    "seconds": 40},
   {"case": "the last step's turn runs both, and the line says how far it is",
    "do": [

@@ -10,7 +10,7 @@
     ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\nkey = \"orders/2024/partition-by-customer\"\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
     ["type", "Go on."]
    ],
-   "see": ["✓ passed 1 Notes are listed in the order they came.", "1 model call"],
+   "see": ["open 1 Notes are listed in the order they came. · done, check still to come", "1 model call"],
    "not": ["held back"],
    "seconds": 40},
   {"case": "a long run of zeros given to a key is held back at once",
@@ -18,7 +18,7 @@
     ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\nkey = \"000000000000000000000000000000000000000000000000000000000000000000000000/=\"\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
     ["type", "And then?"]
    ],
-   "see": ["◦ held back notes.py", "✓ passed 1 Notes are listed in the order they came."],
+   "see": ["◦ held back notes.py", "open 1 Notes are listed in the order they came. · done, check still to come"],
    "seconds": 20}
  ]
 }

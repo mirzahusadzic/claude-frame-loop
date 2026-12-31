@@ -11,7 +11,7 @@
     ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n"}, {"done": "The list keeps the order notes came in"}, {"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export():\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "Both are there."]],
     ["type", "Go on."]
    ],
-   "see": ["2 of 3 tasks passed", "3 model calls"],
+   "see": ["3 tasks open", "Notes are listed in the order they came. · done, check still to come", "3 model calls"],
    "not": ["It only makes the list.", "Claude goes on with these."],
    "seconds": 40},
   {"case": "the step it leaned on changes, so its row is reviewed again",
@@ -20,7 +20,7 @@
     ["session", [{"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export():\n    return sorted(notes)\n"}, {"done": "Notes leave as files"}, "The export is sorted.", "It is as it was."]],
     ["type", "Sort the export."]
    ],
-   "see": ["The export is sorted.", "1 of 3 tasks passed", "✗ failed 1 Notes are listed in the order they came.", "What did not pass"],
+   "see": ["The export is sorted.", "none of 3 tasks passed", "✗ failed 1 Notes are listed in the order they came.", "What did not pass"],
    "seconds": 60}
  ]
 }

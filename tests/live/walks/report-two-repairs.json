@@ -27,7 +27,7 @@
     ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n    count = 5\n"}, {"done": "The list keeps the order notes came in"}, "The fifth try is done.", {"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n    count = 6\n"}, {"done": "The list keeps the order notes came in"}, "The sixth try is done."]],
     ["type", "Try once more."]
    ],
-   "see": ["The fifth try is done.", "The sixth try is done.", "1 of 2 tasks passed"],
+   "see": ["The fifth try is done.", "The sixth try is done.", "2 tasks open", "Notes are listed in the order they came. · done, check still to come"],
    "times": {"Claude goes on with these.": 1},
    "seconds": 100}
  ]
