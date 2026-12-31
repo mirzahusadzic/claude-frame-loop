@@ -514,14 +514,14 @@ screen · report-added · {n} addition{s}
 screen · report-added-partly · {n} possible addition{s}
 screen · report-added-partly · not certain
 screen · report-passed · none found
-screen · report-added-partly · none found in what was reviewed
+screen · report-added-two-plans · none found in what was reviewed
 screen · report-added-after-an-answer · check still to come
 screen · report-added-partly · checked by commands alone
 screen · report-added-partly · generated
 screen · report-added-partly · no line to show
 screen · report-added · file changed later
 screen · report-added-two-plans · the plan of «{words}»
-screen · report-added-partly · not Claude’s to change
+screen · report-added-two-plans · not Claude’s to change
 claude · report-added · leave each as it is until the person asks for a change, and tell them of it
 none · kept; tests/test_added_more.py · approved description not sent
 none · kept; tests/test_added_more.py · a task

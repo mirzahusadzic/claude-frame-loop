@@ -1,18 +1,19 @@
 {
- "what": "What is not certain or was not reviewed stands beside an addition, and a repair takes the addition out of the next report",
+ "what": "What is not certain or was not reviewed stands beside an addition, once Claude has mended the task that failed",
  "start": {
   "approved": "partly-reviewed",
   "size": [165, 190],
   "files": {".gitattributes": "made.py linguist-generated\n"}
  },
  "cases": [
-  {"case": "a task failed beside a possible addition, so Claude goes on with the task alone, and the repair that takes it out leaves none",
+  {"case": "a task turned down is mended with no word of additions, and the report after it lists what is not certain or was not reviewed",
    "do": [
-    ["reviews", ["yes"], {"tasks": [{"structured_output": {"items": {"I1": {"lines": [5], "sentence": "A new note goes after the last.", "verdict": "yes"}, "I2": {"lines": [5], "sentence": "It hands out the list itself.", "verdict": "no"}}}, "usage": {"input_tokens": 100, "output_tokens": 10}, "total_cost_usd": 0.01}, "yes"], "added": [[{"lines": [6], "sentence": "Each export is now kept in a list of its own."}], []]}],
-    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, {"carries": "The help tells how to export"}, {"write": "help.py", "text": "HELP = 'export() gives the notes'\n"}, {"done": "The help tells how to export"}, {"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export(kept=[]):\n    kept.append(list(notes))\n    return notes\n"}, {"write": "made.py", "text": "NAMES = ['notes']\n"}, {"run": "printf '\\0\\1' > logo.bin"}, {"done": "Notes leave as files"}, "All are there.", {"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export():\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "The export is a copy now."]],
+    ["reviews", ["yes"], {"tasks": [{"structured_output": {"items": {"I1": {"lines": [5], "sentence": "A new note goes after the last.", "verdict": "yes"}, "I2": {"lines": [5], "sentence": "It hands out the list itself.", "verdict": "no"}}}, "usage": {"input_tokens": 100, "output_tokens": 10}, "total_cost_usd": 0.01}, "yes"], "added": [[{"lines": [6], "sentence": "Each export is now kept in a list of its own."}]]}],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, {"carries": "The help tells how to export"}, {"write": "help.py", "text": "HELP = 'export() gives the notes'\n"}, {"done": "The help tells how to export"}, {"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export(kept=[]):\n    kept.append(list(notes))\n    return notes\n"}, {"write": "made.py", "text": "NAMES = ['notes']\n"}, {"run": "printf '\\0\\1' > logo.bin"}, {"done": "Notes leave as files"}, "All are there.", {"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export(kept=[]):\n    kept.append(list(notes))\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "The export is a copy now."]],
     ["type", "Go on."]],
-   "see": ["1 of 2 tasks passed · 1 possible addition", "✗ failed 2 Notes can be exported.", "«Each export is now kept in a list of its own.»", "not certain · not Claude’s to change", "not reviewed · The help tells how to export · checked by commands alone", "made.py · generated", "logo.bin · no line to show", "The export is a copy now.", "2 of 2 tasks passed", "none found in what was reviewed"],
-   "times": {"Claude goes on with these.": 1, "«Each export is now kept in a list of its own.»": 1},
+   "see": ["1 of 2 tasks passed", "✗ failed 2 Notes can be exported.", "The export is a copy now.", "2 of 2 tasks passed · 1 possible addition", "«Each export is now kept in a list of its own.»", "not certain", "not reviewed · The help tells how to export · checked by commands alone", "made.py · generated", "logo.bin · no line to show"],
+   "not": ["not Claude’s to change"],
+   "times": {"Claude goes on with these.": 1, "1 possible addition": 1, "«Each export is now kept in a list of its own.»": 1},
    "shows": ["{n} possible addition{s}"],
    "seconds": 90}
  ]

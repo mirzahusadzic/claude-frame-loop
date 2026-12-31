@@ -5,15 +5,19 @@
   "size": [165, 190]
  },
  "cases": [
-  {"case": "one step fails for good, so the person is asked, and nothing is said of additions yet",
+  {"case": "one of its two steps is done, and nothing is said of additions while the other is to come",
    "do": [
-    ["reviews", ["yes", "no"], {"added": [[{"lines": [6], "sentence": "Each export is now kept in a list of its own."}]]}],
-    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, {"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export(kept=[]):\n    kept.append(list(notes))\n    return list(notes)\n    # try 1\n"}, {"done": "Notes leave as files"}, "Try 1 is done.", {"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export(kept=[]):\n    kept.append(list(notes))\n    return list(notes)\n    # try 2\n"}, {"done": "Notes leave as files"}, "Try 2 is done.", {"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export(kept=[]):\n    kept.append(list(notes))\n    return list(notes)\n    # try 3\n"}, {"done": "Notes leave as files"}, "Try 3 is done."]],
+    ["reviews", ["yes"], {"added": [[{"lines": [3], "sentence": "The number of notes is now printed too."}]]}],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n    print(len(notes))\n"}, {"done": "The list keeps the order notes came in"}, "The list is done."]],
     ["type", "Go on."]],
-   "see": ["Try 3 is done.", "What did not pass", "failed · The export holds each note once."],
+   "see": ["The list is done.", "2 tasks open"],
    "not": ["addition"],
-   "times": {"Claude goes on with these.": 2},
-   "seconds": 90},
+   "seconds": 45},
+  {"case": "a close of the other task is asked",
+   "do": [
+    ["session", [{"propose": {"title": "Leave the export", "reason": {"words": "The export is made elsewhere.", "about": ["Notes can be exported."]}}}, "I asked to close it."]],
+    ["type", "Leave the export."]],
+   "see": ["The export is made elsewhere.", "I asked to close it."]},
   {"case": "their yes ends the plan, and while Claude reads it /frame-loop says the look is still to come",
    "do": [
     ["hold"],
@@ -27,17 +31,17 @@
     ["type", "/frame-loop"],
     ["pause", 1.5],
     ["go"]],
-   "see": ["1 of 2 tasks settled · 1 closed by you · 1 task open", "addition  not reviewed · check still to come"],
+   "see": ["addition  not reviewed · check still to come"],
    "seconds": 45},
   {"case": "that turn's end says what the work added",
    "do": [
 ],
-   "see": ["2 of 2 tasks settled · 1 passed · 1 closed by you · 1 addition", "addition «Each export is now kept in a list of its own.»", "beyond what you approved · 1 model call"],
+   "see": ["2 of 2 tasks settled · 1 passed · 1 closed by you · 1 addition", "addition «The number of notes is now printed too.»"],
    "seconds": 45},
   {"case": "and /frame-loop from then on",
    "do": [
     ["type", "/frame-loop"]],
-   "see": ["1 closed by you · 1 addition", "«Each export is now kept in a list of its own.»"],
+   "see": ["1 closed by you · 1 addition", "«The number of notes is now printed too.»"],
    "not": ["check still to come"]}
  ]
 }

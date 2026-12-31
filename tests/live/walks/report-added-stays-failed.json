@@ -1,0 +1,45 @@
+{
+ "what": "What the work added beside a step that stays failed is told once, after Claude's last try",
+ "start": {
+  "approved": "two-tasks",
+  "size": [165, 190]
+ },
+ "cases": [
+  {"case": "two repairs say nothing of it, and the report after the last try lists it beside the failed step",
+   "do": [
+    ["reviews", ["yes", "no"], {"added": [[{"lines": [6], "sentence": "Each export is now kept in a list of its own."}]]}],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, {"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export(kept=[]):\n    kept.append(list(notes))\n    return list(notes)\n    # try 1\n"}, {"done": "Notes leave as files"}, "Try 1 is done.", {"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export(kept=[]):\n    kept.append(list(notes))\n    return list(notes)\n    # try 2\n"}, {"done": "Notes leave as files"}, "Try 2 is done.", {"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export(kept=[]):\n    kept.append(list(notes))\n    return list(notes)\n    # try 3\n"}, {"done": "Notes leave as files"}, "Try 3 is done."]],
+    ["type", "Go on."]],
+   "see": ["Try 3 is done.", "none of 2 tasks passed · 1 addition", "failed · The export holds each note once.", "addition «Each export is now kept in a list of its own.»", "What did not pass"],
+   "not": ["not Claude’s to change", "addition  not reviewed"],
+   "times": {"Claude goes on with these.": 2, "1 addition": 1, "«Each export is now kept in a list of its own.»": 1},
+   "seconds": 90},
+  {"case": "a turn that changes nothing tells it no second time",
+   "do": [
+    ["session", ["That is all there is."]],
+    ["type", "Is there more?"],
+    ["until", "That is all there is."],
+    ["pause", 6]],
+   "see": ["That is all there is."],
+   "not": ["addition", "Claude goes on with these."]},
+  {"case": "their yes ends the plan, with the step closed, never passed, and no second look for additions",
+   "do": [
+    ["type", "/frame-loop"],
+    ["pause", 1.5],
+    ["session", ["The plan is finished."]],
+    ["press", "y"],
+    ["pause", 1.2],
+    ["press", "o"],
+    ["until", "The plan is finished."],
+    ["pause", 6]],
+   "see": ["I answered in the picker:", "The plan is finished.", "2 of 2 tasks settled · 1 passed · 1 closed by you · 1 addition"],
+   "not": ["beyond what you approved"],
+   "times": {"«Each export is now kept in a list of its own.»": 1},
+   "seconds": 45},
+  {"case": "and /frame-loop lists it from then on",
+   "do": [
+    ["type", "/frame-loop"]],
+   "see": ["2 of 2 tasks settled · 1 passed · 1 closed by you · 1 addition", "«Each export is now kept in a list of its own.»"],
+   "not": ["check still to come"]}
+ ]
+}
