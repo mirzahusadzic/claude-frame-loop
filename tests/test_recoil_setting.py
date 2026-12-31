@@ -44,7 +44,7 @@ class RecoilSettingTests(unittest.TestCase):
     def test_memory_keeps_a_row_for_each_row_answered_now(self):
         scene = read_under(self, "memory")
         rows = kept(scene)
-        self.assertEqual([row["observed"] for row in rows], ["rests", "rests"])
+        self.assertEqual([row["observed"] for row in rows], ["rests", "rests", "rests"])  # its task's own among them
 
     def test_ask_keeps_rows_as_memory_does(self):
         rows = kept(read_under(self, "ask"))

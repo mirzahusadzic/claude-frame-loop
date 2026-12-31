@@ -65,17 +65,19 @@ class Asked(NamedTuple):
 
 
 def near(seen: hooks.Seen) -> bool:
-    """Whether each step of some open plan was declared done or needs no done, as one the person closed or whose every
-    task they did, at a look that reads no more work: only then can a plan be at its end, and only then is the frame
-    looked at whole once more."""
+    """Whether each step of some open plan with a task was declared done or needs no done, as one the person closed or
+    whose every task they did, at a look that reads no more work: only then can a plan be at its end, and only then is
+    the frame looked at whole once more."""
     frame = seen.tree.frames.get("")
     if not seen.on or seen.snap is None or frame is None:
         return False
     held, ends = work.chain(seen.project, seen.where), {}
-    for row in frame["claims"]:
-        if row["owner"] == "work" and row["narrows"] is None and row["state"] == "open":
+    rows = [row for row in frame["claims"] if row["narrows"] is None and row["state"] == "open"]
+    asks = {claims.plan_of(row) for row in rows if row["owner"] == "parts"} - set(seen.tree.over)
+    for row in rows:
+        if row["owner"] == "work" and claims.plan_of(row) in asks:
             ends.setdefault(claims.plan_of(row), []).append(_ended(seen, held, row))
-    return any(all(done) for plan, done in ends.items() if plan not in seen.tree.over)
+    return any(all(done) for done in ends.values())
 
 
 def _ended(seen: hooks.Seen, held: work.Chain, row: dict) -> bool:
@@ -237,7 +239,6 @@ def ask(seen: hooks.Seen, event: dict, deadline: float) -> Asked:
             machine.waited(seen.where, machine.READING_LOCK, deadline - review.SPARE_SECONDS, now.waiting),
             watch.event(),
         ):
-            now.resumed()
             due = [(look, todo) for look in looks(seen) if look.address is not None and (todo := _todo(seen, look))]
             for n, (look, todo) in enumerate(due, 1):
                 now.doing(words.now_review(n, len(due)))

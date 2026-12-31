@@ -90,12 +90,13 @@ class HistoryTests(unittest.TestCase):
         switch = FIXTURE.parent / machine.SWITCH
         self.assertEqual(switch.read_bytes(), machine.SWITCH_TEXT[True].encode("utf-8"))
 
-    def test_each_row_answered_now_adds_one(self):
+    def test_each_row_and_each_task_answered_now_adds_one(self):
         scene, _ = turned(self)
         rows = held(scene.where)["rows"]
-        asked = [claims.claim_id("", row, plan_of(scene, P)) for row in (R, S)]
+        asked = [claims.claim_id("", row, plan_of(scene, P)) for row in (R, S, TASK)]
         self.assertEqual([each["claim"] for each in rows], asked)
-        self.assertEqual(len({each["records"] for each in rows}), 1)  # one review answered both
+        first, second, task = [each["records"] for each in rows]
+        self.assertEqual((first == second, first == task), (True, False))  # one review answered both rows of the step
         scene.hook("UserPromptSubmit", prompt="Thanks.")
         scene.hook("Stop", stop_hook_active=False)  # nothing asked: nothing added
         self.assertEqual(held(scene.where)["rows"], rows)
