@@ -8,13 +8,13 @@ from unittest import mock
 import pinned_home  # noqa: F401
 from reviewed import added_asked, answers, approve_plan, ends, states, told
 from scene import by_command, by_paths, entry
-from test_added import CLEAN, HALF, KEEPS, SAVES, SAVING, STEP, TASK, R, T, by_rule, kept, laid
+from test_added import CLEAN, HALF, KEEPS, SAVES, SAVING, STEP, TASK, R, T, by_rule, kept, laid, pressed
 from test_additions_told import LEFT, SAVED, asked_for, beyond
 from test_lens_told import FIRST, FOUND, NOTHING, SCOPE, answer, tick
 from test_settled_by_you import KEY, answered, asks
 from test_whole_task import made
 
-from frameloop import hooks, review, words
+from frameloop import added, hooks, review, words
 
 TRIES = [f"{HALF}// {n}\n" for n in (1, 2, 3)]  # half a search that also saves each query, written anew each time
 NO = "It looks in the title alone."
@@ -141,6 +141,23 @@ class LeftTests(Case):
         self.assertEqual(self.tries(scene, SAVING, f"{SAVING}// 2\n"), [(True, 0, []), (False, 1, [SAVED])])
         scene = laid(self, [R], [(STEP, ["R1"])])
         self.assertEqual(self.tries(scene, f"{SAVING}// {KEY}\n", SAVING), [(True, 0, []), (False, 1, [SAVED])])
+
+    def test_a_plan_the_person_closed_before_any_work_is_never_looked_at(self):
+        scene = laid(self, [R], [(STEP, ["R1"])])
+        pressed(scene, [], [], {"words": "Leave it.", "about": [TASK]})
+        for _ in range(2):
+            scene.hook("UserPromptSubmit", prompt="Thanks.")
+            ends(scene)
+        self.assertEqual((states(scene)[TASK], asked_for(scene), added_asked(scene)), ("rest", ([], []), []))
+
+    def test_a_finished_plan_nobody_looked_at_says_nothing_once_its_history_is_lost(self):
+        scene = laid(self, [R], [(STEP, ["R1"])])
+        with mock.patch.object(added.lens, "ticked", return_value=("security",)):  # with Scope off nobody looks
+            made(scene, (STEP, "search.js", SAVING))
+            ends(scene)
+        (scene.where / "snapshots").unlink()
+        self.assertNotIn("failed", scene.hook("UserPromptSubmit", prompt="Thanks.").get("systemMessage", ""))
+        self.assertEqual((asked_for(scene), added_asked(scene)), (([], []), []))
 
     def test_a_path_rule_broken_in_the_turn_goes_back_before_a_done_plan_is_looked_at(self):
         scene = laid(
