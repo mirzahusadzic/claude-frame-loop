@@ -324,7 +324,8 @@ class AmendTests(unittest.TestCase):
         scene, handle = tasked(self)
         done_turn(scene, handle)
         files = {path: path.read_bytes() for path in (scene.where / machine.REVIEWS).rglob("*.json")}
-        self.assertEqual(len(files), 2)  # the review of the step, and that of the task as its plan ended
+        # the review of the step, and as its plan ended that of the task and what the plan's work added
+        self.assertEqual(len(files), 3)
         said = amending(scene)[1]
         self.assertEqual(approved(scene, said["id"])[0], 0)
         self.assertEqual({path: path.read_bytes() for path in files}, files)

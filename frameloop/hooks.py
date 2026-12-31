@@ -35,7 +35,7 @@ hold, ledger, piece, recoil = (_Later(name) for name in ("hold", "ledger", "piec
 proposal, review, steps, once = _Later("proposal"), _Later("review"), _Later("steps"), _Later("once")
 settle, running, beside = _Later("settle"), _Later("now"), _Later("beside")  # `now` is a snapshot's tree id here
 finish, amends, unfinished, wider = (_Later(name) for name in ("finish", "amends", "unfinished", "wider"))
-whole = _Later("whole")
+whole, added = _Later("whole"), _Later("added")
 
 BEHIND = "frame_loop_behind"  # set by the band on the turn's end it passes on, as its check then runs behind the prompt
 # Set by the band on a prompt, a turn's end and watch.STOPPED: when the last turn ended, in seconds, and the ids of the
@@ -1959,14 +1959,19 @@ def see(
 def _ask_whole(
     seen: Seen, commit: Optional[str], tree: str, checks: list, finished: dict, event: dict, ends
 ) -> Optional[tuple]:
-    """Each plan whose last step ended now asked about, task by task in its own words (`whole.ask`), with the frame as
-    the reviews of this turn's end left it and what its commands gave; None where no plan is near its end. The person's
-    word is taken anew, as for what is told next, or a step they settled in this turn would hold its plan a turn."""
-    if not whole.near(seen):
+    """Each plan whose last step ended now asked about, task by task in its own words (`whole.ask`), then for what its
+    work added beyond what the person approved (`added.ask`), of which what the call took alone is told. The frame is
+    as the reviews of this turn's end left it, with what its commands gave; None where no plan is near its end. The
+    person's word is taken anew, as for what is told next, or a step they settled in this turn would hold its plan a
+    turn."""
+    if not whole.near(seen) and not added.near(seen):
         return None
     lasts = _lasts_after(seen, checks, _done_words(seen, finished))
     at = _newest_work(seen.project, seen.where, commit, tree)
-    return whole.ask(see(seen.project, at, watch.trust(seen.where), lasts=lasts), event, ends)
+    seen = see(seen.project, at, watch.trust(seen.where), lasts=lasts)
+    asked = whole.ask(seen, event, ends)
+    more = [(words.ADDED["step"], (took, None)) for took in added.ask(seen, event, ends)]
+    return asked._replace(spent=(*asked.spent, *more))
 
 
 def _unmade(project: Path, where: Path, tree: claims.Tree, now: str, shown: dict) -> dict:

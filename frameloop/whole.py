@@ -263,6 +263,7 @@ def _ask(seen: hooks.Seen, look: Look, todo: list, event: dict, deadline: float)
     about before over the very same lines keep that answer. A yes that names no line of the plan's own is none."""
     where, plan = seen.where, look.plan
     text, count, why, left = _shown(seen, look)
+    left = {path: left[path] for path in review.held_back({"left": left})}
     patch = hashlib.sha256(text.encode("utf-8")).hexdigest()
     rows = {said: {"why": why} for said in todo} if why is not None else _known(where, plan, patch, todo, count)
     asked, found, named = tuple(said for said in todo if said not in rows), review._spent(None, None), None
@@ -330,11 +331,11 @@ def _known(where: Path, plan: str, patch: str, todo: list, count: int) -> dict:
 # What it is asked beside.
 
 
-def _shown(seen: hooks.Seen, look: Look) -> tuple[str, int, Optional[str], dict]:
+def _shown(seen: hooks.Seen, look: Look, apart: frozenset = frozenset()) -> tuple[str, int, Optional[str], dict]:
     """The change of every step of a plan as a review reads it, with how many of its lines are numbered, why it cannot
-    be shown, None where it can, and the files held back from it, each with why. Beside the plan's steps as they are
-    now stand those it was laid out without since, as far as their lines stand. It is not shown in part, as a yes would
-    then say nothing of the rest, nor where nobody can say whose a line of it is."""
+    be shown, None where it can, and the files no review is sent of it, each with why. Beside the plan's steps as they
+    are now stand those it was laid out without since, as far as their lines stand, but those in `apart`. It is not
+    shown in part, as a yes would then say nothing of the rest, nor where nobody can say whose a line of it is."""
     project, where = seen.project, seen.where
     held, owners = work.chain(project, where), piece.owners_at(project, where, seen.snap)
     if owners is None:
@@ -342,7 +343,7 @@ def _shown(seen: hooks.Seen, look: Look) -> tuple[str, int, Optional[str], dict]
     order, before, out = dict(look.order), set(look.before), {}
     rows, gone = claims.dropped_rows(project, seen.tree.frames[""]), set()
     for cid in piece.dropped(project, owners, seen.tree):
-        if claims.plan_of(rows[cid]) != look.plan:
+        if claims.plan_of(rows[cid]) != look.plan or cid in apart:
             continue
         gone.add(cid)
         if cid not in piece.split_steps(project, where, owners, seen.tree):
@@ -355,7 +356,8 @@ def _shown(seen: hooks.Seen, look: Look) -> tuple[str, int, Optional[str], dict]
         if why is not None:
             return text, count, words.whole_unshown(why), left
     if not count:
-        return text, count, words.review_held_back(sorted(left)) if left else words.REVIEW_NO_CODE, left
+        back = review.held_back({"left": left})
+        return text, count, words.review_held_back(back) if back else words.REVIEW_NO_CODE, left
     shown = {at.rpartition(":")[0] for at in lens.places(text)}
     large = {path for path in shown if piece._unfollowed(owners.get(path))}
     return text, count, _mixed(project, where, held, order, gone, large), left

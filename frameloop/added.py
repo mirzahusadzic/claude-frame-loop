@@ -1,12 +1,51 @@
 """What a plan's work added beyond what the person approved of that plan, apart from whether each of its tasks is
 done: once every step of it stands, one call of its own asks a reviewer for it, beside the plan's approved words. It
-asks for nothing the person did not say yes to, and what it finds is kept in the records alone."""
+goes by what the person said yes to there and by nothing else, and what it finds is kept in the records alone: no
+task, step or report changes by it, and no plan waits for it."""
 
 from __future__ import annotations
 
+import hashlib
+import json
+import re
+from pathlib import Path
 from typing import NamedTuple, Optional
 
-from frameloop import approval, claims, hooks, words
+from frameloop import (
+    approval,
+    claims,
+    hooks,
+    intent,
+    lens,
+    machine,
+    now,
+    piece,
+    review,
+    router,
+    screen,
+    steps,
+    watch,
+    whole,
+    words,
+    work,
+)
+
+MOST = 5  # the additions one answer may name
+FINDING = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["lines", "sentence"],
+    "properties": {"lines": {"type": "array", "items": {"type": "integer"}}, "sentence": {"type": "string"}},
+}
+ANSWER = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["added"],
+    "properties": {"added": {"type": "array", "maxItems": MOST, "items": FINDING}},
+}
+
+
+# What the person said yes to.
 
 
 class Row(NamedTuple):
@@ -27,19 +66,301 @@ def approved(seen: hooks.Seen, plan: str) -> list[Row]:
     another plan's rows are none of this one's."""
     frame, found = seen.tree.frames[""], []
     mine = [row for row in frame["claims"] if claims.plan_of(row) == plan]
-    steps = {row["words"]: claims.row_id("", row) for row in mine if claims.piece_of(frame, row) == row["words"]}
+    named = {row["words"]: claims.row_id("", row) for row in mine if claims.piece_of(frame, row) == row["words"]}
     for row in mine:
         if row.get("ground") == words.RISK_TAKEN or not approval.claim_is_persons(seen.ticks, "", frame, row):
             continue
-        step = steps.get(claims.piece_of(frame, row))
+        step = named.get(claims.piece_of(frame, row))
         parts = (row.get("ledger") or {}).get("parts") or []
         found += [Row(row["words"], step), *(Row(part["words"], step) for part in parts if not _risk(part))]
     for hold in frame["holds"]:
         if claims.plan_of(hold) == plan and "command" in hold and approval.hold_is_persons(seen.ticks, "", hold):
             step = hold["piece"] if "piece" in hold else hold["contract"]["provider"]
-            found.append(Row(hold["words"], steps.get(step), hold["command"]))
+            found.append(Row(hold["words"], named.get(step), hold["command"]))
     return found
 
 
 def _risk(part: dict) -> bool:
     return part.get("role") == "unknown" and part.get("check") is None
+
+
+class Told(NamedTuple):
+    """The approved words as the reviewer gets them: those that are `sent`, and the step of each that is not, by a name
+    that holds nothing of it."""
+
+    sent: tuple
+    kept: tuple
+
+
+def _told(seen: hooks.Seen, rows: list) -> Told:
+    """The approved descriptions, each once. One that holds a secret, or a command of the plan as it is run, is kept
+    back whole, as neither may reach a reviewer."""
+    runs = {row.command for row in rows if row.command is not None}
+    back = [row for row in rows if _private(row.words, runs)]
+    sent = dict.fromkeys(row.words for row in rows if not _private(row.words, runs))
+    return Told(tuple(sent), tuple(dict.fromkeys(_named(seen, row.step, runs) for row in back)))
+
+
+def _private(said: str, runs: set) -> bool:
+    plain = " ".join(said.split())
+    quoted = (re.escape(" ".join(run.split())) for run in runs)
+    return screen.secret_in(said) is not None or any(re.search(rf"(?<!\w){run}(?!\w)", plain) for run in quoted)
+
+
+def _named(seen: hooks.Seen, step: Optional[str], runs: set) -> str:
+    """A step as a record may name it: by its words, or by its id's beginning where those may not be told."""
+    if step is None:
+        return words.ADDED["task"]
+    rows = [*seen.tree.frames[""]["claims"], *claims.dropped_rows(seen.project, seen.tree.frames[""]).values()]
+    said = next((row["words"] for row in rows if claims.row_id("", row) == step), "")
+    return said if said and not _private(said, runs) else step[:6]
+
+
+# What it is asked beside.
+
+
+class Look(NamedTuple):
+    """One plan's work to be asked about: the address of the plan's approved words and its steps' work, the approved
+    words as the reviewer gets them, its steps a review reads as `whole.Look` has them, and those its commands alone
+    check, whose code goes to nobody."""
+
+    plan: str
+    address: str
+    told: Told
+    work: whole.Look
+    alone: frozenset
+
+    def name(self) -> str:
+        return review.name_of(review.Step(self.plan, "", self.address, ()))
+
+
+def near(seen: hooks.Seen) -> bool:
+    """Whether some plan may be at its end with nothing kept of what its work added, at a look that reads no more work:
+    only then is the frame looked at whole once more."""
+    return bool(_ending(seen))
+
+
+def _ending(seen: hooks.Seen) -> list[str]:
+    """The plans with work each step of which was declared done or needs no done, where the check and Scope are on: one
+    with extras alone too, and one that finished since with nothing kept of it, as where the person's own answer ended
+    it. None that a release that asked nothing of the kind ended."""
+    frame = seen.tree.frames.get("")
+    if not seen.on or seen.snap is None or frame is None or not seen.pieces:
+        return []
+    ticks, held, found = machine.lenses(seen.where), work.chain(seen.project, seen.where), []
+    for plan in sorted(claims.plans(frame)):
+        rows = [row for row in whole._steps(frame, plan) if row["narrows"] is None]
+        if lens.SCOPE not in lens.ticked(ticks, plan) or not any(_turns(held, row) for row in rows):
+            continue
+        if not all(row["state"] != "open" or whole._ended(seen, held, row) for row in rows):
+            continue
+        if not whole._older(seen, held, plan) and not (plan in seen.tree.over and _any(seen.where, plan)):
+            found.append(plan)
+    return found
+
+
+def _turns(held: work.Chain, row: dict) -> list:
+    return piece.turns(held, claims.row_id("", row))
+
+
+def _records(where: Path, plan: str) -> list[dict]:
+    """What was kept of a plan's additions, whichever work it was about."""
+    held = (review.kept(where, plan, path.stem) for path in sorted(review._kept_in(where, plan).glob("*.json")))
+    return [record for record in held if record is not None and "added" in record]
+
+
+def _any(where: Path, plan: str) -> bool:
+    return any(_settled(record) for record in _records(where, plan))
+
+
+def _settled(record: Optional[dict]) -> bool:
+    """Whether nothing more is to be asked: an answer is kept, or why there is none, but for want of time or a stop."""
+    return record is not None and "added" in record and record["why"] not in review.LATER
+
+
+def _look(seen: hooks.Seen, plan: str) -> Optional[Look]:
+    """What is to be asked of a plan at its end; None while a step of it is left to do, or where none changed any."""
+    frame, held = seen.tree.frames[""], work.chain(seen.project, seen.where)
+    stood = whole._look(seen, frame, held, plan, {})
+    if stood.address is None or not stood.order:
+        return None
+    alone = _alone(seen, held, plan)
+    order = {cid: at for cid, at in stood.order.items() if cid not in alone}
+    told = _told(seen, approved(seen, plan))
+    address = claims.digest("added", plan, sorted(order.items()), sorted(told.sent), sorted(told.kept))
+    return Look(plan, address, told, stood._replace(order=order), alone)
+
+
+def _alone(seen: hooks.Seen, held: work.Chain, plan: Optional[str] = None) -> frozenset:
+    """The steps that commands alone check and that changed any work, by claim id: of one plan, those it was laid out
+    without since too, or of every plan of the frame."""
+    frame = seen.tree.frames[""]
+    rows = {claims.row_id("", row): row for row in frame["claims"] if claims.piece_of(frame, row) == row["words"]}
+    rows.update(claims.dropped_rows(seen.project, frame))
+    mine = [cid for cid, row in rows.items() if plan in (None, claims.plan_of(row)) and not steps.part_claims(row)]
+    return frozenset(cid for cid in mine if piece.turns(held, cid))
+
+
+class Theirs(NamedTuple):
+    """The code of the steps that commands alone check: by path the lines each put in, None for a file any line of
+    which may be theirs, and `every` where that is so of all; and those of them that changed code."""
+
+    lines: dict
+    every: bool
+    coded: frozenset
+
+    def holds(self, path: str, line: str) -> bool:
+        """Whether a line may be code of theirs; one of signs alone, as a bracket, tells nothing."""
+        held = self.lines.get(path, ())
+        return re.search(r"\w", line) is not None and (self.every or held is None or line.strip() in held)
+
+
+def _theirs(seen: hooks.Seen) -> Theirs:
+    """The code no review reads, of every plan of the frame, as it is to stand in no line around a change either. What
+    cannot be shown whole, as a change too large or with a secret in it, is taken as anywhere it may be."""
+    project, where = seen.project, seen.where
+    held, lines, every, coded = work.chain(project, where), {}, False, set()
+    for cid in _alone(seen, held):
+        try:
+            text, left = review.change(project, where, review.spans(project, where, held, cid))
+        except (review.Large, work.GitFailed):
+            every, coded = True, coded | {cid}
+            continue
+        for path, sign, line in _lines(review.numbered(text)[0]):
+            if sign == "+" and lines.setdefault(path, set()) is not None:
+                lines[path].add(line.strip())
+        lines.update({path: None for path, why in left.items() if why == "secret"})
+        if text or any(why not in (intent.TEST, intent.DOC) for why in left.values()):
+            coded.add(cid)
+    return Theirs(lines, every, frozenset(coded))
+
+
+def _lines(text: str) -> list[tuple]:
+    """Each numbered line of a change in its order, as (its path, whether it was put in or taken out, its text)."""
+    marked = [(lens.NUMBERED.match(line), line) for line in text.split("\n")]
+    marked = [(mark[1], line[mark.end() :]) for mark, line in marked if mark]
+    return [(at.rpartition(":")[0], *each) for at, each in zip(lens.places(text), marked)]
+
+
+def _less(text: str, theirs: Theirs) -> str:
+    """The change with each line around it, and each one it took out, that is code of theirs hidden in its place."""
+    found, path = [], ""
+    for line in text.split("\n"):
+        mark, named = lens.NUMBERED.match(line), lens.NAMED.fullmatch(line)
+        if mark or line.startswith(" "):
+            lead = line[: mark.end()] if mark else " "
+            if (mark is None or mark[1] == "-") and theirs.holds(path, line[len(lead) :]):
+                line = lead + words.ADDED["hidden"]
+        elif named:
+            path = named[1]
+        found.append(line)
+    return "\n".join(found)
+
+
+# The call.
+
+
+def ask(seen: hooks.Seen, event: dict, deadline: float) -> list[tuple]:
+    """Each plan at its end asked about once, under the reviews' own lock, and what came of it kept: for each call what
+    it took, as (model calls, tokens). Where the lock cannot be had in time nothing is kept, and the next turn's end
+    asks while the plan is in the frame. A call that breaks is kept with what broke, as it is not worth that end."""
+    spent = []
+    try:
+        with (
+            machine.waited(seen.where, machine.READING_LOCK, deadline - review.SPARE_SECONDS, now.waiting),
+            watch.event(),
+        ):
+            due = [look for plan in _ending(seen) if (look := _look(seen, plan)) is not None]
+            due = [look for look in due if not _settled(review.kept(seen.where, look.plan, look.address))]
+            for n, look in enumerate(due, 1):
+                now.doing(words.now_review(n, len(due)))
+                try:
+                    found, took = _ask(seen, look, event, deadline)
+                except Exception as broke:
+                    found, took = {"why": words.REVIEW_BROKEN.format(error=type(broke).__name__)}, None
+                spent += [took] if took is not None else []
+                _keep(seen.where, look, found)
+    except (machine.Locked, machine.Linked):
+        pass
+    return spent
+
+
+def request(rows: tuple, text: str) -> dict:
+    """What the reviewer is asked: the approved words, each under an id, and the numbered change, with no word of the
+    session's, of a command or of anything the person did not approve."""
+    data = {"approved": [{"id": f"A{n}", "item": said} for n, said in enumerate(rows, 1)], "patch": text}
+    return {
+        "instructions": words.ADDED["ask"],
+        "prompt": json.dumps(data, ensure_ascii=False, separators=(",", ":"), sort_keys=True),
+        "schema": {
+            "type": "object",
+            "additionalProperties": False,
+            "required": ["lenses"],
+            "properties": {"lenses": ANSWER},
+        },
+        "max_output_tokens": 1000 + lens.MORE_TOKENS * MOST,
+    }
+
+
+def _ask(seen: hooks.Seen, look: Look, event: dict, deadline: float) -> tuple[dict, Optional[tuple]]:
+    """One plan asked about: what its record keeps, with why it says nothing where it does, and what the call took,
+    None where none was made. The very same words beside the very same lines keep the answer they had."""
+    where, theirs = seen.where, _theirs(seen)
+    runs = {row.command for row in approved(seen, look.plan) if row.command is not None}
+    kept = {"unread": sorted(_named(seen, cid, runs) for cid in look.alone & theirs.coded), "left": {}}
+    kept["kept"] = list(look.told.kept)
+    if not look.work.order:
+        return {**kept, "why": words.ADDED_ALONE if kept["unread"] else words.REVIEW_NO_CODE}, None
+    text, _, why, kept["left"] = whole._shown(seen, look.work, look.alone)
+    if why is not None:
+        return {**kept, "why": why}, None
+    text = _less(text, theirs)
+    kept["patch"] = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    kept["asked"] = claims.digest(sorted(look.told.sent), sorted(look.told.kept), kept["patch"])
+    before = (each for each in _records(where, look.plan) if each.get("asked") == kept["asked"] and _settled(each))
+    had = next(before, None)
+    if had is not None:
+        return {**had, **kept}, None
+    sent = request(look.told.sent, text)
+    secret = review._secret(sent)
+    if secret:
+        return {**kept, "why": words.secret(secret)}, None
+    named = machine.arranged(where)[0][router.ROLE]  # read as each review is asked
+    spent, late = review._asked(where, sent, review.reviewer(event), deadline, named)
+    took = (spent["tries"], sum(spent["tokens"].values())) if spent["tries"] else None
+    said, why = spent.pop("found", None), late or spent.pop("why", None)
+    spent = {name: each for name, each in spent.items() if name not in ("answers", "instead")}
+    if why is not None:
+        return {**spent, **kept, "why": why}, took
+    found, formed = _found(said, text, not look.told.kept)
+    return {**spent, **kept, "added": found, "why": None if formed else words.ADDED_UNNAMED}, took
+
+
+def _found(said, text: str, certain: bool) -> tuple[list, bool]:
+    """The additions an answer names, each with its sentence, the lines the plan put in that it cites and where they
+    are, `certain` or not; and whether each one it names cites such a line."""
+    held, numbered, found, formed = said.get("added") if isinstance(said, dict) else None, _lines(text), [], True
+    at = lens.places(text)
+    for each in held if isinstance(held, list) else [None]:
+        each = each if isinstance(each, dict) else {}
+        cited = [n for n in each.get("lines") or () if type(n) is int and 0 < n <= len(numbered)]
+        put = [n for n in dict.fromkeys(cited) if numbered[n - 1][1] == "+"]
+        sentence = " ".join(str(each.get("sentence") or "").split())
+        if not put or not sentence:
+            formed = False
+        else:
+            found.append({"sentence": sentence, "lines": put, "at": [at[n - 1] for n in put], "certain": certain})
+    return found, formed
+
+
+# The record.
+
+
+def _keep(where: Path, look: Look, found: dict) -> None:
+    """What came of it, kept beside the plan's reviews as a hook's own: the additions, None where nothing says what
+    there is, with `why`; each step whose code went to nobody, `unread`; each file no reviewer was sent, with why; and
+    the steps an approved description of which was not sent, `kept`, never the description."""
+    record = {"version": review.VERSION, "added": None, "why": None, "step": words.ADDED["step"], "rows": []}
+    record.update({**review._spent(None, None), **found, "address": look.address})
+    name = look.name()
+    watch.kept(where, (name,), lambda: machine.keep_json(where / name, record), optional=True)

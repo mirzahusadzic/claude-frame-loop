@@ -247,8 +247,9 @@ class ApprovalTests(unittest.TestCase):
             link.make(self, scene.where, elsewhere, directory=True)
 
         def review_name(scene):
-            """The one review kept, in its plan's own folder."""
-            (path,) = (scene.where / machine.REVIEWS).glob("*/*.json")
+            """The one review of rows kept, in its plan's own folder."""
+            kept = (scene.where / machine.REVIEWS).glob("*/*.json")
+            (path,) = (path for path in kept if json.loads(path.read_text("utf-8"))["rows"])
             return path.relative_to(scene.where).as_posix()
 
         cases = {

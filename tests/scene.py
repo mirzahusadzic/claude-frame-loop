@@ -468,13 +468,16 @@ class Scene:
         patched.start()
         self.test.addCleanup(patched.stop)
 
-    def calls(self) -> list:
-        """Each call the stand-in was given, in order: every one a review, as nothing else asks a model."""
+    def calls(self, added=False) -> list:
+        """Each review the stand-in was asked for, in order, of a step or of tasks in their own words; or with `added`
+        each call about what a plan's work added, which a plan takes beside them as it ends. Nothing else asks a
+        model."""
         try:
             lines = (self.outside / "calls.jsonl").read_text("utf-8").splitlines()
         except OSError:
             return []
-        return [json.loads(line) for line in lines]
+        made = [json.loads(line) for line in lines]
+        return [call for call in made if ("approved" in json.loads(call["stdin"])) == added]
 
     def shell(self, command, call="call-shell") -> dict:
         """A shell call holding a command, as the session makes one: what the hook after it says."""

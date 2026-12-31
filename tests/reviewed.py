@@ -86,6 +86,11 @@ def rows_of(given):
     return [each["item"] for each in given.get("items", ())]
 
 
+def added_asked(scene):
+    """What each call about what a plan's work added was given: the approved words, and the change."""
+    return [json.loads(call["stdin"]) for call in scene.calls(added=True)]
+
+
 def requests(scene, tasks=False):
     """What each review of a step was given, call after call, or with `tasks` each call about tasks in their own
     words, which is known by calling the work done by those very words."""

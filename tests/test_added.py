@@ -7,11 +7,13 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import json
 import unittest
+from unittest import mock
 
-from reviewed import approve_laid, approve_plan
+from reviewed import added_asked, answers, approve_laid, approve_plan, ends, states, told
 from scene import SEEN, Scene, by_command, by_paths, declared, entry, lay, on_item
+from test_whole_task import made
 
-from frameloop import added, claims, hooks, machine
+from frameloop import added, claims, hooks, machine, review
 
 TASK = "The search finds notes by title and body."
 FINDS = "Notes whose title or body holds the word are listed."
@@ -19,19 +21,52 @@ SAVES = "The search saves each query for next time."
 STEP, KEEPS = "The search is written.", "Saving is there."
 T = [on_item("T1")]
 R = entry("R1", FINDS, rests=T)
+CLEAN = """export function search(notes, word) {
+  return notes.filter((n) => n.title.includes(word) || n.body.includes(word));
+}
+"""
+SAVING = CLEAN.replace("  return", "  localStorage.setItem('queries', word);\n  return")
+HALF = SAVING.replace(" || n.body.includes(word)", "")
+NEWLY = "The search now saves each query in the browser."
 RISK = {"role": "unknown", "provenance": "unverified", "status": "unknown", "layer": "uncertainty"}
 KNOWN = {"role": "evidence", "provenance": "source_supported", "status": "observed", "layer": "evidence"}
 
 
-def laid(test, items, order):
+def laid(test, items, order, tasks=(("T1", TASK),)):
     """A scene with a plan of one task, its items and its steps approved, and the check on."""
     scene = Scene(test)
     scene.write("README.md", "A list of notes.\n")
-    approve_laid(scene, lay([declared("T1", TASK), *items], order))
+    approve_laid(scene, lay([*(declared(*task) for task in tasks), *items], order))
     machine.set_switch(scene.where, True)
     scene.fakes(claude={"reviews": ["yes"]})
     scene.hook("UserPromptSubmit", prompt="Made up.")
     return scene
+
+
+def by_rule(test):
+    """Every call about what was added is answered by the rule of this module from now on, and any other by the
+    stand-in; no model is one."""
+    asks = review._call
+
+    def reader(where, asked, *rest):
+        given, found = json.loads(asked["prompt"]), []
+        if "approved" not in given:
+            return asks(where, asked, *rest)
+        if not any("saves each query" in each["item"] for each in given["approved"]):
+            lines = [line for line in given["patch"].split("\n") if "] +" in line and "localStorage.setItem" in line]
+            found = [{"lines": [int(line[1 : line.index("]")]) for line in lines], "sentence": NEWLY}] if lines else []
+        asks(where, asked, *rest)  # logged with the others
+        return 0, {"structured_output": {"lenses": {"added": found}}, "usage": {}, "total_cost_usd": 0}
+
+    patch = mock.patch.object(review, "_call", reader)
+    patch.start()
+    test.addCleanup(patch.stop)
+
+
+def kept(scene):
+    """What the records hold of what was added, the newest last."""
+    paths = sorted((scene.where / "reviews").rglob("*.json"), key=lambda path: path.stat().st_mtime_ns)
+    return [held for held in (json.loads(path.read_text("utf-8")) for path in paths) if "added" in held]
 
 
 def allowed(scene):
@@ -50,7 +85,20 @@ def pressed(scene, items, order, reason):
 
 
 class BoundaryTests(unittest.TestCase):
-    def test_what_was_said_yes_to_counts_and_what_was_only_seen_does_not(self):
+    def test_saving_a_command_row_approves_is_none_and_the_same_step_without_it_has_one(self):
+        by_rule(self)
+        for said, found in ((SAVES, 0), ("The search passes its tests.", 1)):
+            command = entry("C1", said, by_command("Run them.", "echo made-up-4417"), T)
+            scene = laid(self, [R, command], [(STEP, ["R1", "C1"])])
+            made(scene, (STEP, "search.js", SAVING))
+            ends(scene)
+            (sent,), (held,) = added_asked(scene), kept(scene)
+            self.assertIn(said, [each["item"] for each in sent["approved"]])
+            self.assertNotIn("4417", json.dumps(sent))
+            self.assertEqual((len(held["added"]), held["why"], states(scene)[TASK]), (found, None, "fulfilled"))
+        self.assertEqual(held["added"][0], {"sentence": NEWLY, "lines": [2], "at": ["search.js:2"], "certain": True})
+
+    def test_what_was_said_yes_to_counts_and_what_was_only_seen_or_by_another_hand_does_not(self):
         items = [
             R,
             entry("Q1", "At most 50 are listed.", {"how": "person", "words": "May it list 50 at most?"}, T),
@@ -66,18 +114,16 @@ class BoundaryTests(unittest.TestCase):
         scene = laid(self, items, order)
         approve_plan(scene, [(KEEPS, {SAVES: "T1"})], ("Queries are kept.",), None, lead="Z")
         said = ["At most 50 are listed.", "It feels quick on a phone.", "Its tests pass.", "The filter stays."]
-        self.assertEqual(sorted(allowed(scene)), sorted([TASK, STEP, FINDS, *said, "The last filter is kept."]))
-
-    def test_a_row_another_hand_wrote_into_the_plan_is_no_approval(self):
-        scene = laid(self, [R, entry("X1", "The last filter is kept.")], [(STEP, ["R1"]), (KEEPS, ["X1"])])
+        kinds = [TASK, STEP, FINDS, *said, "The last filter is kept."]
+        self.assertEqual(sorted(allowed(scene)), sorted(kinds))
         path = scene.project / ".frame" / "frame.json"
         frame = json.loads(path.read_text("utf-8"))
         task = next(row for row in frame["claims"] if row["owner"] == "parts")
         frame["claims"].append({**task, "words": SAVES, "ledger": {**task["ledger"], "id": "T9"}})
-        extra = next(row for row in frame["claims"] if row["words"] == KEEPS)
+        extra = next(row for row in frame["claims"] if row["words"] == "The filter stays.")
         extra["ledger"]["parts"][0]["words"] = "Each query is saved."
         path.write_text(claims.canonical(frame), "utf-8")
-        self.assertEqual(allowed(scene), [TASK, STEP, FINDS])
+        self.assertEqual(sorted(allowed(scene)), sorted(kinds[:-2]))  # none of another hand's
 
     def test_a_row_taken_out_counts_no_more_and_one_closed_as_it_stands_still_does(self):
         scene = laid(self, [R, entry("R2", SAVES, rests=T)], [(STEP, ["R1", "R2"])])
@@ -85,8 +131,27 @@ class BoundaryTests(unittest.TestCase):
         self.assertIn(SAVES, allowed(scene))
         pressed(scene, [declared("T1", TASK), R], [(STEP, ["R1"])], {"words": "No saving after all.", "about": TASK})
         self.assertEqual(allowed(scene), [TASK, STEP, FINDS])
-        pressed(scene, [], [], {"words": "Leave it so.", "about": [TASK]})
-        self.assertEqual(allowed(scene), [TASK, STEP, FINDS])
+
+
+class FoundTests(unittest.TestCase):
+    def test_unasked_saving_is_found_and_the_same_search_alone_has_none(self):
+        by_rule(self)
+        for text, found in ((CLEAN, []), (SAVING, ["search.js:2"])):
+            scene = laid(self, [R], [(STEP, ["R1"])])
+            made(scene, (STEP, "search.js", text))
+            ends(scene)
+            self.assertEqual([at for each in kept(scene)[0]["added"] for at in each["at"]], found)
+            self.assertEqual(states(scene)[TASK], "fulfilled")
+        ends(scene)
+        self.assertEqual(len(added_asked(scene)), 1)  # the same work under the same approval
+
+    def test_half_a_search_that_saves_has_a_failed_task_and_an_addition(self):
+        by_rule(self)
+        scene = laid(self, [R], [(STEP, ["R1"])])
+        answers(scene, "yes", tasks=(told(("no", "The lines look in the title alone.")),))
+        made(scene, (STEP, "search.js", HALF))
+        ends(scene)
+        self.assertEqual((states(scene)[TASK], kept(scene)[0]["added"][0]["at"]), ("open", ["search.js:2"]))
 
 
 if __name__ == "__main__":

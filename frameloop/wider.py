@@ -337,7 +337,7 @@ def _unshown(
     }
     for cid in sorted(look.last & out.keys()):
         why, back = out[cid]
-        kept = sorted(files & set(back))
+        kept = sorted(files & set(review.held_back({"left": back})))
         if why or kept:
             return why or words.review_held_back(kept)
     return None if any(at in spans for at in look.others.values()) else words.REVIEW_NO_CODE
@@ -355,8 +355,8 @@ def _changes(
     """The change of each step in `order`, by claim id, one after another as they were done, its lines numbered on
     through all of them, and by its address the numbers it has there. The steps in `first` are taken before the others,
     then those in `before`, whose place they took and which may never have been done, and one that would take the whole
-    past what a review reads is left out: `out` is given each such step with why, and each a file of which is held back
-    with those files, each with why."""
+    past what a review reads is left out: `out` is given each such step with why, and each other one with the files no
+    review is sent of it, each with why."""
     texts, size, out = {}, 0, {} if out is None else out
     for cid in sorted(order, key=lambda each: (each not in first, each not in before)):
         try:
@@ -371,7 +371,7 @@ def _changes(
         if size + more > review.LIMIT_BYTES:
             out[cid] = words.review_too_large(size + more, review.LIMIT_BYTES), {}
             continue
-        out[cid] = None, {path: left[path] for path in review.held_back({"left": left})}
+        out[cid] = None, left
         if text:
             texts[cid], size = text, size + more
     parts, spans, count = [], {}, 0

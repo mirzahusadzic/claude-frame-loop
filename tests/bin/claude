@@ -9,7 +9,8 @@ it ends with. `no` lists the words of rows answered no where a call says yes, `f
 name, each other lens finding nothing, `sleep` is how long each call takes, `wait` a file each call waits for, a
 minute at most, and `tokens` how many each call read.
 Where the scenario holds `tasks`, a call that asks about tasks in their own words is answered from that list in the same
-way, and each list is counted from the calls of its own kind alone.
+way, and each list is counted from the calls of its own kind alone. A call that asks what a plan's work added is never
+one of `reviews`: it is answered from `added`, in turn, each the additions named, and with none it finds nothing.
 With no scenario it says yes to every row.
 
 Asked for its models alone, as a program that starts Claude Code asks for them, it gives the list `models` names, each
@@ -50,9 +51,23 @@ def of_tasks(given):
     return asked.get("task") == "\n".join(row["item"] for row in asked.get("items", ())) != ""
 
 
+def of_added(given):
+    """Whether a call asks what a plan's work added: it alone is given the plan's approved words."""
+    return "approved" in json.loads(given)
+
+
 def answered(scenario, given, before):
     """The answer to a call, by what the calls `before` it were given."""
     kind = "reviews"
+    if of_added(given):
+        found = scenario.get("added") or [[]]
+        said = found[min(sum(map(of_added, before)), len(found) - 1)]
+        said = said if isinstance(said, dict) else {"structured_output": {"lenses": {"added": said}}}
+        used = {"input_tokens": scenario.get("tokens", 100), "output_tokens": 10}
+        print(json.dumps({"type": "result", "is_error": False, "result": "", "usage": used, "total_cost_usd": 0.01,
+                          "modelUsage": {"a-made-up-model": {"outputTokens": 10}}, **said}))
+        return said.get("exit", 0)
+    before = [each for each in before if not of_added(each)]
     if "tasks" in scenario:
         kind = "tasks" if of_tasks(given) else kind
         before = [each for each in before if of_tasks(each) == (kind == "tasks")]
