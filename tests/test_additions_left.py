@@ -7,7 +7,7 @@ from unittest import mock
 
 import pinned_home  # noqa: F401
 from reviewed import added_asked, answers, approve_plan, ends, states, told
-from scene import by_command, entry
+from scene import by_command, by_paths, entry
 from test_added import CLEAN, HALF, KEEPS, SAVES, SAVING, STEP, TASK, R, T, by_rule, kept, laid
 from test_additions_told import LEFT, SAVED, asked_for, beyond
 from test_lens_told import FIRST, FOUND, NOTHING, SCOPE, answer, tick
@@ -141,6 +141,15 @@ class LeftTests(Case):
         self.assertEqual(self.tries(scene, SAVING, f"{SAVING}// 2\n"), [(True, 0, []), (False, 1, [SAVED])])
         scene = laid(self, [R], [(STEP, ["R1"])])
         self.assertEqual(self.tries(scene, f"{SAVING}// {KEY}\n", SAVING), [(True, 0, []), (False, 1, [SAVED])])
+
+    def test_a_path_rule_broken_in_the_turn_goes_back_before_a_done_plan_is_looked_at(self):
+        scene = laid(
+            self, [R, entry("U1", "The notes stay.", by_paths("The notes stay.", ["note.md"]), T)], [(STEP, ["R1"])]
+        )
+        scene.write("note.md", "One.\n")
+        self.assertEqual(self.tries(scene, SAVING), [(True, 0, [])])
+        (scene.project / "note.md").unlink()
+        self.assertEqual(self.tries(scene, None), [(False, 1, [SAVED])])
 
     def test_while_the_picker_holds_a_plan_a_failed_step_waits_for_it(self):
         scene = self.turned_down()

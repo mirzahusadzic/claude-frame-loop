@@ -143,10 +143,18 @@ class LaterTests(Case):
                 [(["search.js:2"], frozenset())],
             )
 
-    def test_the_next_approval_takes_a_finished_plan_and_its_additions_out(self):
+    def test_the_next_approval_and_no_plan_that_only_waits_takes_a_finished_plan_and_its_additions_out(self):
         scene = self.one()
-        approve(scene, [declared("T1", "Queries are kept."), entry("R1", SAVES, rests=T)], [(KEEPS, ["R1"])])
+        plan = [declared("T1", "Queries are kept."), entry("R1", SAVES, rests=T)], [(KEEPS, ["R1"])]
+        scene.propose(lay(*plan, asked="Made up."))  # it waits in the picker, and the person asks how things stand
+        for _ in range(2):
+            scene.hook("UserPromptSubmit", prompt="Is it there?")
+            ends(scene)
+            self.assertEqual(asked_for(scene), (["1 addition"], [SAVED]))
+            self.assertIn("frame-loop · addition · " + SAVED.replace(" | ", " · "), scene.by_hand("status")[1])
+        approve(scene, *plan)
         self.assertEqual(asked_for(scene), ([], []))
+        self.assertNotIn("frame-loop · addition", scene.by_hand("status")[1])
 
     def test_with_another_plan_in_the_project_each_addition_names_its_plan(self):
         scene = laid(self, [R], [(STEP, ["R1"])])
