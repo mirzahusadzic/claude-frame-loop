@@ -754,9 +754,19 @@ code and documents
 ````text
 beyond what you approved
 addition
+{n} addition{s}
+{n} possible addition{s}
 not certain
-no addition found
-not examined
+none found
+none found in what was reviewed
+check still to come
+checked by commands alone
+generated
+no line to show
+file changed later
+the plan of «{words}»
+not Claude’s to change
+leave each as it is until the person asks for a change, and tell them of it
 approved description not sent
 a task
 ````

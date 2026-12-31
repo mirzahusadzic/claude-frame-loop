@@ -1,5 +1,5 @@
-"""What a plan's work added beyond what the person approved of it is found as the plan ends, and kept in the records
-alone. The reader here goes by a rule and is no model: it reports each added line that saves a query, unless an
+"""What a plan's work added beyond what the person approved of it is found as the plan ends, and kept in the records.
+The reader here goes by a rule and is no model: it reports each added line that saves a query, unless an
 approved description it was given says that each query is saved. So these tests hold what is asked and what is kept,
 never how often a reviewer is right."""
 

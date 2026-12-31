@@ -297,6 +297,8 @@ the plan was for and how it ended, so a later session knows. The ask goes with y
   Where it is off, is not installed or gives no answer within two seconds, nothing is said, and no later message asks.
 - **What the line tells.** Tasks that passed, that you closed and that were not reviewed are told apart. It rests on your
   own messages about the plan, and Claude writes none where it finds none.
+- **What the plan's work added** is counted in the ask, as «1 addition», where it held any as the plan finished. What
+  was added is not said there.
 - **What frame-loop does not do.** It reads none of your conversations, passes on nothing Crossings answers, and never
   switches it on or off.
 - **Nothing waits for the line.** The plan closes as ever, no turn starts for it, and the ask itself is never on your

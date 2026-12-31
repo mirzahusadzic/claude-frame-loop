@@ -294,14 +294,38 @@ the plan's changes newly make the software do beyond what you approved.
   can be kept as an addition.
 - **Whose work.** Only a line that the plan's own pieces put in can show an addition. The reviewer is told to leave out
   what approved work needs, as a helper, and a change that leaves what the software does as it was.
-- **Where it is kept.** In frame-loop's records alone, each addition with what is new and the lines that do it. No task,
-  piece or plan changes by it, the agent is not told, and your block counts the call and says nothing of its answer.
-- **Not examined is not clean.** A piece checked by commands alone, a file held back, changes too large for one review
-  and an answer that names no added line are kept as not examined.
-- **Not certain.** Where the words of an approved row could not be sent, what is found is kept as not certain, as that
-  row may allow it.
 - **Never asked twice.** The same changes under the same approval keep their answer. After a mend, or once you approved
   a change of the plan, it is asked again, and with the check or Scope off never.
+
+#### How an addition is told
+
+What that call finds stands in your block beside your tasks, and what becomes of it is yours to say.
+
+```text
+frame-loop · 1 of 1 task passed · 1 addition · 24 s · 3 model calls, 9.1k tokens
+  ✓ passed    1  Notes can be searched.
+  ◦ addition     «The search now saves each query in the browser.»
+                 search.js:2
+```
+
+- **Beside your tasks, never against them.** The head counts the additions after the tasks, and each has a row with what
+  is new and where. No task passes, fails or opens again by one.
+- **An extra is something else.** Work you agreed to keep stands among your tasks as «Extra». An addition is what nobody
+  put to you.
+- **A possible addition.** Where the words of an approved row could not be sent, that row may allow what was found. It
+  counts as «1 possible addition», and its row reads «not certain».
+- **«none found»** stands only where a review looked. Where a part of the work was not reviewed it reads
+  «none found in what was reviewed».
+- **What was not reviewed** has a row of its own, with why, as a piece «checked by commands alone», a file held back or
+  changes too large for one review. Tests and documents go to no such call in any plan, so your block leaves that out.
+- **For how long it stands.** Until your next plan is approved, also over a new session, and `/frame-loop` lists it. What
+  was found before a repair, or before you changed what you approved, is told no more.
+- **A file changed later** says so in its addition's row, as the lines may stand there no longer. With more than one plan
+  in the project, each addition names its plan.
+- **What the agent hears.** The same rows, with your next message, and that it is to leave each as it is until you ask
+  for a change. While it goes on with a task that failed, the row reads «not Claude’s to change».
+- **Yours to decide.** The picker asks you nothing about it. To have one taken out, or kept on purpose, tell the agent in
+  a message.
 
 #### Lenses
 
@@ -669,7 +693,8 @@ Typed alone, it tells where the plan stands.
   runs.
 - **Who reviews** stands last once you chose it, a line for each reviewer, as «reviewer · Sonnet 5.6 at medium», with its
   lenses where several review. Who gets the code and who is billed stand in the settings.
-- **Each task still to settle** stands there with its state, and why it is so is in the block.
+- **Each task still to settle** stands there with its state, and why it is so is in the block. Under them stands each
+  addition ([how it is told](#how-an-addition-is-told)), counted after the tasks.
 - **A task you closed** is never counted as passed. Where you closed any, `/frame-loop` leads with those settled, as
   `8 of 8 tasks settled · 4 passed · 4 closed by you`.
 - **A task of documents alone** stands in your block alone: `/frame-loop` neither counts nor lists it.
