@@ -10,7 +10,7 @@ import random
 import unittest
 from unittest import mock
 
-from reviewed import FINDS, KEEPS, ONE, TWO, approve_plan, ends, planned, states
+from reviewed import FINDS, KEEPS, ONE, TWO, approve_plan, asked, ends, planned, states
 from scene import declared, entry, lay, on_item
 from test_finished_stays_closed import approve, held, next_plan
 
@@ -32,7 +32,7 @@ def step(scene, said, name, text):
 
 
 def given(scene, row):
-    """What the newest review of a row was given as added, a line's name each."""
+    """What the newest review of a step's row was given as added, a line's name each."""
     sent = [json.loads(call["stdin"]) for call in scene.calls()]
     patch = next(each["patch"] for each in reversed(sent) if row in str(each["items"]))
     added = [line.split("] ", 1)[1] for line in patch.split("\n") if "] +" in line]
@@ -48,8 +48,11 @@ class LargeFileTests(unittest.TestCase):
         step(scene, KEEPS, "big.py", first)
         step(scene, FINDS, "big.py", first + second)
         said = ends(scene)[1]
-        self.assertEqual({states(scene)[task] for task in (ONE, TWO)}, {"fulfilled"}, said)
+        self.assertEqual({states(scene)[step] for step in (KEEPS, FINDS)}, {"fulfilled"}, said)
         self.assertEqual([given(scene, "listed once"), given(scene, "A word gives")], [{"north"}, {"south"}])
+        # both halves together are more than one review may read, so no task is told passed by its own words
+        self.assertEqual({states(scene)[task] for task in (ONE, TWO)}, {"unreviewed"}, said)
+        self.assertIn(f"KB of code, limit {review.LIMIT_BYTES // 1024} KB", said)
 
     def test_a_large_file_from_before_the_plan_is_reviewed_by_what_each_step_changed_in_it(self):
         text = rows("old", 9000)
@@ -76,12 +79,12 @@ class HeldBeforeTests(unittest.TestCase):
 
     def assertStaysDone(self):
         """Another step of the open plan changes a line of the file: the one done before is not reviewed once more."""
-        scene, calls = self.scene, len(self.scene.calls())
+        scene, calls = self.scene, len(asked(self.scene))
         scene.hook("UserPromptSubmit", prompt="Go on.")
         step(scene, FINDS, "big.py", self.text.replace("old_50 =", "south_50 ="))
         said = ends(scene)[1]
         self.assertEqual({states(scene)[task] for task in (ONE, TWO)}, {"fulfilled"}, said)
-        self.assertEqual(len(scene.calls()) - calls, 1, said)
+        self.assertEqual(len(asked(scene)) - calls, 1, said)
 
     def test_it_is_followed_by_its_lines_once_the_plan_that_held_it_left(self):
         self.held_whole()
@@ -105,12 +108,12 @@ class HeldBeforeTests(unittest.TestCase):
 
     def test_one_whose_every_line_another_step_wrote_over_is_looked_at_once_more(self):
         self.held_whole()
-        scene, calls = self.scene, len(self.scene.calls())
+        scene, calls = self.scene, len(asked(self.scene))
         scene.hook("UserPromptSubmit", prompt="Go on.")
         step(scene, FINDS, "big.py", self.text.replace("north_10 =", "south_10 ="))
         said = ends(scene)[1]
         self.assertEqual({states(scene)[task] for task in (ONE, TWO)}, {"fulfilled"}, said)
-        self.assertEqual(len(scene.calls()) - calls, 2, said)
+        self.assertEqual(len(asked(scene)) - calls, 2, said)
 
     def test_a_step_taken_out_of_its_plan_and_brought_back_holds_it_still(self):
         self.held_whole(made=True)

@@ -12,7 +12,7 @@ from scene import Scene, by_command, declared, entry, lay, never_finished, on_it
 from test_settled_by_you import SILENT, answered, asks
 from test_whole_task import AROUND, BOTH, CUT, CUTS, NO, SEARCH, SHORT, TASK, TITLE, TITLES, changed, made
 
-from frameloop import claims, finish, hooks, machine, review, whole, words, work
+from frameloop import claims, finish, hooks, machine, piece, review, whole, words, work
 
 FIVE = tuple(f"Kind {n} of note is found." for n in range(1, 6))
 ROWS = {f"Notes of kind {n} are searched.": f"T{n}" for n in range(1, 6)}
@@ -215,13 +215,47 @@ class ShownTests(unittest.TestCase):
         out.update({cid: (words.review_too_large(300 * 1024, review.LIMIT_BYTES), ()) for cid in order})
         return "", {}
 
+    def test_a_yes_that_only_says_something_stayed_as_it_was_reads_not_reviewed_and_says_why(self):
+        scene = one(self)
+        stayed = told(("yes", "Nothing here changes how a note is saved."))
+        stayed["structured_output"]["items"]["I1"]["lines"] = []
+        answers(scene, tasks=(stayed,))
+        made(scene, (SEARCH, "s.py", TITLE))
+        out, block = ends(scene)
+        self.assertEqual((states(scene)[TASK], out.get("decision")), ("unreviewed", None))
+        self.assertIn(words.WHOLE_UNNAMED, block)
+        self.assertEqual([(said, ask) for said, ask, _ in asks(scene)], [(TASK, words.ACCEPT_ASK)])
+
+    def large_file(self, before="", between=""):
+        """A plan's step that changes a file held whole in two turns, with what a hand puts in it before the plan's
+        first turn and between the two."""
+        scene = one(self, files={"s.py": "import os\n"})
+        ends(scene)  # what a hand changes after a turn's end is in no turn
+        scene.write("s.py", "import os\n" + before)
+        scene.hook("UserPromptSubmit", prompt="Go.")
+        with mock.patch.object(work, "TEXT_BYTES", 5):
+            scene.declare("", SEARCH)
+            scene.write("s.py", before + TITLE)
+            ends(scene)
+            scene.write("s.py", between + before + TITLE)
+            scene.hook("UserPromptSubmit", prompt="Go on.")
+            made(scene, (SEARCH, "s.py", between + before + BOTH))
+            return scene, ends(scene)[1]
+
+    def test_a_large_file_only_the_plans_steps_changed_counts_for_its_task(self):
+        scene, block = self.large_file(before="HAND = 1\n")
+        self.assertEqual(states(scene)[TASK], "fulfilled", block)
+
     def test_a_large_file_another_hand_changed_too_earns_no_yes(self):
-        order = {"mine": "a"}
-        self.assertFalse(whole._strange(work.Whole("mine", (("mine", "1"),)), order))
-        self.assertTrue(whole._strange(work.Whole("mine", (("mine", "1"), ("other", "2"))), order))
-        self.assertTrue(whole._strange(work.Whole(None, ()), order))
-        self.assertTrue(whole._strange(work.UNREAD, order))
-        self.assertFalse(whole._strange(["mine"], order))
+        scene, block = self.large_file(between="HAND = 1\n")
+        self.assertEqual((tasks_asked(scene), states(scene)[TASK]), ([], "unreviewed"), block)
+        self.assertIn(words.whole_mixed("s.py"), block)
+
+    def test_one_whose_changes_nobody_can_tell_apart_earns_none_either(self):
+        with mock.patch.object(piece, "_walks", return_value=None):
+            scene, block = self.large_file()
+        self.assertEqual(states(scene)[TASK], "unreviewed", block)
+        self.assertIn(words.GIT_UNSHOWN, block)
 
     def test_keys_tests_and_documents_stay_out_and_a_held_back_file_is_named(self):
         scene = one(self)

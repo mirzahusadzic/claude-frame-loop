@@ -689,6 +689,22 @@ def moved_by(
     }
 
 
+def changed_by(project: Path, where: Path, held: work.Chain, path: str, first: int) -> Optional[set]:
+    """Whose windows changed a path since the turn ending at snapshot `first` began, up to the end of the chain: claim
+    ids, and what stands for a change of no piece, less what a split step did being undone. None where nobody knows
+    whose its changes are."""
+    walked, began = _walks(project, where, held, first - 1, len(held.snaps) - 1), walked_from(held, first)
+    if walked is None or began is None:
+        return None
+    tree = held.snaps[began].tree  # what changed before that is in no change a review of the turn is shown
+    at = next((n for n, (_, before, _) in enumerate(walked) if before[0] == tree), 0)
+    return {
+        whose
+        for whose, before, after in walked[at:]
+        if whose != BACK and path in work.changed(project, where, before[0], after[0])
+    }
+
+
 def _holds(project: Path, where: Path, tree: str, owners: Owners, cid: str, path: str) -> bool:
     """Whether a path that is a piece's own holds work of it: more than lines of signs alone, as a bracket that every
     way to write the code keeps."""

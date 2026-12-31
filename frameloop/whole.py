@@ -299,7 +299,7 @@ def _counted(answer: dict, count: int) -> dict:
     """An answer as it counts, one made now or one kept before: a yes has to name a line the plan's own steps changed,
     of the `count` numbered ones."""
     if answer.get("verdict") == "yes" and not any(1 <= line <= count for line in answer["lines"]):
-        return {"why": words.REVIEW_UNANSWERED}
+        return {"why": words.WHOLE_UNNAMED}
     return answer
 
 
@@ -333,9 +333,12 @@ def _shown(seen: hooks.Seen, look: Look) -> tuple[str, int, Optional[str], set]:
     if owners is None:
         return "", 0, words.GIT_UNSHOWN, set()
     order, before, out = dict(look.order), set(look.before), {}
-    rows = claims.dropped_rows(project, seen.tree.frames[""])
-    for cid in piece.dropped(project, owners, seen.tree) - piece.split_steps(project, where, owners, seen.tree):
-        if claims.plan_of(rows[cid]) == look.plan:
+    rows, gone = claims.dropped_rows(project, seen.tree.frames[""]), set()
+    for cid in piece.dropped(project, owners, seen.tree):
+        if claims.plan_of(rows[cid]) != look.plan:
+            continue
+        gone.add(cid)
+        if cid not in piece.split_steps(project, where, owners, seen.tree):
             order[cid] = piece.address_left(project, where, held, seen.snap, cid, owners)
             before.add(cid)
     text, spans = wider._changes(project, where, held, order, set(), frozenset(before), out)
@@ -348,13 +351,20 @@ def _shown(seen: hooks.Seen, look: Look) -> tuple[str, int, Optional[str], set]:
             return text, count, words.whole_unshown(why), left
     if not count:
         return text, count, words.review_held_back(sorted(left)) if left else words.REVIEW_NO_CODE, left
-    if any(_strange(owners.get(at.rpartition(":")[0]), order) for at in set(lens.places(text))):
-        return text, count, words.GIT_UNSHOWN, left
-    return text, count, None, left
+    shown = {at.rpartition(":")[0] for at in lens.places(text)}
+    large = {path for path in shown if piece._unfollowed(owners.get(path))}
+    return text, count, _mixed(project, where, held, order, gone, large), left
 
 
-def _strange(tags, order: dict) -> bool:
-    """Whether a file whose lines are not followed may hold a change of another plan's, or of nobody's."""
-    if isinstance(tags, work.Whole):
-        return not {tags.by, *(cid for cid, _ in tags.left)} <= set(order)
-    return tags == work.UNREAD
+def _mixed(project: Path, where: Path, held: work.Chain, order: dict, gone: set, paths: set) -> Optional[str]:
+    """Why files whose lines are not followed cannot be shown as the plan's own work, None where they can: such a file
+    is shown whole, so each change of it since the first step in `order` began has to be that of one of those, or of a
+    step `gone` from the plan."""
+    if not paths:
+        return None
+    first = min(n for cid in order for n in piece.turns(held, cid))
+    whose = {path: piece.changed_by(project, where, held, path, first) for path in paths}
+    strange = sorted(path for path, by in whose.items() if by is not None and by - set(order) - gone)
+    if strange:
+        return words.whole_mixed(strange[0])
+    return None if all(whose.values()) else words.GIT_UNSHOWN

@@ -547,6 +547,10 @@ REVIEW_LATE = _said("review", "late")
 REVIEW_SILENT = _said("review", "silent")
 REVIEW_UNANSWERED = _said("review", "failed", "an answer out of form")
 REVIEW_BROKEN = _said("review", "failed", "{error}")
+# Why a task's own review counts for nothing: its yes names no line the plan changed, as one that only says something
+# stayed as it was; or a file shown whole was changed outside the plan too, so nobody can say whose a line of it is.
+WHOLE_UNNAMED = _said("review", "failed", "a yes that names no changed line")
+WHOLE_MIXED = _said("review", "withheld", "{file}, changed outside the plan too")
 # Why a model the person named gave no review at their router, by the name the call gives it (`router.ask`).
 ROUTED = {
     "missing": _said("router", "missing"),
@@ -585,6 +589,7 @@ COMPOSED = frozenset(
         "SECRET",
         "NO_CLAUDE",
         *("REVIEW_NO_CODE", "REVIEW_LATE", "REVIEW_SILENT", "REVIEW_UNANSWERED", "REVIEW_BROKEN"),
+        *("WHOLE_UNNAMED", "WHOLE_MIXED"),
     }
 )
 
@@ -1858,6 +1863,10 @@ def whole_unshown(why: str) -> str:
     large, without the way on of the step alone, which is none for the whole of a plan."""
     lead, _, way = REVIEW_TOO_LARGE.partition(SEP)
     return _said("review", "withheld", why[: -len(way) - len(SEP)]) if why.endswith(way) else why
+
+
+def whole_mixed(file: str) -> str:
+    return WHOLE_MIXED.format(file=inert(file))
 
 
 def carries_noted(said: str) -> str:
