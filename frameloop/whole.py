@@ -65,17 +65,22 @@ class Asked(NamedTuple):
 
 
 def near(seen: hooks.Seen) -> bool:
-    """Whether every open step of some open plan was declared done, at a look that reads no work: only then can a plan
-    be at its end, and only then is the frame looked at whole once more."""
+    """Whether each step of some open plan was declared done or needs no done, as one the person closed or whose every
+    task they did, at a look that reads no more work: only then can a plan be at its end, and only then is the frame
+    looked at whole once more."""
     frame = seen.tree.frames.get("")
     if not seen.on or seen.snap is None or frame is None:
         return False
     held, ends = work.chain(seen.project, seen.where), {}
     for row in frame["claims"]:
         if row["owner"] == "work" and row["narrows"] is None and row["state"] == "open":
-            done = piece.last_done(held, claims.row_id("", row)) is not None
-            ends[claims.plan_of(row)] = ends.get(claims.plan_of(row), True) and done
-    return any(done for plan, done in ends.items() if plan not in seen.tree.over)
+            ends.setdefault(claims.plan_of(row), []).append(_ended(seen, held, row))
+    return any(all(done) for plan, done in ends.items() if plan not in seen.tree.over)
+
+
+def _ended(seen: hooks.Seen, held: work.Chain, row: dict) -> bool:
+    cid = claims.row_id("", row)
+    return seen.shown[("", cid)].tension in recoil.SETTLED or piece.last_done(held, cid) is not None
 
 
 def looks(seen: hooks.Seen) -> list[Look]:
@@ -94,7 +99,7 @@ def looks(seen: hooks.Seen) -> list[Look]:
         if passed and lens.SCOPE in lens.ticked(ticks, plan) and _reviewed(seen, frame, row, reach):
             found.setdefault(plan, {})[key] = row["words"]
     held = work.chain(seen.project, seen.where) if found else None
-    return [_look(seen, frame, held, plan, tasks) for plan, tasks in found.items() if not _older(held, frame, plan)]
+    return [_look(seen, frame, held, plan, tasks) for plan, tasks in found.items() if not _older(seen, held, plan)]
 
 
 def _reviewed(seen: hooks.Seen, frame: dict, task: dict, reach: dict) -> bool:
@@ -122,12 +127,13 @@ def _steps(frame: dict, plan: str) -> list[dict]:
     return [row for row in frame["claims"] if claims.plan_of(row) == plan and claims.piece_of(frame, row) is not None]
 
 
-def _older(held: work.Chain, frame: dict, plan: str) -> bool:
-    """Whether a release that asked nothing of the kind ended the turn in which each open step of a plan was last done:
-    what it finished stays as it told it, with no new call."""
-    rows = [row for row in _steps(frame, plan) if row["narrows"] is None and row["state"] == "open"]
-    done = [piece.last_done(held, claims.row_id("", row)) for row in rows]
-    return bool(done) and all(at is not None and not held.snaps[at[0]].whole for at in done)
+def _older(seen: hooks.Seen, held: work.Chain, plan: str) -> bool:
+    """Whether a release that asked nothing of the kind ended the turn in which each open step of a plan was last done,
+    all but those that need no done: what it finished stays as it told it, with no new call."""
+    rows = [row for row in _steps(seen.tree.frames[""], plan) if row["narrows"] is None and row["state"] == "open"]
+    done = [piece.last_done(held, claims.row_id("", row)) for row in rows if _ended(seen, held, row)]
+    done = [held.snaps[at[0]] for at in done if at is not None]
+    return all(_ended(seen, held, row) for row in rows) and bool(done) and not any(snap.whole for snap in done)
 
 
 def _look(seen: hooks.Seen, frame: dict, held: work.Chain, plan: str, tasks: dict) -> Look:

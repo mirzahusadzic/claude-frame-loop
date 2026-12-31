@@ -6,7 +6,7 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 import unittest
 
 from desk import FIRST, FOUND, KEPT, SECOND, Desk
-from reviewed import FINDS, KEEPS, ONE, TWO, answers, asked, ends, planned, states, tasks_asked, told
+from reviewed import FINDS, HITS, KEEPS, ONE, TWO, answers, asked, ends, planned, states, tasks_asked, told
 from scene import never_finished
 from splits import HALVES, Split
 from test_amend import amending, approved
@@ -86,6 +86,16 @@ class ClosedTests(unittest.TestCase):
         self.assertEqual(
             (tasks_asked(scene), states(scene)[WORDS], states(scene)[LIVE]), ([[WORDS]], "fulfilled", "rest")
         )
+
+    def test_a_step_never_begun_whose_task_or_every_row_the_person_closed_holds_the_others_no_longer(self):
+        for about in (TWO, FINDS, HITS):
+            with self.subTest(about):
+                scene = planned(self, command=None)
+                closed(scene, {"words": "It is not needed.", "about": about})
+                scene.hook("UserPromptSubmit", prompt="I closed one.")
+                made(scene, (KEEPS, "keep.py", KEPT))
+                ends(scene)
+                self.assertEqual((tasks_asked(scene), states(scene)[ONE]), ([[ONE]], "fulfilled"))
 
 
 class TwoSessionTests(unittest.TestCase):
