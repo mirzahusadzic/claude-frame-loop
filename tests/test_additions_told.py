@@ -127,6 +127,18 @@ class LaterTests(Case):
         self.assertEqual(asked_for(scene), ([], []))
         self.assertNotIn("addition", scene.by_hand("status")[1])
 
+    def test_where_git_cannot_say_an_addition_stands_with_no_word_that_its_file_changed(self):
+        scene = self.one()
+        scene.write("search.js", SAVING + "// more\n")
+        scene.hook("UserPromptSubmit", prompt="I changed it.")
+        self.assertEqual(asked_for(scene), (["1 addition"], [f"{SAVED} · file changed later"]))
+        with mock.patch.object(added.work, "changed", side_effect=added.work.GitFailed()):
+            seen = hooks.see(scene.project)
+            self.assertEqual(
+                [(each.record["added"][0]["at"], each.moved) for each in added.standing(seen)],
+                [(["search.js:2"], frozenset())],
+            )
+
     def test_the_next_approval_takes_a_finished_plan_and_its_additions_out(self):
         scene = self.one()
         approve(scene, [declared("T1", "Queries are kept."), entry("R1", SAVES, rests=T)], [(KEEPS, ["R1"])])
