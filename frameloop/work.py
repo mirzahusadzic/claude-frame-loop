@@ -1400,6 +1400,7 @@ class Snap(NamedTuple):
     rules: dict = {}  # by the key of each path rule of the person's, each file broken, with what it should stand as
     later: tuple = ()  # each command that gave way to the person, as (its tick, the addresses it was to run at)
     wrote: tuple = ()  # each path that changed while its commands ran, told as such at that turn's end
+    whole: bool = False  # ended by a release that asks about each task in its own words (`whole`)
 
     @property
     def owners(self) -> Optional[tuple]:
@@ -1498,7 +1499,8 @@ def mark(
     commands' write moved, with the address they left it at (`piece.left_by_commands`), each that took in work of an
     earlier turn, with the commit that work began at (`piece.turn_owners`), each path rule of the person's with its
     broken files (`hold.broken`), each command left for the next turn's end (`hold.GAVE_WAY`), and each path that
-    changed while its commands ran. Gives the commit; the hooks write it as the head, as their own write."""
+    changed while its commands ran. A turn's end says too that each task is asked about in its own words since, so a
+    plan done before stands as it did. Gives the commit; the hooks write it as the head, as their own write."""
     parent, held = _head(where)
     parent = parent if held else None
     objects = {**store(project, where), **_STAMP}
@@ -1523,6 +1525,7 @@ def mark(
             **({"rules": rules} if rules else {}),
             **({"later": [[key, *at] for key, at in later]} if later else {}),
             **({"wrote": sorted(wrote)} if wrote else {}),
+            **({"whole": True} if kind == "turn" else {}),
             **({"lost": True} if lost else {}),
         },
         sort_keys=True,
@@ -1777,6 +1780,7 @@ def _parsed(listed: str) -> tuple:
                 _path_rules(said.get("rules")),
                 _later(said.get("later")),
                 tuple(each for each in wrote if isinstance(each, str)),
+                said.get("whole") is True,
             )
         )
     cut = len(snaps) > CHAIN_COMMITS

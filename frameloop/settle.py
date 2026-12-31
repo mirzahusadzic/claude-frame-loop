@@ -10,14 +10,34 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
-from frameloop import approval, claims, hold, hooks, ledger, machine, proposal, recoil, review, watch, wider, words
+from frameloop import (
+    approval,
+    claims,
+    hold,
+    hooks,
+    ledger,
+    machine,
+    proposal,
+    recoil,
+    review,
+    watch,
+    whole,
+    wider,
+    words,
+)
 
 FACTS = ("address", "state", "told")  # what an answer rests on: the step's own work, and what is wrong with it
 
 
 def steps(seen: hooks.Seen) -> dict:
-    """Each open step of the person's that something keeps from passing though it was declared done, by its words, as
-    (its row, how it stands): how an ask of it is kept (`proposal.ASKED_KEYS`)."""
+    """Each open step of the person's that something keeps from passing though it was declared done, and each task its
+    own review keeps from it though the rows under it passed, by its words, as (its row, how it stands): how an ask of
+    it is kept (`proposal.ASKED_KEYS`)."""
+    return {**work_steps(seen), **whole.turned_down(seen)}
+
+
+def work_steps(seen: hooks.Seen) -> dict:
+    """The steps among those alone, which say when the tasks of a plan are asked about."""
     found = {}
     for row in (seen.tree.frames.get("") or {"claims": []})["claims"]:
         key = ("", claims.row_id("", row))
@@ -77,7 +97,8 @@ def rows(seen: hooks.Seen) -> list[tuple]:
     pieces = {key: now._replace(closed=(*now.closed, *waits.get(key, ((), ()))[1])) for key, now in seen.pieces.items()}
     adrift = proposal.adrift(seen.where, seen.tree, seen.sets, seen.ticks)
     shown = recoil.standings(seen.tree, seen.ticks, seen.on, seen.sets, seen.failing, pieces, adrift)
-    over = hooks.finished(seen._replace(shown=shown, pieces=pieces))
+    seen_ = whole.laid(seen._replace(shown=shown, pieces=pieces, whole={}))  # a task turned down keeps it open too
+    over = hooks.finished(seen_)
     return [
         (row, said, _waits(seen, row, said))
         for row, mine in waits.values()
@@ -112,12 +133,13 @@ def mark(how: dict) -> str:
     return claims.digest("left-open", *(how[each] for each in FACTS))
 
 
-def left(seen: hooks.Seen, open_: Optional[dict] = None) -> set:
-    """The words of each step the person left open, which stands now as it did then."""
+def left(seen: hooks.Seen, open_=None) -> set:
+    """The words of each step the person left open, which stands now as it did then: of those in `open_`, or of those
+    it gives where it is called, as only a no kept is worth the look."""
     kept = machine.left_open(seen.where)
     if not kept:
         return set()
-    open_ = steps(seen) if open_ is None else open_
+    open_ = steps(seen) if open_ is None else open_(seen) if callable(open_) else open_
     return {said for said, (_, how) in open_.items() if kept.get(how["plan"], {}).get(how["step"]) == mark(how)}
 
 

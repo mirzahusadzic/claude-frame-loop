@@ -8,6 +8,8 @@ every call after it: a yes or a no is said of every row, and an object is the ca
 it ends with. `no` lists the words of rows answered no where a call says yes, `found` holds what a lens says by its
 name, each other lens finding nothing, `sleep` is how long each call takes, `wait` a file each call waits for, a
 minute at most, and `tokens` how many each call read.
+Where the scenario holds `tasks`, a call that asks about tasks in their own words is answered from that list in the same
+way, and each list is counted from the calls of its own kind alone.
 With no scenario it says yes to every row.
 
 Asked for its models alone, as a program that starts Claude Code asks for them, it gives the list `models` names, each
@@ -42,10 +44,20 @@ def logged(record: str) -> None:
         os.close(handle)
 
 
-def answered(scenario, given, made):
-    """The answer to the call that `made` others came before."""
-    reviews = scenario.get("reviews") or ["yes"]
-    said = reviews[min(made, len(reviews) - 1)]
+def of_tasks(given):
+    """Whether a review asks about tasks in their own words: what it calls done is those very words, a line each."""
+    asked = json.loads(given)
+    return asked.get("task") == "\n".join(row["item"] for row in asked.get("items", ())) != ""
+
+
+def answered(scenario, given, before):
+    """The answer to a call, by what the calls `before` it were given."""
+    kind = "reviews"
+    if "tasks" in scenario:
+        kind = "tasks" if of_tasks(given) else kind
+        before = [each for each in before if of_tasks(each) == (kind == "tasks")]
+    reviews = scenario.get(kind) or ["yes"]
+    said = reviews[min(len(before), len(reviews) - 1)]
     if isinstance(said, str):
         rows, asked = {}, json.loads(given)
         for row in asked.get("items", ()):
@@ -78,7 +90,7 @@ def listed(models, given):
 
 def main():
     given = sys.stdin.read()
-    scenario, made = {}, 0
+    scenario, before = {}, []
     if os.environ.get("FAKE_CLAUDE"):
         with open(os.environ["FAKE_CLAUDE"], encoding="utf-8") as file:
             scenario = json.load(file)
@@ -93,14 +105,15 @@ def main():
             with open(os.environ["FAKE_LOG"], encoding="utf-8") as file:
                 if fcntl is not None:
                     fcntl.flock(file.fileno(), fcntl.LOCK_SH)  # never while a call beside this one writes its record
-                made = sum(1 for line in file.read().split("\n")[:-1] if line.strip())  # whole lines
+                whole = [line for line in file.read().split("\n")[:-1] if line.strip()]  # whole lines
+            before = [json.loads(line)["stdin"] for line in whole]
         logged(json.dumps({"argv": sys.argv[1:], "cwd": os.getcwd(), "stdin": given, "pid": os.getpid(),
                            "env": {name: os.environ[name] for name in ONCE if name in os.environ}}) + "\n")
     time.sleep(scenario.get("sleep", 0))
     until = time.monotonic() + 60
     while scenario.get("wait") and not os.path.exists(scenario["wait"]) and time.monotonic() < until:
         time.sleep(0.02)
-    return answered(scenario, given, made)
+    return answered(scenario, given, before)
 
 
 if __name__ == "__main__":

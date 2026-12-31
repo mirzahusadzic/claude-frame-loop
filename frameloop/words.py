@@ -487,7 +487,7 @@ ACT_SIGNS = (
     rf"(?:»: {STATE_NOT_REVIEWED}|- {STATE_NOT_REVIEWED}: [^·]*) · (?!line {FOUND['withheld']}|{FOUND['none']})"
     rf"|· {AT_END}",
     r"^ *◦ .*«|^frame-loop · [^«\n]*«.*» · .*:\d",
-    r"KB of code, limit|of a split step, read by no review",
+    rf"KB of code, limit \d+ KB{SEP}split|of a split step, read by no review",
     r"· left out",
     r"· not as approved",
     r" approved elsewhere",
@@ -1848,6 +1848,18 @@ def review_held_back(paths: list[str]) -> str:
     return _said("review", "withheld", listed(paths))
 
 
+def tasks_asked(said: list[str]) -> str:
+    """The tasks one call was about, for the line of what it took: the first, and how many more."""
+    return MORE.format(paths=said[0], n=len(said) - 1) if len(said) > 1 else said[0]
+
+
+def whole_unshown(why: str) -> str:
+    """Why no task of a plan was asked about in its own words, by why the change of a step of it cannot be shown: too
+    large, without the way on of the step alone, which is none for the whole of a plan."""
+    lead, _, way = REVIEW_TOO_LARGE.partition(SEP)
+    return _said("review", "withheld", why[: -len(way) - len(SEP)]) if why.endswith(way) else why
+
+
 def carries_noted(said: str) -> str:
     return CARRIES_NOTED.format(words=said)
 
@@ -2363,7 +2375,8 @@ def pieces_block(
             continue
         number, line = BLOCK_TASK.format(n=n, words=""), task_row(n, said, extra_)
         line = line[len(number) :]
-        found.append((TASK_MARKS[state], TASK_STATES[state], number, line, [*filter(None, [detail])]))
+        said_ = (f"{line}\n{detail}", []) if str(detail).startswith("«") else (line, [*filter(None, [detail])])
+        found.append((TASK_MARKS[state], TASK_STATES[state], number, *said_))  # a reviewer's sentence under it
         under = under if state != "rest" else []  # closed by the person: what is under it no longer asks anything
         found += [(f"  {PIECE_MARKS[got]}", PIECE_STATES[got], "", words_, []) for got, words_ in under]
     found += [(LENS_MARK, name, "", *_beneath(said, facts)) for name, said, facts in lens_lines(looked)]

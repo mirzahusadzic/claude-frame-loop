@@ -51,15 +51,23 @@ def approve_plan(scene, steps=PLAN, tasks=(ONE, TWO), command="true", rule=(), f
             mine.append(entry(f"{lead}C{n}", f"The tests of step {lead}{n} pass.", check, on[:1]))
         items += mine
         order.append((said, [each["id"] for each in mine]))
-    plan = ledger.proposal_of(lay(items, order))
+    approve_laid(scene, lay(items, order), finished)
+
+
+def approve_laid(scene, held, finished=()):
+    """The plan a ledger builds, kept and approved in a scene."""
+    plan = ledger.proposal_of(held)
     ident, path = proposal.keep(scene.where, plan)
     scene.ticked(ident, range(len(plan["items"])), proposal.shown(path.read_bytes()), finished=finished)
 
 
-def answers(scene, *said):
-    """What the stand-in answers from the next review on, call after call, the last one for every call after it."""
-    made = len(scene.calls())
-    (scene.outside / "fake_claude.json").write_text(json.dumps({"reviews": [*(["yes"] * made), *said]}), "utf-8")
+def answers(scene, *said, tasks=("yes",)):
+    """What the stand-in answers from the next review on, call after call, the last one for every call after it: the
+    reviews of steps by `said`, and those that ask about tasks in their own words by `tasks`."""
+    made = {"reviews": len(asked(scene)), "tasks": len(tasks_asked(scene))}
+    held = {"reviews": said or ("yes",), "tasks": tasks}
+    given = {kind: [*(["yes"] * made[kind]), *each] for kind, each in held.items()}
+    (scene.outside / "fake_claude.json").write_text(json.dumps(given), "utf-8")
 
 
 def row(verdict, sentence="The line changes the work."):
@@ -73,9 +81,26 @@ def told(*rows, tokens=110):
     return {"structured_output": {"items": held}, "usage": usage, "total_cost_usd": 0.01}
 
 
+def rows_of(given):
+    """The rows a call asked about, by their words."""
+    return [each["item"] for each in given.get("items", ())]
+
+
+def requests(scene, tasks=False):
+    """What each review of a step was given, call after call, or with `tasks` each call about tasks in their own
+    words, which is known by calling the work done by those very words."""
+    given = [json.loads(call["stdin"]) for call in scene.calls()]
+    return [each for each in given if (each["task"] == "\n".join(rows_of(each)) != "") == tasks]
+
+
 def asked(scene):
-    """The rows each review asked about, by their words, a list a call."""
-    return [[each["item"] for each in json.loads(call["stdin"])["items"]] for call in scene.calls()]
+    """The rows each review of steps asked about, by their words, a list a call."""
+    return [rows_of(given) for given in requests(scene)]
+
+
+def tasks_asked(scene):
+    """The tasks each call asked about in their own words, a list a call."""
+    return [rows_of(given) for given in requests(scene, tasks=True)]
 
 
 @contextlib.contextmanager
