@@ -79,6 +79,26 @@ class WhoseTests(Case):
         items = [R, entry("U1", SAVES, None, T, **RISK)]
         self.assertEqual(found(self.ended(items, [(STEP, ["R1", "U1"])], (STEP, "search.js", SAVING))), ["search.js:2"])
 
+    def test_the_words_of_a_step_commands_alone_check_count_wherever_they_were_built(self):
+        order = [(STEP, ["R1"]), (KEEPS, ["C1"])]
+        for said, at in ((SAVES, []), ("The second file loads.", ["search.js:2"])):
+            items = [R, entry("C1", said, by_command("Run it.", "true"), T)]
+            scene = self.ended(items, order, (STEP, "search.js", SAVING), (KEEPS, "keep.js", "// 4417\n"))
+            self.assertEqual((found(scene), kept(scene)[0]["unread"]), (at, [KEEPS]))
+            self.assertNotIn("4417", json.dumps(added_asked(scene)))
+
+    def test_a_line_moved_from_another_file_is_shown_beside_the_one_taken_out(self):
+        scene = laid(self, [R], [(STEP, ["R1"])])
+        scene.write("old.js", KEEP + "// end\n")
+        scene.hook("UserPromptSubmit", prompt="Go on.")
+        scene.declare("", STEP)
+        scene.write("old.js", "// end\n")
+        made(scene, (STEP, "search.js", KEEP + CLEAN))
+        ends(scene)
+        (sent,) = added_asked(scene)
+        self.assertRegex(sent["patch"], r"old\.js(.|\n)*-localStorage")
+        self.assertRegex(sent["patch"], r"search\.js(.|\n)*\+localStorage")
+
     def test_what_is_taken_out_again_is_no_addition(self):
         items, order = [R, entry("R2", "The search ends.", rests=T)], [(STEP, ["R1"]), (KEEPS, ["R2"])]
         scene = self.ended(items, order, (STEP, "search.js", SAVING), (KEEPS, "search.js", CLEAN + "// end\n"))
