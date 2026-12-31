@@ -9,6 +9,7 @@ from unittest import mock
 
 from reviewed import answers, approve_laid, asked, ends, locked_out, planned, states, tasks_asked, told
 from scene import Scene, by_command, declared, entry, lay, never_finished, on_item
+from test_review_record import run
 from test_settled_by_you import SILENT, answered, asks
 from test_whole_task import AROUND, BOTH, CUT, CUTS, NO, SEARCH, SHORT, TASK, TITLE, TITLES, changed, made
 
@@ -212,7 +213,7 @@ class ShownTests(unittest.TestCase):
 
     @staticmethod
     def large(project, where, held, order, first, before, out):
-        out.update({cid: (words.review_too_large(300 * 1024, review.LIMIT_BYTES), ()) for cid in order})
+        out.update({cid: (words.review_too_large(300 * 1024, review.LIMIT_BYTES), {}) for cid in order})
         return "", {}
 
     def test_a_yes_that_only_says_something_stayed_as_it_was_reads_not_reviewed_and_says_why(self):
@@ -272,6 +273,10 @@ class ShownTests(unittest.TestCase):
         self.assertEqual(tasks_asked(scene), [[TASK]])
         self.assertNotRegex(json.loads(scene.calls()[-1]["stdin"])["patch"], "hidden|TESTED|Page")
         self.assertIn(".env", block)
+        code, listed = run(str(scene.project), cwd=scene.outside)  # the script that lists what is kept tells it too
+        self.assertEqual(
+            (code, listed[-2:]), (0, [f"  yes · {TASK} · The line changes the work.", "  held back · .env"])
+        )
         self.assertIn("note.body", changed(scene))
 
 

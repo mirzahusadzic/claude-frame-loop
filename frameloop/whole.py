@@ -238,7 +238,7 @@ def ask(seen: hooks.Seen, event: dict, deadline: float) -> Asked:
                 said, took, files = _ask(seen, look, todo, event, deadline)
                 given.update(said)
                 spent += [(words.tasks_asked(todo), took)] if took is not None else []
-                back |= files
+                back.update(files)
     except (machine.Locked, machine.Linked):
         pass
     return Asked(given, tuple(spent), frozenset(back))
@@ -277,8 +277,8 @@ def _ask(seen: hooks.Seen, look: Look, todo: list, event: dict, deadline: float)
         {"words": said, **{key: each for key, each in row.items() if key != "words"}}
         for said, row in {**had, **rows}.items()
     ]
-    record = {"version": review.VERSION, "whole": True, "why": why if asked else None, "step": words.SEP.join(todo)}
-    record.update({"address": look.address, "rows": kept, **found, "patch": patch, "left": sorted(left)})
+    record = {"version": review.VERSION, "whole": True, "why": why if asked else None, "step": words.tasks_asked(todo)}
+    record.update({"address": look.address, "rows": kept, **found, "patch": patch, "left": left})
     record.update({"cause": review.ASKED} if any("why" in row for row in kept) else {})
     name = look.name()
     if not watch.kept(where, (name,), lambda: machine.keep_json(where / name, record), optional=True):
@@ -323,15 +323,15 @@ def _known(where: Path, plan: str, patch: str, todo: list, count: int) -> dict:
 # What it is asked beside.
 
 
-def _shown(seen: hooks.Seen, look: Look) -> tuple[str, int, Optional[str], set]:
+def _shown(seen: hooks.Seen, look: Look) -> tuple[str, int, Optional[str], dict]:
     """The change of every step of a plan as a review reads it, with how many of its lines are numbered, why it cannot
-    be shown, None where it can, and the files held back from it. Beside the plan's steps as they are now stand those
-    it was laid out without since, as far as their lines stand. It is not shown in part, as a yes would then say
-    nothing of the rest, nor where nobody can say whose a line of it is."""
+    be shown, None where it can, and the files held back from it, each with why. Beside the plan's steps as they are
+    now stand those it was laid out without since, as far as their lines stand. It is not shown in part, as a yes would
+    then say nothing of the rest, nor where nobody can say whose a line of it is."""
     project, where = seen.project, seen.where
     held, owners = work.chain(project, where), piece.owners_at(project, where, seen.snap)
     if owners is None:
-        return "", 0, words.GIT_UNSHOWN, set()
+        return "", 0, words.GIT_UNSHOWN, {}
     order, before, out = dict(look.order), set(look.before), {}
     rows, gone = claims.dropped_rows(project, seen.tree.frames[""]), set()
     for cid in piece.dropped(project, owners, seen.tree):
@@ -342,10 +342,8 @@ def _shown(seen: hooks.Seen, look: Look) -> tuple[str, int, Optional[str], set]:
             order[cid] = piece.address_left(project, where, held, seen.snap, cid, owners)
             before.add(cid)
     text, spans = wider._changes(project, where, held, order, set(), frozenset(before), out)
-    left, count = (
-        {path for _, files in out.values() for path in files},
-        max((max(at) for at in spans.values()), default=0),
-    )
+    left = {path: why for _, files in out.values() for path, why in files.items()}
+    count = max((max(at) for at in spans.values()), default=0)
     for why, _ in out.values():
         if why is not None:
             return text, count, words.whole_unshown(why), left

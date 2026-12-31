@@ -356,22 +356,22 @@ def _changes(
     through all of them, and by its address the numbers it has there. The steps in `first` are taken before the others,
     then those in `before`, whose place they took and which may never have been done, and one that would take the whole
     past what a review reads is left out: `out` is given each such step with why, and each a file of which is held back
-    with those files."""
+    with those files, each with why."""
     texts, size, out = {}, 0, {} if out is None else out
     for cid in sorted(order, key=lambda each: (each not in first, each not in before)):
         try:
             text, left = review.change(project, where, review.spans(project, where, held, cid, cid in before))
         except review.Large as large:
-            out[cid] = words.review_too_large(large.args[0], review.LIMIT_BYTES), ()
+            out[cid] = words.review_too_large(large.args[0], review.LIMIT_BYTES), {}
             continue
         except work.GitFailed:
-            out[cid] = words.GIT_UNSHOWN, ()
+            out[cid] = words.GIT_UNSHOWN, {}
             continue
         more = len(text.encode("utf-8"))
         if size + more > review.LIMIT_BYTES:
-            out[cid] = words.review_too_large(size + more, review.LIMIT_BYTES), ()
+            out[cid] = words.review_too_large(size + more, review.LIMIT_BYTES), {}
             continue
-        out[cid] = None, review.held_back({"left": left})
+        out[cid] = None, {path: left[path] for path in review.held_back({"left": left})}
         if text:
             texts[cid], size = text, size + more
     parts, spans, count = [], {}, 0
