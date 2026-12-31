@@ -1990,10 +1990,10 @@ def _ask_whole(
 
 def _going(seen: Seen, causes: dict, back: list, session: str) -> tuple[set, frozenset]:
     """The plans something of which goes back to the agent now, or may be settled by what the person's picker holds,
-    and the words of the steps that are a cause of it in the others: the agent is sent back for those no more."""
+    and the words of each step that is a cause of any: in a plan that is none of those the agent is sent back for it
+    no more."""
     going = _plans_named(seen, causes if watch.waiting(seen.where, session) else back)
-    stay = {said for cause, mine in causes.items() if not _plans_named(seen, [cause]) & going for said in mine}
-    return going, frozenset(stay)
+    return going, frozenset(said for mine in causes.values() for said in mine)
 
 
 def _plans_named(seen: Seen, causes) -> set:
