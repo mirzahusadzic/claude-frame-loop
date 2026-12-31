@@ -9,7 +9,7 @@ import shlex
 import unittest
 from unittest import mock
 
-from reviewed import FINDS, KEEPS, ONE, RULE, TWO, answers, ends, planned, session_told, states
+from reviewed import FINDS, KEEPS, ONE, RULE, TWO, answers, ends, planned, rows_of, session_told, states
 from reviewed import work as done
 from scene import by_command, declared, entry, lay, on_item
 from test_lens_told import FIRST, FOUND, NOTHING, SCOPE, YES, answer, tick
@@ -116,8 +116,8 @@ class FinishedTests(unittest.TestCase):
         self.assertNotIn("decision", out)
         self.assertNotIn(KEEPS, block)
         self.assertEqual(self.ran.read_text("utf-8"), "")
-        (call,) = scene.calls()[self.calls :]  # its own step, and no step of the finished plan
-        self.assertEqual([each["item"] for each in json.loads(call["stdin"])["items"]], [COUNTED])
+        since = [rows_of(json.loads(call["stdin"])) for call in scene.calls()[self.calls :]]
+        self.assertEqual(since, [[COUNTED], [THREE]])  # its own step and task, and nothing of the finished plan
         self.assertEqual({said: states(scene)[said] for said in KEPT}, PASSED)
         self.assertEqual(states(scene)[THREE], "fulfilled")
         self.assertEqual(len(held(scene)), 2)

@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from desk import FIRST, FOUND, HAND, KEPT, PASSED, SECOND, THIRD, Desk, carried, closed, stopped, taken_up
+from desk import FIRST, FOUND, HAND, KEPT, PASSED, SECOND, THIRD, WAITS, Desk, carried, closed, stopped, taken_up
 from reviewed import FINDS, KEEPS
 
 
@@ -24,7 +24,8 @@ class EndedTests(unittest.TestCase):
                 elif "then" in how:
                     closed(desk, FIRST, "clear")
                 said = taken_up(desk, FIRST if "again" in how else SECOND)
-                self.assertIn("✓ passed 1", said)
+                self.assertIn(WAITS, said)
+                self.assertEqual(desk.stand(), (PASSED, "unread"))
                 self.assertIn("weren’t linked to a task", said)
                 self.assertEqual(desk.sent("kept", "by_hand"), [["kept"]])
 

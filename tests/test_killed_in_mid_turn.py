@@ -11,7 +11,7 @@ import time
 import unittest
 from unittest import mock
 
-from desk import FIRST, FOUND, HAND, KEPT, PASSED, SECOND, THIRD, Desk, taken_up
+from desk import FIRST, FOUND, HAND, KEPT, PASSED, SECOND, THIRD, WAITS, Desk, taken_up
 from reviewed import FINDS, KEEPS
 
 from frameloop import host, unfinished
@@ -53,7 +53,7 @@ class KilledTests(unittest.TestCase):
         self.kill(process)
         desk.scene.write("other.py", HAND)
         said = taken_up(desk, SECOND)
-        self.assertIn("✓ passed 1", said)
+        self.assertIn(WAITS, said)
         self.assertIn("weren’t linked to a task", said)
         self.assertEqual(desk.sent("kept", "by_hand"), [["kept"]])
 

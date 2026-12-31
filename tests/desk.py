@@ -7,12 +7,13 @@ import json
 import re
 import time
 
-from reviewed import FINDS, KEEPS, ends, planned, states
+from reviewed import FINDS, KEEPS, ONE, ends, planned, requests, states
 
-from frameloop import hooks, machine
+from frameloop import hooks, machine, words
 
 FIRST, SECOND, THIRD = "s1", "s1-other", "s1-third"  # the sessions
 PASSED = "fulfilled"
+WAITS = f"· {words.OPEN} 1 {ONE} · {words.BLOCK_TO_RUN}"  # its step passed, and the plan has another still to do
 CHANGED = re.compile(r"\[\d+\] [+-]")  # a line a review is given as added or taken out
 HAND = "\n\ndef by_hand():\n    return 1\n"  # lines of the person's
 KEPT = "def kept(notes, one):\n    notes.append(one)\n"  # the work of the step KEEPS
@@ -90,10 +91,10 @@ class Desk:
         return found[KEEPS], found[FINDS]
 
     def sent(self, *names):
-        """By each review asked for, which of these words its change holds in a line added or taken out."""
+        """By each review of a step, which of these words its change holds in a line added or taken out."""
         found = []
-        for call in self.scene.calls():
-            lines = json.loads(call["stdin"])["patch"].splitlines()
+        for given in requests(self.scene):
+            lines = given["patch"].splitlines()
             changed = "\n".join(line for line in lines if CHANGED.match(line))
             found.append([name for name in names if name in changed])
         return found

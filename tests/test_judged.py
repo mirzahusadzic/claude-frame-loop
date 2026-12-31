@@ -10,7 +10,7 @@ import shlex
 import unittest
 from unittest import mock
 
-from reviewed import asked, locked_out
+from reviewed import asked, locked_out, tasks_asked
 from scene import Scene, by_command, claim, declared, entry, lay, never_finished, on_item, shown, told_rows
 from test_checked import counted, passing
 from test_footprint import Q, chain, windowed, work_on
@@ -130,7 +130,9 @@ class JudgedOnceTests(unittest.TestCase):
         code, said = scene.approving(ident, "--ticked", "0,1")
         self.assertEqual(code, 0, said)
         scene.hook("UserPromptSubmit", prompt="Thanks.")
-        self.assertEqual(shown(scene.hook("Stop", stop_hook_active=False)), "")  # no change: nothing to check
+        person = shown(scene.hook("Stop", stop_hook_active=False))  # no change: its new words are asked about alone
+        self.assertTrue(person.startswith("frame-loop · 1 of 1 task passed"), person)
+        self.assertEqual((asked(scene), tasks_asked(scene)), ([[R, S]], [[TASK], [worded]]))
         code, drawn = scene.by_hand("line", scene.session)
         self.assertEqual((code, drawn["tension"].get("fulfilled")), (0, 1), drawn["tension"])  # as the block counted
 
@@ -459,7 +461,7 @@ class OneTurnTests(unittest.TestCase):
         told = [each[1] for each in pieces.numbered(claims.load(scene.project))[0]]
         self.assertEqual(told, [False, False])  # the two tasks, and no extra beside them
 
-    def test_a_task_passes_by_the_items_resting_on_it_whatever_else_their_piece_holds(self):
+    def test_a_task_fails_by_the_items_resting_on_it_and_by_nothing_else_their_piece_holds(self):
         other = "Every note keeps its tags."
         scene, handle = tasked(self, second=other)
         missing(scene, S)
@@ -468,14 +470,16 @@ class OneTurnTests(unittest.TestCase):
         scene.write("list.py", "notes = sorted(notes)\n")
         scene.shell(f": frame-loop done {handle}", call="i-1")
         person = shown(scene.hook("Stop", stop_hook_active=False)).splitlines()
-        self.assertEqual(scene.standing("", TASK).tension, "fulfilled")  # R, the one part resting on it, passed
+        # R, the one part resting on it, passed, and its own review waits until the plan has nothing left to do
+        self.assertEqual((scene.standing("", TASK).tension, tasks_asked(scene)), ("open", []))
+        self.assertIn(f"{TASK} · {words.BLOCK_TO_RUN}", "\n".join(person))
         self.assertEqual(scene.standing("", other).tension, "open")  # S, resting on it, did not
-        self.assertTrue(person[0].startswith("frame-loop · 1 of 2 tasks passed"), person[0])
+        self.assertTrue(person[0].startswith("frame-loop · none of 2 tasks passed"), person[0])
         held = next(line for line in person if line.endswith(other))
         self.assertTrue(held.lstrip().startswith(f"✗ {words.STATE_FAILED}"), held)
         self.assertEqual(under("\n".join(person), other), [failed(S)])  # under its own task
         task_line = next(line for line in person if TASK in line)
-        self.assertTrue(task_line.lstrip().startswith(f"✓ {words.FULFILLED}"), task_line)
+        self.assertTrue(task_line.lstrip().startswith(f"· {words.OPEN}"), task_line)
 
     def test_a_piece_left_open_is_sent_back_only_by_a_turn_that_changed_the_work_and_never_while_a_plan_waits(self):
         other = "Every note keeps its tags."
@@ -561,7 +565,10 @@ class OneTurnTests(unittest.TestCase):
         self.assertEqual((closed["state"], closed["whose"]), ("rest", "person"))
         self.assertEqual(closed["ground"], words.RECOIL_DISMISSED.format(words=found))
         self.assertEqual(scene.standing("", other).tension, "rest")
-        self.assertEqual(scene.standing("", TASK).tension, "fulfilled")  # R passed, and P's own row is unchanged
+        self.assertEqual(scene.standing("", TASK).tension, "open")  # R passed, and nothing is left but its own review
+        scene.hook("UserPromptSubmit", prompt="I approved the plan.")
+        scene.hook("Stop", stop_hook_active=False)
+        self.assertEqual((scene.standing("", TASK).tension, tasks_asked(scene)), ("fulfilled", [[TASK]]))
         self.assertEqual(
             len([each for each in claims.load(scene.project).frames[""]["claims"] if each["words"] == P]), 1
         )
@@ -569,7 +576,7 @@ class OneTurnTests(unittest.TestCase):
         self.assertNotIn("decision", out)  # its mismatch is under a task the person closed: it recoils no more
         head = shown(out).splitlines()[0]
         counted = words.SEP.join([f"1 {words.FULFILLED}", words.BLOCK_CLOSED.format(n=1)])
-        self.assertIn(f"{words.SEP}{counted}{words.SEP}", head)  # closed, never passed: «1 passed · 1 closed by you»
+        self.assertTrue(head.endswith(f"{words.SEP}{counted}"), head)  # closed, never passed, and nothing asked now
 
     def test_a_plan_changed_under_a_task_with_the_reason_about_it_is_a_reframe_never_a_dismissal(self):
         other = "Every note keeps its tags."
@@ -859,12 +866,12 @@ class OneTurnTests(unittest.TestCase):
         missing(scene, S)  # it rests on the second task alone
         work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
         band = {said: scene.standing("", said).tension for said in (TASK, second)}
-        self.assertEqual(band, {TASK: "fulfilled", second: "open"})  # the band: S missing holds its own task
+        self.assertEqual(band, {TASK: "open", second: "open"})  # the band: S missing holds its own task, and the plan
         seen = hooks.see(scene.project)  # the piece is not read now: the status and /frame-loop, as the block
         state = {said: each for _, _, said, each, _, _ in hooks._task_rows(seen)}
-        self.assertEqual((state[TASK], state[second]), ("rests", "failed"))  # one count, the band's
+        self.assertEqual((state[TASK], state[second]), ("open", "failed"))  # one count, the band's
         head = hooks.frame_told(scene.project)
-        self.assertIn(words.task_told(TASK, "rests", None), head.splitlines())
+        self.assertIn(words.task_told(TASK, "open", words.BLOCK_TO_RUN), head.splitlines())
 
     def test_a_check_off_block_where_a_command_failed_says_check_off_on_its_head(self):
         scene, handle = tasked(self, passes=False)
@@ -1102,8 +1109,9 @@ def checked_again(scene, said):
 
 
 class OneFileTests(unittest.TestCase):
-    """In a project whose pieces all live in one file, a change opens only the piece whose own lines it touches, and
-    the task above it; a line outside every piece's own lines opens none, and nothing is read again."""
+    """In a project whose pieces all live in one file, a change opens only the piece whose own lines it touches; a line
+    outside every piece's own lines opens none, and nothing is read again. While one is open the plan has not ended, so
+    each task of it waits for the review of its own words."""
 
     def test_a_line_outside_every_pieces_own_lines_opens_no_piece_and_no_task(self):
         scene, text = one_file(self)
@@ -1119,7 +1127,7 @@ class OneFileTests(unittest.TestCase):
         self.assertEqual(asked(scene), read)  # none asked again
         self.assertEqual([checked_again(scene, said) for _, said, _ in ONE_FILE], [None] * len(ONE_FILE))  # nor run
 
-    def test_a_command_that_no_longer_holds_opens_its_piece_and_its_task_alone(self):
+    def test_a_command_that_no_longer_holds_opens_its_piece_alone(self):
         never_finished(self)
         scene, text = one_file(self)
         read = asked(scene)
@@ -1132,11 +1140,19 @@ class OneFileTests(unittest.TestCase):
         self.assertNotEqual(scene.standing("", task).tension, "fulfilled")
         self.assertNotEqual(scene.standing("", piece_words).tension, "fulfilled")
         for task, piece_words, _ in rest:
-            self.assertEqual(scene.standing("", task).tension, "fulfilled", task)
+            self.assertEqual(self.waits(scene, task), (words.BLOCK_TO_RUN, "open"), task)
             self.assertEqual(scene.standing("", piece_words).tension, "fulfilled", piece_words)
         self.assertEqual(asked(scene), [*read, [rest[-1][2]]])  # the step done again alone
+        self.assertEqual(len(tasks_asked(scene)), 1)  # as the plan first ended
 
-    def test_a_change_inside_one_pieces_own_lines_opens_it_and_its_task_alone(self):
+    @staticmethod
+    def waits(scene, task):
+        """How a task whose own review is still to come stands, with why."""
+        seen = hooks.see(scene.project)
+        [(why, _)] = [each[4:] for each in hooks._task_rows(seen) if each[2] == task]
+        return why, scene.standing("", task).tension
+
+    def test_a_change_inside_one_pieces_own_lines_opens_it_alone(self):
         never_finished(self)
         scene, text = one_file(self)
         read = asked(scene)
@@ -1147,7 +1163,7 @@ class OneFileTests(unittest.TestCase):
         self.assertNotEqual(scene.standing("", task).tension, "fulfilled")
         self.assertNotEqual(scene.standing("", piece_words).tension, "fulfilled")
         for task, piece_words, _ in ONE_FILE[:2]:
-            self.assertEqual(scene.standing("", task).tension, "fulfilled", task)
+            self.assertEqual(self.waits(scene, task), (words.BLOCK_TO_RUN, "open"), task)
             self.assertEqual(scene.standing("", piece_words).tension, "fulfilled", piece_words)
         self.assertEqual(asked(scene), read)  # an opened piece waits for its done to be asked about again
 

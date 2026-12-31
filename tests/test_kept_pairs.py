@@ -9,7 +9,7 @@ import re
 import unittest
 from pathlib import Path
 
-from reviewed import KEEPS, LISTED, ONE, SORTED, ends, states, work
+from reviewed import KEEPS, LISTED, ONE, SORTED, asked, ends, states, work
 from scene import Scene, declared, entry, lay, on_item
 
 from frameloop import approval, claims, machine, proposal, steps, words
@@ -86,10 +86,11 @@ class SavedPlanTests(unittest.TestCase):
         _, block = ends(scene)
         self.assertEqual((states(scene)[KEEPS], states(scene)[ONE]), ("fulfilled", "fulfilled"))
         self.assertEqual(file.read_bytes(), saved("frame.json"))
-        [call] = scene.calls()  # its rows alone are asked about
-        self.assertIn(LISTED, call["stdin"])
+        calls = [call["stdin"] for call in scene.calls()]
+        self.assertEqual(len(asked(scene)), 1)
+        self.assertIn(LISTED, calls[0])
         for fact in FACTS:
-            for text in (call["stdin"], block, scene.by_hand("status")[1]):
+            for text in (*calls, block, scene.by_hand("status")[1]):
                 self.assertNotIn(fact, text)
 
     def test_pairs_out_of_the_form_they_were_kept_in_leave_the_frame_out_as_before(self):

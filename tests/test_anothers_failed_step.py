@@ -6,8 +6,10 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 import unittest
 
 from desk import FIRST, SECOND, Desk
-from reviewed import FINDS, KEEPS, ONE, TWO, answers, ends, locked_out
+from reviewed import FINDS, KEEPS, ONE, TWO, answers, ends, locked_out, states
 from test_other_steps import by_lines
+
+from frameloop import words
 
 THIRD = "third"
 KEPT = "def kept(notes):\n    return notes\n"
@@ -103,7 +105,9 @@ class AnothersFailedStepTests(unittest.TestCase):
         answers(self.scene, "no", by_lines(("yes", [3]), ("yes", [3]), ("no", [3])))  # keep.py has the lines before
         told = self.sent_on(SECOND)
         self.assertIn(TWO, told)
-        self.assertRegex(told, rf"passed\s+1\s+{ONE}")
+        # its step passed, and its task waits for the last step of the plan
+        self.assertRegex(told, rf"{words.OPEN}\s+1\s+{ONE} · {words.BLOCK_TO_RUN}")
+        self.assertEqual(states(self.scene)[KEEPS], "fulfilled")
 
 
 if __name__ == "__main__":
