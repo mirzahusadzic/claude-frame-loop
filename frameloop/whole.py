@@ -238,14 +238,17 @@ def _rows(record: Optional[dict]) -> dict:
 
 def ask(seen: hooks.Seen, event: dict, deadline: float) -> Asked:
     """Each plan whose steps all stand asked about once, its tasks with no answer yet in one call, under the reviews'
-    own lock: nothing is asked where it cannot be had in time, and the next turn's end asks."""
+    own lock: nothing is asked where it cannot be had in time, and the next turn's end asks. With none to ask about the
+    lock is left alone, or this turn's report would wait for what another window's check reviews."""
     given, spent, back = {}, [], set()
+    if not _open(seen):
+        return Asked(given, (), frozenset())
     try:
         with (
             machine.waited(seen.where, machine.READING_LOCK, deadline - review.SPARE_SECONDS, now.waiting),
             watch.event(),
         ):
-            due = [(look, todo) for look in looks(seen) if look.address is not None and (todo := _todo(seen, look))]
+            due = _open(seen)  # looked at again, as another window's check may have asked meanwhile
             for n, (look, todo) in enumerate(due, 1):
                 now.doing(words.now_review(n, len(due)))
                 said, cost, files = _ask(seen, look, todo, event, deadline)
@@ -255,6 +258,11 @@ def ask(seen: hooks.Seen, event: dict, deadline: float) -> Asked:
     except (machine.Locked, machine.Linked):
         pass
     return Asked(given, tuple(spent), frozenset(back))
+
+
+def _open(seen: hooks.Seen) -> list[tuple]:
+    """Each plan at its end with a task nothing is kept of, with those tasks."""
+    return [(look, todo) for look in looks(seen) if look.address is not None and (todo := _todo(seen, look))]
 
 
 def _todo(seen: hooks.Seen, look: Look) -> list[str]:

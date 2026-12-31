@@ -2019,9 +2019,9 @@ def _plans_named(seen: Seen, causes) -> set:
 def _ask_added(seen: Seen, going: set, stay: frozenset, event: dict, ends) -> tuple[list, set]:
     """Each plan the agent is done with asked about for what its work added beyond what the person approved
     (`added.ask`), as what each call took and who answered, with the plans still to be asked about that a report has a
-    row for, whatever came of it."""
+    row for, whatever came of it. With none to ask about it waits for no other window's reviews."""
     due = added.due(seen, going, stay)
-    more = [(words.ADDED["step"], took) for took in added.ask(seen, going, stay, event, ends)]
+    more = [(words.ADDED["step"], took) for took in (added.ask(seen, going, stay, event, ends) if due else ())]
     return more, {each.plan for each in added.standing(seen) if each.plan in due and words.added_rows([each])}
 
 

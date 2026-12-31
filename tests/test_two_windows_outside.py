@@ -5,12 +5,15 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import json
 import subprocess
+import tempfile
+import threading
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from desk import FIRST, FOUND, KEPT, PASSED, SECOND, Desk
 from reviewed import FINDS, KEEPS
-from test_next_turns_check import LOOSE, Beside
+from test_next_turns_check import LOOSE, SOON, Beside
 from test_unfinished import RUN, rows
 
 from frameloop import hooks, words
@@ -63,6 +66,30 @@ class TogetherTests(Beside):
         self.assertEqual(self.told(desk), [(FIRST, ["loose.py"]), (SECOND, ["loose.py"])])
         self.assertEqual(desk.stand(), (PASSED, PASSED))
         return desk
+
+    def test_a_window_with_nothing_left_to_ask_waits_for_no_review_of_the_other(self):
+        desk, ask, folder = Desk(self, (FIRST, SECOND)), hooks._ask_whole, tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        desk.made(FIRST, KEEPS, "keep.py", KEPT)
+        desk.made(SECOND, FINDS, "find.py", FOUND)
+        self.go, late = Path(folder.name, "go"), threading.Timer(SOON, lambda: self.go.touch())
+        self.addCleanup(late.cancel)
+
+        def held(*given):  # the second's turn ends right after the first's review, and its own goes on until it is let
+            asked, event = len(desk.scene.calls()), {"hook_event_name": "Stop", "session_id": SECOND}
+            desk.scene.fakes(claude={"reviews": ["yes"], "wait": str(self.go)})
+            self.checks = [subprocess.Popen([str(RUN)], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, text=True)]
+            self.checks[0].stdin.write(json.dumps({**event, "cwd": str(desk.scene.project)}))
+            self.checks[0].stdin.close()
+            self.until(lambda: len(desk.scene.calls()) > asked)
+            late.start()
+            return ask(*given)
+
+        with mock.patch.object(hooks, "_ask_whole", held):
+            desk.ends(FIRST)
+        self.assertEqual((self.told(desk), self.go.exists()), ([(FIRST, None)], False))
+        self.over()
+        self.assertEqual(desk.stand(), (PASSED, PASSED))
 
     def test_a_plan_whose_last_step_passed_beside_it_is_not_ready(self):
         desk = self.both()
