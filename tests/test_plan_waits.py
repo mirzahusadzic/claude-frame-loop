@@ -76,8 +76,9 @@ class StaysTests(unittest.TestCase):
 
     def test_one_an_older_release_left_so_leaves_as_it_did(self):
         scene = silent(self)
-        (path,) = (scene.where / machine.REVIEWS).rglob("*.json")
-        old = {key: said for key, said in json.loads(path.read_text("utf-8")).items() if key != "cause"}
+        held = {path: json.loads(path.read_text("utf-8")) for path in (scene.where / machine.REVIEWS).rglob("*.json")}
+        (path,) = (path for path in held if "added" not in held[path])  # the step's own review
+        old = {key: said for key, said in held[path].items() if key != "cause"}
         name = path.relative_to(scene.where).as_posix()
         watch.kept(scene.where, (name,), lambda: machine.keep_json(path, old))  # as its own hook wrote it
         self.assertEqual(finished(scene), 1)

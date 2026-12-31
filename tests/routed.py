@@ -32,8 +32,11 @@ def message(text):
 
 
 def verdicts(given, verdict="yes", sentence="The line changes the work."):
-    """An answer in its form to a request: one verdict for every row it asks about, and no finding of any lens."""
+    """An answer in its form to a request: one verdict for every row it asks about, and no finding of any lens, nor
+    any addition where it asks what a plan's work added."""
     data = json.loads(given["input"])
+    if "approved" in data:
+        return json.dumps({"lenses": {"added": []}})
     row, clean = {"lines": [1], "sentence": sentence, "verdict": verdict}, {"lines": [], "sentence": ""}
     asked = {"items": row, "lenses": clean}
     return json.dumps({name: {each["id"]: said for each in data[name]} for name, said in asked.items() if name in data})

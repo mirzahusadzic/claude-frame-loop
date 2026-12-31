@@ -38,8 +38,8 @@ class ReviewerToldTests(unittest.TestCase):
 
     def test_the_report_names_the_model_they_chose_where_it_reviewed(self):
         shown = self.after(KEEPS, FINDS)
-        self.assertEqual(told(shown), [f"reviewer {MODEL} at high"])  # one line for both steps and the tasks
-        self.assertEqual(len(self.router.asked), 3)
+        self.assertEqual(told(shown), [f"reviewer {MODEL} at high"])  # one line for all its calls
+        self.assertEqual(len(self.router.asked), 4)
         self.assertEqual(told(self.after(KEEPS, named=router.Named("sonnet"))), ["reviewer Sonnet"])
         self.assertEqual(told(self.after(KEEPS, named=None)), ["reviewer this session's own model"])
 

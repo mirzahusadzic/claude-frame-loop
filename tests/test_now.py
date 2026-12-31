@@ -75,8 +75,9 @@ class TurnTests(unittest.TestCase):
         self.assertEqual(said[-1], "reviewing 1 of 1")  # no row and no step named
         self.assertIsNone(seen[-1])
         self.assertNotIn("now", live(scene))
-        spent = now.Spent(0, len(scene.calls()), 110)
-        self.assertEqual(spent.calls, 1)
+        reviews, ends = scene.calls(), scene.calls(added=True)  # its step's review, and what the plan's work added
+        self.assertEqual((len(reviews), len(ends)), (1, 1))
+        spent = now.Spent(0, len(reviews + ends), 220)
         self.assertIn(words.took_reading(spent), timeless(told.split("\n")[0]).split(words.SEP))
         self.assertEqual(told.count(words.TOOK_READING.split("{")[0]), 1)  # told once, on the turn's own line
 

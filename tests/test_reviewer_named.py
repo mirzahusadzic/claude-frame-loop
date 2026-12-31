@@ -124,7 +124,7 @@ class ReviewerNamedTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="Made up.")
         work(scene, FINDS, "found = 1\n")
         scene.hook("Stop", stop_hook_active=False)
-        self.assertEqual((len(scene.calls()), len(router_.asked)), (1, 2))  # the step, then the tasks as the plan ends
+        self.assertEqual((len(scene.calls()), len(router_.asked)), (1, 3))  # the step, then the two as the plan ends
         self.assertEqual({asked[2]["model"] for asked in router_.asked}, {MODEL})
 
     def test_one_named_while_a_turns_end_reviews_counts_from_its_next_step(self):
@@ -142,7 +142,7 @@ class ReviewerNamedTests(unittest.TestCase):
 
         with mock.patch.object(watch, "kept", kept):
             scene.hook("Stop", stop_hook_active=False)
-        self.assertEqual((len(scene.calls()), len(router_.asked)), (1, 2))  # the next step, and then the tasks
+        self.assertEqual((len(scene.calls()), len(router_.asked)), (1, 3))  # the next step, and then the two as the plan ends
 
 
 if __name__ == "__main__":
