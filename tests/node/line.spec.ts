@@ -1,5 +1,6 @@
 // The line above the prompt, and the /frame-loop command.
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
 import { lineOfRan } from '../../hooks/band/frameloop'
@@ -250,6 +251,15 @@ test('/frame-loop tells the additions beside the tasks, and the line above the p
   assert.deepEqual([held.line, restFlags(held)], [plain.line, restFlags(plain)])
   assert.deepEqual(lineOf(live('', {}, { added: 'one' })).added, []) // anything but a list of texts counts nothing
   assert.deepEqual(lineOf(live('', {}, { added: [1, '1 addition'] })).added, ['1 addition'])
+})
+
+test('all that the command line answers of the line reaches the band', () => {
+  const verb = (readFileSync(new URL('../../frameloop/__main__.py', import.meta.url), 'utf-8').split('\ndef line(')[1] ?? '').split('\ndef ')[0] ?? ''
+  const names = [...verb.matchAll(/^ {12}"(\w+)": /gm)].map(each => each[1] ?? '')
+  assert.ok(names.includes('tension') && names.includes('added') && names.length > 12, names.join())
+  const answer = Object.fromEntries(names.map(name => [name, name === 'line' ? '' : name === 'check' ? true : { [name]: 1 }]))
+  const kept = JSON.parse(lineOfRan({ exitCode: 0, stdout: JSON.stringify(answer), stderr: '' }))
+  assert.deepEqual(names.filter(name => JSON.stringify(kept[name]) !== JSON.stringify(answer[name])), [])
 })
 
 test('/frame-loop on and off switch only by the person’s hand', () => {
