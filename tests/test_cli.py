@@ -293,7 +293,7 @@ class HandTests(unittest.TestCase):
             RUN, input=json.dumps({**event, "stop_hook_active": False}), capture_output=True, text=True, env=env
         )
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(len(scene.calls()), 1)  # the one review, as with neither set
+        self.assertEqual(len(scene.calls()), 2)  # the step's review and the task's, as with neither set
         self.assertEqual(scene.standing("", TASK).tension, "fulfilled")
         self.assertEqual(set(re.findall(r"FRAME_LOOP_\w+", RUN.read_text("utf-8"))), {machine.IN_HOOK})
 

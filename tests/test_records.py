@@ -132,12 +132,19 @@ class Installed:
         return draft
 
     def replay(self, number: int) -> tuple[dict, dict]:
+        """The plan sent as recorded. One brought back is answered first with the sieve over what was approved, which
+        no session met then, and is sent once more with that, as the band does."""
         draft = self.draft(number)
         self.send(draft["asked"])
+        said = self.proposed(number, draft)
+        if said["id"] is None and "lay" in said:
+            said = self.proposed(number, {**draft, "laid": [said["laid"]]})
+        return draft, said
+
+    def proposed(self, number: int, draft: dict) -> dict:
         path = self.outside / f"proposal-{number}.json"
         path.write_text(json.dumps(draft, ensure_ascii=False), "utf-8")
-        done = self.hand("propose", str(path))
-        return draft, json.loads(done.stdout)
+        return json.loads(self.hand("propose", str(path)).stdout)
 
     def show(self, ident: str) -> dict:
         done = self.hand("show", ident)

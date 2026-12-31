@@ -3,6 +3,7 @@ passed, never left out as if there were no such task. A plan of two tasks counts
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
+import json
 import unittest
 
 from scene import Scene, by_command, declared, entry, lay, on_item
@@ -62,15 +63,18 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(hooks.finished(hooks.see(scene.project)), {plan_of(scene, PAGE_STEP)})
 
     def test_it_is_counted_beside_a_task_that_passed(self):
+        """Which waits for the step of pages, though that one is read by no review: it may change code too."""
         scene, code, page = both(self)
         # a step of code that changes a page too passes on its code, and is no task of pages
         person = done_with(scene, code, {"list.py": "notes = sorted(notes)\n", "notes.md": "Sorted by day.\n"})
-        self.assertTrue(person.startswith("frame-loop · 1 of 2 tasks passed · "), person)
+        self.assertIn(f"· open 1 {SORTED} · {words.BLOCK_TO_RUN}", listed(person))
         self.assertNotIn("documents", person)
         lines = listed(done_with(scene, page, {"guide.md": "Notes are sorted by the day they were added.\n"}))
-        self.assertEqual(lines[0], "frame-loop · 1 of 2 tasks passed · 1 of documents alone")
+        self.assertTrue(lines[0].startswith("frame-loop · 1 of 2 tasks passed · 1 of documents alone · "), lines[0])
         self.assertIn(f"– documents, not reviewed 2 {PAGES}", lines)
-        self.assertFalse([line for line in lines if SORTED in line])  # listed are the tasks this turn's end touched
+        self.assertIn(f"✓ passed 1 {SORTED}", lines)  # by the one call of this turn's end, which read no page
+        (call,) = [json.loads(call["stdin"]) for call in scene.calls()[1:]]
+        self.assertEqual(([each["item"] for each in call["items"]], "guide.md" in call["patch"]), ([SORTED], False))
 
     def test_with_the_check_off_it_is_told_the_same(self):
         scene, _, page = both(self, on=False)
