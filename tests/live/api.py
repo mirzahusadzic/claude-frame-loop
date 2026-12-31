@@ -98,7 +98,8 @@ PRICE = {"input": 2_000_000, "output": 10_000_000}  # as the router lists it
 class Router:
     """The person's router: it serves `SERVED` at a price each, and answers a review as `answers` says in turn, the last
     one every review after it: a yes or a no of every row, `found`, what a lens says by its name, or a refusal by its
-    status. Without `priced` it tells no price."""
+    status. A call that asks what a plan's work added is none of them, and finds nothing. Without `priced` it tells no
+    price."""
 
     def __init__(self):
         self.answers, self.asked, self.priced = ["yes"], [], True
@@ -128,6 +129,8 @@ class Router:
 
             def do_POST(self):
                 given = json.loads(self.rfile.read(int(self.headers["content-length"])))
+                if "approved" in json.loads(given["input"]):
+                    return self.reply(200, _streamed(given, {"lenses": {"added": []}}))
                 said = router.answers[min(len(router.asked), len(router.answers) - 1)]
                 router.asked.append(given)
                 if isinstance(said, int):
@@ -148,7 +151,7 @@ class Router:
 
 
 def _routed(given, said) -> bytes:
-    """An answer to a review as the router streams it."""
+    """An answer to a review."""
     asked, more = json.loads(given["input"]), said if isinstance(said, dict) else {"verdict": said}
     row = {"lines": [1], "sentence": "The line changes the work.", "verdict": more.get("verdict", "yes")}
     clean = {"lines": [], "sentence": ""}
@@ -156,6 +159,11 @@ def _routed(given, said) -> bytes:
     held = {"items": {each["id"]: row for each in asked["items"]}} if "items" in asked else {}
     if "lenses" in asked:
         held["lenses"] = {each["id"]: lenses.get(each["id"], clean) for each in asked["lenses"]}
+    return _streamed(given, held)
+
+
+def _streamed(given, held) -> bytes:
+    """What an answer holds, as the router streams it."""
     text = {"type": "message", "content": [{"type": "output_text", "text": json.dumps(held)}]}
     used = {"input_tokens": 100, "output_tokens": 10, "input_tokens_details": {"cached_tokens": 40}, "cost": 0.02}
     whole = {"model": given["model"], "usage": used, "output": [text]}

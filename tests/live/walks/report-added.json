@@ -1,0 +1,18 @@
+{
+ "what": "What a plan's work added is asked in one call more as the plan ends, which the report counts and says no more of",
+ "start": {
+  "approved": "two-tasks",
+  "size": [165, 190]
+ },
+ "cases": [
+  {"case": "the work saves each search with nobody asking, both tasks pass, and the finding is told to nobody",
+   "do": [
+    ["reviews", ["yes"], {"added": [[{"lines": [9], "sentence": "Each export is now kept in a list of its own."}]]}],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, {"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export(kept=[]):\n    kept.append(list(notes))\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "Both are there."]],
+    ["type", "Go on."]],
+   "see": ["2 of 2 tasks passed", "4 model calls", "The list keeps the order notes came in · 1 model call", "Notes are listed in the order they came and 1 more · 1 model call", "beyond what you approved · 1 model call"],
+   "not": ["Each export is now kept", "addition", "Claude goes on with these."],
+   "shows": ["ADDED_ASK", "beyond what you approved"],
+   "seconds": 60}
+ ]
+}

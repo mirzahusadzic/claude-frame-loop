@@ -440,6 +440,13 @@ only the lenses read documents · accuracy not yet measured · unassigned
 design finding · unassigned
 code · unassigned
 code and documents · unassigned
+addition · unassigned
+not certain · unassigned
+no addition found · unassigned
+not examined · unassigned
+approved description not sent · unassigned
+a task · unassigned
+ADDED_ASK · unassigned
 up to {n} for the plan, with one review per step and no retries · unassigned
 {n} for each later revision of a step · unassigned
 up to one additional call for a step that changes documents · unassigned

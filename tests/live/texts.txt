@@ -508,6 +508,14 @@ screen · picker-documents · only the lenses read documents · accuracy not yet
 screen · picker-documents · design finding
 screen · agent-works · code
 screen · picker-documents · code and documents
+screen · report-added · beyond what you approved
+none · kept; tests/test_added_more.py · addition
+none · kept; tests/test_added_more.py · not certain
+none · kept; tests/test_added_more.py · no addition found
+none · kept; tests/test_added_more.py · not examined
+none · kept; tests/test_added_more.py · approved description not sent
+none · kept; tests/test_added_more.py · a task
+claude · report-added · ADDED_ASK
 screen · picker-documents · up to {n} for the plan, with one review per step and no retries
 screen · picker-once · {n} for each later revision of a step
 screen · picker-documents · up to one additional call for a step that changes documents
