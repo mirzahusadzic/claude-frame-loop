@@ -567,7 +567,9 @@ def told(seen: Seen, whole: bool = False, band: bool = False, beside: int = 0) -
     are counted at each place, with the file that holds them, so a frame that arrived in a repository never fills a
     session with its own text."""
     first = words.head(seen.on) if _planned(seen) else words.NO_FRAME.format(switch=words.ON if seen.on else words.OFF)
-    lines = [first, *seen.noted, *seen.tree.faults.values(), *words.added_told(added.standing(seen))]
+    stand = added.standing(seen)
+    lines = [first, *seen.noted, *seen.tree.faults.values(), *words.added_told(stand, quiet=True)]
+    lines += [] if whole else words.added_left(stand)
     handles = steps.handles(seen.tree)
     kept = _attempts(seen) if whole else {}
     for place in sorted(seen.tree.frames):
@@ -684,7 +686,7 @@ def prompt(event: dict, project: Path) -> tuple:
     noted = finish.note(seen, session) if _pieced(seen) else {}
     ended = finish.brought_up(seen, session, rows, noted)  # each once, whether or not a line of it is then asked for
     # for the band, which passes it on to the session only where Crossings answers that it keeps what is said here
-    keeps = "\n".join(map(words.plan_ended, ended)) if ended and _began_here(project) else None
+    keeps = "\n".join(words.plan_ended(*each) for each in ended) if ended and _began_here(project) else None
     started = steps.start(project, where, seen.tree, seen.ticks, commit or work.head(where) or "")
     untold = {*started, *steps.untold(project, where, rows, session, commit)}  # whichever session's prompt found it
     if steps.approved_since(where, rows, session):  # a plan brought back keeps the words of steps told long before
@@ -2403,8 +2405,9 @@ def _pieces_block(
     hands alone or one the person left open (`others`), and each a step in `held_back` serves, which has no review for
     what its worker can mend; the head counts all. No row of a step in `theirs` stands under a task. The head counts
     each addition that stands too, and those of the plans in `beyond`, asked about now, have their rows. Beside it, for
-    the session alone, the way to close each task the block tells the person to ask Claude to fix or close, and what
-    each lens came to and the files held back where the turn is not held open, whose block it then does not read."""
+    the session alone, the way to close each task the block tells the person to ask Claude to fix or close, that each
+    addition is left to the person, and what each lens came to, the files held back and the additions where the turn is
+    not held open, whose block it then does not read."""
     if not holds and parts:  # read with no check run in the turn: the checks of the pieces read, as they held there
         holds = [
             (said_, "held" if ok else "failed", None, (), False)
@@ -2434,7 +2437,10 @@ def _pieces_block(
         and (listed is None or n in listed)
     ]
     settled += _amend_ways(seen, parts, holds)
-    settled += [] if held_open else [*words.lens_told(looked), *words.told_back(back)]
+    stand = added.standing(seen)
+    now_told = [each for each in stand if each.plan in beyond]
+    settled += [] if held_open else [*words.lens_told(looked), *words.told_back(back), *words.added_told(now_told)]
+    settled += words.added_left(now_told)
     read = bool(parts or rows or any(words.lens_read(said) or "why" in said for _, said in looked))
     # spent for none: no step reviewed passed, and no row of one either, as a step takes its worst row's
     passed = any(outcome == "rests" for _, outcome, _ in rows)
@@ -2454,8 +2460,8 @@ def _pieces_block(
         by=by,
         looked=looked,
         back=back,
-        stand=(stand := added.standing(seen)),
-        told=[each for each in stand if each.plan in beyond],
+        stand=stand,
+        told=now_told,
     )
     return block, settled
 

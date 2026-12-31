@@ -8,10 +8,11 @@ import json
 import unittest
 from unittest import mock
 
-from reviewed import added_asked, answers, approve_plan, ends, states, told
+from reviewed import added_asked, answers, approve_plan, ends, session_told, states, told
 from scene import SEEN, by_command, declared, entry, lay
 from test_added import CLEAN, HALF, KEEPS, NEWLY, SAVES, SAVING, STEP, TASK, R, T, by_rule, laid, pressed
 from test_added_more import locked
+from test_plan_in_crossings import asked as kept_line
 from test_whole_task import made
 
 from frameloop import added, hooks, machine, review, words
@@ -189,6 +190,63 @@ class LaterTests(Case):
             change(*paths)
             scene.hook("UserPromptSubmit", prompt="Go on.")
             self.assertEqual(asked_for(scene), ([], []))
+
+
+LEFT = "frame-loop · additions · leave each as it is until the person asks for a change, and tell them of it"
+
+
+class HeardTests(Case):
+    """What Claude is told of an addition: the same as the person reads, and to leave it to them."""
+
+    def lines(self, text):
+        return [line for line in text.split("\n") if line.startswith("frame-loop · addition")]
+
+    def acts(self, text):
+        return [state for state, act in words.NEXT_ACTS if words.NEXT_ACT.format(state=state, act=act) in text]
+
+    def heard(self, scene, event, **more):
+        out = scene.hook(event, **more, **{hooks.ROOT: str(scene.project)})
+        return out["hookSpecificOutput"]["additionalContext"]
+
+    def test_claude_reads_with_the_next_message_what_the_report_said_and_is_to_leave_it(self):
+        items, order = [R, RUNS], [(STEP, ["R1"]), (KEEPS, ["C1"])]
+        for text in (SAVING, CLEAN):
+            scene = laid(self, items, order)
+            made(scene, (STEP, "search.js", text), (KEEPS, "keep.js", "x;\n"))
+            read = [row.replace(" | ", " · ") for row in beyond(ends(scene)[1])]
+            heard = session_told(scene)
+            self.assertEqual(
+                self.lines(heard), [f"frame-loop · addition · {row}" for row in read] + [LEFT] * ("«" in read[0])
+            )
+            self.assertEqual(len(read), 2)
+            self.assertNotIn("frame-loop · addition", session_told(scene))  # once, as the report
+
+    def test_while_claude_mends_a_failed_task_the_report_says_an_addition_is_not_its_to_change(self):
+        no = told(("no", "It looks in the title alone."))
+        scene, half = ended(self, HALF, no, "yes")
+        self.assertEqual(beyond(half), [f"{SAVED} · not Claude’s to change"])
+        self.assertTrue(half.endswith(words.BLOCK_GOES_ON))
+        heard = self.heard(scene, "UserPromptSubmit", prompt=scene.notice())
+        self.assertEqual(self.lines(heard), [LEFT])  # the report it was sent back with holds the rest
+        self.assertEqual(self.acts(heard), [words.NEXT_ACTS[0][0]])  # of the failed task alone
+
+    def test_an_addition_asks_nothing_of_a_session_as_a_finding_of_a_lens_does(self):
+        said = f"◦ Security   «{NEWLY}»\n             search.js:2"
+        self.assertEqual(len(self.acts("\n".join(words.acts(said)))), 1)
+        self.assertEqual(words.acts(said.replace("Security", "addition")), [])
+        scene, _ = ended(self, SAVING)
+        self.assertEqual(self.acts(self.heard(scene, "UserPromptSubmit", prompt="Thanks.")), [])
+        scene.session = "a-made-up-session-after-it"
+        first = self.heard(scene, "SessionStart", source="startup")
+        self.assertEqual(self.lines(first), [f"frame-loop · addition · «{NEWLY}» · search.js:2", LEFT])
+        self.assertEqual(self.acts(first), [])
+        self.assertNotIn(LEFT, scene.by_hand("status")[1])  # which the person reads too
+
+    def test_the_line_asked_for_in_crossings_counts_the_plans_additions(self):
+        for text, said in ((SAVING, "1 of 1 task passed · 1 addition"), (CLEAN, "1 of 1 task passed")):
+            (line,) = kept_line(ended(self, text)[0])
+            self.assertIn(f"the plan of «{TASK}» · {said} · beside what this message asks", line)
+            self.assertNotIn(NEWLY, line)
 
 
 class RowTests(Case):

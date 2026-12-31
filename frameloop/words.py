@@ -1171,6 +1171,8 @@ ADDED = {
     "unlined": "no line to show",
     "moved": "file changed later",
     "plan": "the plan of «{words}»",
+    "theirs": "not Claude’s to change",  # while Claude goes on with what failed beside it
+    "leave": "leave each as it is until the person asks for a change, and tell them of it",
     "kept": "approved description not sent",
     "task": "a task",
 }
@@ -1542,8 +1544,9 @@ def briefing(whole: bool = True) -> list[str]:
 
 def acts(told: str) -> list[str]:
     """What each state that stands in what a session is `told` asks of it, under the table's head: none where none of
-    them does."""
-    signed = zip(NEXT_ACTS, ACT_SIGNS)
+    them does. A line about an addition asks for none, whatever a reviewer's words in it read like, as only the person
+    says what becomes of one (`added_left`)."""
+    told, signed = _OF_ADDITIONS.sub("", told), zip(NEXT_ACTS, ACT_SIGNS)
     found = [
         NEXT_ACT.format(state=state, act=act) for (state, act), sign in signed if sign and re.search(sign, told, re.M)
     ]
@@ -1936,10 +1939,11 @@ def landed(lines: list[str]) -> str:
     return "\n".join([LANDED, *lines])
 
 
-def plan_ended(tasks: list) -> str:
-    """That a line be kept in Crossings about a finished plan: its `tasks`, each its words and its state."""
+def plan_ended(tasks: list, more: list) -> str:
+    """That a line be kept in Crossings about a finished plan: its `tasks`, each its words and its state, and how many
+    additions its work held as it ended, `more`, as a report counts them."""
     counted = _tasks_head([(None, False, said, state, None, []) for said, state in tasks])
-    return PLAN_ENDED.format(words=known_by(tasks[0][0]), tasks=to_session(counted))
+    return PLAN_ENDED.format(words=known_by(tasks[0][0]), tasks=SEP.join([to_session(counted), *more]))
 
 
 def known_by(said: str) -> str:
@@ -2158,9 +2162,18 @@ def _added_rows(held, but: list) -> list[tuple]:
     return [*found, *apart]
 
 
-def added_told(stand: list) -> list[str]:
-    """The same rows a line each, for a session and for the whole frame as text."""
-    return [SEP.join([BLOCK_NAME, ADDED["found"], said, *facts]) for said, facts in added_rows(stand, quiet=True)]
+def added_told(stand: list, quiet: bool = False) -> list[str]:
+    """The same rows a line each, as a session is told them and as the whole frame as text gives them."""
+    return [SEP.join([BLOCK_NAME, ADDED["found"], said, *facts]) for said, facts in added_rows(stand, quiet=quiet)]
+
+
+def added_left(stand: list) -> list[str]:
+    """What the session is to do about the additions it is told of, or reads in a report: nothing of its own accord."""
+    some = any(held.record is not None and held.record["added"] for held in stand)
+    return [SEP.join([BLOCK_NAME, f"{ADDED['found']}s", ADDED["leave"]])] if some else []
+
+
+_OF_ADDITIONS = re.compile(rf"^ *(?:{LENS_MARK}|{BLOCK_NAME} ·) {ADDED['found']}s?\b.*$", re.M)
 
 
 def reviews_added(held: dict) -> list[str]:
@@ -2514,7 +2527,9 @@ def pieces_block(
     if back:
         state, paths, _ = held_back(back)
         found.append((LENS_MARK, state, "", paths, []))
-    found += [(LENS_MARK, ADDED["found"], "", *_beneath(said, facts)) for said, facts in added_rows(told, back)]
+    for said, facts in added_rows(told, back):  # one found is no work for Claude, which reads this and goes on
+        facts = [*facts, ADDED["theirs"]] if held_open and said.startswith("«") else facts
+        found.append((LENS_MARK, ADDED["found"], "", *_beneath(said, facts)))
     held = [each for each in holds if each[1] == "held" and not each[3] and not each[4]]
     if held:
         found.append((BLOCK_HOLD_MARKS["held"], STATE_HOLDS, "", BLOCK_CHECKS.format(n=len(held), m=len(holds)), []))

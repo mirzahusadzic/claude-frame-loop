@@ -57,7 +57,7 @@ class OnceTests(unittest.TestCase):
     def test_the_first_message_after_a_plan_finished_asks_for_one_line_and_no_later_one_does(self):
         scene = finished(self)
         (said,) = asked(scene)
-        self.assertEqual(said, words.plan_ended([[ONE, "rests"], [TWO, "rests"]]))
+        self.assertEqual(said, words.plan_ended([[ONE, "rests"], [TWO, "rests"]], []))
         self.assertIn(f"the plan of «{ONE}» · 2 of 2 tasks passed", said)
         self.assertNotIn(SORTED, said)  # no other row of the plan, and none of its code
         self.assertNotIn(KEEP_PY.strip(), said)
@@ -173,7 +173,9 @@ class ExtraTests(unittest.TestCase):
         rows = json.loads(json.dumps(hooks._recorded(scene.where)))
         (noted,) = (row for row in rows if row.get("event") == finish.NOTED)
         noted["plans"] = {plan: [[FINDS, "unread"]] for plan in noted["plans"]}  # as that build logged it
-        self.assertEqual(finish.brought_up(hooks.see(scene.project), scene.session, rows, {}), [[[FINDS, "skipped"]]])
+        self.assertEqual(
+            finish.brought_up(hooks.see(scene.project), scene.session, rows, {}), [([[FINDS, "skipped"]], [])]
+        )
 
     def _finished(self, on, check, beside):
         """A plan of one extra, alone or `beside` a task, that finished in one turn with the check on or off."""
@@ -218,7 +220,7 @@ class WhoseTests(unittest.TestCase):
         scene.hook("SessionEnd", reason="other")
         seen, rows = hooks.see(scene.project), hooks._recorded(scene.where)  # as both read them at once
         took = [finish.brought_up(seen, session, rows, {}) for session in ("s1-other", "s1-third")]
-        self.assertEqual(took, [[[[ONE, "rests"], [TWO, "rests"]]], []])
+        self.assertEqual(took, [[([[ONE, "rests"], [TWO, "rests"]], [])], []])
         self.assertEqual([len(row["plans"]) for row in self._rows(scene)], [1])
 
     def test_nothing_is_asked_for_that_cannot_be_noted_as_asked(self):

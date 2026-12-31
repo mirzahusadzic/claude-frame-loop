@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 from typing import Optional
 
-from frameloop import claims, hooks, machine, piece, watch, work
+from frameloop import claims, hooks, machine, piece, watch, words, work
 
 KEYS = {"plan", "on", "rows", "steps"}
 MAYBE = {"added"}  # the address what its work added is kept at, where a review was asked for that
@@ -33,7 +33,8 @@ def note(seen: hooks.Seen, session: str) -> dict:
     kept while a session has a step of it in hand, or may still mend one, nor while a review of it is owed; and one is
     let go where a lens the person sent there once more found something, as that is to be mended. One asked only since
     for what its work added, as where the person's own answer ended it, is noted with that. Where the watch's lock
-    cannot be had, the next event keeps it. Gives each plan it noted, with its tasks as they ended (`_tasks`)."""
+    cannot be had, the next event keeps it. Gives the log's row of the plans it noted: each with its tasks as they
+    ended (`_tasks`), and with how many additions stood then, as a report counts them; nothing where it noted none."""
     over = set(seen.tree.over)
     new = hooks.finished(seen) - over
     again = over and over & _looked_at(seen, hooks._recorded(seen.where))
@@ -41,7 +42,8 @@ def note(seen: hooks.Seen, session: str) -> dict:
     since = {plan: at for plan, at in since.items() if at is not None}
     if not again and not since and (not new or not _settled(seen, new)):
         return {}
-    ended: dict = {}  # filled under the lock, and logged there
+    ended, more = {}, {}  # filled under the lock, and logged there
+    stand = {each.plan: words.added_count([each]) for each in hooks.added.standing(seen)}
 
     def write() -> None:
         root = seen.tree.frames[""]
@@ -49,25 +51,28 @@ def note(seen: hooks.Seen, session: str) -> dict:
         found = {plan: held for plan, held in _read(seen.where).items() if plan in stay}
         found.update({plan: {**found[plan], "added": at} for plan, at in since.items() if plan in found})
         ended.update({plan: _tasks(seen, root, plan) for plan in _settled(seen, new)})  # asked under the lock
+        more.update({plan: stand[plan] for plan in ended if stand.get(plan)})
         found.update({plan: _as_it_stands(seen, root, plan) for plan in ended})
         machine.keep_json(seen.where / machine.FINISHED, {"version": 1, "plans": found})
 
     try:
-        row = {"event": NOTED, "session": session, "plans": ended}
-        return ended if watch.kept(seen.where, (machine.FINISHED,), write, (row,), optional=True) else {}
+        row = {"event": NOTED, "session": session, "plans": ended, "added": more}
+        return row if watch.kept(seen.where, (machine.FINISHED,), write, (row,), optional=True) else {}
     except (OSError, machine.Linked, machine.Locked):
         return {}
 
 
-def brought_up(seen: hooks.Seen, session: str, rows: list, noted: dict) -> list[list]:
-    """The tasks of each plan that finished and that no prompt has brought up, from the log's `rows` and what this
-    event `noted`: this session's, and those of a session that has ended. Each is brought up once, at the first
-    prompt since, whatever is then told of it, so nobody is asked later about one that finished while Crossings kept
-    nothing. One that is open again waits until it finishes. What another session's prompt took since `rows` was read
-    is looked for again under the lock that notes it, and nothing is brought up that cannot be noted."""
+def brought_up(seen: hooks.Seen, session: str, rows: list, noted: dict) -> list[tuple]:
+    """The tasks of each plan that finished and that no prompt has brought up, and how many additions its work held,
+    from the log's `rows` and the one this event `noted`: this session's, and those of a session that has ended. Each
+    is brought up once, at the first prompt since, whatever is then told of it, so nobody is asked later about one that
+    finished while Crossings kept nothing. One that is open again waits until it finishes. What another session's
+    prompt took since `rows` was read is looked for again under the lock that notes it, and nothing is brought up that
+    cannot be noted."""
     others = watch.still_open(seen.where) - {session}
-    ended = [row["plans"] for row in rows if row.get("event") == NOTED and row["session"] not in others]
-    found = {plan: tasks for plans in (*ended, noted) for plan, tasks in plans.items()}
+    ended = [row for row in rows if row.get("event") == NOTED and row["session"] not in others] + [noted]
+    more = {plan: counted for row in ended for plan, counted in row.get("added", {}).items()}
+    found = {plan: tasks for row in ended for plan, tasks in row.get("plans", {}).items()}
     found = {
         plan: [[said, _named(state)] for said, state in tasks]  # an earlier build logged an extra's as it stood
         for plan, tasks in found.items()
@@ -90,7 +95,7 @@ def brought_up(seen: hooks.Seen, session: str, rows: list, noted: dict) -> list[
         kept = watch.kept(seen.where, (), write, (row,), optional=True)
     except (OSError, machine.Linked, _Taken):
         return []
-    return [found[plan] for plan in mine if found[plan]] if kept else []
+    return [(found[plan], more.get(plan, [])) for plan in mine if found[plan]] if kept else []
 
 
 class _Taken(Exception):

@@ -394,6 +394,9 @@ FACT_EXCEPTIONS = {
 FACT_NAMES = {
     words.REVIEWERS["scope"]: "who reviews a lens with no reviewer of its own: whoever reviews the plan's rows",
     words.ADDED["step"]: "what the call is named by in a report, which speaks to the person who approved",
+    words.ADDED[
+        "leave"
+    ]: "what the session alone is told to do about an addition, since only the person decides on one",
     words.ANSWERS["moved"]: "when the question comes back, which the person who answered it waits for",
 }
 
