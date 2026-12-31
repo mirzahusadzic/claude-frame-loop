@@ -224,12 +224,12 @@ def _passed(place: str, frame: dict, row: dict, pieces: dict, answered: tuple) -
 
 
 def above(place: str, frame: dict, claim: dict, pieces: dict, reach: Optional[dict] = None) -> str:
-    """How a row above the pieces of a frame stands, by the pieces under it alone, as no model is asked about it:
-    open until an item of the work or more rests on it, at any depth, and no piece holds it open (`holding`), each
-    row or command resting on it passed, whatever else its piece holds. Then fulfilled, where one of its own passed
-    (`_shown`), else documents where a piece under it is documents alone, and rest where nothing but what the person
-    settled is under it, a row they closed or a risk they took. Where only rows no review was asked about hold it, it
-    is skipped, and unreviewed where only those and rows no review could answer for do."""
+    """How a row above the pieces of a frame stands, by the pieces under it alone; what a review then said of its own
+    words is laid over it (`whole.laid`). Open until an item of the work or more rests on it, at any depth, and no piece
+    holds it open (`holding`), each row or command resting on it passed, whatever else its piece holds. Then fulfilled,
+    where one of its own passed (`_shown`), else documents where a piece under it is documents alone, and rest where
+    nothing but what the person settled is under it, a row they closed or a risk they took. Where only rows no review
+    was asked about hold it, it is skipped, and unreviewed where only those and rows no review could answer for do."""
     ident = (claim.get("ledger") or {}).get("id")
     reach = reach if reach is not None else ledger.reach(frame)  # built once by a caller that asks for many
     resting = [

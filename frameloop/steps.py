@@ -4,7 +4,7 @@ stands now, what a turn's end owes, and the review of each finished step.
 A step is judged once, at the turn's end that declares it done, where its commands held: one review of its change
 answers yes or no for each of its rows (`review.step`), and that answer is the row's. A row an older release's check
 passed stays passed where its reading was kept at the step's address now. What could not be asked in time is owed to
-the next turn's end. A task above the steps is asked nothing: it stands by the steps under it (`recoil`).
+the next turn's end. A task above the steps stands by them (`recoil`), then by its own words (`whole`).
 """
 
 from __future__ import annotations
