@@ -1,0 +1,18 @@
+{
+ "what": "Each task is asked about in its own words as its plan ends, and a no sends Claude back for that task alone",
+ "start": {
+  "approved": "two-tasks",
+  "size": [165, 190]
+ },
+ "cases": [
+  {"case": "every step passed, but one task did not, and Claude mends it",
+   "do": [
+    ["reviews", ["yes"], {"tasks": [{"structured_output": {"items": {"I1": {"lines": [5], "sentence": "A new note goes after the last.", "verdict": "yes"}, "I2": {"lines": [9], "sentence": "It hands out the list itself.", "verdict": "no"}}}, "usage": {"input_tokens": 100, "output_tokens": 10}, "total_cost_usd": 0.01}, "yes"]}],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, {"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export():\n    return notes\n"}, {"done": "Notes leave as files"}, "Both are there.", {"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export():\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "The export is a copy now."]],
+    ["type", "Go on."]],
+   "see": ["1 of 2 tasks passed", "✗ failed 2 Notes can be exported.", "«It hands out the list itself.»", "The export is a copy now.", "2 of 2 tasks passed"],
+   "not": ["✗ failed 1"],
+   "times": {"Claude goes on with these.": 1},
+   "seconds": 60}
+ ]
+}

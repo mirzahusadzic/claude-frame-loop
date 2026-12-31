@@ -1,0 +1,27 @@
+{
+ "what": "A task whose review said yes and named no changed line is asked about, and a yes there never reads passed",
+ "start": {
+  "approved": "two-tasks",
+  "size": [165, 190]
+ },
+ "cases": [
+  {"case": "a yes that names no changed line counts for nothing, and the picker asks",
+   "do": [
+    ["reviews", ["yes"], {"tasks": [{"structured_output": {"items": {"I1": {"lines": [5], "sentence": "A new note goes after the last.", "verdict": "yes"}, "I2": {"lines": [], "sentence": "It was there before.", "verdict": "yes"}}}, "usage": {"input_tokens": 100, "output_tokens": 10}, "total_cost_usd": 0.01}]}],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, {"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export():\n    return notes\n"}, {"done": "Notes leave as files"}, "Both are there."]],
+    ["type", "Go on."]],
+   "see": ["1 of 2 tasks passed", "review failed (a yes that names no changed", "What did not pass", "Notes can be exported.", "↳ Accept this as it stands, without a review?"],
+   "not": ["Claude goes on with these.", "2 of 2 tasks passed"],
+   "seconds": 45},
+  {"case": "OK accepts that task alone",
+   "do": [
+    ["session", ["It is accepted."]], ["press", "y"], ["pause", 1.2], ["press", "o"]],
+   "see": ["Notes can be exported. · accepted without a review", "It is accepted."],
+   "not": ["What did not pass"],
+   "seconds": 30},
+  {"case": "it is never told as passed",
+   "do": [["type", "/frame-loop"]],
+   "see": ["1 not reviewed"],
+   "not": ["2 of 2 tasks passed"]}
+ ]
+}
