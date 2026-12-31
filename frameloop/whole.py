@@ -139,26 +139,32 @@ def _older(seen: hooks.Seen, held: work.Chain, plan: str) -> bool:
 
 
 def _look(seen: hooks.Seen, frame: dict, held: work.Chain, plan: str, tasks: dict) -> Look:
-    if not _due(seen, frame, plan):
+    if not due(seen, frame, plan):
         return Look(plan, None, tasks, {}, frozenset())
+    return stood(seen, frame, held, plan, tasks)
+
+
+def stood(seen: hooks.Seen, frame: dict, held: work.Chain, plan: str, tasks: dict) -> Look:
+    """The work of a plan's steps as it stands, whatever of it is still to be mended."""
     order, before = {}, set()
     for row in _steps(frame, plan):
         cid = claims.row_id("", row)
-        turns, stood = piece.turns(held, cid), seen.pieces.get(("", cid))
+        turns, now_ = piece.turns(held, cid), seen.pieces.get(("", cid))
         if row["narrows"] is not None or not turns:  # with no turn it holds no work, as a risk the person took
             continue
-        if stood is not None and stood.done and not stood.moved and stood.address and piece.last_done(held, cid):
-            order[cid] = stood.address
+        if now_ is not None and now_.done and not now_.moved and now_.address and piece.last_done(held, cid):
+            order[cid] = now_.address
         else:  # closed or left open by the person as it stands: what others changed in it since brings no new call
             order[cid] = claims.digest("left", cid, held.snaps[turns[-1]].commit)
             before.add(cid)
     return Look(plan, claims.digest("whole", plan, sorted(order.items())), tasks, order, frozenset(before))
 
 
-def _due(seen: hooks.Seen, frame: dict, plan: str) -> bool:
+def due(seen: hooks.Seen, frame: dict, plan: str, stays: frozenset = frozenset()) -> bool:
     """Whether nothing of a plan is left to do or to review: each of its steps passed or was settled, was left open by
     the person as it stands, or waits for them alone, by a row nothing here can check. A step that holds open none but
-    tasks the person closed is left to do for nobody."""
+    tasks the person closed is left to do for nobody. So is one of `stays`, by its words, which did not pass and which
+    the agent is sent back for no more, where that is enough for who asks."""
     left, reach = None, ledger.reach(frame)
     shut = {ident for (of, ident), closed in recoil.tasks(frame).items() if of == plan and closed}
     for row in _steps(frame, plan):
@@ -173,7 +179,7 @@ def _due(seen: hooks.Seen, frame: dict, plan: str) -> bool:
         holds = recoil.holding("", frame, row, seen.pieces, reach, ("rests", "skipped", "unreviewed"))
         if holds and holds <= shut:
             continue
-        left = settle.left(seen, settle.work_steps) if left is None else left
+        left = settle.left(seen, settle.work_steps) | stays if left is None else left
         if claims.piece_of(frame, row) not in left:
             return False
     return True

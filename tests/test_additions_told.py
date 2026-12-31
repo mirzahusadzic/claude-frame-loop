@@ -21,14 +21,17 @@ SAVED = f"«{NEWLY}» | search.js:2"
 RUNS = entry("C1", "The second file loads.", by_command("Run it.", "true"), T)
 
 
-def ended(test, text, *tasks):
+def ended(test, text, *tasks, tries=1):
     """A plan of one search ended with `text` as its code, and what the person reads of that; `tasks` are the reviewer's
-    answers to the task in its own words, a yes where none is given."""
+    answers to the task in its own words, a yes where none is given. One turned down is written anew `tries` times, as
+    the agent is sent back for it twice."""
     scene = laid(test, [R], [(STEP, ["R1"])])
     if tasks:
         answers(scene, "yes", tasks=tasks)
-    made(scene, (STEP, "search.js", text))
-    return scene, ends(scene)[1]
+    for n in range(tries):
+        made(scene, (STEP, "search.js", f"{text}// {n}\n" if n else text))
+        block = ends(scene, stop_hook_active=n > 0)[1]
+    return scene, block
 
 
 def beyond(block):
@@ -66,7 +69,7 @@ class ReportTests(unittest.TestCase):
         self.assertRegex(more, r"^frame-loop · 1 of 1 task passed · 1 addition · \d+ s · ")
         self.assertEqual((beyond(more), states(scene)[TASK]), ([SAVED], "fulfilled"))
         no = "The lines look in the title alone."
-        scene, half = ended(self, HALF, told(("no", no)))
+        scene, half = ended(self, HALF, told(("no", no)), tries=3)
         self.assertRegex(half, r"^frame-loop · none of 1 task passed · 1 addition · \d+ s · ")
         self.assertIn(f"✗ failed    1  {TASK}\n                 «{no}»", half)
         self.assertTrue(beyond(half)[0].startswith(SAVED))
@@ -76,7 +79,8 @@ class ReportTests(unittest.TestCase):
 class StandingTests(unittest.TestCase):
     def test_a_repair_takes_an_addition_away_and_a_finished_plan_keeps_its_own(self):
         by_rule(self)
-        scene, half = ended(self, HALF, told(("no", "It looks in the title alone.")), "yes")
+        no = told(("no", "It looks in the title alone."))
+        scene, half = ended(self, HALF, no, no, no, "yes", tries=3)
         self.assertEqual((beyond(half)[0][: len(SAVED)], asked_for(scene)), (SAVED, (["1 addition"], [SAVED])))
         made(scene, (STEP, "search.js", CLEAN))
         self.assertEqual(asked_for(scene), ([], []))  # the step is under way again
@@ -233,14 +237,14 @@ class HeardTests(Case):
             self.assertEqual(len(read), 2)
             self.assertNotIn("frame-loop · addition", session_told(scene))  # once, as the report
 
-    def test_while_claude_mends_a_failed_task_the_report_says_an_addition_is_not_its_to_change(self):
+    def test_claude_hears_of_a_failed_task_alone_while_it_mends_it_and_of_the_addition_after_that(self):
         no = told(("no", "It looks in the title alone."))
-        scene, half = ended(self, HALF, no, "yes")
-        self.assertEqual(beyond(half), [f"{SAVED} · not Claude’s to change"])
-        self.assertTrue(half.endswith(words.BLOCK_GOES_ON))
-        heard = self.heard(scene, "UserPromptSubmit", prompt=scene.notice())
-        self.assertEqual(self.lines(heard), [LEFT])  # the report it was sent back with holds the rest
-        self.assertEqual(self.acts(heard), [words.NEXT_ACTS[0][0]])  # of the failed task alone
+        for tries, end, more in ((1, words.BLOCK_GOES_ON, []), (3, "", [f"frame-loop · addition · {SAVED}", LEFT])):
+            scene, half = ended(self, HALF, no, tries=tries)
+            self.assertEqual((len(beyond(half)), half.endswith(words.BLOCK_GOES_ON)), (len(more) // 2, bool(end)))
+            heard = self.heard(scene, "UserPromptSubmit", prompt=scene.notice() if end else "Thanks.")
+            self.assertEqual(self.lines(heard), [line.replace(" | ", " · ") for line in more])
+            self.assertEqual(self.acts(heard), [words.NEXT_ACTS[0][0]])  # of the failed task alone
 
     def test_an_addition_asks_nothing_of_a_session_as_a_finding_of_a_lens_does(self):
         said = f"◦ Security   «{NEWLY}»\n             search.js:2"
@@ -265,11 +269,11 @@ class RowTests(Case):
     def test_half_a_search_reads_the_same_with_an_addition_and_without(self):
         read = []
         for text in (HALF, HALF.replace("  localStorage.setItem('queries', word);\n", "")):
-            scene, half = ended(self, text, told(("no", "It looks in the title alone.")))
+            scene, half = ended(self, text, told(("no", "It looks in the title alone.")), tries=3)
             task = half[half.index("  ✗ ") : half.index("  ◦ ")]
-            read.append((task, half.split("\n")[-1], states(scene)[TASK]))
+            read.append((task, states(scene)[TASK]))
         self.assertEqual(read[0], read[1])
-        self.assertEqual(read[0][1:], (words.BLOCK_GOES_ON, "open"))
+        self.assertEqual(read[0][1], "open")
 
     def test_an_agreed_extra_is_a_task_and_an_addition_a_row_of_its_own(self):
         items = [R, entry("X1", "The last filter is kept.", SEEN)]

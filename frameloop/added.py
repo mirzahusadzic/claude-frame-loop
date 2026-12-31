@@ -14,6 +14,7 @@ from typing import NamedTuple, Optional
 from frameloop import (
     approval,
     claims,
+    finish,
     hooks,
     intent,
     lens,
@@ -180,11 +181,20 @@ def _settled(record: Optional[dict]) -> bool:
     return record is not None and "added" in record and record["why"] not in review.LATER
 
 
+def _todo(seen: hooks.Seen, going: set, stays: frozenset) -> list[Look]:
+    """What is still to be asked of the plans the agent is done with: none of `going`, something of which goes back to
+    it, and in the others a step of `stays`, which did not pass and goes back no more, is left as it is."""
+    frame = seen.tree.frames.get("")
+    over = [plan for plan in _ending(seen) if plan not in going and whole.due(seen, frame, plan, stays)]
+    looks = [look for plan in over if (look := _look(seen, plan)) is not None]
+    return [look for look in looks if not _settled(review.kept(seen.where, look.plan, look.address))]
+
+
 def _look(seen: hooks.Seen, plan: str) -> Optional[Look]:
-    """What is to be asked of a plan at its end; None while a step of it is left to do, or where none changed any."""
+    """What a plan's work and approval are to be asked about as they stand; None where no step of it changed any."""
     frame, held = seen.tree.frames[""], work.chain(seen.project, seen.where)
-    stood = whole._look(seen, frame, held, plan, {})
-    if stood.address is None or not stood.order:
+    stood = whole.stood(seen, frame, held, plan, {})
+    if not stood.order:
         return None
     alone = _alone(seen, held, plan)
     order = {cid: at for cid, at in stood.order.items() if cid not in alone}
@@ -262,18 +272,18 @@ def _less(text: str, theirs: Theirs) -> str:
 # The call.
 
 
-def ask(seen: hooks.Seen, event: dict, deadline: float) -> list[tuple]:
-    """Each plan at its end asked about once, under the reviews' own lock, and what came of it kept: for each call what
-    it took, as (model calls, tokens). Where the lock cannot be had in time nothing is kept, and the next turn's end
-    asks while the plan is in the frame. A call that breaks is kept with what broke, as it is not worth that end."""
+def ask(seen: hooks.Seen, going: set, stays: frozenset, event: dict, deadline: float) -> list[tuple]:
+    """Each plan the agent is done with asked about once (`_todo`), under the reviews' own lock, and what came of it
+    kept: for each call what it took, as (model calls, tokens). Where the lock cannot be had in time nothing is kept,
+    and the next turn's end asks while the plan is in the frame. A call that breaks is kept with what broke, as it is
+    not worth that end."""
     spent = []
     try:
         with (
             machine.waited(seen.where, machine.READING_LOCK, deadline - review.SPARE_SECONDS, now.waiting),
             watch.event(),
         ):
-            due = [look for plan in _ending(seen) if (look := _look(seen, plan)) is not None]
-            due = [look for look in due if not _settled(review.kept(seen.where, look.plan, look.address))]
+            due = _todo(seen, going, stays)
             for n, look in enumerate(due, 1):
                 now.doing(words.now_review(n, len(due)))
                 try:
@@ -370,10 +380,9 @@ class Standing(NamedTuple):
     named: Optional[str]
 
 
-def due(seen: hooks.Seen) -> set:
-    """The plans at their end whose work is still to be asked about as it stands now."""
-    looks = (_look(seen, plan) for plan in _ending(seen))
-    return {look.plan for look in looks if look and not _settled(review.kept(seen.where, look.plan, look.address))}
+def due(seen: hooks.Seen, going: set, stays: frozenset) -> set:
+    """The plans whose work is still to be asked about as it stands now (`_todo`)."""
+    return {look.plan for look in _todo(seen, going, stays)}
 
 
 def asked(seen: hooks.Seen, plan: str) -> Optional[str]:
@@ -399,12 +408,20 @@ def standing(seen: hooks.Seen) -> list[Standing]:
         if at is None and (plan in ending or plan in over):  # one asked just now is noted with it only after its report
             at = _address(seen, plan)
         record = review.kept(seen.where, plan, at) if at is not None else None
-        if at is None or (record is None and plan not in ending):  # nothing was asked, or another hand took it out
-            continue
+        if at is None or (record is None and not (plan in ending and _awaited(seen, frame, plan))):
+            continue  # nothing was asked and none is to come now, or another hand took it out
         left = {path: why for path, why in (record or {"left": {}})["left"].items() if why not in UNSENT}
         named = _first(frame, plan) if len(claims.plans(frame)) > 1 else None
         found.append(Standing(plan, record, left, _moved(seen, record), named))
     return found
+
+
+def _awaited(seen: hooks.Seen, frame: dict, plan: str) -> bool:
+    """Whether the next turn's end asks about a plan nothing is kept of: never while a session still open was sent back
+    for something of it, as it is asked about once that is over."""
+    rows = hooks._recorded(seen.where)
+    sent = [each for one in watch.still_open(seen.where) for each in finish._last(rows, one).get("sent") or ()]
+    return whole.due(seen, frame, plan) and plan not in hooks._plans_named(seen, sent)
 
 
 def _first(frame: dict, plan: str) -> str:

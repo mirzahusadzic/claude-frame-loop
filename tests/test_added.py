@@ -149,8 +149,9 @@ class FoundTests(unittest.TestCase):
         by_rule(self)
         scene = laid(self, [R], [(STEP, ["R1"])])
         answers(scene, "yes", tasks=(told(("no", "The lines look in the title alone.")),))
-        made(scene, (STEP, "search.js", HALF))
-        ends(scene)
+        for n in range(3):  # its two repairs mend nothing
+            made(scene, (STEP, "search.js", f"{HALF}// {n}\n"))
+            ends(scene, stop_hook_active=n > 0)
         self.assertEqual((states(scene)[TASK], kept(scene)[0]["added"][0]["at"]), ("open", ["search.js:2"]))
 
 

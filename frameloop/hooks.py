@@ -1066,6 +1066,17 @@ def _stop(
     def recoiled(seen: Seen) -> dict:  # every cause there is, whether or not the turn is sent back for it
         return _recoil(seen, block, frozenset(check[4] for check in done_checks if check[2] != "held"))
 
+    def weighed(seen: Seen) -> None:  # what this turn did that sends back what stays open
+        nonlocal acted, worked
+        block["ruled"] = rules_broke  # a path rule this turn broke sends it back, once
+        block["others"] = _in_others_hands(seen, session)
+        # only what this turn did sends back what stays open: its own change, a piece it declared done, or a row owed
+        # to it that it read now and that did not pass, or a path rule it broke; a carry is no act, said now or left
+        # standing, or every turn after it would hold the next one open again
+        worked = bool(set(ours) - theirs)
+        acted = bool(worked or finished or rules_broke or _owed_miss(known, session, block, seen))
+        acted = acted or any(got == "gap" for got, _ in block.get("whole", {}).values())  # a task asked about now
+
     def held_back(seen: Seen) -> set:  # the steps of those with no review for what their worker can mend
         return {said for (kind, _), mine in recoiled(seen).items() if kind in (*review.MENDABLE, SHUT) for said in mine}
 
@@ -1413,9 +1424,14 @@ def _stop(
                 )
                 if recorded:
                     ran = [*hold.checks(seen.tree, seen.ticks, changed, seen.sets, ruled), *done_checks]
-                    asked, beyond_ = _ask_whole(seen, commit, kept_at, ran, finished, event, deadline)
-                    if asked is not None:
-                        block["whole"], block["beyond"] = asked.given, beyond_
+                    ended_ = _ask_whole(seen, commit, kept_at, ran, finished, event, deadline)
+                    if ended_ is not None:
+                        ending, asked = ended_
+                        block["whole"] = asked.given
+                        weighed(ending)
+                        going = _going(ending, recoiled(ending), sends_back(ending), session)
+                        more, block["beyond"] = _ask_added(ending, *going, event, deadline)
+                        asked = asked._replace(spent=(*asked.spent, *more))
                         block["shares"] = [*block.get("shares", ()), *((said, *t) for said, (t, _) in asked.spent)]
                         block["by"] = [
                             *dict.fromkeys([*block.get("by", ()), *(by for _, (_, by) in asked.spent if by)])
@@ -1447,17 +1463,11 @@ def _stop(
                 owed = [list(key) for key in sorted({*late, *map(tuple, about_to)})]
             elif seen.tree.frames and judge:  # a piece done with the check off is owed: read once the check is on
                 owed = [list(key) for key in sorted(steps.owed_of(_recorded(where)) | _rows_of(seen.tree, judge))]
-        block["ruled"] = rules_broke  # a path rule this turn broke sends it back, once
-        block["others"], beyond = _in_others_hands(seen, session), block.get("beyond", set())
+        beyond = block.get("beyond", set())
         unapproved = _unapproved(seen, session, changed, now, waited)
-        # only what this turn did sends back what stays open: its own change, a piece it declared done, or a row owed
-        # to it that it read now and that did not pass, or a path rule it broke; a carry is no act, said now or left
-        # standing, or every turn after it would hold the next one open again
-        acted = bool(set(ours) - theirs or finished or rules_broke or _owed_miss(known, session, block, seen))
+        weighed(seen)
         answered = [(said, *told) for said, told in block.get("whole", {}).items()]  # each task asked about now
-        acted = acted or any(outcome == "gap" for _, outcome, _ in answered)
         read = [*read, *(words.read_line(said, got, recoil.PLANNED, why) for said, got, why in answered)]
-        worked = bool(set(ours) - theirs)
         first_told, unplanned, unlinked, stood = outside
         undeclared = [path for path in undeclared if path in first_told]
         # work changed while no piece was carried, as the band's alert says it, and a change before the turn began
@@ -1964,22 +1974,47 @@ def see(
 
 def _ask_whole(
     seen: Seen, commit: Optional[str], tree: str, checks: list, finished: dict, event: dict, ends
-) -> tuple[Optional[tuple], set]:
-    """Each plan whose last step ended now asked about, task by task in its own words (`whole.ask`), then for what its
-    work added beyond what the person approved (`added.ask`), with the plans it was still to be asked of that a report
-    has a row for, whatever came of it. The frame is as the reviews of this turn's end left it, with what its commands
-    gave; None where no plan is near its end. The person's word is taken anew, as for what is told next, or a step they
-    settled in this turn would hold its plan a turn."""
+) -> Optional[tuple]:
+    """Each plan whose last step ended now asked about, task by task in its own words (`whole.ask`), as (what is seen
+    since, what came of it). The frame is as the reviews of this turn's end left it, with what its commands gave; None
+    where no plan is near its end. The person's word is taken anew, as for what is told next, or a step they settled in
+    this turn would hold its plan a turn."""
     if not whole.near(seen) and not added.near(seen):
-        return None, set()
+        return None
     lasts = _lasts_after(seen, checks, _done_words(seen, finished))
     at = _newest_work(seen.project, seen.where, commit, tree)
     seen = see(seen.project, at, watch.trust(seen.where), lasts=lasts)
     asked = whole.ask(seen, event, ends)
-    due = added.due(seen)
-    more = [(words.ADDED["step"], (took, None)) for took in added.ask(seen, event, ends)]
-    beyond = {each.plan for each in added.standing(seen) if each.plan in due and words.added_rows([each])}
-    return asked._replace(spent=(*asked.spent, *more)), beyond
+    return whole.laid(seen), asked
+
+
+def _going(seen: Seen, causes: dict, back: list, session: str) -> tuple[set, frozenset]:
+    """The plans something of which goes back to the agent now, or may be settled by what the person's picker holds,
+    and the words of the steps that are a cause of it in the others: the agent is sent back for those no more."""
+    going = _plans_named(seen, causes if watch.waiting(seen.where, session) else back)
+    stay = {said for cause, mine in causes.items() if not _plans_named(seen, [cause]) & going for said in mine}
+    return going, frozenset(stay)
+
+
+def _plans_named(seen: Seen, causes) -> set:
+    """The plans that causes of a turn sent back are about (`_recoil`), by the words each names: those of a step, a
+    task, a row of a step or a contract; every plan for one that names none, as a path rule by its key."""
+    frame, plans = seen.tree.frames.get("") or {"claims": [], "holds": []}, {}
+    for row in [*frame["claims"], *frame["holds"]]:
+        parts = (row.get("ledger") or {}).get("parts") or []
+        for each in [row, *parts]:
+            plans.setdefault(each["words"], set()).add(claims.plan_of(row))
+    every = {plan for held in plans.values() for plan in held}
+    return {plan for _, said in causes for plan in plans.get(said, every)}
+
+
+def _ask_added(seen: Seen, going: set, stay: frozenset, event: dict, ends) -> tuple[list, set]:
+    """Each plan the agent is done with asked about for what its work added beyond what the person approved
+    (`added.ask`), as what each call took, with the plans still to be asked about that a report has a row for, whatever
+    came of it."""
+    due = added.due(seen, going, stay)
+    more = [(words.ADDED["step"], (took, None)) for took in added.ask(seen, going, stay, event, ends)]
+    return more, {each.plan for each in added.standing(seen) if each.plan in due and words.added_rows([each])}
 
 
 def _unmade(project: Path, where: Path, tree: claims.Tree, now: str, shown: dict) -> dict:
