@@ -19,17 +19,17 @@ const most = (lenses: Lens[], ticked: object): string[] =>
 test('the steps a plan laid out again keeps, not passed yet, count as those it lists', () => {
   const steps = groupCount(run([proposed(QUIET_FILE)]).state.open as Open, 'work')
   assert.ok(steps > 0)
-  assert.deepEqual(most([scope], { ...TICKED, kept: '3' }), [`up to ${steps + 4} for the plan`])
-  assert.deepEqual(most([scope, own('security', true)], { ...TICKED, kept: '3' })[0], `up to ${2 * (steps + 3) + 1} for the plan`)
-  assert.deepEqual(most([scope], TICKED), [`up to ${steps + 1} for the plan`]) // none kept, none counted
+  assert.deepEqual(most([scope], { ...TICKED, kept: '3' }), [`up to ${steps + 5} for the plan`])
+  assert.deepEqual(most([scope, own('security', true)], { ...TICKED, kept: '3' })[0], `up to ${2 * (steps + 3) + 2} for the plan`)
+  assert.deepEqual(most([scope], TICKED), [`up to ${steps + 2} for the plan`]) // none kept, none counted
 })
 
 test('a step that passed counts one look for each reviewer asked once that is ticked, and none for the rest', () => {
   const steps = groupCount(run([proposed(QUIET_FILE)]).state.open as Open, 'work')
   const left = { ...TICKED, looks: '2' }
-  assert.deepEqual(most([scope, own('security', false)], left)[0], `up to ${steps + 1} for the plan`)
-  assert.deepEqual(most([scope, own('security', true)], left)[0], `up to ${2 * steps + 3} for the plan`)
-  assert.deepEqual(most([scope, own('security', true), own('failures', true, 'other')], left)[0], `up to ${3 * steps + 5} for the plan`)
+  assert.deepEqual(most([scope, own('security', false)], left)[0], `up to ${steps + 2} for the plan`)
+  assert.deepEqual(most([scope, own('security', true)], left)[0], `up to ${2 * steps + 4} for the plan`)
+  assert.deepEqual(most([scope, own('security', true), own('failures', true, 'other')], left)[0], `up to ${3 * steps + 6} for the plan`)
 })
 
 const UNITS = { seconds: '{n} s', minutes: '{n} m', both: '{m} m {n} s' }

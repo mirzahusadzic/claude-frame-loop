@@ -46,11 +46,11 @@ test('the tab counts the most calls a step, the plan and a step done again can t
     const lines = drawn(open(lenses, QUIET_FILE, TICKED, [inLenses]))
     return lines.slice(lines.findIndex(l => l.includes('for each finished step'))).slice(0, 4)
   }
-  assert.deepEqual(tab(scope()).slice(0, 2), ['1 model call for each finished step', `up to ${steps + 1} for the plan`]) // the tasks' call among them
+  assert.deepEqual(tab(scope()).slice(0, 2), ['1 model call for each finished step', `up to ${steps + 2} for the plan`]) // the two calls of its end among them
   assert.deepEqual(tab(scope(), own('security', true)).slice(0, 3),
-    ['2 model calls for each finished step', `up to ${2 * steps + 1} for the plan`, '2 for each later revision of a step'])
+    ['2 model calls for each finished step', `up to ${2 * steps + 2} for the plan`, '3 for each later revision of a step'])
   assert.deepEqual(tab(scope(), beside('failures'), own('security', true), papers(true)), // the lens that goes with the rows apart from them
-    ['2 model calls for each finished step', 'one more for documents', `up to ${3 * steps + 1} for the plan`, '3 for each later revision of a step'])
+    ['2 model calls for each finished step', 'one more for documents', `up to ${3 * steps + 2} for the plan`, '4 for each later revision of a step'])
   assert.deepEqual(tab(scope(false), beside('failures'), papers(true)).slice(0, 2), // with Scope off that is its one call
     ['1 model call for each finished step', `up to ${steps} for the plan`])
   assert.ok(tab(scope(false), own('security', true)).includes('0 for each later revision of a step'))

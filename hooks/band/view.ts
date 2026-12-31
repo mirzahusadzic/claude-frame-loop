@@ -300,18 +300,19 @@ const callsFor = (lenses: Lens[]): number => new Set(lenses.map(l => (l.apart ? 
 export const callsOf = (o: Open): number => callsFor(lensesOn(o.lenses))
 // What the ticks may take past that, a line each: the call more of a step that changes documents, where a lens that goes
 // with the rows reads those apart from them; the whole plan's calls, and those of a step done again, which a reviewer
-// asked once a step has no part in, in both the one about the plan's tasks where Scope is on. The plan's hold the steps
-// one laid out again keeps as they stand: each not passed yet, as those it lists, and of each that passed the look a
-// reviewer asked once has not had there; and its steps in other words bring that reviewer a look more, told last.
+// asked once a step has no part in, in both the two of a plan's end where Scope is on, about its tasks and about what
+// its work added. The plan's hold the steps one laid out again keeps as they stand: each not passed yet, as those it
+// lists, and of each that passed the look a reviewer asked once has not had there; and its steps in other words bring
+// that reviewer a look more, told last.
 export const mostOf = (o: Open): string[] => {
   const on = lensesOn(o.lenses)
   const apart = reads(o) && on.some(l => l.name === SCOPE) && on.some(l => l.name !== SCOPE && !l.apart) ? 1 : 0
-  const tasks = Number(on.some(l => l.name === SCOPE))
-  const again = callsFor(on.filter(l => !l.once)) + apart + tasks
+  const ends = on.some(l => l.name === SCOPE) ? 2 : 0
+  const again = callsFor(on.filter(l => !l.once)) + apart + ends
   const { plan, papers, again: each, kept, looks, fresh } = o.ticked ?? {}
   const steps = groupCount(o, 'work') + Number(kept ?? 0)
   const calls = (callsOf(o) + apart) * steps + callsFor(on.filter(l => l.once)) * Number(looks ?? 0)
-  const whole = calls && calls + tasks
+  const whole = calls && calls + ends
   return [...(apart && papers ? [papers] : []), ...(whole && plan ? [plan.replace('{n}', String(whole))] : []),
     ...(on.some(l => l.once) ? [each?.replace('{n}', String(again)), fresh].filter(said => said !== undefined) : [])]
 }
