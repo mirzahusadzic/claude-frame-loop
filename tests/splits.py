@@ -3,13 +3,12 @@ smaller steps' reviews were given of what the large one changed, by step, file a
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
-import json
 import re
 import unittest
 from collections import Counter
 from unittest import mock
 
-from reviewed import KEEPS, LISTED, ONE, SORTED, ends, planned, states
+from reviewed import KEEPS, LISTED, ONE, SORTED, asked, ends, planned, requests, states
 from test_footprint import handle_for
 from test_passage import begun, edit, mark, over, prompted
 from test_unreviewed import approved, offered, split_plan, table
@@ -47,7 +46,13 @@ class Split(unittest.TestCase):
         self.assertIn("KB of code, limit", ends(self.scene)[1])
         prompted(self.scene)
         approved(self.scene, *offered(self.scene, plan()))
-        self.sent = len(self.scene.calls())
+        self.sent = len(asked(self.scene))
+
+    def larger(self) -> None:
+        """A review reads more from now on."""
+        more = mock.patch.object(review, "LIMIT_BYTES", 3 * LIMIT)
+        more.start()
+        self.addCleanup(more.stop)
 
     def away(self, *names):
         """Files taken away in a call of their own, no step named yet."""
@@ -81,10 +86,9 @@ class Split(unittest.TestCase):
         prompted(self.scene)
 
     def ended(self) -> str:
-        """The turn's end as the person reads it; each review of it is kept, a step's newest alone."""
+        """The turn's end as the person reads it; each review of a step in it is kept, a step's newest alone."""
         said = ends(self.scene)[1]
-        for call in self.scene.calls()[self.sent :]:
-            sent = json.loads(call["stdin"])
+        for sent in requests(self.scene)[self.sent :]:
             path, signs = "", {}
             for line in sent["patch"].split("\n"):
                 path = line.split(" b/", 1)[1] if line.startswith("diff --git") else path
@@ -92,7 +96,7 @@ class Split(unittest.TestCase):
                 if changed and changed[2].strip():
                     signs.setdefault((path, changed[1]), Counter())[changed[2]] += 1
             self.given[str(sent["items"])] = signs
-        self.sent = len(self.scene.calls())
+        self.sent = len(asked(self.scene))
         return said
 
     def of(self, row) -> dict:
@@ -123,6 +127,10 @@ class Split(unittest.TestCase):
         self.assertIn("of a split step, read by no review", said)
 
     def assertRead(self, said):
+        """Each line was given to a step's review, so no code of the split holds the task open. Beside all the plan's
+        steps together, mostly more than a review reads here, its own words are then not reviewed, never passed."""
         self.assertEqual(self.unread(), {})
-        self.assertEqual(states(self.scene)[ONE], "fulfilled", said)
         self.assertNotIn("of a split step", said)
+        stands = states(self.scene)[ONE]
+        self.assertIn(stands, ("fulfilled", "unreviewed"), said)
+        self.assertEqual("KB of code, limit" in said, stands == "unreviewed", said)

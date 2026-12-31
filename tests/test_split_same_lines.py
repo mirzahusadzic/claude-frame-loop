@@ -42,6 +42,12 @@ class SameLinesTests(Split):
             found.append(("".join(was[cut.start : cut.end]), cut.first, cut.last))
         return found
 
+    def assertPassed(self) -> None:
+        """Both smaller steps stand as passed, and no code of the split holds the task open."""
+        stands = states(self.scene)
+        self.assertEqual({stands[each] for each in (NORTH, SOUTH)}, {"fulfilled"})
+        self.assertNotEqual(stands[ONE], "open")
+
     def test_a_blank_line_of_the_split_steps_own_is_kept_as_nothing_taken_out(self):
         def then():
             self.scene.hook("Stop", stop_hook_active=False)
@@ -63,13 +69,14 @@ class SameLinesTests(Split):
         self.by_hand("s.py", text("Ar123B"), text("r"))  # what the split step took out is back, beside a new line
         self.ended()
         self.assertEqual(self.taken("s.py"), [(text("q"), 1, 2)])  # its place holds the new line alone
-        self.assertEqual({states(self.scene)[each] for each in (ONE, NORTH, SOUTH)}, {"fulfilled"})
+        self.assertPassed()
         self.by_hand("s.py", text("Ar12qB"))  # a line that reads as the one taken out, but not where that stood
-        self.assertEqual({states(self.scene)[each] for each in (ONE, NORTH, SOUTH)}, {"fulfilled"})
+        self.assertPassed()
 
     def test_a_plan_that_finished_is_not_opened_by_code_no_review_could_be_sent_then(self):
         files = {**HALVES, "third.py": table("third", 20)}
         self.split(files, {".gitattributes": "third.py linguist-generated\n"})
+        self.larger()  # so the task can be asked about beside both steps, and its plan finish
         self.away(*HALVES)
         self.step(NORTH, **{"north.py": HALVES["north.py"]})
         self.step(SOUTH, **{"south.py": HALVES["south.py"]})

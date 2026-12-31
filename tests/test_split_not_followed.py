@@ -7,7 +7,7 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 import unittest
 from unittest import mock
 
-from reviewed import KEEPS, LISTED, ONE, SORTED, ends, planned
+from reviewed import KEEPS, LISTED, ONE, SORTED, asked, ends, planned
 from splits import HALVES, LIMIT, Split, counted
 from test_footprint import handle_for
 from test_passage import edit, mark, prompted
@@ -21,19 +21,13 @@ FULL, MORE, BARE = (between.join(KEPT) for between in (OLD, OLD + MADE, ""))
 
 
 class NotFollowedTests(Split):
-    def larger(self) -> None:
-        """A review reads more from now on, as a file held whole is sent whole, with both its sides."""
-        more = mock.patch.object(review, "LIMIT_BYTES", 3 * LIMIT)
-        more.start()
-        self.addCleanup(more.stop)
-
     def test_a_file_held_whole_is_read_against_what_stood_before_the_split_step(self):
         whole = mock.patch.object(work, "TEXT_BYTES", 2000)  # so each file of the large step is past it
         whole.start()
         self.addCleanup(whole.stop)
         before, third = {"north.py": table("old", 60)}, table("third", 80)
         self.split({**HALVES, "third.py": third}, before)
-        self.larger()
+        self.larger()  # a file held whole is sent whole, with both its sides
         self.edited("north.py", before["north.py"])  # set aside, as it stood before the large step
         self.away("south.py")
         self.step(NORTH, **{"north.py": HALVES["north.py"]})
@@ -61,7 +55,7 @@ class NotFollowedTests(Split):
     def test_lines_taken_out_in_the_turn_that_is_split_are_held_until_a_later_turn_takes_them_out(self):
         self.taking_out()
         approved(self.scene, *offered(self.scene, split_plan()))
-        self.sent = len(self.scene.calls())
+        self.sent = len(asked(self.scene))
         self.step(NORTH, *HALVES, **{"north.py": HALVES["north.py"], "old.py": [FULL, BARE]})
         self.step(SOUTH, **{"south.py": HALVES["south.py"]})
         said = self.ended()  # no turn's end yet says whose those lines were, so nobody was asked about them
