@@ -37,6 +37,6 @@
    "seconds": 40},
   {"case": "/frame-loop says how it stands",
    "do": [["type", "/frame-loop"]],
-   "see": ["1 of 2 tasks passed · 1 not reviewed · 6 model calls, 220 tokens"]}
+   "see": ["1 of 2 tasks passed · 1 not reviewed · 7 model calls, 330 tokens"]}
  ]
 }
