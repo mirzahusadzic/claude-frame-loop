@@ -1855,7 +1855,7 @@ def review_held_back(paths: list[str]) -> str:
 
 def tasks_asked(said: list[str]) -> str:
     """The tasks one call was about, for the line of what it took: the first, and how many more."""
-    return MORE.format(paths=said[0], n=len(said) - 1) if len(said) > 1 else said[0]
+    return MORE.format(paths=said[0].rstrip("."), n=len(said) - 1) if len(said) > 1 else said[0]
 
 
 def whole_unshown(why: str) -> str:
