@@ -9,7 +9,7 @@ from unittest import mock
 
 from reviewed import added_asked, approve_plan, ends, locked_out, states, tasks_asked
 from scene import by_command, declared, entry, on_item
-from test_added import CLEAN, FINDS, KEEPS, RISK, SAVES, SAVING, STEP, TASK, R, T, by_rule, kept, laid, pressed
+from test_added import CLEAN, FINDS, HALF, KEEPS, RISK, SAVES, SAVING, STEP, TASK, R, T, by_rule, kept, laid, pressed
 from test_review_record import run
 from test_whole_task import made
 
@@ -146,6 +146,28 @@ class HeldBackTests(Case):
             self.assertNotIn(private, json.dumps([held, sent]))
             self.assertEqual((held["kept"], len(sent["approved"])), ([STEP], 3))
 
+    def test_a_task_that_holds_a_secret_is_named_as_a_task_alone(self):
+        scene = laid(self, [R], [(STEP, ["R1"])], tasks=(("T1", f"{KEY} opens the search."),))
+        made(scene, (STEP, "search.js", SAVING))
+        ends(scene)
+        (held,), (sent,) = kept(scene), added_asked(scene)
+        self.assertNotIn(KEY, json.dumps([held, sent]))
+        self.assertEqual((held["kept"], held["added"][0]["certain"]), ([words.ADDED["task"]], False))
+
+    def test_a_step_commands_alone_check_that_changed_no_code_leaves_nothing_unexamined(self):
+        items = [R, entry("C1", "The search passes its tests.", by_command("Run them.", "true"), T)]
+        order = [(STEP, ["R1"]), (KEEPS, ["C1"])]
+        scene = self.ended(items, order, (STEP, "search.js", CLEAN), (KEEPS, "test_search.py", "TESTED = 1\n"))
+        self.assertEqual((found(scene), kept(scene)[0]["unread"]), ([], []))
+        self.assertEqual(kept(scene)[0]["left"], {})
+
+    def test_with_a_secret_left_in_the_request_nothing_is_sent(self):
+        scene, looks = laid(self, [R], [(STEP, ["R1"])]), review._secret
+        made(scene, (STEP, "search.js", SAVING))
+        with mock.patch.object(review, "_secret", lambda sent: looks(sent) or "approved" in sent["prompt"] and "x"):
+            ends(scene)
+        self.assertEqual((scene.calls(added=True), found(scene)), ([], words.secret("x")))
+
     def test_a_file_that_may_hold_keys_is_named_as_not_sent(self):
         scene = laid(self, [R], [(STEP, ["R1"])])
         scene.declare("", STEP)
@@ -184,6 +206,27 @@ class AskedTests(Case):
         now = added._look(seen, next(iter(claims.plans(seen.tree.frames[""]))))
         self.assertEqual((now.address, len(added_asked(scene))), (kept(scene)[0]["address"], 2))
 
+    def test_the_same_lines_under_the_same_approval_keep_their_answer_where_the_step_is_another(self):
+        scene = self.left_open(laid(self, [R], [(STEP, ["R1"])]))
+        made(scene, (STEP, "search.js", SAVING))
+        ends(scene)
+        made(scene, (STEP, "notes.md", "How to search.\n"))  # a document, which no such call is sent
+        ends(scene)
+        first, second = kept(scene)
+        self.assertNotEqual(first["address"], second["address"])
+        self.assertEqual((first["added"], len(added_asked(scene))), (second["added"], 1))
+        self.assertEqual(second["left"], {"notes.md": "doc"})
+
+    def test_a_plan_a_step_of_which_was_turned_down_is_asked_about_once_that_is_mended(self):
+        scene = laid(self, [R], [(STEP, ["R1"])])
+        scene.fakes(claude={"reviews": ["no", "yes"]})
+        made(scene, (STEP, "search.js", HALF))
+        ends(scene)
+        self.assertEqual((kept(scene), added_asked(scene)), ([], []))
+        made(scene, (STEP, "search.js", SAVING))
+        ends(scene)
+        self.assertEqual((found(scene), len(added_asked(scene))), (["search.js:2"], 1))
+
     def test_a_plan_the_persons_own_answer_ended_is_asked_about_at_the_next_turns_end(self):
         scene = laid(self, [R, entry("R2", "The search ends.", rests=T)], [(STEP, ["R1"]), (KEEPS, ["R2"])])
         made(scene, (STEP, "search.js", SAVING))
@@ -208,6 +251,7 @@ class AskedTests(Case):
             made(scene, (STEP, "search.js", SAVING))
             ends(scene)
             self.assertEqual((added_asked(scene), kept(scene)), ([], []))
+            self.assertFalse(added.near(hooks.see(scene.project)))
 
 
 class NotExaminedTests(Case):

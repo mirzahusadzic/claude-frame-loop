@@ -7,7 +7,7 @@ import json
 import unittest
 from unittest import mock
 
-from reviewed import answers, approve_laid, asked, ends, locked_out, planned, states, tasks_asked, told
+from reviewed import added_asked, answers, approve_laid, asked, ends, locked_out, planned, states, tasks_asked, told
 from scene import Scene, by_command, declared, entry, lay, never_finished, on_item
 from test_review_record import run
 from test_settled_by_you import SILENT, answered, asks
@@ -172,7 +172,8 @@ class AsBeforeTests(unittest.TestCase):
 
     def test_a_plan_an_older_release_finished_stays_as_it_was_with_no_call(self):
         scene = one(self)
-        with mock.patch.object(whole, "near", lambda seen: False), mock.patch.object(whole, "laid", lambda seen: seen):
+        asks_nothing = mock.patch.object(hooks, "_ask_whole", lambda *_: None)
+        with asks_nothing, mock.patch.object(whole, "laid", lambda seen: seen):
             with mock.patch.object(finish, "note", lambda *_: {}):
                 made(scene, (SEARCH, "s.py", BOTH))
                 ends(scene)
@@ -185,7 +186,7 @@ class AsBeforeTests(unittest.TestCase):
         with mock.patch.object(work, "chain", older):
             self.assertEqual(states(scene)[TASK], "fulfilled")
             scene.turn(lambda: None)
-        self.assertEqual((asked(scene), tasks_asked(scene)), ([[TITLES]], []))
+        self.assertEqual((asked(scene), tasks_asked(scene), added_asked(scene)), ([[TITLES]], [], []))
 
     def test_one_with_a_row_the_person_closed_stands_by_the_rest(self):
         never_finished(self)
@@ -274,9 +275,9 @@ class ShownTests(unittest.TestCase):
         self.assertNotRegex(json.loads(scene.calls()[-1]["stdin"])["patch"], "hidden|TESTED|Page")
         self.assertIn(".env", block)
         code, listed = run(str(scene.project), cwd=scene.outside)  # the script that lists what is kept tells it too
-        self.assertEqual(
-            (code, listed[-2:]), (0, [f"  yes · {TASK} · The line changes the work.", "  held back · .env"])
-        )
+        said = f"  yes · {TASK} · The line changes the work."
+        at = listed.index(said)
+        self.assertEqual((code, listed[at : at + 2]), (0, [said, "  held back · .env"]))
         self.assertIn("note.body", changed(scene))
 
 
