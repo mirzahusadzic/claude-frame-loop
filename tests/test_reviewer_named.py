@@ -142,7 +142,7 @@ class ReviewerNamedTests(unittest.TestCase):
 
         with mock.patch.object(watch, "kept", kept):
             scene.hook("Stop", stop_hook_active=False)
-        self.assertEqual((len(scene.calls()), len(router_.asked)), (1, 3))  # the next step, and then the two as the plan ends
+        self.assertEqual((len(scene.calls()), len(router_.asked)), (1, 3))  # the next step, then the two at the end
 
 
 if __name__ == "__main__":
