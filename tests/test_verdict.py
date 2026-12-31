@@ -113,9 +113,10 @@ class WalkTests(unittest.TestCase):
         at = said.index(f"{KEEPS}{words.SEP}2 model calls, 9.4k tokens")
         self.assertEqual(said[at : at + 2], [f"{step}{words.SEP}{used} tokens" for step, used in shares])
         self.assertIn(words.WHO["review"], self.block.split("\n")[at])  # what they are, once, before the first
-        self.assertIn(f"{words.SEP}2 model calls, 220 tokens", self.mended_block.split("\n")[0])
-        shares = [f"{said}{words.SEP}1 model call, 110 tokens" for said in (KEEPS, words.tasks_asked([ONE, TWO]))]
-        self.assertEqual([line.split("  ")[-1].strip() for line in self.mended_block.split("\n")][-3:-1], shares)
+        self.assertIn(f"{words.SEP}3 model calls, 330 tokens", self.mended_block.split("\n")[0])
+        asked = (KEEPS, words.tasks_asked([ONE, TWO]), words.ADDED["step"])
+        shares = [f"{said}{words.SEP}1 model call, 110 tokens" for said in asked]
+        self.assertEqual([line.split("  ")[-1].strip() for line in self.mended_block.split("\n")][-4:-1], shares)
 
     def test_each_verdict_reaches_the_history_crossings_reads(self):
         rows = self.history["rows"]
