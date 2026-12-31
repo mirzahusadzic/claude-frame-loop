@@ -10,6 +10,7 @@ from unittest import mock
 from reviewed import added_asked, approve_plan, ends, locked_out, states, tasks_asked
 from scene import by_command, declared, entry, on_item
 from test_added import CLEAN, FINDS, KEEPS, RISK, SAVES, SAVING, STEP, TASK, R, T, by_rule, kept, laid, pressed
+from test_review_record import run
 from test_whole_task import made
 
 from frameloop import added, claims, hooks, machine, review, words
@@ -300,6 +301,48 @@ class ToldTests(Case):
         self.assertEqual(json.dumps(told[0]), json.dumps(told[1]))
         self.assertIn("3 model calls", told[0][1])
         self.assertIn(words.ADDED["step"], told[0][1])
+
+
+class ListedTests(Case):
+    def listed(self, scene):
+        """What the maintainer's list says of what was added, its head without who answered and what it took."""
+        code, lines = run(str(scene.project), cwd=scene.outside)
+        self.assertEqual(code, 0, lines)
+        at = next(n for n, line in enumerate(lines) if words.ADDED["step"] in line)
+        end = next((n for n, line in enumerate(lines) if n > at and not line.startswith(" ")), len(lines))
+        return [" · ".join(lines[at].split(" · ")[:3]), *lines[at + 1 : end]]
+
+    def test_each_addition_is_listed_with_all_that_was_not_examined_or_not_sent(self):
+        run_, more = "test -n made-up-place", entry("C2", "It loads.", by_command("Load it.", "true"), T)
+        items = [R, entry("C1", f"It saves as {run_} shows.", by_command("Run it.", run_), T), more]
+        scene = laid(self, items, [(STEP, ["R1", "C1"]), (KEEPS, ["C2"])])
+        scene.declare("", STEP)
+        for path, text in (("search.js", SAVING), ("a.key", "x"), ("test_a.py", "a = 1\n"), ("b.md", "One.\n")):
+            scene.write(path, text)
+        scene.done(STEP)
+        made(scene, (KEEPS, "keep.js", KEEP))
+        ends(scene)
+        self.assertEqual(
+            self.listed(scene),
+            [
+                "frame-loop reviews · beyond what you approved · opus",
+                "  addition · «The search now saves each query in the browser.» · search.js:2 · not certain",
+                "  not examined · Saving is there.",
+                "  not examined · b.md · doc",
+                "  not examined · a.key · key",
+                "  not examined · test_a.py · test",
+                "  approved description not sent · The search is written.",
+            ],
+        )
+
+    def test_nothing_found_reads_otherwise_than_nothing_said(self):
+        head = "frame-loop reviews · beyond what you approved · "
+        scene = self.ended([R], [(STEP, ["R1"])], (STEP, "search.js", CLEAN))
+        self.assertEqual(self.listed(scene), [head + "opus", "  no addition found"])
+        with mock.patch.object(added, "_less", side_effect=OSError):
+            scene = self.ended([R], [(STEP, ["R1"])], (STEP, "search.js", CLEAN))
+        why = words.REVIEW_BROKEN.format(error="OSError")
+        self.assertEqual(self.listed(scene), [head + why, f"  not examined · {why}"])
 
 
 if __name__ == "__main__":

@@ -361,6 +361,7 @@ def _keep(where: Path, look: Look, found: dict) -> None:
     there is, with `why`; each step whose code went to nobody, `unread`; each file no reviewer was sent, with why; and
     the steps an approved description of which was not sent, `kept`, never the description."""
     record = {"version": review.VERSION, "added": None, "why": None, "step": words.ADDED["step"], "rows": []}
-    record.update({**review._spent(None, None), **found, "address": look.address})
+    record.update({"unread": [], "left": {}, "kept": list(look.told.kept), **review._spent(None, None)})
+    record.update({**found, "address": look.address})
     name = look.name()
     watch.kept(where, (name,), lambda: machine.keep_json(where / name, record), optional=True)

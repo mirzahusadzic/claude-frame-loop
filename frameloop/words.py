@@ -2091,6 +2091,30 @@ def held_back(paths: list) -> tuple:
     return FOUND["withheld"], listed(paths), []
 
 
+def reviews_added(held: dict) -> list[str]:
+    """What is kept of what a plan's work added, a line each: every addition in the reviewer's words with where it
+    stands, or that none was found; then what was not examined, all of it where nothing says what there is, each step
+    whose code went to nobody and the files no reviewer was sent, by why; and each step an approved description of
+    which was not sent. That nothing was found is said only of what was examined."""
+    found = [
+        [
+            ADDED["found"],
+            sentence(each["sentence"]),
+            places(each["at"]),
+            *([] if each["certain"] else [ADDED["unsure"]]),
+        ]
+        for each in held["added"] or ()
+    ]
+    found += [] if held["why"] or found else [[ADDED["none"]]]
+    found += [[ADDED["unread"], held["why"]]] if held["why"] else []
+    found += [[ADDED["unread"], inert(step)] for step in held["unread"]]
+    left = held["left"]
+    for why in sorted(set(left.values())):
+        found.append([ADDED["unread"], listed(sorted(path for path in left if left[path] == why)), inert(why)])
+    found += [[ADDED["kept"], inert(step)] for step in held["kept"]]
+    return [f"  {SEP.join(line)}" for line in found]
+
+
 def reviews_row(row: dict) -> str:
     """A row's answer in a review, with the one sentence the review gives."""
     return REVIEWS_ROW.format(answer=row["verdict"], row=inert(row["words"]), sentence=inert(row["sentence"]))
