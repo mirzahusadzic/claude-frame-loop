@@ -1,0 +1,35 @@
+{
+ "what": "Claude says which step needs an addition and by which lines, and the reviewer alone decides on it",
+ "start": {
+  "approved": "two-tasks",
+  "size": [165, 190]
+ },
+ "cases": [
+  {"case": "the addition goes back to Claude, which names a line that is not there and then one that shows nothing, so it stays",
+   "do": [
+    ["reviews", ["yes"], {"added": [[{"lines": [6], "sentence": "Each export is now kept in a list of its own."}], []]}],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, {"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export(kept=[]):\n    kept.append(list(notes))\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "Both are there.", {"needs": "Notes leave as files", "at": "gone.py:3"}, {"needs": "Notes leave as files", "at": "notes.py:10"}, "I said what needs it."]],
+    ["type", "Go on."]],
+   "see": ["2 of 2 tasks passed · 1 addition", "addition «Each export is now kept in a list of its own.»", "notes.py:9", "Claude goes on with these.", "I said what needs it."],
+   "times": {"Claude goes on with these.": 1, "«Each export is now kept in a list of its own.»": 2},
+   "not": ["no longer an addition", "none found"],
+   "told": ["where an approved step cannot work without it", "no such line of code, name each by its file and its number", "needs «Each export is now kept in a list of its own.» · its check comes once this turn ends"],
+   "shows": ["ADDED_AGAIN", "ADDED_BEFORE"],
+   "seconds": 90},
+  {"case": "said again beside the same code it is not read again, and once the code changed the reviewer finds the plan needs it",
+   "do": [
+    ["reviews", ["yes"], {"added": [[]], "needed": ["Each export is now kept in a list of its own."]}],
+    ["session", [{"needs": "Notes leave as files", "at": "notes.py:10"}, {"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export(kept=[]):\n    kept.append(list(notes))\n    return kept[-1]\n"}, {"done": "Notes leave as files"}, "An export is the last one kept now."]],
+    ["type", "Look at it again."]],
+   "see": ["2 of 2 tasks passed", "addition «Each export is now kept in a list of its own.»", "notes.py:9 · no longer an addition"],
+   "not": ["Claude goes on with these.", "none found"],
+   "told": ["read again once its code changes"],
+   "shows": ["ADDED_EARLIER"],
+   "seconds": 60},
+  {"case": "/frame-loop counts it no more",
+   "do": [
+    ["type", "/frame-loop"]],
+   "see": ["2 of 2 tasks passed"],
+   "not": ["«Each export is now kept in a list of its own.»", "1 addition"]}
+ ]
+}

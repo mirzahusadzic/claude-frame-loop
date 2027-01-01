@@ -44,23 +44,39 @@ def laid(test, items, order, tasks=(("T1", TASK),)):
 
 
 def by_rule(test):
-    """Every call about what was added is answered by the rule of this module from now on, and any other by the
-    stand-in; no model is one."""
+    """Every call about what was added is answered by the rule of this module from now on (`ruled`), and any other by
+    the stand-in; no model is one."""
     asks = review._call
 
     def reader(where, asked, *rest):
-        given, found = json.loads(asked["prompt"]), []
+        given = json.loads(asked["prompt"])
         if "approved" not in given:
             return asks(where, asked, *rest)
-        if not any("saves each query" in each["item"] for each in given["approved"]):
-            lines = [line for line in given["patch"].split("\n") if "] +" in line and "localStorage.setItem" in line]
-            found = [{"lines": [int(line[1 : line.index("]")]) for line in lines], "sentence": NEWLY}] if lines else []
         asks(where, asked, *rest)  # logged with the others
-        return 0, {"structured_output": {"lenses": {"added": found}}, "usage": {}, "total_cost_usd": 0}
+        named = asked["schema"]["properties"]["lenses"]["required"]
+        said = {name: each for name, each in ruled(given).items() if name in named}
+        return 0, {"structured_output": {"lenses": said}, "usage": {}, "total_cost_usd": 0}
 
     patch = mock.patch.object(review, "_call", reader)
     patch.start()
     test.addCleanup(patch.stop)
+
+
+def ruled(given):
+    """What the rule says of a change: each line that newly saves a query is an addition by itself, unless an approved
+    item has each query saved. One found before is none any more where such an item stands, or where a line it is said
+    to be needed by reads what was saved, which that line then shows."""
+    asked = any("saves each query" in each["item"] for each in given["approved"])
+    lines = {int(line[1 : line.index("]")]): line for line in given["patch"].split("\n") if "] +" in line}
+    before, judged = given.get("earlier", ()), []
+    for each in before:
+        shown = [n for n in each.get("needed_by", {}).get("lines", ()) if "localStorage.getItem" in lines[n]]
+        shown = each["lines"] if asked else shown
+        said = {"lines": shown or each["lines"], "sentence": "By the rule.", "verdict": "no" if shown else "yes"}
+        judged.append({"id": each["id"], **said})
+    known = {n for each in before for n in each["lines"]}
+    found = [n for n, line in lines.items() if "localStorage.setItem" in line and not asked and n not in known]
+    return {"added": [{"lines": [n], "sentence": NEWLY} for n in found], "earlier": judged}
 
 
 def kept(scene):
@@ -96,7 +112,8 @@ class BoundaryTests(unittest.TestCase):
             self.assertIn(said, [each["item"] for each in sent["approved"]])
             self.assertNotIn("4417", json.dumps(sent))
             self.assertEqual((len(held["added"]), held["why"], states(scene)[TASK]), (found, None, "fulfilled"))
-        self.assertEqual(held["added"][0], {"sentence": NEWLY, "lines": [2], "at": ["search.js:2"], "certain": True})
+        told = {"sentence": NEWLY, "lines": [2], "at": ["search.js:2"], "certain": True}
+        self.assertEqual({key: said for key, said in held["added"][0].items() if key != "id"}, told)
 
     def test_what_was_said_yes_to_counts_and_what_was_only_seen_or_by_another_hand_does_not(self):
         items = [

@@ -43,7 +43,7 @@ NEXT_ACT · test_hooks.StartTests
   not reviewed, <why>, or open, asked at the end → nothing: the picker asks the person; after a change, its next done is reviewed again · unassigned
   ◦ a lens, one more question the person has each review answer, «what it found» → nothing failed: where it is right and its mend small and within what was asked, mend it under that step's carry and declare the step done again; where it is not right, or its mend would take more than was asked, change nothing for it and tell the person why, as the person decides · test_lens_told.LensGivenTests
   open, past the KB limit, or for lines of a split step read by no review → past the limit, propose the plan again, its reason about that step, with the task it serves and smaller steps in its place, or where it has none, as a lockfile, the reason alone, to accept it without a review; once split, undo its edits in one call and make them again in the next, each under the carry of the smaller step it belongs to, what it took out as well, every other line left as it stands · unassigned
-  an addition, by its handle and the step that made it → take its code out under that step's carry and declare the step done again; where it is new behavior the person should have, propose it as a row of the plan, which the picker then asks about · test_addition_goes_back.WhoseTests
+  an addition, by its handle and the step that made it → take its code out under that step's carry and declare the step done again; where an approved step cannot work without it, `: frame-loop needs <addition> <step> <file>:<line>`, naming that step and the lines of this plan's code that show it, and the reviewer decides; where it is new behavior the person should have, propose it as a row of the plan, which the picker then asks about · test_addition_goes_back.WhoseTests
   `.frame/frame.json`, left out → mend that file by the rule named · test_hooks.StartTests
   not as approved → propose the plan again · test_hooks.StartTests
   approved elsewhere, waiting → propose the reason alone naming one of its tasks, to take that plan on · test_hooks.StartTests
@@ -187,6 +187,8 @@ the plan of {handle} is finished, a change to it is a new plan · test_finished_
 its call failed, send it again · test_passage.CauseTests
 its call not watched, send it again · test_passage.CauseTests
 beside another command, send it by itself · test_passage.CauseTests
+no addition {handle} in a plan that is open · test_addition_answered.MarkerTests
+no such line of code, name each by its file and its number · test_addition_answered.MarkerTests
 KNOWN_HANDLES · test_passage.CauseTests
 NO_HANDLES · test_passage.CauseTests
 PLAN_ENDED · unassigned
@@ -449,11 +451,16 @@ generated · unassigned
 no line to show · unassigned
 file changed later · unassigned
 the plan of «{words}» · unassigned
+no longer an addition · test_addition_answered.AnsweredTests
+read again once its code changes · test_addition_answered.RefusedTests
 not Claude’s to change · unassigned
 step {handle} · test_addition_goes_back.WhoseTests
 approved description not sent · unassigned
 a task · unassigned
 ADDED_ASK · unassigned
+ADDED_EARLIER · test_addition_answered.LaterTests
+ADDED_AGAIN · test_addition_answered.AnsweredTests
+ADDED_BEFORE · test_addition_answered.AnsweredTests
 up to {n} for the plan, with one review per step and no retries · unassigned
 {n} for each later revision of a step · unassigned
 up to one additional call for a step that changes documents · unassigned

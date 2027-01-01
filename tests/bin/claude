@@ -10,7 +10,8 @@ name, each other lens finding nothing, `sleep` is how long each call takes, `wai
 minute at most, and `tokens` how many each call read.
 Where the scenario holds `tasks`, a call that asks about tasks in their own words is answered from that list in the same
 way, and each list is counted from the calls of its own kind alone. A call that asks what a plan's work added is never
-one of `reviews`: it is answered from `added`, in turn, each the additions named, and with none it finds nothing.
+one of `reviews`: it is answered from `added`, in turn, each the additions named, and with none it finds nothing. Each
+addition found before is one still by its answer, but those whose words `needed` lists.
 With no scenario it says yes to every row.
 
 Asked for its models alone, as a program that starts Claude Code asks for them, it gives the list `models` names, each
@@ -62,7 +63,11 @@ def answered(scenario, given, before):
     if of_added(given):
         found = scenario.get("added") or [[]]
         said = found[min(sum(map(of_added, before)), len(found) - 1)]
-        said = said if isinstance(said, dict) else {"structured_output": {"lenses": {"added": said}}}
+        before, needed = json.loads(given).get("earlier", ()), scenario.get("needed", ())
+        judged = [{"id": each["id"], "lines": [1], "sentence": "The line shows it.",
+                   "verdict": "no" if each["finding"] in needed else "yes"} for each in before]
+        held = {"added": said, **({"earlier": judged} if before else {})}
+        said = said if isinstance(said, dict) else {"structured_output": {"lenses": held}}
         used = {"input_tokens": scenario.get("tokens", 100), "output_tokens": 10}
         print(json.dumps({"type": "result", "is_error": False, "result": "", "usage": used, "total_cost_usd": 0.01,
                           "modelUsage": {"a-made-up-model": {"outputTokens": 10}}, **said}))

@@ -193,7 +193,7 @@ class LaterTests(Case):
         scene.hook("UserPromptSubmit", prompt="Go on.")
         self.assertEqual(asked_for(scene), ([], []))
         made(scene, (STEP, "search.js", SAVING))
-        self.assertEqual(beyond(ends(scene)[1]), ["none found"])
+        self.assertEqual(beyond(ends(scene)[1]), [f"{SAVED} · {words.ADDED['needed']}"])  # its row is approved now
 
     def test_a_plan_the_persons_own_answer_ended_is_told_after_the_next_turn_and_from_then_on(self):
         scene = laid(self, [R, entry("R2", "The search ends.", rests=T)], [(STEP, ["R1"]), (KEEPS, ["R2"])])

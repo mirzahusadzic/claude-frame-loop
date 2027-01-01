@@ -4,12 +4,13 @@
   "approved": "two-tasks"
  },
  "cases": [
-  {"case": "one that names no step, one beside another command, one in quotes",
+  {"case": "one that names no step, one beside another command, one in quotes, one for an addition nobody found",
    "do": [
-    ["session", [{"run": ": frame-loop carries nowhere"}, {"run": ": frame-loop carries nowhere; echo hello"}, {"run": "echo 'text of: frame-loop carries it'"}, "I tried three."]],
+    ["session", [{"run": ": frame-loop carries nowhere"}, {"run": ": frame-loop carries nowhere; echo hello"}, {"run": "echo 'text of: frame-loop carries it'"}, {"run": ": frame-loop needs ffffff nowhere notes.py:1"}, "I tried four."]],
     ["type", "Go on."]
    ],
-   "see": ["I tried three."]},
+   "see": ["I tried four."],
+   "told": ["no addition ffffff in a plan that is open"]},
   {"case": "a carry with nothing done under it",
    "do": [
     ["session", [{"carries": "The list keeps the order notes came in"}, "I will do it later."]],

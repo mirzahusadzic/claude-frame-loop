@@ -23,6 +23,8 @@ PLAIN = (
     ": frame-loop carries The clock tells UTC time on request.",
     ": frame-loop done The suite proves the UTC flag works.",
     ": frame-loop carries d0fe23\n",  # the one line, ended
+    ": frame-loop needs 0aa128 d0fe23 src/notes.js:3-5, 9 a.py:2",
+    ": frame-loop needs 0aa128 d0fe23 notes.js:3\n: frame-loop carries d0fe23",
 )
 HOSTILE_TAILS = (
     "; rm notes.txt",
@@ -68,7 +70,8 @@ class AllowTests(unittest.TestCase):
 
     def test_a_marker_with_anything_more_gets_no_answer(self):
         for base, tail in itertools.product(
-            (": frame-loop carries d0fe23", ": frame-loop done The clock"), HOSTILE_TAILS
+            (": frame-loop carries d0fe23", ": frame-loop done The clock", ": frame-loop needs 0aa128 d0fe23 a/b.js:3"),
+            HOSTILE_TAILS,
         ):
             with self.subTest(command=base + tail):
                 self.assertIsNone(decision(self.scene, base + tail))
@@ -78,7 +81,8 @@ class AllowTests(unittest.TestCase):
                 self.assertIsNone(decision(self.scene, command))
 
     def test_every_other_call_gets_no_answer(self):
-        for command in ("ls", ": frame-loop", ": frame-loop carries", "  : frame-loop carries d0fe23", "true"):
+        short = ": frame-loop needs 0aa128 d0fe23", ": frame-loop needs it d0fe23 a.js:3"  # no line named, no addition
+        for command in ("ls", ": frame-loop", ": frame-loop carries", "  : frame-loop carries d0fe23", "true", *short):
             with self.subTest(command=command):
                 self.assertIsNone(decision(self.scene, command))
         self.assertIsNone(decision(self.scene, ": frame-loop carries d0fe23", tool="Write"))

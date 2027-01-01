@@ -35,7 +35,7 @@ hold, ledger, piece, recoil = (_Later(name) for name in ("hold", "ledger", "piec
 proposal, review, steps, once = _Later("proposal"), _Later("review"), _Later("steps"), _Later("once")
 settle, running, beside = _Later("settle"), _Later("now"), _Later("beside")  # `now` is a snapshot's tree id here
 finish, amends, unfinished, wider = (_Later(name) for name in ("finish", "amends", "unfinished", "wider"))
-whole, added = _Later("whole"), _Later("added")
+whole, added, earlier = _Later("whole"), _Later("added"), _Later("earlier")
 
 BEHIND = "frame_loop_behind"  # set by the band on the turn's end it passes on, as its check then runs behind the prompt
 # Set by the band on a prompt, a turn's end and watch.STOPPED: when the last turn ended, in seconds, and the ids of the
@@ -53,7 +53,7 @@ STOP_SECONDS = 540  # what holds and the reviews may take at a turn's end, insid
 # One marker of a shell call and what ends it: its verb and its name, in the shell's quotes or bare, where nothing in it
 # makes the shell run more, or read or write a file; a comment before or after it runs nothing.
 MARKER = re.compile(
-    r"\s*(?:\#[^\n]*\n\s*)*:[\x20\t]+frame-loop[\x20\t]+(carries|done)[\x20\t]+"
+    r"\s*(?:\#[^\n]*\n\s*)*:[\x20\t]+frame-loop[\x20\t]+(carries|done|needs)[\x20\t]+"
     r"""(?:'([^'\n]+)'|"([^"$`\\\n]+)"|((?:(?!\s\#)[^;&|<>(`'"\n])+))"""
     r"[\x20\t]*(?:\s\#[^\n]*)?(?:\n|;|&&|$)\s*"
 )
@@ -63,16 +63,17 @@ QUOTED = re.compile(
     r"""<<-?[\x20\t]*(['"]?)(\w+)\1.*?^\t*\2$|'[^']*'|"(?:\\.|[^"\\])*"|\\.|(?<!\S)\#[^\n]*""", re.S | re.M
 )
 JOINED = re.compile(  # a marker where the shell looks for a command
-    r"(?:^|[;&|({]|\b(?:then|do|else)\b)[\x20\t]*:[\x20\t]+frame-loop[\x20\t]+(?:carries|done)\b", re.M
+    r"(?:^|[;&|({]|\b(?:then|do|else)\b)[\x20\t]*:[\x20\t]+frame-loop[\x20\t]+(?:carries|done|needs)\b", re.M
 )
 EDITS = frozenset({"Bash", "Edit", "Write", "MultiEdit", "NotebookEdit"})  # the calls that may change the work
 # The one call whose permission prompt the tool answers for the person: its own marker lines and nothing else, from
 # its first character, single spaces, each word of letters, digits and . , : _ - alone, a line end after each. A `:`
 # line runs nothing; anything that could make the shell do more, or that the shell reads its own way, gets no answer.
-ALLOWED = re.compile(
-    r":\x20frame-loop\x20(?:carries|done)\x20[\w.,:-]+(?:\x20[\w.,:-]+)*"
-    r"(?:\n:\x20frame-loop\x20(?:carries|done)\x20[\w.,:-]+(?:\x20[\w.,:-]+)*)*\n?"
+_LINE = (  # one marker; only what needs an addition is shown by lines of files, whose folders a slash parts
+    r":\x20frame-loop\x20(?:(?:carries|done)\x20[\w.,:-]+(?:\x20[\w.,:-]+)*"
+    r"|needs\x20[0-9a-f]+\x20[0-9a-f]+(?:\x20[\w.,:/-]+)+)"
 )
+ALLOWED = re.compile(rf"{_LINE}(?:\n{_LINE})*\n?")
 BRIEFED = "briefed"  # the row that says a session was told what to do with a plan
 # What the host passes on of one text an event answers. Of a longer one the model gets the first 2,000 characters and a
 # file's path, so a long plan's start would end after its first steps, and what to do with them would never come.
@@ -2068,7 +2069,10 @@ def _apart(tree: claims.Tree, ticks: set, sets: dict) -> tuple[claims.Tree, tupl
 
 
 def _marker(project: Path, where: Path, session: str, verb: str, name: str) -> str:
-    """What a marker of the tool's own does: a declaration of what the work carries, or of a piece done."""
+    """What a marker of the tool's own does: a declaration of what the work carries, or of a piece done, or what
+    needs an addition of the plan's work."""
+    if verb == earlier.NEEDS:
+        return earlier.say(project, where, session, name)
     if verb == "done":
         return steps.done(project, where, session, name)
     return steps.declare(project, where, session, name)
@@ -2078,7 +2082,9 @@ def _window(project: Path, where: Path, session: str, verb: str, said: str) -> d
     """For a marker that declared a piece's work or its end, and was noted, the bound of that piece's window: the
     work as it stands as the marker ends, with the verb, the session and the claim it named, for the turn's end to
     tell which lines each piece changed (`piece.turn_owners`). Nothing for a marker refused, or where no snapshot
-    could be had; its edits are then no piece's."""
+    could be had; its edits are then no piece's. One that says what needs an addition bounds no piece's work."""
+    if verb == earlier.NEEDS:
+        return {}
     rows = [row for row in _recorded(where) if row.get("event") == verb and row.get("session") == session]
     if not rows:
         return {}

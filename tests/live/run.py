@@ -154,6 +154,8 @@ def steps_of(desk: Desk, said: list) -> list:
             found.append((step["call"], step["with"]))
         elif "amend" in step:
             found.append(partial(_amended, step["amend"]))
+        elif "needs" in step:
+            found.append(partial(_needed, desk.handle(step["needs"]), step["at"]))
         elif "write" in step:
             path = desk.project / step["write"]
             if path.exists():  # a file is overwritten only once it was read
@@ -193,6 +195,12 @@ def _amended(asked: dict, sent: list) -> tuple:
         return {**change, "target": told[1] if told else change["target"]}
 
     return "mcp__frame-loop__amend", {"changes": [by_handle(each) for each in asked["changes"]]}
+
+
+def _needed(step: str, at: str, sent: list) -> tuple:
+    """The marker that says a step needs the addition whose handle the session was last told."""
+    told = re.findall(r"· addition ([0-9a-f]{6,}) ·", json.dumps(sent[-1], ensure_ascii=False))
+    return "Bash", {"command": f": frame-loop needs {told[-1]} {step} {at}", "description": "Work on it"}
 
 
 def act(desk: Desk, verb: str, *given) -> None:

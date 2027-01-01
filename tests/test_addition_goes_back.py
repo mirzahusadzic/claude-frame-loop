@@ -45,6 +45,8 @@ def back(scene, *work, **event):
 
 
 class BackTests(unittest.TestCase):
+    """A command of the plan this was built by, run at a turn's end, so it is one scene alone."""
+
     def setUp(self):
         by_rule(self)
 
@@ -57,6 +59,11 @@ class BackTests(unittest.TestCase):
         self.assertEqual((states(scene)[TASK], closes(scene)), ("fulfilled", False))  # the task passed, the plan waits
         held, block = back(scene, (STEP, "search.js", CLEAN), stop_hook_active=True)
         self.assertEqual((held, beyond(block), closes(scene)), (False, ["none found"], True))
+
+
+class TaskFirstTests(unittest.TestCase):
+    def setUp(self):
+        by_rule(self)
 
     def test_beside_a_task_with_a_no_the_task_goes_back_first_and_then_the_addition(self):  # case 12
         scene = laid(self, [R], [(STEP, ["R1"])])

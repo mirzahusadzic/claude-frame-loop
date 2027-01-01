@@ -130,7 +130,9 @@ class Router:
             def do_POST(self):
                 given = json.loads(self.rfile.read(int(self.headers["content-length"])))
                 if "approved" in json.loads(given["input"]):
-                    return self.reply(200, _streamed(given, {"lenses": {"added": []}}))
+                    still = {"lines": [1], "sentence": "The line shows it.", "verdict": "yes"}
+                    before = [{"id": each["id"], **still} for each in json.loads(given["input"]).get("earlier", ())]
+                    return self.reply(200, _streamed(given, {"lenses": {"added": [], "earlier": before}}))
                 said = router.answers[min(len(router.asked), len(router.answers) - 1)]
                 router.asked.append(given)
                 if isinstance(said, int):
