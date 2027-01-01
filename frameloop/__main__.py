@@ -1407,7 +1407,7 @@ def line(session: str) -> int:
     return _answer(
         {
             "line": held["line"],
-            "tension": held["tension"],
+            "tension": _counted_on(held["tension"], listed, on_now),
             "flags": flags,
             "alert": alert,
             "now": running,
@@ -1441,6 +1441,16 @@ def _switched(each: list, on: bool) -> list:
     """A task the hooks last wrote as skipped with the check off, where the person has switched it on since: open,
     read at the next turn's end, as the off flag is let go beside it."""
     return [*each[:2], "open", words.BLOCK_DUE, each[4]] if on and each[2] == "off" else each
+
+
+def _counted_on(tension: dict, listed: list, on: bool) -> dict:
+    """The counts of the first line as those rows read with the check on (`_switched`): a task counts as skipped only
+    where its row says so still, as with Scope off, and any other counted so is open. Held to the rows and never to
+    the switch alone, as a marker writes them anew and leaves the counts to the turn's end."""
+    skipped, still = tension.get("skipped", 0), sum(each[2:3] == ["skipped"] for each in listed)
+    if not on or skipped <= still:
+        return tension
+    return {**tension, "open": tension.get("open", 0) + skipped - still, "skipped": still}
 
 
 def _task_in_form(each: list) -> bool:

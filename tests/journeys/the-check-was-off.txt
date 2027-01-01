@@ -17,6 +17,11 @@ at rest       frame-loop · check off
 you type      /frame-loop on
 you see       frame-loop: check on
 
+you type      /frame-loop
+you see       frame-loop: 2 tasks open
+                · open  1  Notes are listed in the order they came. · next turn's end
+                · open  2  Notes can be exported. · next turn's end
+
 you type      ok
 you see       {spinner} frame-loop · checking this turn's work · {spent so far, where any} · {time}
 you see       frame-loop · 2 of 2 tasks passed · {time} · {spent}

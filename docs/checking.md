@@ -637,6 +637,8 @@ With the check off no model is called, and what you ticked to run still runs.
   turn it on, where it still stands as it was done.
 - **What the report counts.** A task whose work is done counts as skipped, as in «1 of 2 tasks open · 1 skipped · check
   off», and one with work still to do stays open. A command that fails still fails its task.
+- **Once it is on again.** `/frame-loop` counts such a task as open, in its first line and in its row alike, until a
+  turn's end has reviewed it.
 - **A plan done while it is off.** Where each of its pieces is done with its commands held, the next plan you approve
   retires it, and it is never read, even once you turn the check on. A plan that had passed before stays passed.
 - **Off during a check.** It stops that check where it is, a command that runs and a review alike, with no model call

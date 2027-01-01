@@ -8,8 +8,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from reviewed import KEEPS, ONE, TWO, ends, planned, work
 from scene import C, D, Scene, passing, shop, texts, unmade
-from test_footprint import work_on
+from test_footprint import handle_for, work_on
 from test_judged import TASK, judging, tasked
 
 from frameloop import __main__ as command
@@ -286,6 +287,58 @@ class DrawnTests(unittest.TestCase):
             said = scene.turn(lambda: (scene.declare("", D), scene.write("web/page.py", "changed\n"), scene.done(D)))
         self.assertIn(words.READY, said.splitlines()[0].split(words.SEP))
         self.assertNotIn(words.READY, line(scene)["line"].split(words.SEP))
+
+
+class SwitchedTests(unittest.TestCase):
+    """Once the person switched the check on, a task skipped for the switch waits for the next turn's end. The hooks
+    write nothing till then, so the first line of /frame-loop and its rows are told anew from what they last wrote."""
+
+    def told(self, scene):
+        """How many tasks the first line counts open and skipped, how many rows say so, and the rows."""
+        code, said = scene.by_hand("line", scene.session)
+        self.assertEqual(code, 0, said)
+        states = [row.split()[1] for row in said["tasks"]]
+        counted = (said["tension"]["open"], said["tension"]["skipped"])
+        return counted, (states.count(words.OPEN), states.count(words.STATE_SKIPPED)), said["tasks"]
+
+    def switch(self, scene, to):
+        code, said = scene.by_hand("switch", to)
+        self.assertEqual(code, 0, said)
+
+    def test_a_task_skipped_for_the_switch_counts_as_open_as_its_row_says(self):
+        scene = planned(self, on=False)
+        work(scene, KEEPS, "notes = []\n")
+        ends(scene)
+        self.assertEqual(self.told(scene)[:2], ((1, 1), (1, 1)))  # with the check off: one skipped, one still to do
+        self.switch(scene, "on")
+        due = [words.open_task(1, ONE, "open", words.BLOCK_DUE), words.open_task(2, TWO)]
+        self.assertEqual(self.told(scene), ((2, 0), (2, 0), due))
+        self.switch(scene, "off")
+        self.assertEqual(self.told(scene)[:2], ((1, 1), (1, 1)))  # as the hooks wrote it, which stands again
+
+    def test_a_step_changed_since_the_last_count_is_open_in_both(self):
+        """A marker writes the rows anew and leaves the counts to the turn's end, so the two are of two moments."""
+        scene = planned(self, on=False)
+        work(scene, KEEPS, "notes = []\n")
+        ends(scene)
+        scene.hook("UserPromptSubmit", prompt="Sort them too.")
+        scene.shell(f": frame-loop carries {handle_for(scene, KEEPS)}", call="carried")
+        scene.write("keep.py", "notes = sorted([])\n")
+        scene.shell(f": frame-loop done {handle_for(scene, KEEPS)}", call="done")
+        self.assertEqual(self.told(scene)[1], (2, 0))  # changed since its done, which the turn's end is yet to take
+        self.switch(scene, "on")
+        self.assertEqual(self.told(scene)[:2], ((2, 0), (2, 0)))
+
+    def test_a_task_skipped_with_scope_off_stays_skipped(self):
+        """Written as the hooks write it: no switch has a row that nobody is to review checked."""
+        scene = planned(self, on=False)
+        tasks = [[1, ONE, "off", None, False], [2, TWO, "skipped", words.SCOPE_OFF, False]]
+        counts = {"open": 0, "fulfilled": 3, "rest": 0, "unreviewed": 0, "skipped": 2}
+        machine.set_live(scene.where, scene.session, "", counts, 1.0, tasks=tasks)
+        self.assertEqual(self.told(scene)[:2], ((0, 2), (0, 2)))
+        self.switch(scene, "on")
+        self.assertEqual(self.told(scene)[:2], ((1, 1), (1, 1)))
+        self.assertEqual(scene.by_hand("line", scene.session)[1]["tension"]["fulfilled"], 3)  # the rest stands
 
 
 class DrawingNameTests(unittest.TestCase):

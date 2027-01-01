@@ -22,10 +22,12 @@
   {"case": "/frame-loop says so",
    "do": [["type", "/frame-loop"]],
    "see": ["1 task open · 1 skipped · check off", "– skipped 1 Notes are listed in the order they came.", "· open 2 Notes can be exported."]},
-  {"case": "on again, the step is reviewed at the next turn's end",
+  {"case": "on again, the first line counts that task as open, as its row does",
+   "do": [["type", "/frame-loop on"], ["until", "check on"], ["type", "/frame-loop"]],
+   "see": ["frame-loop: 2 tasks open", "· open 1 Notes are listed in the order they came. · next turn's end", "· open 2 Notes can be exported."],
+   "not": ["skipped"]},
+  {"case": "and the step is reviewed at the next turn's end",
    "do": [
-    ["type", "/frame-loop on"],
-    ["until", "check on"],
     ["session", ["They are in order."]],
     ["type", "Are they in order?"]
    ],

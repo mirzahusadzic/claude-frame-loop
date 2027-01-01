@@ -133,7 +133,6 @@ BLOCK_CLOSED · test_judged.OneTurnTests
 REVIEW_TOO_LARGE · test_unreviewed.LargeTests
 PAPERS_TOO_LARGE · test_not_read_why.PapersTests
 BLOCK_NO_PIECE · test_judged.OneTurnTests
-BLOCK_DUE · test_records.StateTests
 NO_REVIEW_KEPT · test_old_miss.OldMissTests
 SAID · unassigned
 DATA · unassigned
