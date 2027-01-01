@@ -98,7 +98,7 @@ def rows(seen: hooks.Seen) -> list[tuple]:
     adrift = proposal.adrift(seen.where, seen.tree, seen.sets, seen.ticks)
     shown = recoil.standings(seen.tree, seen.ticks, seen.on, seen.sets, seen.failing, pieces, adrift)
     seen_ = whole.laid(seen._replace(shown=shown, pieces=pieces, whole={}))  # a task turned down keeps it open too
-    over = hooks.finished(seen_)
+    over = hooks.worked_out(seen_)  # what its work added is asked about beside them
     return [
         (row, said, _waits(seen, row, said))
         for row, mine in waits.values()

@@ -313,7 +313,7 @@ class NotReviewedTests(Case):
         self.assertEqual(self.answered("none")["why"], words.ADDED_UNNAMED)
         self.assertEqual(self.answered([])["why"], None)
 
-    def test_too_large_no_answer_and_a_fault_are_kept_and_hold_no_plan_open(self):
+    def test_too_large_no_answer_and_a_fault_are_kept_and_all_but_the_first_keep_the_plan_open(self):
         def fails(where, asked_, *rest):
             return (1, {}) if "approved" in json.loads(asked_["prompt"]) else asks(where, asked_, *rest)
 
@@ -321,17 +321,21 @@ class NotReviewedTests(Case):
             return ("", 0, "too large", {}) if apart else shows(seen, look)
 
         asks, shows = review._call, added.whole._shown
-        for patch, why in (
-            (mock.patch.object(review, "_call", fails), words.REVIEW_SILENT),
-            (mock.patch.object(added, "_less", side_effect=OSError), words.REVIEW_BROKEN.format(error="OSError")),
-            (mock.patch.object(added.whole, "_shown", large), "too large"),
+        for patch, why, over in (
+            (mock.patch.object(review, "_call", fails), words.REVIEW_SILENT, False),
+            (
+                mock.patch.object(added, "_less", side_effect=OSError),
+                words.REVIEW_BROKEN.format(error="OSError"),
+                False,
+            ),
+            (mock.patch.object(added.whole, "_shown", large), "too large", True),
         ):
             scene = self.one()
             with patch:
                 ends(scene)
             ends(scene)
             self.assertEqual((found(scene), kept(scene)[0]["added"], len(kept(scene))), (why, None, 1))
-            self.assertTrue(hooks.see(scene.project).tree.over)
+            self.assertEqual(bool(hooks.see(scene.project).tree.over), over)
 
     def test_with_no_time_or_no_lock_the_next_turns_end_asks(self):
         scene, asks = self.one(), review._asked

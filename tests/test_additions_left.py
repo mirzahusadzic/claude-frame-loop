@@ -9,7 +9,8 @@ import pinned_home  # noqa: F401
 from reviewed import added_asked, answers, approve_plan, ends, states, told
 from scene import by_command, by_paths, entry
 from test_added import CLEAN, HALF, KEEPS, SAVES, SAVING, STEP, TASK, R, T, by_rule, kept, laid, pressed
-from test_additions_told import LEFT, SAVED, asked_for, beyond
+from test_additions_told import SAVED, asked_for, beyond
+from test_checked import handle_for
 from test_lens_told import FIRST, FOUND, NOTHING, SCOPE, answer, tick
 from test_settled_by_you import KEY, answered, asks
 from test_whole_task import made
@@ -124,10 +125,11 @@ class LeftTests(Case):
         made(scene, (STEP, "search.js", SAVING), (KEEPS, "keep.js", "one();\n"))
         out, block = ends(scene)
         named = f"{SAVED} · the plan of «{TASK}»"
-        self.assertEqual((out.get("decision"), beyond(block)), ("block", [f"{named} · {words.ADDED['theirs']}"]))
+        self.assertEqual((out.get("decision"), beyond(block)), ("block", [named]))
         heard = scene.hook("UserPromptSubmit", prompt=scene.notice(), **{hooks.ROOT: str(scene.project)})
         said = heard["hookSpecificOutput"]["additionalContext"].split("\n")
-        self.assertEqual([line for line in said if line.startswith("frame-loop · addition")], [LEFT])
+        (line,) = [line for line in said if line.startswith("frame-loop · addition")]
+        self.assertTrue(line.endswith(f" · search.js:2 · the plan of «{TASK}» · step {handle_for(scene, STEP)}"), line)
         for n in (2, 3):
             made(scene, (KEEPS, "keep.js", f"one();\n// {n}\n"))
             out, block = ends(scene, stop_hook_active=True)
@@ -138,9 +140,9 @@ class LeftTests(Case):
         scene = laid(self, [R], [(STEP, ["R1"])])
         tick(scene, SCOPE, FIRST)
         answers(scene, answer([("yes",)], **{FIRST: FOUND}), answer([("yes",)], **{FIRST: NOTHING}))
-        self.assertEqual(self.tries(scene, SAVING, f"{SAVING}// 2\n"), [(True, 0, []), (False, 1, [SAVED])])
+        self.assertEqual(self.tries(scene, SAVING, f"{SAVING}// 2\n"), [(True, 0, []), (True, 1, [SAVED])])
         scene = laid(self, [R], [(STEP, ["R1"])])
-        self.assertEqual(self.tries(scene, f"{SAVING}// {KEY}\n", SAVING), [(True, 0, []), (False, 1, [SAVED])])
+        self.assertEqual(self.tries(scene, f"{SAVING}// {KEY}\n", SAVING), [(True, 0, []), (True, 1, [SAVED])])
 
     def test_a_plan_the_person_closed_before_any_work_is_never_looked_at(self):
         scene = laid(self, [R], [(STEP, ["R1"])])
@@ -166,7 +168,7 @@ class LeftTests(Case):
         scene.write("note.md", "One.\n")
         self.assertEqual(self.tries(scene, SAVING), [(True, 0, [])])
         (scene.project / "note.md").unlink()
-        self.assertEqual(self.tries(scene, None), [(False, 1, [SAVED])])
+        self.assertEqual(self.tries(scene, None), [(True, 1, [SAVED])])  # now for the addition
 
     def test_a_path_rule_left_broken_or_an_extra_left_failing_is_no_way_out_of_the_look(self):
         rule = entry("U1", "The notes stay.", by_paths("The notes stay.", ["note.md"]), T)

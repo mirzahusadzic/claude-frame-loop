@@ -44,7 +44,7 @@ def handles(tree: claims.Tree) -> dict:
     six, that no other claim's id begins with. In a frame of pieces only a piece has one, since its rows are declared
     and read with it, and none of a finished plan, as nothing of that is taken up again."""
     ids = {(place, claims.row_id(place, each)) for place, frame in tree.frames.items() for each in frame["claims"]}
-    short = _shortest({cid for _, cid in ids})
+    short = shortest({cid for _, cid in ids})
     found = {(place, cid): short[cid] for place, cid in ids}
     owned = {
         (place, claims.row_id(place, each))
@@ -94,11 +94,11 @@ def check_handles(tree: claims.Tree) -> dict:
             cid = claims.digest("check", claims.plan_of(hold), hold["piece"], hold["words"], hold["command"])
             checks[cid] = Check(row, hold["ledger"]["id"], hold["words"], "command", hold["command"], hold)
     rows = {claims.row_id(place, each) for place, frame in tree.frames.items() for each in frame["claims"]}
-    short = _shortest(rows | checks.keys())
+    short = shortest(rows | checks.keys())
     return {short[cid]: check for cid, check in checks.items()}
 
 
-def _shortest(ids: set) -> dict:
+def shortest(ids: set) -> dict:
     """Each id by its fewest hex digits, at least six, that no other id begins with: an id's longest prefix any other
     shares is one its neighbours in order share."""
     order, shared = sorted(ids), {}

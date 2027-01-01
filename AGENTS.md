@@ -759,9 +759,22 @@ These keep [the one call about them](docs/checking.md#what-goes-beyond-what-you-
 - **By plan.** A cause names its plan by the words of its step, task, row or contract, and one that names none, as a path rule, holds every plan back (`hooks._plans_named`). So a plan that is done has its additions told while another goes back.
 - **Silent while the agent mends.** A plan with no record is told as still to be checked only where the next turn's end asks about it, never while an open session was sent back for something of it (`added._awaited`). So the report, `/frame-loop` and the session say nothing of additions until the agent is done with that plan.
 
+#### An addition that holds its plan
+
+These keep a plan from passing with something in its work that nobody agreed to. Only told, an addition was left to a message the person had to think of, and the plan counted as finished with it.
+
+- **The plan waits, never a task.** `hooks.finished` takes each plan whose work is over (`hooks.worked_out`) and leaves out those `added.holding` names. No task, step or tick reads any of it, so a task that passed stays passed.
+- **What holds it:** an addition the reviewer is certain of, a look still to come, and a call that gave no answer or named no added line, its record with `cause` `review.ASKED`. One that is «not certain», and code known before any call to be too large, secret or checked by commands alone, are told and hold nothing.
+- **Once all else is settled.** `added.left` names an addition only in a plan nothing else keeps open, but a row asked at the end. Beside work that is mended, or that stays failed, it is told and no more.
+- **Sent back in the same report** (`hooks._recoil`, kind `hooks.ADDITION`), by the plan and the addition's id. One in no turn that went back yet goes at once, also where the turn that found it changed nothing (`hooks._unheard`), within [the two turns](#how-often-the-agent-is-sent-back) all causes share.
+- **Known by an id of its own** (`added.ident`), made of its plan, the work it was found in, its words and its place. So of two in the same words each has its own.
+- **Not another session's.** A plan whose newest marker is another open session's is that one's to settle (`hooks._plans_away`).
+- **Closed by the person.** One they ended by closing what was open waits for no look that had not begun (`added._closed`), as they took its work as it stands.
+- **With the check or Scope off** nothing is looked for, so nothing holds.
+
 #### How an addition is told
 
-These keep [an addition told beside the tasks](docs/checking.md#how-an-addition-is-told) for as long as it holds, and left to the person. No standing, tick, step or plan reads any of it, and nothing here asks a model.
+These keep [an addition told beside the tasks](docs/checking.md#how-an-addition-is-told) for as long as it holds. Nothing here asks a model.
 
 - **What stands** is one reading for every place it is told (`added.standing`). Of a finished plan it is the record its entry in `finished.json` names under `added`.
 - **Ended by a repair.** Of any other plan only the record at the address its work and approval have now stands, also where a step of it stays failed. So a repair or a changed approval ends what was found before it, with nothing deleted.
@@ -771,8 +784,8 @@ These keep [an addition told beside the tasks](docs/checking.md#how-an-addition-
 - **One word for it.** «Addition» is never «extra», which is work the person agreed to keep, and what was not looked at is «not reviewed» as everywhere.
 - **Which plan, and since when.** Where the frame holds more than one plan each row names its own by its first task. One whose file differs from the snapshot in the record's `tree` says so (`added._moved`).
 - **For `/frame-loop`** the live file keeps the count and the rows under `added` (`hooks._beyond`), written anew by a marker as the open tasks are, and carried on where an event saw no frame. The line above the prompt says nothing of them.
-- **The session hears the same rows,** in its next message, or in the block where the turn is held open (`words.added_told`). With them goes the one thing to do, to leave each until the person asks (`words.added_left`).
-- **No act answers one.** `words.acts` leaves out every line about an addition first, as a reviewer's sentence with a place reads like a lens's finding, which a session is told to mend. In a block that sends Claude back, which is for another plan, its row ends on `words.ADDED["theirs"]`.
+- **The session hears the same rows,** in its next message, or in the block where the turn is held open (`words.added_told`). One it is sent back for it is told by its handle and the step that made it (`added.ways`), and what to do about it.
+- **By the handle alone.** `words.acts` reads nothing else of a line about an addition, as a reviewer's sentence with a place reads like a lens's finding. In a block that sends Claude back, each addition it is not for ends on `words.ADDED["theirs"]`.
 
 #### The recoil of a plan
 
@@ -781,7 +794,7 @@ These keep [what goes back to the agent](docs/checking.md#n22) and [a mismatch s
 - **One text at a stop.** The reason is the person's block, which the host shows them and the session reads too, its last line `words.BLOCK_GOES_ON`. Nothing stands beside it, since the host prints every field of a stop.
 - **How to settle** each state the block shows is told the session alone, with the prompt the check wakes it by (`words.acts`), never in the block, which the person reads. That of a failed row says to undo nothing the person asked for since, or a review made again after later work would have that work taken back (`words.NEXT_ACTS`).
 - **Only the turn's own act.** A turn holds open only where it changed the work itself, never by what another session changed meanwhile, declared a piece done, or read now a check owed to it that does not pass (`hooks._owed_miss`). A carry, said or left standing, is no act, nor a miss kept from before, and nothing goes back while the picker holds a plan (`hooks._sends_back`).
-- **What holds it open** (`hooks._recoil`): a row answered no now or a change too large to review, an extra whose own command did not hold in that turn, or a path rule broken in it. So does a piece opened again, failed or unchecked that holds a task open, never one carried and not yet done, a kept no of the review (`steps.MISSED`), or a broken contract.
+- **What holds it open** (`hooks._recoil`): a row answered no now or a change too large to review, an extra whose own command did not hold in that turn, or a path rule broken in it. So does [an addition left](#an-addition-that-holds-its-plan), a piece opened again, failed or unchecked that holds a task open, never one carried and not yet done, a kept no of the review (`steps.MISSED`), or a broken contract.
 - **What was not reviewed** goes back only for what the work can mend, a secret in a line the step added, nothing changed for it at all, or a file nobody can read (`hooks._held_back`). Any other reason holds nothing open and is asked of the person, and what was skipped holds nothing either.
 - **With the check off,** only a path rule broken in that turn, and a piece, an extra or a contract whose command did not hold in it, since nothing a review said holds a turn open then.
 - **Settled in the picker.** The worker fixes the work, or proposes the plan again with the mismatch as its `reason`, displacing each row, piece, check and found item of its own plan it names again by its id (`proposal._displace`). A row in the words of work under no task it lays out again moves from that work's step, which leaves once nothing is left in it (`proposal._moved`).

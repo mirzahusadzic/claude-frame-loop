@@ -171,7 +171,7 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(words.to_session(said), said)
 
     def test_no_line_of_a_turn_or_a_marker_names_a_place(self):
-        for said in (words.TURN, words.CARRIES_NOTED, words.AGAINST, words.AGAINST_PREDICTION):
+        for said in (words.TURN, words.MARKER_NOTED, words.AGAINST, words.AGAINST_PREDICTION):
             self.assertNotRegex(said, r"root|\{place|prediction")
 
 

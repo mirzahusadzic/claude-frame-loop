@@ -1,6 +1,6 @@
 """What a plan's work added beyond what the person approved is told in the plan's report beside its tasks, for as long
-as it holds, and left to the person. The reader goes by a rule and is no model (`test_added.by_rule`), so these tests
-hold what is told of a finding, never how often a reviewer is right."""
+as it holds, also once its plan finished with one the reader is not certain of. The reader goes by a rule and is no
+model (`test_added.by_rule`), so these tests hold what is told of a finding, never how often a reviewer is right."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
@@ -19,6 +19,20 @@ from frameloop import added, hooks, machine, review, words
 
 SAVED = f"«{NEWLY}» | search.js:2"
 RUNS = entry("C1", "The second file loads.", by_command("Run it.", "true"), T)
+MAYBE = f"{SAVED} · {words.ADDED['unsure']}"
+
+
+def finished(test):
+    """A plan that finished with an addition the reader is not certain of, as its task holds a command of it and so was
+    not sent: the scene."""
+    scene = laid(test, [R, entry("C1", "It runs.", by_command("Run it.", "true"), T)], [(STEP, ["R1", "C1"])], MAY)
+    made(scene, (STEP, "search.js", SAVING))
+    ends(scene)
+    assert hooks.see(scene.project).tree.over
+    return scene
+
+
+MAY = (("T1", "The search finds notes where that is true."),)
 
 
 def ended(test, text, *tasks, tries=1):
@@ -86,10 +100,10 @@ class StandingTests(unittest.TestCase):
         self.assertEqual(asked_for(scene), ([], []))  # the step is under way again
         self.assertEqual(beyond(ends(scene)[1]), ["none found"])
         self.assertEqual((asked_for(scene), states(scene)[TASK]), (([], []), "fulfilled"))
-        scene, _ = ended(self, SAVING)
+        scene = finished(self)
         scene.write("search.js", CLEAN)  # by the person's own hand, once the plan is over
         scene.hook("UserPromptSubmit", prompt="Thanks.")
-        self.assertEqual(asked_for(scene), (["1 addition"], [f"{SAVED} · file changed later"]))
+        self.assertEqual(asked_for(scene), (["1 possible addition"], [f"{MAYBE} · file changed later"]))
 
 
 class Case(unittest.TestCase):
@@ -117,7 +131,7 @@ class LaterTests(Case):
         said = f"frame-loop · addition · «{NEWLY}» · search.js:2"
         scene.session = "a-made-up-session-after-it"
         told_first = scene.hook("SessionStart", source="startup")["hookSpecificOutput"]["additionalContext"]
-        self.assertIn(said, told_first.split("\n"))
+        self.assertIn(f"{said} · {words.ADDED['theirs']}", told_first.split("\n"))
         self.assertIn(said, scene.by_hand("status")[1].split("\n"))
         self.assertEqual(asked_for(scene), (["1 addition"], [SAVED]))
         line = scene.by_hand("line", scene.session)[1]
@@ -132,10 +146,10 @@ class LaterTests(Case):
         self.assertNotIn("addition", scene.by_hand("status")[1])
 
     def test_where_git_cannot_say_an_addition_stands_with_no_word_that_its_file_changed(self):
-        scene = self.one()
+        scene = finished(self)
         scene.write("search.js", SAVING + "// more\n")
         scene.hook("UserPromptSubmit", prompt="I changed it.")
-        self.assertEqual(asked_for(scene), (["1 addition"], [f"{SAVED} · file changed later"]))
+        self.assertEqual(asked_for(scene), (["1 possible addition"], [f"{MAYBE} · file changed later"]))
         with mock.patch.object(added.work, "changed", side_effect=added.work.GitFailed()):
             seen = hooks.see(scene.project)
             self.assertEqual(
@@ -144,14 +158,14 @@ class LaterTests(Case):
             )
 
     def test_the_next_approval_and_no_plan_that_only_waits_takes_a_finished_plan_and_its_additions_out(self):
-        scene = self.one()
+        scene = finished(self)
         plan = [declared("T1", "Queries are kept."), entry("R1", SAVES, rests=T)], [(KEEPS, ["R1"])]
         scene.propose(lay(*plan, asked="Made up."))  # it waits in the picker, and the person asks how things stand
         for _ in range(2):
             scene.hook("UserPromptSubmit", prompt="Is it there?")
             ends(scene)
-            self.assertEqual(asked_for(scene), (["1 addition"], [SAVED]))
-            self.assertIn("frame-loop · addition · " + SAVED.replace(" | ", " · "), scene.by_hand("status")[1])
+            self.assertEqual(asked_for(scene), (["1 possible addition"], [MAYBE]))
+            self.assertIn("frame-loop · addition · " + MAYBE.replace(" | ", " · "), scene.by_hand("status")[1])
         approve(scene, *plan)
         self.assertEqual(asked_for(scene), ([], []))
         self.assertNotIn("frame-loop · addition", scene.by_hand("status")[1])
@@ -172,9 +186,6 @@ class LaterTests(Case):
         self.assertEqual(asked_for(scene), (["1 addition"], [f"{SAVED} · the plan of «{TASK}»"]))
 
     def test_a_changed_approval_ends_what_was_found_before_it(self):
-        patch = mock.patch.object(hooks.finish, "note", return_value={})  # so its plan can be changed after its end
-        patch.start()
-        self.addCleanup(patch.stop)
         scene = self.one()
         self.assertEqual(asked_for(scene)[0], ["1 addition"])
         more = [declared("T1", TASK), R, entry("R2", SAVES, rests=T)]
@@ -216,11 +227,8 @@ class LaterTests(Case):
             self.assertEqual(asked_for(scene), ([], []))
 
 
-LEFT = "frame-loop · additions · leave each as it is until the person asks for a change, and tell them of it"
-
-
 class HeardTests(Case):
-    """What Claude is told of an addition: the same as the person reads, and to leave it to them."""
+    """What Claude is told of an addition: the same as the person reads, and which is not its to change."""
 
     def lines(self, text):
         return [line for line in text.split("\n") if line.startswith("frame-loop · addition")]
@@ -232,44 +240,47 @@ class HeardTests(Case):
         out = scene.hook(event, **more, **{hooks.ROOT: str(scene.project)})
         return out["hookSpecificOutput"]["additionalContext"]
 
-    def test_claude_reads_with_the_next_message_what_the_report_said_and_is_to_leave_it(self):
-        items, order = [R, RUNS], [(STEP, ["R1"]), (KEEPS, ["C1"])]
-        for text in (SAVING, CLEAN):
-            scene = laid(self, items, order)
-            made(scene, (STEP, "search.js", text), (KEEPS, "keep.js", "x;\n"))
-            read = [row.replace(" | ", " · ") for row in beyond(ends(scene)[1])]
-            heard = session_told(scene)
-            self.assertEqual(
-                self.lines(heard), [f"frame-loop · addition · {row}" for row in read] + [LEFT] * ("«" in read[0])
-            )
-            self.assertEqual(len(read), 2)
-            self.assertNotIn("frame-loop · addition", session_told(scene))  # once, as the report
+    def test_claude_reads_with_the_next_message_what_the_report_said_and_that_no_possible_one_is_its_to_change(self):
+        scene = laid(self, [R, RUNS], [(STEP, ["R1"]), (KEEPS, ["C1"])])
+        made(scene, (STEP, "search.js", CLEAN), (KEEPS, "keep.js", "x;\n"))
+        read = beyond(ends(scene)[1])
+        self.assertEqual(len(read), 2)
+        for told_of, rows in ((scene, read), (finished(self), [f"{MAYBE} · {words.ADDED['theirs']}"])):
+            rows = [f"frame-loop · addition · {row}".replace(" | ", " · ") for row in rows]
+            self.assertEqual(self.lines(session_told(told_of)), rows)
+            self.assertNotIn("frame-loop · addition", session_told(told_of))  # once, as the report
 
     def test_claude_hears_of_a_failed_task_alone_while_it_mends_it_and_of_the_addition_after_that(self):
         no = told(("no", "It looks in the title alone."))
-        for tries, end, more in ((1, words.BLOCK_GOES_ON, []), (3, "", [f"frame-loop · addition · {SAVED}", LEFT])):
+        left = f"frame-loop · addition · {SAVED} · {words.ADDED['theirs']}"
+        for tries, end, more in ((1, words.BLOCK_GOES_ON, []), (3, "", [left])):
             scene, half = ended(self, HALF, no, tries=tries)
-            self.assertEqual((len(beyond(half)), half.endswith(words.BLOCK_GOES_ON)), (len(more) // 2, bool(end)))
+            self.assertEqual((len(beyond(half)), half.endswith(words.BLOCK_GOES_ON)), (len(more), bool(end)))
             heard = self.heard(scene, "UserPromptSubmit", prompt=scene.notice() if end else "Thanks.")
             self.assertEqual(self.lines(heard), [line.replace(" | ", " · ") for line in more])
             self.assertEqual(self.acts(heard), [words.NEXT_ACTS[0][0]])  # of the failed task alone
 
-    def test_an_addition_asks_nothing_of_a_session_as_a_finding_of_a_lens_does(self):
+    def test_an_addition_asks_of_the_session_sent_back_for_it_alone_and_never_what_a_finding_of_a_lens_does(self):
         said = f"◦ Security   «{NEWLY}»\n             search.js:2"
         self.assertEqual(len(self.acts("\n".join(words.acts(said)))), 1)
         self.assertEqual(words.acts(said.replace("Security", "addition")), [])
         scene, _ = ended(self, SAVING)
-        self.assertEqual(self.acts(self.heard(scene, "UserPromptSubmit", prompt="Thanks.")), [])
+        (state,) = self.acts(self.heard(scene, "UserPromptSubmit", prompt=scene.notice()))
+        self.assertEqual(state[:11], "an addition")
         scene.session = "a-made-up-session-after-it"
         first = self.heard(scene, "SessionStart", source="startup")
-        self.assertEqual(self.lines(first), [f"frame-loop · addition · «{NEWLY}» · search.js:2", LEFT])
+        said = f"frame-loop · addition · «{NEWLY}» · search.js:2"
+        self.assertEqual(self.lines(first), [f"{said} · {words.ADDED['theirs']}"])
         self.assertEqual(self.acts(first), [])
-        self.assertNotIn(LEFT, scene.by_hand("status")[1])  # which the person reads too
+        self.assertEqual(self.lines(scene.by_hand("status")[1]), [said])  # which the person reads too
 
     def test_the_line_asked_for_in_crossings_counts_the_plans_additions(self):
-        for text, said in ((SAVING, "1 of 1 task passed · 1 addition"), (CLEAN, "1 of 1 task passed")):
-            (line,) = kept_line(ended(self, text)[0])
-            self.assertIn(f"the plan of «{TASK}» · {said} · beside what this message asks", line)
+        for scene, of, more in (
+            (finished(self), MAY[0][1], " · 1 possible addition"),
+            (ended(self, CLEAN)[0], TASK, ""),
+        ):
+            (line,) = kept_line(scene)
+            self.assertIn(f"the plan of «{of}» · 1 of 1 task passed{more} · beside what this message asks", line)
             self.assertNotIn(NEWLY, line)
 
 

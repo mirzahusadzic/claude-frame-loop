@@ -467,6 +467,11 @@ NEXT_ACTS = (
         "split, undo its edits in one call and make them again in the next, each under the carry of the smaller step "
         "it belongs to, what it took out as well, every other line left as it stands",
     ),
+    (
+        "an addition, by its handle and the step that made it",
+        "take its code out under that step's carry and declare the step done again; where it is new behavior the "
+        "person should have, propose it as a row of the plan, which the picker then asks about",
+    ),
     ("`.frame/frame.json`, left out", "mend that file by the rule named"),
     ("not as approved", "propose the plan again"),
     ("approved elsewhere, waiting", "propose the reason alone naming one of its tasks, to take that plan on"),
@@ -488,6 +493,7 @@ ACT_SIGNS = (
     rf"|· {AT_END}",
     r"^ *◦ .*«|^frame-loop · [^«\n]*«.*» · .*:\d",
     rf"KB of code, limit \d+ KB{SEP}split|of a split step, read by no review",
+    r"^[0-9a-f]{6,}$",  # the handle of an addition, all that is left of a line about one (`acts`)
     r"· left out",
     r"· not as approved",
     r" approved elsewhere",
@@ -623,8 +629,7 @@ SECRETS = {
 }
 
 # Before a shell call that holds a marker of the tool's own, said to the session after the call.
-CARRIES_NOTED = "frame-loop: noted · carries «{words}»"
-DONE_NOTED = "frame-loop: noted · done «{words}»"
+MARKER_NOTED = "frame-loop: noted · {verb} «{words}»"
 TOOK_IN = "with {files}"  # after either: the files edited before it that its step takes in
 STRAYED = "frame-loop · {files} · counts for the step named next"  # a call's own edits while no step is carried
 NOTHING_BOUGHT = "nothing it read passed"  # after a check's spend in the block's head, where it bought no pass
@@ -1171,8 +1176,8 @@ ADDED = {
     "unlined": "no line to show",
     "moved": "file changed later",
     "plan": "the plan of «{words}»",
-    "theirs": "not Claude’s to change",  # while Claude goes on with another plan
-    "leave": "leave each as it is until the person asks for a change, and tell them of it",
+    "theirs": "not Claude’s to change",  # one it is not sent back for
+    "way": "step {handle}",  # whose code it is, where Claude is sent back for it
     "kept": "approved description not sent",
     "task": "a task",
 }
@@ -1362,8 +1367,7 @@ TOLD = (
     (
         "After a shell call that holds a marker of the tool's own",
         (
-            CARRIES_NOTED,
-            DONE_NOTED,
+            MARKER_NOTED,
             TOOK_IN,
             STRAYED,
             NOTHING_BOUGHT,
@@ -1544,9 +1548,9 @@ def briefing(whole: bool = True) -> list[str]:
 
 def acts(told: str) -> list[str]:
     """What each state that stands in what a session is `told` asks of it, under the table's head: none where none of
-    them does. A line about an addition asks for none, whatever a reviewer's words in it read like, as only the person
-    says what becomes of one (`added_left`)."""
-    told, signed = _OF_ADDITIONS.sub("", told), zip(NEXT_ACTS, ACT_SIGNS)
+    them does. Of a line about an addition only the handle Claude is sent back for it by counts, whatever a reviewer's
+    words in it read like."""
+    told, signed = _OF_ADDITIONS.sub(r"\1", told), zip(NEXT_ACTS, ACT_SIGNS)
     found = [
         NEXT_ACT.format(state=state, act=act) for (state, act), sign in signed if sign and re.search(sign, told, re.M)
     ]
@@ -1913,7 +1917,7 @@ def whole_mixed(file: str) -> str:
 
 
 def carries_noted(said: str) -> str:
-    return CARRIES_NOTED.format(words=said)
+    return MARKER_NOTED.format(verb="carries", words=said)
 
 
 def carries_unknown(handle: str, project: str, known: list[str]) -> str:
@@ -2120,36 +2124,38 @@ def added_count(stand: list) -> list[str]:
     return [_many(n, ADDED[key]).format(n=n) for key, n in counted if n]
 
 
-def added_rows(stand: list, but: list = (), quiet: bool = False) -> list[tuple]:
-    """What a report says of the additions, each row as (what it says, the facts after it): every addition in the
-    reviewer's words with where it stands, whether it is certain and whether its file changed since; that none was
-    found, of what was reviewed alone where a part was not; then what was not reviewed, with why, but the files in
-    `but`, which the same report names already. Each names its plan where the frame holds another. Tests and documents
-    are named nowhere, as no review is ever sent them, so a plan of those alone has no row. `quiet` leaves out that
-    none was found, as where the person asks how things stand."""
+def added_rows(stand: list, but: list = (), quiet: bool = False, ways: Optional[dict] = None) -> list[tuple]:
+    """What a report says of the additions, each row as (what it says, the facts after it, an addition's id):
+    each in the reviewer's words with where it stands, whether it is certain and whether its file changed since; that
+    none was found, of what was reviewed alone where a part was not; then what was not reviewed, with why, but the
+    files in `but`, which the same report names already. Each names its plan where the frame holds another. Tests and
+    documents are named nowhere, as no review is ever sent them, so a plan of those alone has no row. `quiet`
+    leaves out that none was found, as where the person asks how things stand. With `ways`, the additions Claude is
+    sent back for by their ids, each other one says that it is not Claude's to change."""
     found = []
     for held in stand:
         whose = [ADDED["plan"].format(words=known_by(held.named))] if held.named else []
-        rows = _added_rows(held, but)
-        found += [(said, [*facts, *whose]) for said, facts in rows if not (quiet and said in _ADDED_NONE)]
+        rows = _added_rows(held, but, ways)
+        found += [(said, [*facts, *whose], ident) for said, facts, ident in rows if not (quiet and said in _ADDED_NONE)]
     return found
 
 
 _ADDED_NONE = (ADDED["none"], ADDED["part"])
 
 
-def _added_rows(held, but: list) -> list[tuple]:
+def _added_rows(held, but: list, ways: Optional[dict]) -> list[tuple]:
     record = held.record
     if record is None:
-        return [(STATE_NOT_REVIEWED, [ADDED["due"]])]
+        return [(STATE_NOT_REVIEWED, [ADDED["due"]], None)]
     found = []
-    for each in record["added"] or ():
+    for ident, each in zip(held.ids, record["added"] or ()):
         moved = any(at.rpartition(":")[0] in held.moved for at in each["at"])
         facts = [*([] if each["certain"] else [ADDED["unsure"]]), *([ADDED["moved"]] if moved else [])]
-        found.append((sentence(each["sentence"]), [places(each["at"]), *facts]))
+        facts += [ADDED["theirs"]] if ways is not None and ident not in ways else []
+        found.append((sentence(each["sentence"]), [places(each["at"]), *facts], ident))
     why, left = record["why"], {}
     if why not in (None, ADDED_UNNAMED, ADDED_ALONE, REVIEW_NO_CODE):  # nothing of it was looked at
-        return [(STATE_NOT_REVIEWED, [why])]
+        return [(STATE_NOT_REVIEWED, [why], None)]
     for path, reason in held.left.items():
         left.setdefault(ADDED.get(reason, FOUND["withheld"]), []).append(path)
     apart = [(STATE_NOT_REVIEWED, [why])] if why == ADDED_UNNAMED else []
@@ -2158,22 +2164,23 @@ def _added_rows(held, but: list) -> list[tuple]:
         named = [path for path in sorted(paths) if path not in but]
         apart += [(STATE_NOT_REVIEWED, [listed(named), reason])] if named else []
     if why is None and not found:
-        found.append((ADDED["part" if record["unread"] or left else "none"], []))
-    return [*found, *apart]
+        found.append((ADDED["part" if record["unread"] or left else "none"], [], None))
+    return [*found, *((said, facts, None) for said, facts in apart)]
 
 
-def added_told(stand: list, quiet: bool = False) -> list[str]:
-    """The same rows a line each, as a session is told them and as the whole frame as text gives them."""
-    return [SEP.join([BLOCK_NAME, ADDED["found"], said, *facts]) for said, facts in added_rows(stand, quiet=quiet)]
+def added_told(stand: list, quiet: bool = False, ways: Optional[dict] = None, alone: bool = False) -> list[str]:
+    """The same rows a line each, as a session is told them and as the whole frame as text gives them: one among the
+    `ways` by the handle it is named by, with the steps whose code it is, and with `alone` no other."""
+    found = []
+    for said, facts, ident in added_rows(stand, quiet=quiet, ways=ways):
+        handle, of = (ways or {}).get(ident, ("", ()))
+        facts = [*facts, *(ADDED["way"].format(handle=each) for each in of)]
+        if handle or not alone:
+            found.append(SEP.join([BLOCK_NAME, f"{ADDED['found']} {handle}".strip(), said, *facts]))
+    return found
 
 
-def added_left(stand: list) -> list[str]:
-    """What the session is to do about the additions it is told of, or reads in a report: nothing of its own accord."""
-    some = any(held.record is not None and held.record["added"] for held in stand)
-    return [SEP.join([BLOCK_NAME, f"{ADDED['found']}s", ADDED["leave"]])] if some else []
-
-
-_OF_ADDITIONS = re.compile(rf"^ *(?:{LENS_MARK}|{BLOCK_NAME} ·) {ADDED['found']}s?\b.*$", re.M)
+_OF_ADDITIONS = re.compile(rf"^ *(?:{LENS_MARK}|{BLOCK_NAME} ·) {ADDED['found']}\b(?: ([0-9a-f]{{6,}}))?.*$", re.M)
 
 
 def reviews_added(held: dict) -> list[str]:
@@ -2493,6 +2500,7 @@ def pieces_block(
     back: list = (),
     stand: list = (),
     told: list = (),
+    ways: Optional[dict] = None,
 ) -> str:
     """What the person reads at a turn's end in a plan, and the session too where the turn is held open. The head counts
     all their tasks, as `_tasks_head` says, and beside them every addition of the plans in `stand`, which changes none
@@ -2501,13 +2509,13 @@ def pieces_block(
     rows under it that did not hold as (outcome, words)), the state one of TASK_STATES, a task the person closed on its
     line alone; then what each lens of `looked` said (`lens_lines`), and the files held `back` from what was reviewed,
     by name, which no row and no lens was answered from; what the work of the plans in `told` added, a row each
-    (`added_rows`); then the checks that held as one count, and each that did not as a row whole; and with `held_open`,
-    that Claude goes on with these, else after each task failed the person's way on. With the check `off`, the head says
-    so, whatever failed; where it spent and `unbought` no row of what it read passed, the head says that after the
-    spend. What each of `shares`, a step's words with its calls and tokens, took stands under them, only where two or
-    more add up to all that was spent, and last who reviewed, a line for each of `by`. The words of all of it start in
-    one column (`_laid`), what a reviewer or a lens said on a line of its own under what it is about. Nothing is cut,
-    and nothing padded after the words."""
+    (`added_rows`), one that is not among the `ways` Claude goes on with said so; then the checks that held as one
+    count, and each that did not as a row whole; and with `held_open`, that Claude goes on with these, else after each
+    task failed the person's way on. With the check `off`, the head says so, whatever failed; where it spent and
+    `unbought` no row of what it read passed, the head says that after the spend. What each of `shares`, a step's words
+    with its calls and tokens, took stands under them, only where two or more add up to all that was spent, and last
+    who reviewed, a line for each of `by`. The words of all of it start in one column (`_laid`), what a reviewer or a
+    lens said on a line of its own under what it is about. Nothing is cut, and nothing padded after the words."""
     head = [BLOCK_NAME, *([_tasks_head(tasks)] if tasks else [])]  # no task here, as every plan waits apart: no count
     head += added_count(stand)
     head += [BLOCK_SKIPPED] if off or any(each[3] == "off" for each in tasks) else []  # as the band says it, once
@@ -2527,8 +2535,7 @@ def pieces_block(
     if back:
         state, paths, _ = held_back(back)
         found.append((LENS_MARK, state, "", paths, []))
-    for said, facts in added_rows(told, back):  # one found is no work for Claude, which reads this and goes on
-        facts = [*facts, ADDED["theirs"]] if held_open and said.startswith("«") else facts
+    for said, facts, _ in added_rows(told, back, ways=ways if held_open else None):
         found.append((LENS_MARK, ADDED["found"], "", *_beneath(said, facts)))
     held = [each for each in holds if each[1] == "held" and not each[3] and not each[4]]
     if held:
@@ -2840,7 +2847,7 @@ def exited(code: Optional[int]) -> Optional[str]:
 
 
 def done_noted(said: str) -> str:
-    return DONE_NOTED.format(words=said)
+    return MARKER_NOTED.format(verb="done", words=said)
 
 
 def check_comes(noted: str, on: bool) -> str:

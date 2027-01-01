@@ -106,6 +106,7 @@ class PausedPieceTests(unittest.TestCase):
             lasts={claims.hold_tick("", command): "failed"},
             shown={("", claims.row_id("", each)): SimpleNamespace(tension="rest") for each in held["claims"]},
             on=True,
+            snap=None,
             whole={},
         )
         self.assertEqual(hooks.finished(seen), {"A"})  # what it last gave counts no more once closed
