@@ -336,14 +336,18 @@ class ReplacedTests(unittest.TestCase):
         self.assertEqual(changed, ["[1] +def kept(notes):", f"[2] {STILL}", "[3] +DAY = 1"])
 
     def test_the_second_look_passes_nothing_by_the_new_steps_own_lines_or_by_a_no(self):
-        for case, second in (("a no", told(("no", "It is not so."))), ("its own lines alone", by_lines(("yes", [3])))):
+        refused = "It is not so."  # a no of the second look gives the reason, a yes that counts for nothing none
+        for case, second, why in (
+            ("a no", told(("no", refused)), refused),
+            ("its own lines alone", by_lines(("yes", [3])), OWN),
+        ):
             with self.subTest(case):
                 scene = self.built()
                 self.replaced(scene)
                 out, shown, calls = self.made(scene, NO, second)
                 self.assertEqual((len(calls), out["decision"]), (2, "block"))
                 self.assertEqual((states(scene)[DAYS], states(scene)[ONE]), ("open", "open"))
-                self.assertIn(OWN, shown)
+                self.assertIn(f"«{why}»", shown)
 
     def test_no_look_is_made_where_nothing_of_the_old_step_stands(self):
         scene = self.built()
