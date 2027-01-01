@@ -178,6 +178,8 @@ counts as failed.
   of a plan, at the same turn's end.
 - **What it can do.** It passes a row where the answer is a yes that rests on a line of another piece. With any other
   answer the row stays as its own review left it, but where later pieces replaced the code it had passed on.
+- **Which reason you read.** Where this second look says no too, the row gives what that look said, as it had the other
+  pieces in view. Where it gave no clear no, the row keeps the reason of its own review.
 - **Code that later pieces replaced.** A piece that had passed is checked once more in the same way as its plan ends, and
   there a no fails the row. Where a line of its own is left, the usual review reads it instead.
 - **As long as that piece stays as it was.** Where the piece it rests on changes, the row reads «done, check still to

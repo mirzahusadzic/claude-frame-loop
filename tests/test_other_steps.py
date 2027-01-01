@@ -34,6 +34,7 @@ from frameloop import lens, machine, review, router, wider, words
 from frameloop import work as git
 
 KEEP, FIND = "NOTES = []\n", "def find(word):\n    return listed(word)\n"
+ALONE, MISSED = "It only adds a list.", "Nothing in either file lists a note."
 
 
 def by_lines(*rows):
@@ -109,14 +110,14 @@ class OtherStepsTests(Both):
         ends(scene)
         self.assertEqual(states(scene)[KEEPS], "unread")  # its check is still to come: the other step is not done
         self.assertEqual(len(asked(scene)), 3)
-        answers(scene, "yes", by_lines(("no", [])))
+        answers(scene, "yes", told(("no", MISSED)))
         scene.hook("UserPromptSubmit", prompt="Made up.")
         scene.declare("", FINDS)
         scene.done(FINDS)
         _, shown = ends(scene)
         self.assertEqual(asked(scene)[3:], [[HITS], [LISTED]])
         self.assertEqual(states(scene)[KEEPS], "open")
-        self.assertIn("It only adds a list.", shown)
+        self.assertIn(MISSED, shown)
 
     def test_a_step_done_later_is_looked_in_and_nothing_is_asked_twice(self):
         scene = planned(self)
@@ -175,6 +176,25 @@ class OtherStepsTests(Both):
             scene.where, plan_of(scene, KEEPS), dict(chain(scene).snaps[-1].addresses)[row_id(scene, KEEPS)]
         )
         self.assertEqual(len(wider.looked(held)), 1)  # looked for there, as far as it can be
+
+
+class SaidTests(Both):
+    """A failed row gives the reason of the look that had the whole plan's code in view, where that one said no too."""
+
+    OWN = told(("yes", "So."), ("no", ALONE))
+
+    def test_after_a_no_of_both_looks_the_second_ones_reason_is_told_and_goes_back_to_claude(self):
+        scene, (out, shown) = self.both(self.OWN, "yes", told(("no", MISSED)))
+        self.assertEqual((states(scene)[KEEPS], out.get("decision")), ("open", "block"))
+        for text in (shown, out["reason"]):
+            self.assertIn(f"«{MISSED}»", text)
+            self.assertNotIn(ALONE, text)
+
+    def test_a_yes_of_the_second_look_that_passes_nothing_leaves_the_first_ones_reason(self):
+        scene, (_, shown) = self.both(self.OWN, "yes", by_lines(("yes", [])))
+        self.assertEqual((states(scene)[KEEPS], len(asked(scene))), ("open", 3))
+        self.assertIn(f"«{ALONE}»", shown)
+        self.assertNotIn("It is so.", shown)
 
 
 class EdgeTests(Both):

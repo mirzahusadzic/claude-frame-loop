@@ -7,8 +7,10 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 import json
 import unittest
 
+from reviewed import LISTED, told
 from scene import Scene, declared, entry, lay, on_item
 from test_judged import TASK, done_turn, handle_for, missing, plan_of, tasked
+from test_other_steps import ALONE, MISSED, Both
 from test_pieces import P, R, S
 
 from frameloop import claims, hooks, ledger, machine, steps, words
@@ -70,6 +72,16 @@ def proposals(scene) -> list:
 
 def holds(scene) -> list:
     return claims.load(scene.project).frames[""]["holds"]
+
+
+class ReasonTests(Both):
+    def test_a_check_two_looks_turned_down_stands_in_the_picker_with_the_second_ones_reason(self):
+        no = told(("yes", "So."), ("no", ALONE))
+        scene, _ = self.both(no, "yes", told(("no", MISSED)))
+        code, said = amending(scene, LISTED)
+        self.assertEqual(code, 0, said)
+        change_ = kept(scene, said["id"])[writer.AMEND]["changes"][0]
+        self.assertEqual(change_["was"], [f"now read by the review · failed · «{MISSED}»"])
 
 
 class AmendTests(unittest.TestCase):

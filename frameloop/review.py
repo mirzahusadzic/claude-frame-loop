@@ -642,12 +642,12 @@ def said(
     held: Optional[dict], row: str, there=None, replaced: bool = False, passed: bool = False
 ) -> tuple[Optional[str], Optional[str]]:
     """What a kept review says of a row, by the row's words, as (rests, gap, large, unreviewed or skipped, why): the
-    reviewer's sentence beside a no, and why there is no answer beside the last three; none of either where nothing
-    is kept of the row. `there`, the addresses at which the plan's steps stand, is given where a yes that rests on
-    another step's change counts too (`wider`): it stands while each step it rests on does, and else its check is
-    still to come. A yes of its own step's review, or one an older release kept (`passed`), stands by itself but where
-    later steps `replaced` all the code it was read in: then what the last look at it said counts, a no too, and with
-    none its check is still to come."""
+    reviewer's sentence beside a no, of two looks the second's, and why there is no answer beside the last three; none
+    of either where nothing is kept of the row. `there`, the addresses at which the plan's steps stand, is given where
+    a yes that rests on another step's change counts too (`wider`): it stands while each step it rests on does, and
+    else its check is still to come. A yes of its own step's review, or one an older release kept (`passed`), stands
+    by itself but where later steps `replaced` all the code it was read in: then what the last look at it said counts,
+    a no too, and with none its check is still to come."""
     found = next((each for each in held["rows"] if each["words"] == row), {}) if held else {}
     own = passed or found.get("verdict") == "yes"
     if own and not replaced:
@@ -662,8 +662,8 @@ def said(
         return "gap", words.replaced(look["sentence"], look["over"])
     if own:
         return "unread", words.BLOCK_TO_RUN
-    if "verdict" in found:
-        return "gap", words.sentence(found["sentence"])
+    if "verdict" in found:  # a no the other steps gave too is told by that look, which had the whole plan's in view
+        return "gap", words.sentence((look if look.get("verdict") == "no" else found)["sentence"])
     if "why" in found:  # not asked, as Scope was off
         return "skipped", found["why"]
     return ("large" if "large" in held else "unreviewed", held["why"]) if found else (None, None)
