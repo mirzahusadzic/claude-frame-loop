@@ -10,9 +10,10 @@
     ["until", "sleep 8"],
     ["pause", 1],
     ["type", "/frame-loop off"],
-    ["until", "I waited."]
+    ["until", "I waited."],
+    ["until", "check off · commands still run"]
    ],
-   "see": ["switch off · waits for a Bash call to end", "check off · commands still run"],
+   "see": ["switch off · waits for a Bash call to end"],
    "seconds": 20},
   {"case": "the settings open while the next command runs",
    "do": [
