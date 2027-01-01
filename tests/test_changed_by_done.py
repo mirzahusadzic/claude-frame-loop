@@ -67,13 +67,14 @@ class ChangedByDoneTests(unittest.TestCase):
 
     def test_a_no_there_goes_back_with_the_word_to_undo_nothing_asked_for_since(self):
         scene = self.kept()
-        answers(scene, NO, "yes", "no")
+        again = "Turned round, the newest note comes first."  # of the look in the plan's other steps, which says no too
+        answers(scene, NO, "yes", told(("no", again)))
         out, shown = turn(scene, (FINDS, TURNED + FIND, True))
         self.assertEqual(out["decision"], "block")
-        self.assertIn("New notes come first.", shown)
+        self.assertIn(f"«{again}»", shown)
         rooted = scene.hook("UserPromptSubmit", prompt="Made up.", **{hooks.ROOT: str(scene.project)})
-        told = rooted["hookSpecificOutput"]["additionalContext"]
-        self.assertIn("something the person asked for since makes the row untrue, undo nothing", told)
+        heard = rooted["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("something the person asked for since makes the row untrue, undo nothing", heard)
 
     def test_one_left_so_is_asked_of_the_person(self):
         scene = self.kept()
