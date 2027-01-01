@@ -110,14 +110,12 @@ def _reviewed(seen: hooks.Seen, frame: dict, task: dict, reach: dict) -> bool:
     nothing. A task its commands alone show passes by them."""
     ident, answered = task["ledger"]["id"], False
     for row in _steps(frame, claims.plan_of(task)):
-        stood, whole = seen.pieces.get(("", claims.row_id("", row))), ident in recoil._rests(row)
+        stood, whole = seen.pieces[("", claims.row_id("", row))], ident in recoil._rests(row)
         parts = {part["words"] for at, is_part, part in recoil._items(frame, row) if is_part and ident in reach[at]}
         if not parts and not whole:
             continue
         if row["state"] == "rest" and row.get("ground") != words.RISK_TAKEN:
             return False
-        if stood is None:
-            continue
         if stood.closed and (whole or parts & set(stood.closed)):
             return False
         answered = answered or any(outcome == "rests" for said, outcome, _ in stood.parts if whole or said in parts)

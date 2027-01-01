@@ -3332,8 +3332,6 @@ def _status_why(seen: Seen, key: tuple, owed: set) -> Optional[str]:
     could answer for it. The check off is said in the status's head; any other row needs no reason."""
     tension, now = seen.shown[key].tension, seen.pieces.get(key)
     claim = next(each for each in seen.tree.frames[key[0]]["claims"] if claims.row_id(key[0], each) == key[1])
-    if seen.whole.get(key, ("rests",))[0] != "rests":  # the rows under it passed, and its own words did not yet
-        return seen.whole[key][1]
     if tension in recoil.UNANSWERED:
         if recoil.accepted(claim):
             return words.ACCEPTED_WHY
