@@ -1,5 +1,5 @@
 {
- "what": "Where two plans are open an addition names its own, by its first task, also while Claude mends the other",
+ "what": "Where two plans are open an addition names its own, by its first task, and goes back beside what failed in the other",
  "start": {
   "approved": "one-task",
   "asked": "The list says how many notes there are.",
@@ -18,13 +18,14 @@
    "see": ["I approved the plan: 1 task", "Begun."],
    "seconds": 30,
    "brief": true},
-  {"case": "the first one ends with an addition while Claude still mends the second, so its row says whose it is and that Claude leaves it",
+  {"case": "the first one ends with an addition while Claude still mends the second, so both go back, and the one Claude leaves is asked about",
    "do": [
     ["reviews", ["no", "yes", "yes"], {"added": [[{"lines": [4], "sentence": "Each count is now printed too."}], []]}],
     ["session", [{"carries": "The search reads each note"}, {"write": "search.py", "text": "def find(notes, word):\n    return notes\n"}, {"done": "The search reads each note"}, "The search is there.", {"carries": "The list counts its notes"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.insert(0, text)\n\n\ndef count():\n    print(len(notes))\n    return len(notes)\n"}, {"done": "The list counts its notes"}, "Counted.", {"carries": "The search reads each note"}, {"write": "search.py", "text": "def find(notes, word):\n    return [each for each in notes if word in each]\n"}, {"write": "made.py", "text": "NAMES = ['notes']\n"}, {"done": "The search reads each note"}, "The search is whole now."]],
     ["type", "Go on."]],
-   "see": ["none of 2 tasks passed", "1 of 2 tasks passed · 1 addition", "addition «Each count is now printed too.»", "the plan of «The list says how many notes there are.» · not Claude’s to change", "The search is whole now.", "2 of 2 tasks passed · 1 addition", "none found in what was reviewed · the plan of «Notes can be searched.»", "made.py · generated"],
+   "see": ["none of 2 tasks passed", "1 of 2 tasks passed · 1 addition", "addition «Each count is now printed too.»", "the plan of «The list says how many notes there are.»", "The search is whole now.", "2 of 2 tasks passed · 1 addition", "none found in what was reviewed · the plan of «Notes can be searched.»", "made.py · generated", "Keep this addition as it stands, approved by you?"],
    "times": {"Claude goes on with these.": 2, "«Each count is now printed too.»": 1},
+   "not": ["not Claude’s to change"],
    "seconds": 90},
   {"case": "/frame-loop names it too",
    "do": [

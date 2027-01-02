@@ -1,37 +1,25 @@
 {
- "what": "What a plan's work added beyond the approval is counted beside its tasks, and stands until the plan leaves",
+ "what": "What a plan's work added beyond the approval goes back to Claude in the report that says so, and the plan ends once it is out",
  "start": {
   "approved": "two-tasks",
   "size": [165, 190]
  },
  "cases": [
-  {"case": "the work keeps each export with nobody asking, both tasks pass, and the report says what was added and where",
+  {"case": "the work keeps each export with nobody asking, both tasks pass, and the report that says what was added and where sends Claude back, which takes it out",
    "do": [
-    ["reviews", ["yes"], {"added": [[{"lines": [6], "sentence": "Each export is now kept in a list of its own."}]]}],
-    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, {"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export(kept=[]):\n    kept.append(list(notes))\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "Both are there."]],
+    ["reviews", ["yes"], {"added": [[{"lines": [6], "sentence": "Each export is now kept in a list of its own."}], []]}],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, {"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export(kept=[]):\n    kept.append(list(notes))\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "Both are there.", {"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export():\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "The list is out again."]],
     ["type", "Go on."]],
-   "see": ["2 of 2 tasks passed · 1 addition", "4 model calls", "addition «Each export is now kept in a list of its own.»", "notes.py:9", "beyond what you approved · 1 model call"],
-   "not": ["Claude goes on with these.", "none found", "not certain", "not Claude’s to change"],
+   "see": ["2 of 2 tasks passed · 1 addition", "4 model calls", "addition «Each export is now kept in a list of its own.»", "notes.py:9", "beyond what you approved · 1 model call", "Claude goes on with these.", "The list is out again.", "addition none found"],
+   "times": {"Claude goes on with these.": 1, "«Each export is now kept in a list of its own.»": 1},
+   "not": ["not certain", "not Claude’s to change", "Keep this addition as it stands, approved by you?"],
+   "told": ["take its code out under that step's carry and declare the step done again"],
    "shows": ["ADDED_ASK", "beyond what you approved", "{n} addition{s}"],
-   "seconds": 60},
-  {"case": "/frame-loop counts it beside the tasks and says it again",
+   "seconds": 90},
+  {"case": "/frame-loop says nothing of it any more",
    "do": [
     ["type", "/frame-loop"]],
-   "see": ["2 of 2 tasks passed · 1 addition", "«Each export is now kept in a list of its own.»"],
-   "not": ["file changed later"]},
-  {"case": "Claude hears of it with the next message, and that it is left alone until the person asks",
-   "do": [
-    ["session", ["There is one addition, and I leave it."]],
-    ["type", "Is it all there?"]],
-   "see": ["There is one addition, and I leave it."],
-   "told": ["frame-loop · addition · «Each export is now kept in a list of its own.»", "leave each as it is until the person asks for a change, and tell them of it"]},
-  {"case": "once its file is another, /frame-loop says so beside it",
-   "do": [
-    ["file", "notes.py", "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export(kept=[]):\n    kept.append(list(notes))\n    return list(notes)\n\n\ndef count():\n    return len(notes)\n"],
-    ["session", ["I see the change."]],
-    ["type", "I changed the file."],
-    ["until", "I see the change."],
-    ["type", "/frame-loop"]],
-   "see": ["«Each export is now kept in a list of its own.»", "file changed later"]}
+   "see": ["2 of 2 tasks passed"],
+   "not": ["addition"]}
  ]
 }

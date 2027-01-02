@@ -523,12 +523,12 @@ screen · report-added-after-an-answer · check still to come
 screen · report-added-partly · checked by commands alone
 screen · report-added-partly · generated
 screen · report-added-partly · no line to show
-screen · report-added · file changed later
+screen · report-added-partly · file changed later
 screen · report-added-two-plans · the plan of «{words}»
 screen · report-added-defended · no longer an addition
 screen · asks-additions-no-answer · Additions in this plan’s work
 claude · report-added-defended · read again once its code changes
-screen · report-added-two-plans · not Claude’s to change
+screen · report-added-not-claudes · not Claude’s to change
 claude · report-added · step {handle}
 none · kept; tests/test_added_more.py · approved description not sent
 none · kept; tests/test_added_more.py · a task

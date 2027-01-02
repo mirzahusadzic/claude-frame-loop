@@ -1,0 +1,63 @@
+{
+ "title": "Keep each export",
+ "reason": {
+  "words": "The work keeps each export too, which nobody asked for.",
+  "about": [
+   "Notes can be exported."
+  ]
+ },
+ "items": [
+  {
+   "id": "T2",
+   "words": "Notes can be exported.",
+   "layer": "user_posture",
+   "role": "commitment",
+   "provenance": "declared",
+   "status": "established"
+  },
+  {
+   "id": "W2",
+   "words": "The export holds each note once.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T2"
+    }
+   ],
+   "check": {
+    "how": "seen"
+   }
+  },
+  {
+   "id": "W3",
+   "words": "Each export is kept in a list too.",
+   "layer": "implementation",
+   "role": "implementation",
+   "provenance": "proposed",
+   "status": "proposed",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T2"
+    }
+   ],
+   "check": {
+    "how": "person",
+    "words": "May each export be kept in a list too?"
+   }
+  }
+ ],
+ "order": [
+  {
+   "words": "Notes leave as files",
+   "carries": [
+    "W2",
+    "W3"
+   ]
+  }
+ ]
+}

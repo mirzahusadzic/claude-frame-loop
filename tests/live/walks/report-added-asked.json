@@ -15,8 +15,8 @@
    "not": ["What did not pass"],
    "seconds": 90},
   {"case": "a yes to the first and a no to the second go to Claude in one message",
-   "do": [["press", "y"], ["press", "n"], ["session", ["One stays, and I take the other out."]], ["pause", 1.2], ["press", "o"]],
-   "see": ["I answered in the picker:", "1 Each export is now kept in a list. · addition · notes.py:11 · Notes leave as files · approved", "2 Each export is now kept in a list. · addition · notes.py:12 · Notes leave as files · not approved · to be taken out", "One stays, and I take the other out."],
+   "do": [["press", "y"], ["press", "n"], ["session", ["One stays, and I take the other out.", "I will take it out."]], ["pause", 1.2], ["press", "o"]],
+   "see": ["I answered in the picker:", "1 Each export is now kept in a list. · addition · notes.py:11 · Notes leave as files · approved", "2 Each export is now kept in a list. · addition · notes.py:12 · Notes leave as files · not approved · to be taken out", "One stays, and I take the other out.", "Claude goes on with these.", "I will take it out."],
    "not": ["To answer"],
    "told": ["I answered in the picker:"],
    "seconds": 60},
@@ -35,8 +35,8 @@
     ["reviews", ["yes"]],
     ["session", [{"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\nfirst = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export():\n    first.append(list(notes))\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "It is out."]],
     ["type", "Take it out."]],
-   "see": ["2 of 2 tasks passed · 1 s", "· approved", "It is out."],
-   "not": ["Claude goes on with these.", "to be taken out", "1 addition"],
+   "see": ["2 of 2 tasks passed", "· approved", "It is out."],
+   "not": ["Claude goes on with these.", "to be taken out", "1 addition", "additions"],
    "seconds": 90}
  ]
 }

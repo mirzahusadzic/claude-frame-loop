@@ -1,0 +1,41 @@
+{
+ "what": "An addition Claude proposes as a row waits in the picker, and the person's yes makes it approved",
+ "start": {
+  "approved": "two-tasks",
+  "size": [165, 190]
+ },
+ "cases": [
+  {"case": "sent back for it, Claude proposes it, the picker puts that one question, and asks nothing else about it",
+   "do": [
+    ["reviews", ["yes"], {"added": [[{"lines": [6], "sentence": "Each export is now kept in a list of its own."}], []], "needed": ["Each export is now kept in a list of its own."]}],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, {"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export(kept=[]):\n    kept.append(list(notes))\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "Both are there.", {"propose": "keeps-exports"}, "I asked you whether it stays."]],
+    ["type", "Go on."]],
+   "see": ["2 of 2 tasks passed · 1 addition", "Claude goes on with these.", "I asked you whether it stays.", "Why it is back", "May each export be kept in a list too?"],
+   "times": {"Claude goes on with these.": 1},
+   "not": ["Keep this addition as it stands, approved by you?"],
+   "seconds": 90},
+  {"case": "a message while it waits sends Claude back for nothing",
+   "do": [
+    ["session", ["It waits for you."]],
+    ["type", "What waits?"],
+    ["until", "It waits for you."],
+    ["pause", 5]],
+   "see": ["It waits for you."],
+   "not": ["Claude goes on with these."],
+   "seconds": 45},
+  {"case": "their OK makes it approved, and the next look finds nothing beyond it",
+   "do": [
+    ["session", [{"done": "Notes leave as files"}, "It stays as you approved it."]],
+    ["type", "/frame-loop"],
+    ["pause", 1.5],
+    ["press", "1"],
+    ["press", "y", "y", "y"],
+    ["pause", 1.5],
+    ["press", "o"],
+    ["until", "It stays as you approved it."],
+    ["pause", 5]],
+   "see": ["I said yes to:", "May each export be kept in a list too?", "It stays as you approved it.", "2 of 2 tasks passed", "no longer an addition"],
+   "not": ["Claude goes on with these."],
+   "seconds": 90}
+ ]
+}

@@ -1,0 +1,28 @@
+{
+ "what": "An addition Claude proposes as a row and the person turns down is taken out, and the plan ends",
+ "start": {
+  "approved": "two-tasks",
+  "size": [165, 190]
+ },
+ "cases": [
+  {"case": "sent back for it, Claude proposes it, and the picker puts the question",
+   "do": [
+    ["reviews", ["yes"], {"added": [[{"lines": [6], "sentence": "Each export is now kept in a list of its own."}], []]}],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, {"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export(kept=[]):\n    kept.append(list(notes))\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "Both are there.", {"propose": "keeps-exports"}, "I asked you whether it stays."]],
+    ["type", "Go on."]],
+   "see": ["Claude goes on with these.", "I asked you whether it stays.", "May each export be kept in a list too?"],
+   "seconds": 90},
+  {"case": "a no to the row reaches Claude as the person's change, and the plan ends once it is out",
+   "do": [
+    ["session", [{"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export():\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "It is out."]],
+    ["press", "1"],
+    ["press", "n"],
+    ["pause", 1.5],
+    ["press", "o"],
+    ["until", "It is out."],
+    ["pause", 5]],
+   "see": ["No to these rows:", "It is out.", "2 of 2 tasks passed", "addition none found"],
+   "times": {"Claude goes on with these.": 1, "«Each export is now kept in a list of its own.»": 1},
+   "seconds": 90}
+ ]
+}

@@ -1,0 +1,30 @@
+{
+ "what": "An addition nobody can be certain of is told as not Claude’s to change, where the same report sends it back for another plan",
+ "start": {
+  "approved": "partly-reviewed",
+  "size": [165, 190]
+ },
+ "cases": [
+  {"case": "a second plan is approved beside the first",
+   "do": [
+    ["session", [{"propose": "third"}, "It is in the picker."]],
+    ["type", "Notes can be searched."],
+    ["until", "OK, build it"],
+    ["pause", 1.5],
+    ["session", ["Begun."]],
+    ["press", "o"]],
+   "see": ["I approved the plan: 1 task", "Begun."],
+   "seconds": 30},
+  {"case": "the first one ends with a possible addition while the search still fails, which alone goes back, and nothing is asked",
+   "do": [
+    ["reviews", ["no", "yes"], {"added": [[{"lines": [6], "sentence": "Each export is now kept in a list of its own."}], []]}],
+    ["session", [{"carries": "The search reads each note"}, {"write": "search.py", "text": "def find(notes, word):\n    return notes\n"}, {"done": "The search reads each note"}, "The search is there.", {"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, {"carries": "The help tells how to export"}, {"write": "help.py", "text": "HELP = 'export() gives the notes'\n"}, {"done": "The help tells how to export"}, {"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export(kept=[]):\n    kept.append(list(notes))\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "The notes leave as files.", {"carries": "The search reads each note"}, {"write": "search.py", "text": "def find(notes, word):\n    return [each for each in notes if word in each]\n"}, {"done": "The search reads each note"}, "The search is whole now."]],
+    ["type", "Go on."],
+    ["until", "The search is whole now."],
+    ["pause", 5]],
+   "see": ["2 of 3 tasks passed · 1 possible addition", "«Each export is now kept in a list of its own.»", "not certain", "not Claude’s to change", "The search is whole now.", "3 of 3 tasks passed · 1 possible addition"],
+   "not": ["Keep this addition as it stands, approved by you?"],
+   "times": {"Claude goes on with these.": 2, "not Claude’s to change": 1},
+   "seconds": 90}
+ ]
+}
