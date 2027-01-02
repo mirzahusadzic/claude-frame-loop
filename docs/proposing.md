@@ -366,6 +366,8 @@ One press builds the whole plan, and what it writes is what you were shown.
   left to review, and approving writes every row and every check at once. A piece approved with half its checks would
   pass on the half that remains.
 - **With rows marked No,** OK sends them back to the agent as your change, and builds nothing.
+- **Turned down whole, it can close by itself.** Where your No covers all that is new in a plan, it leaves the picker
+  while an addition is still to settle. With any other change in it, a moved row too, it opens again and waits for you.
 - **The agent is told.** It is told in your voice what you approved: the plan in one count, each task by its number in
   the picker, and each other question you said yes to. Where it is at work, it reads this at its next step.
 - **A plan changed under the press.** If a plan the approval would retire changes while it is written, nothing is

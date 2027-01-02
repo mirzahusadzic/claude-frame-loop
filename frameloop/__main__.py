@@ -14,7 +14,7 @@ sentence under "said", but `where`, whose folder is no sentence.
         [writes <tokens>] [usd <dollars>] [--given <seconds>]]
     python3 -m frameloop status
     python3 -m frameloop where
-    python3 -m frameloop look [--session <session id> --waiting <proposal ids>] < <the person's word>
+    python3 -m frameloop look [--session <session id> --waiting <proposal ids> [--refused <ids>]] < <their word>
     python3 -m frameloop line <session id>
     python3 -m frameloop contract check|canon <frame file>
 """
@@ -1432,6 +1432,7 @@ def line(session: str) -> int:
             "reviewers": _reviewers_told(where),
             "check": _check_said(where, held["tension"]),
             "reports": reports,
+            **({"left": True} if beyond.get("left") is True else {}),  # only while one of them is to settle
             **({"keeps": held["keeps"]} if isinstance(held.get("keeps"), str) else {}),  # only as a prompt left it
         },
         0,
@@ -1585,19 +1586,20 @@ def _ids(listed: str) -> list[str]:
 
 
 def _waits(rest: list[str]) -> Optional[tuple]:
-    """`--session <id> --waiting <ids>`, the proposals a session's picker holds as a comma list of ids, or nothing:
-    () for nothing, (session, ids) for both, None where they are not so."""
+    """`--session <id> --waiting <ids>`, the proposals a session's picker holds as a comma list of ids, `--refused` with
+    those of them the person turned down whole, or nothing: () for nothing, (session, ids, refused) for what was given,
+    None where they are not so."""
     if not rest:
         return ()
     given = dict(zip(rest[::2], rest[1::2]))
     if (
-        len(rest) != 4
-        or set(given) != {"--session", "--waiting"}
+        len(rest) != 2 * len(given)
+        or not {"--session", "--waiting"} <= set(given) <= {"--session", "--waiting", "--refused"}
         or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", given["--session"])
     ):
         return None
-    ids = _ids(given["--waiting"])
-    return (given["--session"], ids) if all(each.isdigit() for each in ids) else None
+    ids, refused = _ids(given["--waiting"]), _ids(given.get("--refused", ""))
+    return (given["--session"], ids, refused) if all(each.isdigit() for each in ids + refused) else None
 
 
 def _picked(rest: list[str]) -> Optional[tuple]:

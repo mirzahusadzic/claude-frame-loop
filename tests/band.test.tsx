@@ -182,10 +182,10 @@ const world = async ($: any, on: any, given: Given = {}) => {
       const text = seen.files[`${at}/live/${args[0]}.json`]
       if (text === undefined && given.fresh) return ok({ flags: {}, faults: [], tasks: [], ...given.fresh })
       if (text === undefined || seen.forged.includes(text)) return ok({ line: null })
-      const { line, tension, flags, alert, now, spent, units, unapproved, faults, tasks, parts, asks, reports, keeps } = JSON.parse(text) // spend as `line` says it
+      const { line, tension, flags, alert, now, spent, units, unapproved, faults, tasks, parts, asks, reports, keeps, left } = JSON.parse(text) // spend as `line` says it
       const switched = seen.check === 'on' && flags?.off ? { ...flags, off: 0 } : flags // as `line` lets the off flag go once on
       return ok({ line, tension, flags: switched ?? {}, alert: alert ?? null, now: now ?? null, spent: spent ?? '', units: units ?? UNITS, unapproved: unapproved ?? null, faults: faults ?? [], tasks: tasks ?? [], parts: parts ?? null, asks: asks ?? null, reviewers: toldOf(seen),
-        reports: (reports ?? []).filter((each: any) => each.at > seen.drawn), ...(keeps ? { keeps } : {}) })
+        reports: (reports ?? []).filter((each: any) => each.at > seen.drawn), ...(keeps ? { keeps } : {}), ...(left ? { left } : {}) })
     }
     if (verb === 'show') { // the proposal and its examination as the files hold them, with the digests they are shown by
       await given.shows?.()
@@ -3795,6 +3795,84 @@ for (const [name, end, goes] of [['refused', REFUSED, [LABELS.noTo]], ['written'
     expect(gates).toHaveLength(2)
   })
 }
+
+// A no to the one task of the open plan, with another plan behind it or none, and an addition to settle as they say it.
+const ONE = { ...QUIET, items: QUIET.items.filter((it: any) => it.owner !== 'parts' || it.words === QUIET.items[0]!.words) }
+const lived = (left: boolean, at = 9) =>
+  ({ [`${FOLDER}/live/s1.json`]: JSON.stringify({ line: 'frame-loop · checked', tension: { open: 1, fulfilled: 1 }, at, ...(left ? { left } : {}) }) })
+const allRefused = async ($: any, on: any, given: Given = {}, behind = false) => {
+  const made = await world($, on, { check: 'off', files: lived(true), ...given })
+  await made.clock.advance(1000) // the live file is read
+  await made.propose(ONE)
+  if (behind) await made.propose({ ...PLAN, place: 'web' })
+  await pressed($, 'group-work', 'key-n', 'ok')
+  return made
+}
+
+test('beside an addition to settle, a plan they said no to whole leaves with that no, and no look names it any more', async ($, on) => {
+  heardEnding(on)
+  const { seen } = await allRefused($, on)
+  expect(seen.submitted).toHaveLength(1)
+  expect(seen.submitted[0]!.split('\n')).toHaveLength(2) // the lead and the row
+  const beside = await besideOf($, seen.submitted[0]!)
+  expect(beside).toContain(closedTold('p1'))
+  for (const not of [LABELS.changeTold, LABELS.pickerNow, LABELS.unapprovedTold]) expect(beside).not.toContain(not)
+  expect(seen.logs).toContain(answered(closedTold('p1'))) // and the person reads that it does not come back
+  await $.classic.Stop(STOP as any)
+  expect(seen.lookArgs.at(-1)).toEqual(['--session', 's1', '--waiting', ''])
+  await $.command.run(typed(''))
+  expect((await peek($)).text).not.toContain(LABELS.opensAgain)
+  expect(seen.ran.filter((ran: string[]) => ran[1] === 'approve')).toEqual([])
+})
+
+test('while that no is on its way to Claude, nothing says that the plan opens again', async ($, on) => {
+  let enter = () => undefined as void
+  const { clock, seen, propose } = await world($, on, { check: 'off', files: lived(true), enters: () => new Promise<void>(done => { enter = done }) })
+  await clock.advance(1000)
+  await propose(ONE)
+  const press = pressed($, 'group-work', 'key-n', 'ok')
+  await pause(30)
+  expect((await peek($)).text).toBe(`${LABELS.name} · ${LABELS.changeSent}`)
+  enter()
+  await press
+  await pause(30)
+  expect(seen.logs).toContain(answered(closedTold('p1')))
+})
+
+test('the plan behind one that left so opens at once', async ($, on) => {
+  const { seen } = await allRefused($, on, {}, true)
+  expect((await look($)).text).toContain('add')
+  expect(await besideOf($, seen.submitted[0]!)).toContain(`${LABELS.pickerNow} ${LABELS.pickerHolds} p2`)
+  await $.classic.Stop(STOP as any)
+  expect(seen.lookArgs.at(-1)!.at(-1)).toBe('p2')
+})
+
+test('where that no never reaches Claude, the plan opens again with it, and waits as before', async ($, on) => {
+  const { seen } = await allRefused($, on, { drop: true })
+  expect([seen.submitted, seen.logs.includes(answered(closedTold('p1')))]).toEqual([[], false])
+  expect((await look($)).text).toContain(LABELS.okDecline)
+  await $.classic.Stop(STOP as any)
+  expect(seen.lookArgs.at(-1)).toEqual(['--session', 's1', '--waiting', 'p1'])
+})
+
+test('with no addition to settle it opens again, each look names it as turned down, and it leaves once a check found one', async ($, on) => {
+  heardEnding(on)
+  const { seen, clock } = await allRefused($, on, { files: lived(false) })
+  const beside = await besideOf($, seen.submitted[0]!)
+  for (const said of [LABELS.changeTold, `${LABELS.pickerHolds} p1`]) expect(beside).toContain(said)
+  await $.classic.Stop(STOP as any)
+  expect(seen.lookArgs.at(-1)).toEqual(['--session', 's1', '--waiting', 'p1', '--refused', 'p1'])
+  await $.turn.complete(ended)
+  await clock.advance(1000)
+  expect((await look($)).text).toContain(LABELS.okDecline) // the same plan, with their no
+  expect(seen.logs).not.toContain(answered(closedTold('p1')))
+  Object.assign(seen.files, lived(true, 10))
+  await clock.advance(1000)
+  expect(seen.logs).toContain(answered(closedTold('p1')))
+  await $.classic.Stop(STOP as any)
+  expect(seen.lookArgs.at(-1)).toEqual(['--session', 's1', '--waiting', ''])
+  expect((await $.prompt.submit(said('What is next?'))).context).toContain(closedTold('p1')) // Claude hears of it with their next message
+})
 
 const WORDS = 'Sort them by name.'
 // What Claude is told beside a message of theirs that the band sent, as the host raises it for that prompt.

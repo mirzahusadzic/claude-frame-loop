@@ -383,9 +383,9 @@ def witness(where: Path, word: dict, waiting: Optional[tuple] = None) -> list[st
     """The band's look: approved.json and the switch put back to the person's word as the band keeps it in the host's
     own store, wherever they say other than it. The watch's own record is never changed from the word on stdin: only a
     recorded write of the hand, or a recorded anchor's recovery, may set what counts. The look is an entry of its own,
-    which the hooks tell nothing of: the band tells it. `waiting`, where given, is (session, ids): the proposals that
-    session's picker holds, none of them approved, kept with the entry for the turn's end to read. Gives the copies put
-    back. Raises machine.Locked."""
+    which the hooks tell nothing of: the band tells it. `waiting`, where given, is (session, ids, refused): the
+    proposals that session's picker holds, none of them approved, and those of them they turned down whole, kept with
+    the entry for the turn's end to read. Gives the copies put back. Raises machine.Locked."""
     with machine._locked(where):
         found, restored = machine.copies(where), []
         for name in OWN:
@@ -409,16 +409,29 @@ def witness(where: Path, word: dict, waiting: Optional[tuple] = None) -> list[st
                 "switch": None,
                 "during": sorted(held["calls"]),
                 "at": time.time(),
-                **({"waiting": {"session": waiting[0], "ids": list(waiting[1])}} if waiting else {}),
+                **({"waiting": _waits(*waiting)} if waiting else {}),
             },
         )
         _write(where, held)
         return restored
 
 
+def _waits(session: str, ids: list, refused: list) -> dict:
+    return {"session": session, "ids": list(ids), **({"refused": list(refused)} if refused else {})}
+
+
 def waiting(where: Path, session: str) -> Optional[list[str]]:
     """The proposals the session's picker held, none of them approved, as the band's newest look for that session
     named them; None where no look the watch keeps named them, as where no band runs."""
+    return _named(where, session, "ids")
+
+
+def turned_down(where: Path, session: str) -> list[str]:
+    """Those of them the person turned down whole, as the same look named them."""
+    return _named(where, session, "refused") or []
+
+
+def _named(where: Path, session: str, key: str) -> Optional[list[str]]:
     held, how = _read(where)
     if how != "ok":
         return None
@@ -431,7 +444,7 @@ def waiting(where: Path, session: str) -> Optional[list[str]]:
             and isinstance(found, dict)
             and found.get("session") == session
         ):
-            ids = found.get("ids")
+            ids = found.get(key, [])
             return [each for each in ids if isinstance(each, str) and each.isdigit()] if isinstance(ids, list) else []
     return None
 

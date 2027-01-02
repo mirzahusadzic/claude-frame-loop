@@ -70,6 +70,36 @@ export const declinedOf = (o: Open): string[] => o.declined ?? []
 // Those OK sends back as their change: every no but the one to Git filters or to a lens asked once in a plan approved
 // elsewhere, each of which is their answer and builds the plan, or to a step the picker asks about by itself.
 export const noesOf = (o: Open): string[] => (isAsk(o.proposal) ? [] : declinedOf(o).filter(id => id !== 'g0' && id !== 'e0'))
+// Whether their noes leave nothing new in it, so nothing of it is left to approve: each task, step, part and check that
+// the plan of the frame does not hold, and the rows it would leave out, turned down by its own row, by the step's or by
+// that of each task the step is for. A risk alone builds nothing, and a new plan's path rule guards its own work alone.
+// A no to what they approved before, to leaving out words of theirs or to how a row is checked is a wish, and so is a
+// tick of theirs on a lens: with one of those it is never turned down whole.
+export const turnedDown = (o: Open): boolean => {
+  const p = o.proposal, noes = new Set(noesOf(o)), had = o.revision?.stands
+  if (!noes.size || o.lensed) return false
+  if (p.amend) return changesOf(p).every((_, n) => noes.has(`c${n}`))
+  if (p.split) return noes.has('s0')
+  const no = (n: number) => noes.has(`c${n}`) || noes.has(`w${n}`)
+  // a task that stands is asked about only where the plan would close it, which is a change too
+  const hasItem = (n: number) => !!had?.items.includes(n) && !(p.items[n]!.owner === 'parts' && p.items[n]!.ask)
+  const hasPart = (n: number, j: number) => !!had?.parts.some(([a, b]) => a === n && b === j)
+  const wish = p.found.some((_, i) => noes.has(`y${i}`)) || p.holds.some((_, i) => noes.has(`h${i}`) && !!had?.holds.includes(i))
+    || p.items.some((it, n) => (no(n) && hasItem(n)) || it.parts.some((part, j) => noes.has(`c${n}p${j}`) && (part.kind === 'read' || hasPart(n, j))))
+  if (wish) return false
+  const tasks = new Map(p.items.flatMap((it, n) => (it.owner === 'parts' ? [[it.lid, n] as const] : [])))
+  const down = p.items.map((it, n) => {
+    const of = it.owner === 'parts' ? [] : it.under.flatMap(id => tasks.get(id) ?? [])
+    return no(n) || (of.length > 0 && of.every(no))
+  })
+  const ofPart = (n: number, j: number) => down[n]! || noes.has(`c${n}p${j}`) || p.items[n]!.parts[j]!.kind === 'risk'
+  const ofHold = (i: number) => noes.has(`h${i}`)
+    || (p.holds[i]!.piece ? p.items.some((it, n) => down[n] && it.words === p.holds[i]!.piece) : !o.revision)
+  // a step goes with its rows and checks, each new where the step is
+  return p.items.every((it, n) => (it.owner !== 'parts' || hasItem(n) || down[n]!) && it.parts.every((_, j) => hasPart(n, j) || ofPart(n, j)))
+    && p.holds.every((_, i) => had?.holds.includes(i) || ofHold(i))
+    && (!o.leaves?.length || noes.has('l0'))
+}
 // The checks an amend changes: none in a state from before one could hold several, which its next look draws anew.
 export const changesOf = (p: Proposal): Change[] => p.amend?.changes ?? []
 // Whether a no to the row is an answer, which the approval carries out and the session is not told.

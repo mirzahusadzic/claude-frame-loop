@@ -18,8 +18,10 @@ export type Found = { lid: string; words: string; declared: boolean; rested: boo
 // touch. `piece`, the piece a command checks; `joins`, for a contract, its provider and dependents.
 export type Hold = { words: string; detail: string; byCommand: boolean; piece: string; joins?: { provider: string; dependents: string[] } }
 // A plan laid out again, as `show` answers it: `before` each check its plan held, and `counts` the tasks and commands
-// it adds, revises and carries, each as [tasks, commands].
-export type Revision = { before: Hold[]; counts: { new: [number, number]; revised: [number, number]; carried: [number, number] } }
+// it adds, revises and carries, each as [tasks, commands]. `stands`, what of it the plan of the frame holds already, by
+// its place among the proposal's items and holds, a part as its step and its place there; none where nothing says.
+export type Stands = { items: number[]; parts: [number, number][]; holds: number[] }
+export type Revision = { before: Hold[]; counts: { new: [number, number]; revised: [number, number]; carried: [number, number] }; stands?: Stands }
 export type Proposal = {
   id: string
   kind: string
@@ -98,6 +100,9 @@ export type Open = {
   changing: string
   typed: string
   changed: string
+  over?: true // beside `changed`, where their noes left nothing new in it and an addition is to settle: it leaves with them
+  refused?: string[] // the noes that left nothing new in it, as they went out; it stands turned down while they do
+  lensed?: true // they ticked a lens in it, or in the one whose place it took
   details: string
   help: boolean
   helpAt?: number // the page of that list shown, from 0, where the pane is too short for it all

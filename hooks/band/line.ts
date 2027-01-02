@@ -25,6 +25,7 @@ export type Line = {
   faults: string[] // each standing fault's line, in the one shape, for /frame-loop while it stands
   tasks: string[] // each open task of the person's, then each addition that stands, as the block lists them, for /frame-loop
   added: string[] // how many additions stand, in the block's own words, for its first line; empty where none does
+  left: boolean // whether one of them, or a look that gave no answer, is still to settle
   reports: { said: string; at: number }[] // what each check ended with, not drawn yet, and when it was told
   asks: string // the proposal the picker opens by itself to ask about, by its id; '' where there is nothing to ask
   reviewers: string[] // who the person chose to review, by the lenses each has, who gets the code and who is billed; none where the default reviews
@@ -80,7 +81,7 @@ const whoOf = (who: { lenses?: unknown; said: string }): string =>
 export const lineOf = (text: string): Line => {
   let v: {
     line?: unknown; tension?: Record<string, unknown>; flags?: Record<string, unknown>; alert?: unknown; now?: unknown; spent?: unknown
-    units?: unknown; unapproved?: unknown; parts?: Record<string, unknown>; faults?: unknown; tasks?: unknown; added?: unknown; check?: unknown; reviewers?: unknown; asks?: unknown; reports?: unknown
+    units?: unknown; unapproved?: unknown; parts?: Record<string, unknown>; faults?: unknown; tasks?: unknown; added?: unknown; left?: unknown; check?: unknown; reviewers?: unknown; asks?: unknown; reports?: unknown
   } = {}
   try {
     v = JSON.parse(text) ?? {}
@@ -97,7 +98,7 @@ export const lineOf = (text: string): Line => {
     plan: v.parts !== null && typeof v.parts === 'object', check: typeof v.check === 'boolean' ? v.check : null,
     faults: Array.isArray(v.faults) ? v.faults.filter((x): x is string => typeof x === 'string').map(shownLines) : [], // a row a line
     tasks: Array.isArray(v.tasks) ? v.tasks.filter((x): x is string => typeof x === 'string').map(shown) : [],
-    added: Array.isArray(v.added) ? v.added.filter((x): x is string => typeof x === 'string').map(shown) : [],
+    added: Array.isArray(v.added) ? v.added.filter((x): x is string => typeof x === 'string').map(shown) : [], left: v.left === true,
     reports: Array.isArray(v.reports) ? v.reports.filter(r => typeof r?.said === 'string' && Number.isFinite(r?.at)) : [],
     asks: typeof v.asks === 'string' && isPlain(v.asks) ? v.asks : '',
     reviewers: Array.isArray(v.reviewers) ? v.reviewers.filter(who => typeof who?.said === 'string').map(whoOf) : [],

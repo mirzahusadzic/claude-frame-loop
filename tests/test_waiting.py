@@ -159,10 +159,17 @@ class WaitingTests(unittest.TestCase):
             ["--session", "../s", "--waiting", "4"],
             ["--session", "s"],
             ["--session", "s", "--waiting", "4", "--waiting", "5"],
+            ["--session", "s", "--refused", "4"],
+            ["--session", "s", "--waiting", "4", "--refused", "four"],
+            ["--session", "s", "--waiting", "4", "--other", "4"],
         ):
             with self.subTest(rest=rest):
                 self.assertEqual(self.scene.by_hand("look", *rest, given=word)[0], 2)
-        self.assertEqual(self.scene.by_hand("look", "--session", "s", "--waiting", "4,5", given=word)[0], 0)
+        for more, refused in ((), []), (("--refused", "5"), ["5"]), (("--refused", ""), []):  # the newest look counts
+            self.assertEqual(self.scene.by_hand("look", "--session", "s", "--waiting", "4,5", *more, given=word)[0], 0)
+            named = [told(self.scene.where, "s") for told in (watch.waiting, watch.turned_down)]
+            self.assertEqual(named, [["4", "5"], refused])
+        self.assertEqual(watch.turned_down(self.scene.where, "another"), [])
         self.assertEqual(self.scene.by_hand("look", given=word)[0], 0)
 
 

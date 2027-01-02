@@ -118,6 +118,7 @@ class LeftTests(Case):
         made(scene, (STEP, "search.js", SAVING))
         held, block = back(scene)
         self.assertEqual((held, beyond(block), closes(scene)), (False, [f"{SAVED} · not certain"], True))
+        self.assertNotIn("left", scene.by_hand("line", scene.session)[1])  # nor does it end a plan they turned down
         self.assertTrue(ready(scene))
 
     def test_with_scope_off_or_the_check_off_nothing_is_held(self):  # case 15

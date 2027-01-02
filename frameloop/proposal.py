@@ -17,7 +17,7 @@ import json
 import re
 import time
 from pathlib import Path
-from typing import Iterator, NamedTuple, Optional
+from typing import Callable, Iterator, NamedTuple, Optional
 
 from frameloop import approval, claims, host, ledger, machine, words
 
@@ -1103,8 +1103,9 @@ def revision(project: Path, proposal: dict) -> Optional[dict]:
     """What a plan laid out again changes, as the picker marks its checks and counts in its title: `before`, each check
     of the plan as the frame holds it now; and `counts`, the tasks and commands it adds, revises and carries, each as
     [tasks, commands] under `new`, `revised` and `carried`. A task, or an extra, is compared by its words with every
-    step that serves it, those steps' rows and their commands; a command by its words. None for a new plan, a close,
-    a take-on or an amend, which lays out no plan again. Display alone: the writer reads none."""
+    step that serves it, those steps' rows and their commands; a command by its words. And `stands`, what of it the
+    plan holds already (`_stands`). None for a new plan, a close, a take-on or an amend, which lays out no plan again.
+    Display alone: the writer reads none."""
     if proposal.get("kind") in (CLOSE, TAKE) or proposal.get("reason") is None or proposal.get("plan") is None:
         return None
     place, plan = proposal["place"], proposal["plan"]
@@ -1121,21 +1122,55 @@ def revision(project: Path, proposal: dict) -> Optional[dict]:
     held, now = ([each for each in frame["holds"] if "command" in each] for frame in (base, after))
     for each, prior in zip(now, _prior(held, now, ("words",))):
         counts["new" if prior is None else "carried" if prior == each else "revised"][1] += 1
-    return {"before": [_bare_of(each) for each in base["holds"]], "counts": counts}
+    return {
+        "before": [_bare_of(each) for each in base["holds"]],
+        "counts": counts,
+        "stands": _stands(base, after, proposal),
+    }
+
+
+def _serving(frame: dict) -> Callable:
+    """Of one plan's frame, for the id of a row, part or check, the words of each task it serves at any depth."""
+    reached = ledger.reach(frame)
+    tasks = [each for each in frame["claims"] if each["owner"] == "parts" and each["narrows"] is None]
+    named = {(each.get(LEDGER) or {}).get("id"): each["words"] for each in tasks}
+    return lambda ident: {named[at] for at in reached.get(ident, ()) if at in named}
+
+
+def _stands(base: dict, after: dict, proposal: dict) -> dict:
+    """What of a plan laid out again the plan's frame holds already, each by its place in the proposal: under `items`
+    the tasks and steps, under `parts` each as its step and its place in that, under `holds` the checks. A part or a
+    check stands only in the same step, for the same tasks and by the same check, so one that was moved does not. By it
+    the picker knows whether the person's noes leave anything new, and lets go of no change they never answered."""
+
+    def parts(step: dict, serves: Callable) -> list:
+        held = (step.get(LEDGER) or {}).get("parts") or []
+        return [(step["words"], each["words"], each.get("check"), serves(each["id"])) for each in held]
+
+    def check(hold: dict, serves: Callable) -> tuple:
+        runs = [hold.get(key) for key in ("words", "piece", "command", "untouched", "contract")]
+        return (*runs, serves((hold.get(LEDGER) or {}).get("id")))
+
+    was, now = _serving(base), _serving(after)
+    steps = [each for each in base["claims"] if each["narrows"] is None]
+    rows = [(each["owner"], each["words"]) for each in steps]
+    held = [part for each in steps for part in parts(each, was)]
+    checks = [check(each, was) for each in base["holds"]]
+    items = list(enumerate(proposal["items"]))
+    return {
+        "items": [n for n, each in items if (each["owner"], each["words"]) in rows],
+        "parts": [[n, j] for n, each in items for j, part in enumerate(parts(each, now)) if part in held],
+        "holds": [n for n, each in enumerate(proposal["holds"]) if check(each, now) in checks],
+    }
 
 
 def _scopes(frame: dict) -> dict:
     """Each task and extra of one plan's frame by its words, with all that serves it, as a revision is counted by: its
     own row, then of each step the rows and commands that reach it, in no order. A step that serves two tasks stands in
     both by its words, each with its own."""
-    reached = ledger.reach(frame)
+    serves = _serving(frame)
     tasks = [each for each in frame["claims"] if each["owner"] == "parts" and each["narrows"] is None]
-    named = {(each.get(LEDGER) or {}).get("id"): each["words"] for each in tasks}
     scopes = {each["words"]: [_bare_of(each)] for each in tasks}
-
-    def serves(ident) -> set:
-        return {named[at] for at in reached.get(ident, ()) if at in named}
-
     for claim in frame["claims"]:
         if claim["narrows"] is not None or claim["owner"] != "work":
             continue

@@ -1,0 +1,37 @@
+{
+ "what": "A plan the person turned down whole before any addition was found keeps none back: the check that finds the first sends it back, the plan leaves the picker, and the addition is asked about",
+ "start": {
+  "approved": "two-tasks",
+  "size": [165, 190]
+ },
+ "cases": [
+  {"case": "Claude proposes one more row, and the person says no to it",
+   "do": [
+    ["reviews", ["yes"], {"added": [[{"lines": [6], "sentence": "Each export is now printed too."}]]}],
+    ["session", [{"propose": "keeps-exports"}, "I asked you whether it is to be there."]],
+    ["type", "Propose what else may be kept."],
+    ["until", "May each export be kept in a list too?"],
+    ["pause", 1.5],
+    ["session", ["I leave it out."]],
+    ["press", "1"],
+    ["press", "n"],
+    ["pause", 1.5],
+    ["press", "o"],
+    ["until", "I leave it out."],
+    ["pause", 4]
+   ],
+   "see": ["No to these rows:", "I leave it out.", "May each export be kept in a list too?"],
+   "not": ["proposal 2: closed"],
+   "seconds": 90},
+  {"case": "the work then holds an addition: it goes back all the same, and the plan they refused gives its place to the question",
+   "do": [
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, {"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export():\n    print(notes)\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "Both are there.", "I leave it as it is."]],
+    ["press", "Escape"],
+    ["type", "Go on."],
+    ["until", "I leave it as it is."],
+    ["pause", 4]
+   ],
+   "see": ["Both are there.", "addition «Each export is now printed too.»", "Claude goes on with these.", "proposal 2: closed · nothing written", "I leave it as it is.", "Keep this addition as it stands, approved by you?"],
+   "seconds": 120}
+ ]
+}

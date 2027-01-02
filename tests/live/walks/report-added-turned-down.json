@@ -1,5 +1,5 @@
 {
- "what": "An addition Claude proposes as a row and the person turns down is taken out, and the plan ends",
+ "what": "An addition Claude proposes as a row and the person turns down leaves the picker with that no, so what comes after it is sent back and asked about",
  "start": {
   "approved": "two-tasks",
   "size": [165, 190]
@@ -7,22 +7,36 @@
  "cases": [
   {"case": "sent back for it, Claude proposes it, and the picker puts the question",
    "do": [
-    ["reviews", ["yes"], {"added": [[{"lines": [6], "sentence": "Each export is now kept in a list of its own."}], []]}],
+    ["reviews", ["yes"], {"added": [[{"lines": [6], "sentence": "Each export is now kept in a list of its own."}], [{"lines": [6], "sentence": "Each export is now printed too."}], []]}],
     ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, {"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export(kept=[]):\n    kept.append(list(notes))\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "Both are there.", {"propose": "keeps-exports"}, "I asked you whether it stays."]],
     ["type", "Go on."]],
    "see": ["Claude goes on with these.", "I asked you whether it stays.", "May each export be kept in a list too?"],
    "seconds": 90},
-  {"case": "a no to the row reaches Claude as the person's change, and the plan ends once it is out",
+  {"case": "the no takes the proposal with it, so what Claude writes in its place goes back, and the plan ends once that is out",
    "do": [
-    ["session", [{"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export():\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "It is out."]],
+    ["session", [{"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export():\n    print(notes)\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "It prints them now.", {"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export():\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "It is out."]],
     ["press", "1"],
     ["press", "n"],
     ["pause", 1.5],
     ["press", "o"],
     ["until", "It is out."],
     ["pause", 5]],
-   "see": ["No to these rows:", "It is out.", "2 of 2 tasks passed", "addition none found"],
-   "times": {"Claude goes on with these.": 1, "«Each export is now kept in a list of its own.»": 1},
+   "see": ["No to these rows:", "proposal 2: closed \u00b7 nothing written", "It prints them now.", "addition \u00abEach export is now printed too.\u00bb", "Claude goes on with these.", "It is out.", "2 of 2 tasks passed", "addition none found"],
+   "not": ["not approved"],
+   "seconds": 120},
+  {"case": "nor does it hold back what the next plan adds: that goes back too, and is asked about where Claude leaves it",
+   "do": [
+    ["reviews", ["yes"], {"added": [[{"lines": [2], "sentence": "Each search is now printed too."}]]}],
+    ["session", [{"propose": "third"}, "It is in the picker."]],
+    ["type", "Notes can be searched."],
+    ["until", "OK, build it"],
+    ["pause", 1.5],
+    ["session", [{"carries": "The search reads each note"}, {"write": "search.py", "text": "def find(notes, word):\n    print(word)\n    return [each for each in notes if word in each]\n"}, {"done": "The search reads each note"}, "The search is there.", "I leave it as it is."]],
+    ["press", "o"],
+    ["until", "I leave it as it is."],
+    ["pause", 3]],
+   "see": ["I approved the plan: 1 task", "1 of 1 task passed \u00b7 1 addition", "addition \u00abEach search is now printed too.\u00bb", "Claude goes on with these.", "I leave it as it is.", "Keep this addition as it stands, approved by you?"],
+   "not": ["not approved"],
    "seconds": 90}
  ]
 }

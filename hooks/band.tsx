@@ -6,11 +6,11 @@ import { againOf, sentMore, okPressed, okWritten, argvOf, whyOf, keepsAt, parsed
 import type { Proposed, Ran, Word } from './band/frameloop'
 import { AMEND_SCHEMA, LABELS, SCHEMA } from './band/labels'
 import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, completions, hung, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restTail, waitingRows, type Line } from './band/line'
-import { approvedTold, askHeld, changeTold, closedTold, elsewhere, EMPTY, held, inFront, INPUT, isWriting, paneKey, pickerLine, pickerOf, pickerTold, replacedTold, stepOf, withdrawable } from './band/picker'
+import { approvedTold, askHeld, changeTold, closedTold, elsewhere, EMPTY, held, inFront, INPUT, isWriting, paneKey, pickerLine, pickerOf, pickerTold, refusedIn, replacedTold, stepOf, withdrawable } from './band/picker'
 import type { Effect, Event } from './band/picker'
 import { across, listed as listOpen, nowOf, pressed, refusedOf, renewed, savedOf, saves, settingsOf, settingsRows, settingsScreen, UNASKED, verbFor, waited, waitsIn } from './band/settings'
 import type { Line as SettingsLine, Press } from './band/settings'
-import { closingOf, fit, heightOf, helpLines, helpNext, keyText, MAX_WIDTH, pageTo, paneScreen, screen, shown, stopsOf } from './band/view'
+import { closingOf, fit, heightOf, helpLines, helpNext, keyText, MAX_WIDTH, pageTo, paneScreen, screen, shown, stopsOf, turnedDown } from './band/view'
 import type { Screen, ScreenLine, Seg } from './band/view'
 import { answeredBy, keyOf, oneAtATime, untilWritten, verbOf, without } from './band/waits'
 import type { Answer, Laid, Lens, Open, Picker, Place, Seat, Sent } from '../types'
@@ -434,14 +434,15 @@ const firstWord = async ($: $, at = folder, root = rootAt): Promise<Word | Ran> 
   return taken
 }
 // Each look also names the proposals the picker holds, none of them approved, so the turn's end can tell work done
-// while one waits.
+// while one waits, and the one they turned down whole, which keeps no addition back.
 const LOOK_TRIES = 5 // a look the watch's lock refused, asked again so many times
 const LOOK_WAIT = 200 // milliseconds apart
 const LOOK_MS = 5000 // and how long one may take: their message waits for it, and it answers in well under a second
 const look = async ($: $): Promise<string> => inTurn(async () => ((await here($)) && !(folder in unsure) ? lookNow($) : ''))
 const lookNow = async ($: $, at = placeNow()): Promise<string> => {
   const session = await $.session.id()
-  const waiting = isPlain(session) ? ['--session', session, '--waiting', held(pickerOf(await read($, picker), at)).join(',')] : []
+  const now = pickerOf(await read($, picker), at), refused = refusedIn(now)
+  const waiting = isPlain(session) ? ['--session', session, '--waiting', held(now).join(','), ...(refused ? ['--refused', refused] : [])] : []
   const once = async (word: Word | Ran) => ('exitCode' in word ? word : run($, 'look', waiting, LOOK_MS, JSON.stringify(word), at.root))
   let ran = await once(await wordHeld($, at.folder, at.root))
   for (let n = 1; lockedOf(ran) && n < LOOK_TRIES; n++) { // a hook's write holds the lock a moment: asked again
@@ -926,15 +927,21 @@ const requested = async ($: $, text: string) => {
 const sent = async ($: $, text: string, of: Place, to: Open | null) =>
   void (await update($, since, all => ({ ...all, [of.folder]: sentMore(all[of.folder], text, to?.proposal.plan ?? '') })))
 // OK with rows marked no: their noes go as their own change to the whole proposal, read bare, as a typed change goes,
-// and the picker closes while the session answers it; one that never entered opens the picker again at once.
+// and the picker closes while the session answers it; one that never entered opens the picker again at once. Where they
+// leave nothing new in it while an addition is to settle, it is let go with them, as it would keep that one back.
 const sendDeclined = async ($: $, text: string, of: Place, wrote?: () => void) => {
   const o = pickerOf(await read($, picker), of).open
   if (!o || o.changed) return
-  const told = changeTold(o, true)
+  const over = lineOf(await read($, live)).left && turnedDown(o)
+  const told = over ? [closedTold(o.id)] : changeTold(o, true)
   await sent($, text, of, o)
-  await dispatch($, { type: 'changed', text, noes: true }, of)
+  await dispatch($, { type: 'changed', text, noes: true, ...(over ? { over } : {}) }, of)
   pendingChange = { text, told: [...told, ...(await toldNow($))] } // taken by the classic prompt event of this text, once
-  if (await submitted($, sentNow(text, true), wrote).catch(() => false)) return taken($)
+  if (await submitted($, sentNow(text, true), wrote).catch(() => false)) {
+    if (over) $.ui.log(answered(closedTold(o.id)))
+    await dispatch($, { type: 'over', id: o.id }, of)
+    return taken($)
+  }
   pendingChange = null
   await dispatch($, { type: 'reopen' }, of)
 }
@@ -1046,6 +1053,13 @@ const askedOf = async ($: $, id: string) => {
   if (got) await dispatch($, { type: 'proposed', ...got }, s.at)
   else lastLive = ASK_AGAIN
 }
+// A proposal they turned down whole, let go once a check found an addition to settle.
+const letGo = async ($: $) => {
+  const s = await read($, picker), id = refusedIn(s)
+  if (!id || s.open!.changed) return
+  await dispatch($, { type: 'over', id, left: true }, s.at)
+  $.ui.log(answered(closedTold(id)))
+}
 const tick = async ($: $) => {
   if (!(await here($))) return
   const id = await $.session.id()
@@ -1064,6 +1078,7 @@ const tick = async ($: $) => {
   }
   await closeInFront($)
   const l = lineOf(await read($, live))
+  if (l.left) await letGo($)
   const { open, at } = await read($, picker)
   if (l.now) {
     const now = await seconds($)
@@ -1708,7 +1723,7 @@ export const register: Register = on => {
       const opens = o.aside ? LABELS.opens : placed === 'undrawn' ? LABELS.opens : placed === 'unheld' ? LABELS.answers : away
       const ask = isAsk(o.proposal) // their words on a step may leave nothing to ask, so nothing is said to come back
       const line = o.changed && o.sends ? `${LABELS.name} · ${LABELS.writing}` // their words go out once that write ends
-        : o.changed ? [LABELS.name, LABELS.changeSent, ...(ask ? [] : [LABELS.opensAgain])].join(' · ')
+        : o.changed ? [LABELS.name, LABELS.changeSent, ...(ask || o.over ? [] : [LABELS.opensAgain])].join(' · ')
         : opens && (o.given || o.tried?.late) ? `${LABELS.name} · ${o.tried?.late ? LABELS.writing : LABELS.okGiven}` : opens ? `${LABELS.name} · ${ask ? LABELS.asks : LABELS.waiting} · ${opens}` : ''
       const warned = unapproved || (w ? shown(w) : '') || alert
       const rows = waitingRows(l, at, warned, line)

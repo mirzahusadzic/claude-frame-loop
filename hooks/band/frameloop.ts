@@ -64,9 +64,9 @@ const ticksOf = (o: Open): string[] => {
 // A proposal as `show` answers it, with the digest it was shown by, the switch of the check as it read it, and each
 // question of a plan the person already said yes to, by its part's words and the question; null where it was not.
 // `revision`: for a plan laid out again, the checks its plan held before, read as a proposal's are, and the tasks and
-// commands it adds, revises and carries, each as [tasks, commands]; `full`: why it cannot be approved while as
-// many plans are open as there may be, '' where it can; `blocking`: then each row still open in those plans, by which a
-// close can make room; `filters`: each Git filter they never answered for;
+// commands it adds, revises and carries, each as [tasks, commands], and what of it that plan holds already; `full`: why
+// it cannot be approved while as many plans are open as there may be, '' where it can; `blocking`: then each row still
+// open in those plans, by which a close can make room; `filters`: each Git filter they never answered for;
 // `lenses`: what its reviews may look for, each ticked or not, with who reviews it; none where the plan offers none;
 // `ticked`: what the picker says of the calls those take; `sieve`: the request it answers with the sieve under it, which
 // a change to it is sent with, '' for a proposal no sieve sorted
@@ -76,8 +76,9 @@ const pair = (x: unknown): [number, number] => [count(list(x)[0]), count(list(x)
 export const revisionOf = (x: unknown): Revision | undefined => {
   if (x === null || typeof x !== 'object' || Array.isArray(x)) return undefined
   const v = x as Record<string, unknown>
-  const c = obj(v.counts)
-  return { before: list(v.before).map(holdOf), counts: { new: pair(c.new), revised: pair(c.revised), carried: pair(c.carried) } }
+  const c = obj(v.counts), s = v.stands === undefined ? undefined : obj(v.stands)
+  return { before: list(v.before).map(holdOf), counts: { new: pair(c.new), revised: pair(c.revised), carried: pair(c.carried) },
+    ...(s ? { stands: { items: list(s.items).map(count), parts: list(s.parts).map(pair), holds: list(s.holds).map(count) } } : {}) }
 }
 export const settledOf = (x: unknown): string[] =>
   list(x).filter((pair): pair is [string, string] => Array.isArray(pair) && pair.length === 2 && pair.every(each => typeof each === 'string'))
@@ -224,7 +225,7 @@ export const lineOfRan = (ran: Ran): string => {
   return ran.exitCode === 0 && typeof out?.line === 'string' && out.tension !== null && typeof out?.tension === 'object'
     ? JSON.stringify({ line: out.line, tension: out.tension, flags: out.flags ?? {}, alert: out.alert ?? null, now: out.now ?? null, spent: out.spent ?? '',
       units: out.units ?? null, unapproved: out.unapproved ?? null, parts: out.parts ?? null, faults: out.faults ?? [],
-      tasks: out.tasks ?? [], added: out.added ?? [], check: typeof out.check === 'boolean' ? out.check : null, reviewers: out.reviewers ?? [], asks: out.asks ?? null,
+      tasks: out.tasks ?? [], added: out.added ?? [], ...(out.left === true ? { left: true } : {}), check: typeof out.check === 'boolean' ? out.check : null, reviewers: out.reviewers ?? [], asks: out.asks ?? null,
       reports: out.reports ?? [] })
     : ''
 }

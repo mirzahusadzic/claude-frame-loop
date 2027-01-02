@@ -2,6 +2,7 @@
 has the agent take it out. So is a look for them that gave no answer, which the person may do without. The reviewer's
 answers are written down here, so these tests hold what is asked and what an answer does, not how often one is right."""
 
+import json
 import unittest
 from unittest import mock
 
@@ -14,7 +15,7 @@ from test_addition_goes_back import asked_rows, back, closes, seen_now, sent
 from test_additions_told import SAVED, approve, beyond
 from test_settled_by_you import answered, asks
 
-from frameloop import added, hooks, proposal, settle, words
+from frameloop import added, hooks, machine, proposal, settle, words
 
 TWICE = SAVING.replace("  return", "  localStorage.setItem('again', word);\n  return")
 MORE = TWICE.replace("  return", "  localStorage.setItem('n', 1);\n  return")
@@ -205,6 +206,41 @@ class ProposedTests(Case):
         scene.hook("UserPromptSubmit", prompt="No, it saves nothing.")
         held, block = back(scene, (STEP, "search.js", CLEAN))
         self.assertEqual((held, closes(scene), asks(scene)), (False, True, []), block)
+
+    def looked(self, scene, refused="") -> dict:
+        """The band's look while the picker holds a proposal, turned down whole or not, and what it then draws."""
+        also = ("--refused", refused) if refused else ()
+        look = ("look", "--session", scene.session, "--waiting", "7", *also)
+        code, answer = scene.by_hand(*look, given=json.dumps(machine.copies(scene.where)))
+        self.assertEqual(code, 0, answer)
+        return scene.by_hand("line", scene.session)[1]
+
+    def test_one_turned_down_whole_keeps_no_addition_back(self):  # case 5h
+        by_rule(self)
+        scene = laid(self, [R], [(STEP, ["R1"])])
+        self.assertNotIn("left", self.looked(scene, "7"))
+        held, block = back(scene, (STEP, "search.js", SAVING))  # the check that finds the first
+        self.assertEqual((held, [kind for kind, _ in sent(scene)], asks(scene)), (True, ["addition"], []), block)
+        self.assertIs(self.looked(scene, "7").get("left"), True)  # by this the picker lets go of it
+        self.assertEqual((back(scene, stop_hook_active=True)[0], asks(scene)), (False, asked(2)))
+        scene.hook("UserPromptSubmit", prompt="Take it out.")
+        self.looked(scene, "7")
+        self.assertEqual((back(scene, (STEP, "search.js", CLEAN))[0], closes(scene)), (False, True))
+        self.assertNotIn("left", self.looked(scene, "7"))
+
+    def test_one_that_still_waits_for_an_answer_keeps_it_back_as_ever(self):
+        by_rule(self)
+        scene = laid(self, [R], [(STEP, ["R1"])])
+        self.looked(scene)
+        self.assertEqual((back(scene, (STEP, "search.js", SAVING))[0], asks(scene)), (False, []))
+        self.assertIs(self.looked(scene).get("left"), True)
+        self.assertEqual((back(scene, stop_hook_active=True)[0], asks(scene)), (False, []))
+
+    def test_beside_work_that_failed_alone_one_turned_down_waits_as_it_did(self):
+        scene = laid(self, [R], [(STEP, ["R1"])])
+        answers(scene, "no")
+        self.looked(scene, "7")
+        self.assertEqual((back(scene, (STEP, "search.js", CLEAN))[0], asks(scene)), (False, []))
 
 
 class TriesTests(Case):

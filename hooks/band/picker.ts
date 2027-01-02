@@ -16,7 +16,7 @@
 import type { About, Group, Lens, Open, Picker, Place, Proposal } from '../../types'
 import { approveArgs, isAsk, lensesOn } from './frameloop'
 import { LABELS } from './labels'
-import { answerKey, bare, changesOf, declinedOf, firstCursor, firstGroup, groupOf, groupRows, groupsOf, INPUT, isAnswer, isOffered, noesOf, openCursor, rowsOf, shown, stopsOf, toReview } from './view'
+import { answerKey, bare, changesOf, declinedOf, firstCursor, firstGroup, groupOf, groupRows, groupsOf, INPUT, isAnswer, isOffered, noesOf, openCursor, rowsOf, shown, stopsOf, toReview, turnedDown } from './view'
 import type { RowView } from './view'
 
 type Shown = { id: string; proposal: Proposal; shown: string; check: 'on' | 'off'; settled?: string[]; leaves?: string[]; full?: string; blocking?: string[]; filters?: string[]; lenses?: Lens[]; ticked?: Open['ticked']; sieve?: string; revision?: Open['revision'] }
@@ -34,8 +34,10 @@ export type Event =
   | { type: 'blurred' } // the keyboard left the pane with the line open: the line closes, nothing sent, the keys left be
   | { type: 'typed'; text: string } // their words in the line as they type them, as the host tells each change
   | { type: 'submit'; text: string } // enter in the line: empty confirms or closes; words are their change
-  | { type: 'changed'; text: string; noes?: true } // a line they sent at the host's prompt while the picker was open: their
-  // change; `noes`, those an OK sent, which count too where they closed the picker since
+  | { type: 'changed'; text: string; noes?: true; over?: true } // a line they sent at the host's prompt while the picker was
+  // open: their change; `noes`, those an OK sent, which count too where they closed the picker since; `over`, where it
+  // is let go as those go out
+  | { type: 'over'; id: string; left?: true } // those noes reached the session; `left`, an addition is to settle since
   | { type: 'reopen' } // the session's turn after their change ended with no new proposal, or their line never entered
   | { type: 'withdrawn'; id: string; mark: string } // the session withdraws this one, at the message it gives back (`markOf`)
   | { type: 'none' } // a key of the picker's that does nothing as it stands
@@ -154,7 +156,7 @@ const opened = (e: Shown, previous?: Open): Open => {
   }
   const answered = previous && sameAmend(previous.proposal, o.proposal) ? previous.answered : keptAnswers(o)
   const said = { ...o, answered, ...(previous ? { declined: keptNoes(previous, o) } : {}), ...(previous?.sends ? { sends: previous.sends } : {}),
-    ...(previous?.follows ? { follows: previous.follows } : {}) }
+    ...(previous?.follows ? { follows: previous.follows } : {}), ...(previous?.lensed ? { lensed: true as const } : {}) }
   const group = firstGroup(said)
   return { ...said, group, cursor: openCursor({ ...said, group }) }
 }
@@ -223,9 +225,14 @@ const arrived = (s: Picker, at: Place): Picker => {
 const wordsWait = (o: Open): boolean => !!o.sends && o.sends !== 'noes'
 // A main turn ended: the change the session was to answer stands no more, in any project; but their words on a step asked
 // about, which its check answers.
+const reopened = ({ over: _, ...o }: Open): Open => ({ ...o, changed: '' })
+// The open proposal the person turned down whole, by its id: their noes went out, and they answered nothing in it anew.
+// It opens again like any other, and is let go once an addition is to settle, which it would keep back.
+export const refusedIn = ({ open: o }: Picker): string =>
+  o?.refused && !o.changing && String(o.refused) === String(declinedOf(o)) && turnedDown(o) ? o.id : ''
 const turned = (s: Picker): Picker => {
   const away = s.away && { away: Object.fromEntries(Object.entries(s.away).map(([folder, one]) => [folder, turned(one)])) }
-  return { ...s, ...away, closing: '', open: s.open && (isAsk(s.open.proposal) || wordsWait(s.open) ? s.open : { ...s.open, changed: '' }) }
+  return { ...s, ...away, closing: '', open: s.open && (isAsk(s.open.proposal) || wordsWait(s.open) ? s.open : reopened(s.open)) }
 }
 // The picker of one project, in hand or put away.
 export const pickerOf = (s: Picker, at?: Place): Picker =>
@@ -398,7 +405,7 @@ const stepped = (s: Picker, e: Event): Step => {
       // `show` answers what the plan revises, so none given is none: what was shown before is dropped, never kept stale
       const next: Open = { ...o, proposal: e.proposal, shown: e.shown, check: e.check, settled: e.settled ?? o.settled, leaves: e.leaves ?? o.leaves, full: e.full ?? o.full, blocking: e.blocking ?? o.blocking, filters: e.filters ?? o.filters, lenses: e.lenses ? ticksKept(e.lenses, o.lenses) : o.lenses, ticked: e.ticked ?? o.ticked, sieve: e.sieve ?? o.sieve, revision: e.revision }
       if (other) {
-        const fresh = { ...next, kept: next.proposal.amend || o.proposal.amend ? [] : next.kept, declined: keptNoes(o, next), answered: [], changing: '', typed: '', details: '' }
+        const fresh = { ...next, kept: next.proposal.amend || o.proposal.amend ? [] : next.kept, declined: keptNoes(o, next), refused: [], answered: [], changing: '', typed: '', details: '' }
         const answered = keptAnswers(fresh)
         const group = firstGroup({ ...fresh, answered })
         return set({ ...fresh, answered, group, cursor: openCursor({ ...fresh, answered, group }) }, [{ kind: 'focus' }])
@@ -466,10 +473,15 @@ const stepped = (s: Picker, e: Event): Step => {
         return set(shut(o), [{ kind: 'focus' }])
       }
     case 'changed': // their change, to the row they chose or to the whole: closed while the session answers it
-      if (e.noes) return o.changed ? same_ : set({ changed: e.text, changing: '', typed: '', help: false, given: false, aside: false })
-      return o.aside || o.writing || wordsWait(o) ? same_ : { state: { ...s, open: { ...unsent(o), changed: e.text, changing: '', typed: '', help: false, given: false } }, effects: [] }
+      if (e.noes) return o.changed ? same_ : set({ changed: e.text, changing: '', typed: '', help: false, given: false, aside: false, ...(e.over ? { over: true as const } : {}) })
+      return o.aside || o.writing || wordsWait(o) ? same_ : { state: { ...s, open: { ...unsent(o), changed: e.text, changing: '', typed: '', help: false, given: false, refused: [] } }, effects: [] }
+    case 'over':
+      if (e.id !== o.id || !turnedDown(o)) return same_
+      if (o.over) return after(s, [], false) // told with the noes themselves, so the session is told no more of it
+      if (!e.left) return set({ refused: declinedOf(o) })
+      return refusedIn(s) && !o.changed ? after(s, [], true) : same_
     case 'reopen':
-      return o.changed && !wordsWait(o) ? set({ changed: '' }) : same_
+      return o.changed && !wordsWait(o) ? { state: { ...s, open: reopened(o) }, effects: [] } : same_
     case 'checked':
       return o.changed && isAsk(o.proposal) && !wordsWait(o) ? set({ changed: '' }) : same_
     case 'spoke':
@@ -539,7 +551,7 @@ const stepped = (s: Picker, e: Event): Step => {
       const lens = groupOf(o) === 'lenses' ? row?.lens : undefined
       const lenses = (o.lenses ?? []).map(l => (l.name === lens ? { ...l, on: !l.on } : l))
       if (!lens) return same_
-      return lensesOn(lenses).length ? set({ lenses, lastLens: false, given: false }, ring) : set({ lastLens: true }, ring)
+      return lensesOn(lenses).length ? set({ lenses, lensed: true, lastLens: false, given: false }, ring) : set({ lastLens: true }, ring)
     }
     case 'no': { // n: no to the row under the cursor, any but what was found; OK then sends the noes back, and one kept is taken back
       if (!row || row.lens || groupOf(o) === 'found' || row.status === 'No') return same_
@@ -627,11 +639,12 @@ export const pickerLine = (s: Picker): string => {
   const [first, ...rest] = held(s)
   if (!s.open || !first) return ''
   const behind = rest.length ? ` · ${LABELS.pickerWaiting} ${rest.join(', ')}` : ''
-  const how = underWriter(s) ? LABELS.writing : s.open.changed ? LABELS.pickerChanged : s.open.aside ? LABELS.pickerAside : LABELS.counts.open
+  const how = underWriter(s) ? LABELS.writing : s.open.over ? LABELS.counts.open : s.open.changed ? LABELS.pickerChanged : s.open.aside ? LABELS.pickerAside : LABELS.counts.open
   return `${LABELS.pickerHolds} ${first} · ${how}${behind}`
 }
-// The proposals the picker holds, open or waiting: none of them is approved. The steps it asks about by itself are none.
-export const held = (s: Picker): string[] => [...(s.open && !isAsk(s.open.proposal) ? [s.open.id] : []), ...s.waiting.filter(w => !isAsk(w)).map(w => w.id)]
+// The proposals the picker holds, open or waiting: none of them is approved. The steps it asks about by itself are none,
+// nor is one whose every new row they turned down, which leaves as their noes go out.
+export const held = (s: Picker): string[] => [...(s.open && !isAsk(s.open.proposal) && !s.open.over ? [s.open.id] : []), ...s.waiting.filter(w => !isAsk(w)).map(w => w.id)]
 // The ask the picker holds, open or waiting; '' where it holds none.
 export const askHeld = (s: Picker): string => (s.open && isAsk(s.open.proposal) ? s.open.id : s.waiting.find(isAsk)?.id ?? '')
 // What the session is told at its next prompt: each proposal closed with nothing written or dropped since, and how

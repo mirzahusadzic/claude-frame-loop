@@ -213,6 +213,16 @@ def cause(where: Path, how: dict) -> Optional[str]:
     return review.ASKED if wider.shut(kept) else kept.get("cause")
 
 
+def busy(seen: Optional[hooks.Seen], where: Path, session: str) -> list:
+    """The proposals in the person's picker that may settle what a turn's end finds, so nothing new goes back to the
+    agent or is asked about beside them. While an addition is to settle, one they turned down whole is none: nothing
+    of it is left to approve, and it would keep each later finding back until they thought of closing it."""
+    waits, refused = watch.waiting(where, session) or [], watch.turned_down(where, session)
+    if not refused or seen is None or not additions(seen):
+        return waits
+    return [each for each in waits if each not in refused]
+
+
 def ask(seen: hooks.Seen, session: str, turns: list, wrong: set, others: set) -> Optional[str]:
     """The id of the ask a turn's end leaves the person, kept where it is not the one before it; None where there is
     nothing to ask. Asked about is each step no review could answer for, each of `wrong`, what this turn would be sent
@@ -228,8 +238,8 @@ def ask(seen: hooks.Seen, session: str, turns: list, wrong: set, others: set) ->
     new = wrong | {
         said for said, (_, how) in open_.items() if cause(seen.where, how) in (*review.MENDABLE, review.ASKED)
     }
-    busy = watch.waiting(seen.where, session)
-    new = set() if busy else new
+    waits = busy(seen, seen.where, session)
+    new = set() if waits else new
     passed = others | left(seen, open_)
     chosen = [
         (row, None, how)
@@ -240,20 +250,20 @@ def ask(seen: hooks.Seen, session: str, turns: list, wrong: set, others: set) ->
         (row, said, how)
         for row, said, how in rows(seen)
         if row["words"] not in others and said not in left_rows(seen, row)
-        if not busy or (name({"narrows": row, "words": said}, how), mark(how)) in asked
+        if not waits or (name({"narrows": row, "words": said}, how), mark(how)) in asked
     ]
     away = hooks._plans_away(seen, session)
     chosen += [
         (row, said, how)
         for row, said, how in additions(seen)
         if how["plan"] not in away and how[proposal.ADDITION] not in refused(seen.where, how["plan"])
-        if not busy or (how[proposal.ADDITION], mark(how)) in asked
+        if not waits or (how[proposal.ADDITION], mark(how)) in asked
     ]
     if not chosen:
         return None
-    held = proposal.settling(seen.tree.frames[""], chosen)
-    same = (each["id"] for each in before if {key: said for key, said in each.items() if key != "id"} == held)
-    return next(same, None) or proposal.keep(seen.where, held)[0]
+    made = proposal.settling(seen.tree.frames[""], chosen)
+    same = (each["id"] for each in before if {key: said for key, said in each.items() if key != "id"} == made)
+    return next(same, None) or proposal.keep(seen.where, made)[0]
 
 
 def last(rows: list, session: str) -> Optional[str]:

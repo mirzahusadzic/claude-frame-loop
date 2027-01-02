@@ -2720,7 +2720,7 @@ def _sends_back(
     turn before changed the work, or something else is wrong now, and once alone for what a lens finds. An addition
     shares those turns with work that failed, so one found once they are used up is asked of the person with no try of
     the agent's (`settle.ask`)."""
-    if not acted or len(sent) >= REPAIRS or watch.waiting(where, session):
+    if not acted or len(sent) >= REPAIRS or settle.busy(seen, where, session):
         return []
     if event.get("stop_hook_active") and not sent:  # another's hook sent it on, or a row was lost: never without end
         return []
@@ -3807,10 +3807,12 @@ def as_it_stands(project: Path) -> Optional[dict]:
 
 def _beyond(seen: Seen) -> Optional[dict]:
     """What stands of what the plans' work added, for /frame-loop: how many as its first line counts them, and a row
-    for each and for what was not reviewed; None where it has nothing to say."""
+    for each and for what was not reviewed; `left` while one is to settle, for the picker to let go of a proposal they
+    turned down whole (`settle.busy`). None where it has nothing to say."""
     stand = added.standing(seen)
     rows = [(said, facts) for said, facts, _ in words.added_rows(stand, quiet=True)]
-    return {"counted": words.added_count(stand), "rows": rows} if rows else None
+    left = {"left": True} if rows and settle.additions(seen) else {}
+    return {"counted": words.added_count(stand), "rows": rows, **left} if rows else None
 
 
 def _open_tasks(seen: Seen) -> list:
