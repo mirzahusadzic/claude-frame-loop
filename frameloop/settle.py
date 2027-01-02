@@ -285,13 +285,13 @@ def _asks(where: Path, ids: list) -> list[dict]:
 
 def standing(where: Path, tree: claims.Tree, ident: Optional[str]) -> bool:
     """Whether an ask still has something to be answered for: a step open in the frame, or a row of one they did not
-    close, that the person did not leave open."""
+    close, that the person did not leave open, and that serves a task still open."""
     held = proposal.read(where, ident) if isinstance(ident, str) and ident.isdigit() else None
     frame = tree.frames.get("")
     if held is None or held[0]["kind"] != proposal.SETTLE or frame is None:
         return False
     open_ = {claims.row_id("", row): row for row in frame["claims"] if row["state"] == "open"}
-    ticks, plans = approval.approved(where), claims.plans(frame)
+    ticks, plans, reach = approval.approved(where), claims.plans(frame), ledger.reach(frame)
 
     def answered(item: dict, each: dict) -> bool:
         noes = refused(where, each["plan"])
@@ -301,7 +301,7 @@ def standing(where: Path, tree: claims.Tree, ident: Optional[str]) -> bool:
         if noes.get(name(item, each)) == mark(each):
             return True
         row = open_.get(each["step"])
-        if row is None:
+        if row is None or (row["owner"] == "work" and recoil.spent(frame, row, reach)):
             return True
         return item["narrows"] is not None and claims.part_tick("", row, item["words"]) in ticks
 

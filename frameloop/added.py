@@ -657,8 +657,9 @@ def _of(owners: dict, named: dict, at: list) -> list[str]:
 
 def holding(seen: hooks.Seen, plans: set) -> set:
     """Those of the plans, each of whose work is over, that wait for what it added: while the look for it is to come or
-    gave no answer, or an addition is left. One the person ended by closing what was open waits for no look that had
-    not begun, as they took its work as it stands."""
+    gave no answer, or an addition is left. One the person ended by closing what was open waits for no first look,
+    as they took its work as it stands; once one had begun, a change of that work waits for the next, as no other
+    knows what became of what was found, or of an answer that never came."""
     return {plan for plan in plans.intersection(_ending(seen)) if _waits(seen, plan)}
 
 
@@ -668,7 +669,7 @@ def _waits(seen: hooks.Seen, plan: str) -> bool:
         return False
     record = review.kept(seen.where, plan, look.address)
     if record is None:
-        return not _closed(seen, plan)
+        return not _closed(seen, plan) or bool(_records(seen.where, plan))
     return not _settled(record) or _missed(seen, record) or bool(_certain(seen, plan, record))
 
 

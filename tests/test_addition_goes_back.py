@@ -11,7 +11,7 @@ from scene import by_command, entry
 from test_added import CLEAN, HALF, KEEPS, SAVING, STEP, TASK, R, T, by_rule, laid, pressed
 from test_additions_told import SAVED, asked_for, beyond
 from test_checked import handle_for
-from test_settled_by_you import answered
+from test_settled_by_you import answered, asks
 from test_whole_task import made
 
 from frameloop import added, hooks, words
@@ -214,6 +214,51 @@ class WhoseTests(Case):
         answered(scene, 0)  # closed as it stands
         scene.hook("UserPromptSubmit", prompt="Go on.")
         self.assertEqual((back(scene)[0], closes(scene)), (True, False))
+
+    def test_closed_work_is_taken_up_for_it_and_leaves_only_after_a_look_finds_it_gone(self):  # case 18a
+        for close in (self.the_step, self.the_task):
+            scene = laid(self, [R], [(STEP, ["R1"])])
+            scene.fakes(claude={"reviews": ["no"]})
+            for n in (1, 2, 3):
+                back(scene, (STEP, "search.js", f"{SAVING}// {n}\n"), stop_hook_active=n > 1)
+            close(scene)
+            self.assertEqual(asks(scene), [])  # the step that failed is settled by either
+            self.assertTrue(back(scene)[0])
+            with mock.patch.object(hooks, "_ask_added", return_value=([], set())):  # no look could be made at the edit
+                held, _ = back(scene, (STEP, "search.js", f"{SAVING}// 4\n"), stop_hook_active=True)
+            self.assertEqual((held, closes(scene)), (False, False))
+            self.assertEqual((back(scene)[0], [ask for _, ask, _ in asks(scene)]), (False, [words.ADDED_KEEP]))
+            scene.hook("UserPromptSubmit", prompt="Take it out.")
+            self.assertEqual((back(scene, (STEP, "search.js", CLEAN))[0], closes(scene)), (False, True))
+
+    def test_a_look_that_gave_no_answer_is_still_owed_after_a_close_and_an_edit(self):
+        mock.patch.stopall()
+        for next_, asked in (([], []), ({"exit": 1}, [words.ACCEPT_ASK])):
+            scene = laid(self, [R], [(STEP, ["R1"])])
+            scene.fakes(claude={"reviews": ["no"], "added": [{"exit": 1}]})
+            for n in (1, 2, 3):
+                _, block = back(scene, (STEP, "search.js", f"{SAVING}// {n}\n"), stop_hook_active=n > 1)
+            self.assertIn("not reviewed", "".join(beyond(block)))
+            self.the_step(scene)
+            self.assertFalse(closes(scene))
+            with mock.patch.object(hooks, "_ask_added", return_value=([], set())):
+                held, _ = back(scene, (STEP, "search.js", f"{SAVING}// 4\n"))
+            self.assertEqual((held, closes(scene)), (False, False))
+            scene.fakes(claude={"reviews": ["no"], "added": [next_]})
+            self.assertFalse(back(scene)[0])
+            self.assertEqual(([ask for _, ask, _ in asks(scene)], closes(scene)), (asked, not asked))
+            if asked:  # only their own word does without it
+                answered(scene, 0)
+                self.assertTrue(closes(scene))
+
+    @staticmethod
+    def the_step(scene):
+        scene.hook("UserPromptSubmit", prompt=answered(scene, 0))
+
+    @staticmethod
+    def the_task(scene):
+        pressed(scene, [], [], {"words": "Leave it.", "about": [TASK]})
+        scene.hook("UserPromptSubmit", prompt="Go on.")
 
 
 if __name__ == "__main__":
