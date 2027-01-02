@@ -1,0 +1,37 @@
+{
+ "what": "A plan with one task passed waits for the look for additions, though the other was turned down and the person closed it",
+ "start": {
+  "approved": "two-tasks",
+  "size": [165, 190]
+ },
+ "cases": [
+  {"case": "one of two tasks is turned down and goes back, and Claude asks to close it, with nothing looked for yet",
+   "do": [
+    ["reviews", ["yes"], {"tasks": [{"structured_output": {"items": {"I1": {"lines": [3], "sentence": "A new note goes after the last.", "verdict": "yes"}, "I2": {"lines": [8], "sentence": "It hands out the list itself.", "verdict": "no"}}}, "usage": {"input_tokens": 100, "output_tokens": 10}, "total_cost_usd": 0.01}, "yes"], "added": [[{"lines": [3], "sentence": "The number of notes is now printed too."}], []]}],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n    print(len(notes))\n"}, {"done": "The list keeps the order notes came in"}, {"carries": "Notes leave as files"}, {"write": "export.py", "text": "import notes\n\n\ndef export():\n    return notes.notes\n"}, {"done": "Notes leave as files"}, "Both are there.", {"propose": {"title": "Leave the export", "reason": {"words": "The list itself is enough.", "about": ["Notes can be exported."]}}}, "I asked to close it."]],
+    ["type", "Go on."]],
+   "see": ["1 of 2 tasks passed", "✗ failed 2 Notes can be exported.", "The list itself is enough.", "I asked to close it."],
+   "not": ["addition"],
+   "seconds": 60},
+  {"case": "their yes settles that task, and the plan still waits for the look",
+   "do": [
+    ["hold"],
+    ["session", ["I read your answer.", {"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "The print is out."]],
+    ["pause", 1.2],
+    ["press", "y"],
+    ["pause", 1.2],
+    ["press", "o"],
+    ["until", "I answered in the picker:"],
+    ["pause", 1],
+    ["type", "/frame-loop"],
+    ["pause", 1.5],
+    ["go"]],
+   "see": ["1 passed · 1 closed by you", "addition  not reviewed · check still to come"],
+   "seconds": 60},
+  {"case": "what that look finds goes back to Claude, and the plan ends once it is out",
+   "do": [
+    ["until", "none found"]],
+   "see": ["2 of 2 tasks settled · 1 passed · 1 closed by you · 1 addition", "addition «The number of notes is now printed too.»", "Claude goes on with these.", "The print is out.", "addition none found"],
+   "seconds": 90}
+ ]
+}
