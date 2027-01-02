@@ -37,9 +37,11 @@ def said(line, sentence=NEWLY):
     return {"lines": [line], "sentence": sentence}
 
 
-def answer(found, **verdicts):
-    """A whole answer: what it names newly, and its yes or no on each found before, which line 1 shows."""
-    earlier = [{"id": key, "lines": [1], "sentence": "Made up.", "verdict": each} for key, each in verdicts.items()]
+def answer(found, item="", **verdicts):
+    """A whole answer: what it names newly, and its yes or no on each found before, which line 1 shows, as `item` is
+    the approved one that asks for it."""
+    made_up = {"lines": [1], "sentence": "Made up.", "item": item}
+    earlier = [{"id": key, **made_up, "verdict": each} for key, each in verdicts.items()]
     return {"structured_output": {"lenses": {"added": found, "earlier": earlier}}}
 
 

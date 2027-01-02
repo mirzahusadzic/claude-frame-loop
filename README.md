@@ -27,8 +27,8 @@ change against your plan. The review is off until you switch the check on, and u
   lines it rests on.
 - **Lenses.** The same review can also look for faults in security, concurrency and failures, and [what it
   finds](docs/checking.md#lenses) is told and fails nothing.
-- **Back to the agent.** What does not hold [goes back to the agent](docs/checking.md#n22) by itself, twice at most, and
-  what it cannot clear the picker asks you.
+- **Back to the agent.** What does not hold, or goes beyond what you approved, [goes back to the
+  agent](docs/checking.md#n22) by itself, twice at most, and what it cannot clear the picker asks you.
 
 ---
 
@@ -41,7 +41,7 @@ command.
 2. You answer the plan's questions, change what is wrong, and approve it whole.
 3. The agent works, saying which piece its work is for, and when each is done.
 4. At the end of a turn that finishes a piece, its commands run and its change is reviewed. As the plan ends, a last
-   review holds each task, in the words you approved, against all the plan's changes.
+   review holds each task, in the words you approved, against all the plan's changes, and looks for anything beyond them.
 
 [Proposing](docs/proposing.md) tells steps 1 and 2, [working](docs/working.md) step 3, and
 [checking](docs/checking.md) step 4. [Setup](docs/setup.md) tells what frame-loop needs, [trust](docs/trust.md) whose

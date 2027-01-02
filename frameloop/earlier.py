@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 from typing import NamedTuple, Optional
 
-from frameloop import added, claims, compare, finish, hooks, lens, machine, steps, watch, words, work
+from frameloop import added, claims, compare, finish, hooks, lens, machine, settle, steps, watch, words, work
 
 NEEDS = "needs"  # the marker by which the agent names what needs an addition, and its row in the log
 # The places such a marker ends on, each as path:line, as a report names them: lines and stretches after one path.
@@ -41,6 +41,8 @@ def say(project: Path, where: Path, session: str, name: str) -> str:
     if len(found) != 1:
         return words.needs_unknown(handle)
     plan, record, one = known[found[0]]
+    if found[0] in settle.refused(where, plan):
+        return words.NEEDS_REFUSED
     named, _, shown = rest.strip().partition(" ")
     step, refused = steps._take_up(project, where, named)
     if step is None:
@@ -93,11 +95,13 @@ def claimed(where: Path) -> dict:
     return {row["addition"]: Claim(row["step"], tuple(row["at"]), row["tree"]) for row in rows}
 
 
-def unread(where: Path, plan: str, record: Optional[dict]) -> dict:
-    """The claims, by its addition's id, no reviewer read yet beside the work of a record that has an answer."""
+def unread(seen: hooks.Seen, plan: str, record: Optional[dict]) -> dict:
+    """The claims, by its addition's id, no reviewer read yet beside the work of a record that has an answer: none for
+    one the person approved, or said no to."""
     some = {added.ident(plan, record, one) for one in (record or {}).get("added") or ()}
-    some -= set((record or {}).get("answered") or {})
-    return {id_: claim for id_, claim in claimed(where).items() if id_ in some} if some else {}
+    some = {id_ for id_ in some if claims.addition_tick(id_) not in seen.ticks}
+    some -= {*((record or {}).get("answered") or {}), *(settle.refused(seen.where, plan) if some else ())}
+    return {id_: claim for id_, claim in claimed(seen.where).items() if id_ in some} if some else {}
 
 
 # Where it stands.
@@ -117,8 +121,10 @@ def known_of(project: Path, where: Path, plan: str) -> dict:
 
 def still(seen: hooks.Seen, plan: str) -> list[dict]:
     """Each addition known before whose code still stands in the work as it is now, with its id, its first words, where
-    it stands now and the newest claim for it. One taken out is none of them, though other code may read the same."""
-    found, said = [], claimed(seen.where)
+    it stands now, the newest claim for it, and what the person said of it: that it is approved, or `refused`, what they
+    approved of the plan `since`, and whether that no is `held` whatever a reviewer says, as that is nothing. One taken
+    out is none of them, though other code may read the same."""
+    found, said, noes = [], claimed(seen.where), settle.refused(seen.where, plan)
     for id_, (record, one) in known_of(seen.project, seen.where, plan).items():
         at = moved(seen, record.get("tree"), one["at"])
         if not at:
@@ -126,7 +132,11 @@ def still(seen: hooks.Seen, plan: str) -> list[dict]:
         had = (record.get("answered") or {}).get(id_)
         claim = said.get(id_) or (Claim(had["step"], tuple(had["at"]), had["tree"]) if had else None)
         needed = one in (record.get("needed") or ())
-        found.append({**one, "id": id_, "at": at, "claim": claim, "needed": needed})
+        agreed = claims.addition_tick(id_) in seen.ticks
+        told = {"agreed": agreed, "refused": id_ in noes and not agreed}
+        told["since"] = added.since(seen, plan, str(noes[id_])) if told["refused"] else ()
+        told["held"] = told["refused"] and not told["since"]
+        found.append({**one, "id": id_, "at": at, "claim": claim, "needed": needed and not told["held"], **told})
     return found
 
 

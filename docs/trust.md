@@ -154,7 +154,7 @@ What frame-loop writes, and where, in the project and outside it.
 | `.frame/frame.json`, in the project | The plans you approved, as plain text. |
 | `.frame/retired/`, in the project | Finished plans, and what a plan laid out again left out. |
 | `.frame/frame-before-0.3.json`, in the project | The frame of an older release, where there was one. |
-| `approved.json`, `switch`, `lenses`, `reviewer`, `filters`, `left-open`, in your machine folder | Your word: what you approved, whether the check is on, your choices, and the steps you left open. |
+| `approved.json`, `switch`, `lenses`, `reviewer`, `filters`, `left-open`, in your machine folder | Your word: what you approved, whether the check is on, your choices, and the steps you left open or the additions you said no to. |
 | `reviews/`, `attempts.json`, `finished.json`, `replaced.json`, `log.jsonl`, there too | Each review's answer and what was added beyond your approval, the looks reviewers asked once per step have had, how each finished plan stood, which steps took another's place, and what each event found. |
 | `objects/`, there too | The snapshots, which hold your work whole, files Git hides among them. |
 | `proposals/`, there too | The plans you were shown, each with your request in your own words, and a changed one with what you sent since. |
@@ -210,6 +210,10 @@ same way.
   among them a row a command checks and a row you closed.
 - **What the second never holds.** A command, what one printed, or the code of a piece checked by commands alone. A line
   of that code around another change reads «…».
+- **What was found before** goes along with the second while its lines stand: the reviewer's own sentence and its lines.
+  For one you said no to, so does which rows you approved since.
+- **Where the agent says one is needed,** the second is made once more, with the piece the agent names and the lines it
+  points at. No word of the agent's own is sent.
 - **Words held back.** An approved row whose words hold a secret, or one of the plan's commands, is not sent.
 
 #### Files held back by their names

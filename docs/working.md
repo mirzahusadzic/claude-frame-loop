@@ -25,6 +25,8 @@ What a marker takes in, and what comes back where one is not read.
   calls changed since its marker before, in that turn or an earlier one, and its answer names the files.
 - **A step named by mistake** is put right by naming another before any more is edited: what the first took in goes to
   that one.
+- **A third marker,** `needs`, says which approved piece cannot work without an addition, and takes up no piece. The
+  reviewer then decides (see [checking](checking.md#how-an-addition-is-settled)).
 - **A piece named for nothing.** Where the agent names a piece and the turn then changes none of its work, that is told
   too, as «carried · nothing changed».
 

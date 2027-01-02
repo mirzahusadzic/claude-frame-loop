@@ -72,7 +72,12 @@ def ruled(given):
     for each in before:
         shown = [n for n in each.get("needed_by", {}).get("lines", ()) if "localStorage.getItem" in lines[n]]
         shown = each["lines"] if asked else shown
-        said = {"lines": shown or each["lines"], "sentence": "By the rule.", "verdict": "no" if shown else "yes"}
+        said = {
+            "lines": shown or each["lines"],
+            "sentence": "By the rule.",
+            "verdict": "no" if shown else "yes",
+            "item": "",
+        }
         judged.append({"id": each["id"], **said})
     known = {n for each in before for n in each["lines"]}
     found = [n for n, line in lines.items() if "localStorage.setItem" in line and not asked and n not in known]
@@ -92,12 +97,14 @@ def allowed(scene):
 
 
 def pressed(scene, items, order, reason):
-    """A change to the plan, or a close of what `reason` names, proposed and approved with every question a yes."""
+    """A change to the plan, or a close of what `reason` names, proposed and approved with every question a yes, and
+    given back as the picker had it."""
     kept = scene.propose(lay(items, order, reason=reason, asked=TASK))
     assert kept["id"] is not None, kept
     held = scene.by_hand("show", kept["id"])[1]["proposal"]
     code, said = scene.approving(kept["id"], "--ticked", ",".join(map(str, range(len(held["items"])))))
     assert code == 0, said
+    return held
 
 
 class BoundaryTests(unittest.TestCase):

@@ -71,7 +71,8 @@ Who reads the work, by which way, and what else they look for.
 - **Your router.** The other way a review can go, and optional. It is a program of yours on this computer that sends the
   review to another company's model, or to Claude on an API key ([a model router](setup.md#a-model-router)).
 - **An addition.** What a plan's work newly makes the software do that you approved nowhere in that plan. One call looks
-  for it as the plan ends ([beyond what you approved](checking.md#what-goes-beyond-what-you-approved)).
+  for it as the plan ends ([beyond what you approved](checking.md#what-goes-beyond-what-you-approved)), and the plan
+  stays open until it is [settled](checking.md#how-an-addition-is-settled).
 - **A possible addition.** One that a row you approved may allow, as the words of that row could not be sent to the
   reviewer ([how it is told](checking.md#how-an-addition-is-told)).
 - **A lens.** One thing a review looks for in a piece's change, ticked by you as you approve a plan: Scope, which is

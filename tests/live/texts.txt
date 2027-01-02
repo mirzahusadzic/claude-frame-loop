@@ -53,7 +53,7 @@ claude · report-no-code ·   not reviewed, no lines changed → make its change
 claude · asks-behind-plan ·   not reviewed, <why>, or open, asked at the end → nothing: the picker asks the person; after a change, its next done is reviewed again
 claude · report-lens ·   ◦ a lens, one more question the person has each review answer, «what it found» → nothing failed: where it is right and its mend small and within what was asked, mend it under that step's carry and declare the step done again; where it is not right, or its mend would take more than was asked, change nothing for it and tell the person why, as the person decides
 claude · report-split ·   open, past the KB limit, or for lines of a split step read by no review → past the limit, propose the plan again, its reason about that step, with the task it serves and smaller steps in its place, or where it has none, as a lockfile, the reason alone, to accept it without a review; once split, undo its edits in one call and make them again in the next, each under the carry of the smaller step it belongs to, what it took out as well, every other line left as it stands
-claude · report-added ·   an addition, by its handle and the step that made it → take its code out under that step's carry and declare the step done again; where an approved step cannot work without it, `: frame-loop needs <addition> <step> <file>:<line>`, naming that step and the lines of this plan's code that show it, and the reviewer decides; where it is new behavior the person should have, propose it as a row of the plan, which the picker then asks about
+claude · report-added ·   an addition, by its handle and the step that made it → take its code out under that step's carry and declare the step done again, the one way where it reads «to be taken out»; else, where an approved step cannot work without it, `: frame-loop needs <addition> <step> <file>:<line>`, naming that step and the lines of this plan's code that show it, and the reviewer decides, or where it is new behavior the person should have, propose it as an item checked `person`, whose question the picker asks them
 claude · frame-changed-by-hand ·   `.frame/frame.json`, left out → mend that file by the rule named
 claude · not-as-approved ·   not as approved → propose the plan again
 claude · start-with-plan ·   approved elsewhere, waiting → propose the reason alone naming one of its tasks, to take that plan on
@@ -238,6 +238,7 @@ none · host; tests/test_passage.py · its call failed, send it again
 claude · report-marker-unwatched · its call not watched, send it again
 claude · markers · beside another command, send it by itself
 claude · markers · no addition {handle} in a plan that is open
+claude · report-added-asked · the person said no to it, take its code out
 claude · report-added-defended · no such line of code, name each by its file and its number
 claude · markers · KNOWN_HANDLES
 claude · markers-no-plan · NO_HANDLES
@@ -394,6 +395,7 @@ claude · report-split · not in this plan, leaves once it is approved
 claude · picker-every-row · no work serves it, asked of the person whether to leave it for later
 screen · asks-closed · closed
 screen · asks-no · left open
+screen · report-added-asked · not approved · to be taken out
 screen · asks-changed · changed after the question · answer not used · asked again while open
 screen · asks-at-the-end · AT_END
 screen · picker-amend · {when} read by the review
@@ -410,7 +412,7 @@ screen · hand-at-a-terminal · HAND_REFUSED
 screen · propose-refused · READ_ASK
 claude · picker-every-row · RISK_TAKEN
 screen · propose-over-plan · RECOIL_DISMISS
-screen · asks-failed · CLOSE_ASK
+screen · asks-failed · KEEP_ASK
 screen · asks-behind-plan · ACCEPT_ASK
 screen · picker-amend · AMEND_ENDS
 screen · picker-amend-several · AMEND_SWAPS
@@ -524,15 +526,18 @@ screen · report-added-partly · no line to show
 screen · report-added · file changed later
 screen · report-added-two-plans · the plan of «{words}»
 screen · report-added-defended · no longer an addition
+screen · asks-additions-no-answer · Additions in this plan’s work
 claude · report-added-defended · read again once its code changes
 screen · report-added-two-plans · not Claude’s to change
 claude · report-added · step {handle}
 none · kept; tests/test_added_more.py · approved description not sent
 none · kept; tests/test_added_more.py · a task
 claude · report-added · ADDED_ASK
+claude · report-added-asked · ADDED_AGREED
 claude · report-added-defended · ADDED_EARLIER
 claude · report-added-defended · ADDED_AGAIN
 claude · report-added-defended · ADDED_BEFORE
+claude · report-added-asked · ADDED_REFUSED
 screen · picker-documents · up to {n} for the plan, with one review per step and no retries
 screen · picker-once · {n} for each later revision of a step
 screen · picker-documents · up to one additional call for a step that changes documents

@@ -29,10 +29,10 @@ flowchart TD
     snap["<b>The snapshot</b><br/>the work as it stands, in a store of frame-loop's own"]
     cmds["<b>Commands</b><br/>for each piece done, and each contract joining one"]
     read["<b>The review</b><br/>one call for each piece done, a yes or no for each row"]
-    tasks["<b>Your tasks</b><br/>as the last piece of their plan is done, one call, each in the words you approved"]
+    tasks["<b>Your tasks</b><br/>as their plan ends, one call asks for each in the words you approved, and one for additions"]
     rules["<b>Path rules</b><br/>against the files as you left them, once the review is done"]
     back["<b>Back to the agent</b><br/>what did not hold, twice at most for a message of yours"]
-    block["<b>Your block</b><br/>the outcome, and in the picker a question about each step or task the agent cannot clear"]
+    block["<b>Your block</b><br/>the outcome, and in the picker a question about each step, task or addition the agent cannot clear"]
 
     rows --> work --> snap --> cmds
     cmds -. with the check on .-> read
@@ -42,7 +42,7 @@ flowchart TD
     rules --> block
     cmds -. what did not hold .-> back
     read -. what the reviewer said no to .-> back
-    tasks -. a task the reviewer said no to .-> back
+    tasks -. a task with a no, or an addition .-> back
     rules -. a rule this turn broke .-> back
     back --> work
 
@@ -286,12 +286,13 @@ done, each task whose pieces passed is asked about once more, by its own words.
 #### What goes beyond what you approved
 
 A task can be done and the software still do more than you asked for. So as a plan ends, a call of its own asks what
-the plan's changes newly make the software do beyond what you approved.
+the plan's changes newly make the software do beyond what you approved. The plan passes only once nothing of that is
+left unsettled.
 
-- **When it is asked.** Once, as the agent is sent back no more for anything of that plan. So work that stays failed
-  after the agent's two tries is looked at too, and it stays failed whatever is found.
-- **While the agent still mends,** your reports say nothing of additions. A message of yours in between can bring the
-  call early, and it is then made once more after the mend.
+- **When it is asked.** As soon as the agent is sent back for nothing else of that plan. So work that stays failed after
+  the agent's two tries is looked at too, and it stays failed whatever is found.
+- **While the agent still mends failed work,** your reports say nothing of additions. A message of yours in between can
+  bring the call early, and it is then made once more after the mend.
 - **What counts as approved.** Each task, piece and row of that plan you said yes to, among them an extra you kept, a
   row a command checks, and one you closed as it stood. An approval covers what it names, in the place it names.
 - **What does not.** A risk you took says that you know of it, and what was found or left for later asks for nothing.
@@ -302,10 +303,36 @@ the plan's changes newly make the software do beyond what you approved.
   what approved work needs, as a helper, and a change that leaves what the software does as it was.
 - **Never asked twice.** The same changes under the same approval keep their answer. After a mend, or once you approved
   a change of the plan, it is asked again, and with the check or Scope off never.
+- **What was found before** goes along with the next call wherever its lines still stand. It keeps its first words, and
+  only an answer about that very addition clears it, never an edit beside it.
+
+#### How an addition is settled
+
+An addition keeps its plan open, though each of its tasks may read passed. The agent deals with it first, and the picker
+asks you only about what it leaves.
+
+- **Back to the agent at once.** Once all else of the plan is settled, the report that tells an addition also sends the
+  agent back for it. Where its two tries went to failed work, you are asked without a try of the agent's.
+- **Three ways for the agent.** It takes the code out, names the approved piece that cannot work without it, or proposes
+  it as a row of the plan. The picker then asks you about that row by itself, like any choice only you can make.
+- **Only your reviewer clears one.** Where the agent names a piece, the reviewer reads the addition once more beside that
+  piece and the lines the agent points at. It gets no word of the agent's own, and is asked once about the same code.
+- **What is left the picker asks you:** «Keep this addition as it stands, approved by you?» Each addition has a question
+  of its own, and there is nothing to type.
+- **Your yes approves that one addition,** for that plan alone. Another in the very same words is still asked about.
+- **Your no sends the agent to take it out,** and it reads «not approved · to be taken out» until its line is gone. No
+  later review undoes it, unless that review finds that a row you approved since asks for the same.
+- **Where the call gave no answer,** the plan waits too, and the picker asks whether you do without it. Your yes approves
+  nothing found before, and your no keeps the plan open until its work changes.
+- **What holds no plan.** A possible addition, and work that no review can be shown, as changes too large for one. They
+  are told, and the plan can finish.
+- **Beside work that stays failed** an addition is told and waits. It goes back, or is asked about, once that work is
+  settled, also where you closed it.
+- **Where you closed what was open** before any such call, the plan is finished. What the call then finds is told alone.
 
 #### How an addition is told
 
-What that call finds stands in your block beside your tasks, and what becomes of it is yours to say.
+What that call finds stands in your block beside your tasks.
 
 ```text
 frame-loop · 1 of 1 task passed · 1 addition · 24 s · 3 model calls, 9.1k tokens
@@ -315,7 +342,7 @@ frame-loop · 1 of 1 task passed · 1 addition · 24 s · 3 model calls, 9.1k to
 ```
 
 - **Beside your tasks, never against them.** The head counts the additions after the tasks, and each has a row with what
-  is new and where. No task passes, fails or opens again by one.
+  is new and where. No task passes, fails or opens again by one, as it is the plan that waits.
 - **An extra is something else.** Work you agreed to keep stands among your tasks as «Extra». An addition is what nobody
   put to you.
 - **A possible addition.** Where the words of an approved row could not be sent, that row may allow what was found. It
@@ -324,14 +351,14 @@ frame-loop · 1 of 1 task passed · 1 addition · 24 s · 3 model calls, 9.1k to
   «none found in what was reviewed».
 - **What was not reviewed** has a row of its own, with why, as a piece «checked by commands alone», a file held back or
   changes too large for one review. Tests and documents go to no such call in any plan, so your block leaves that out.
-- **For how long it stands.** Until your next plan is approved, also over a new session, and `/frame-loop` lists it. What
-  was found before a repair, or before you changed what you approved, is told no more.
+- **For how long it stands.** Until it is settled, and a possible one until your next plan is approved, also over a new
+  session. `/frame-loop` lists what stands.
+- **Once it is settled** the next report says so, as «approved» after your yes or «no longer an addition» where the
+  reviewer cleared it. Neither is counted any more.
 - **A file changed later** says so in its addition's row, as the lines may stand there no longer. With more than one plan
   in the project, each addition names its plan.
-- **What the agent hears.** The same rows, with your next message, and that it is to leave each as it is until you ask
-  for a change. Where it goes on with another plan just then, the row reads «not Claude’s to change».
-- **Yours to decide.** The picker asks you nothing about it. To have one taken out, or kept on purpose, tell the agent in
-  a message.
+- **What the agent hears.** The same rows, in the report it is sent back with or with your next message. One that is not
+  its to settle just then reads «not Claude’s to change».
 
 #### Lenses
 
@@ -445,6 +472,8 @@ What goes back, and what the agent does with it.
 - <a id="n22"></a>**What does not hold goes back to the agent.** A row or task the reviewer said no to, a piece opened again,
   too large to review or whose command failed, or a contract that broke holds the turn open. So does a path rule broken
   in that turn, and an extra you kept whose own command failed in it, with no task above it.
+- **An addition goes back too,** something the work does that you approved nowhere, once the tasks of its plan are
+  settled. It shares the two tries below.
 - **What holding a turn open means.** The agent goes on by itself with what did not hold. Where you sent a message
   since that turn ended, it is told with that message instead.
 - **Twice for a message of yours.** The agent is sent back at most twice for each message you send, whatever the causes,
@@ -479,16 +508,17 @@ A turn is held open only for what it did itself, and what the agent can mend.
 
 #### What the picker asks by itself
 
-So that you never have to pass a failure on by hand, the picker opens by itself for a step or a task the agent cannot
-clear. It asks one question each, with what keeps it from passing under it.
+So that you never have to pass a failure on by hand, the picker opens by itself for a step, a task or an addition the
+agent cannot clear. It asks one question each, with what keeps it from passing under it.
 
-- **What it asks about.** A step or a task no review could answer for, as where no model gave an answer. And one that
-  still does not hold once the agent was sent back twice, or changed nothing when it was.
+- **What it asks about.** A step or a task no review could answer for, and one that still does not hold once the agent
+  was sent back twice or changed nothing. And each addition the agent left ([how it is
+  settled](#how-an-addition-is-settled)).
 - **«Accept this as it stands, without a review?»** is asked of a step or a task with no review. At your yes it reads
   "not reviewed" for good, never passed, and nothing waits for it any longer.
 - **«Keep this row as it stands, closed by you?»** is asked of one the reviewer said no to, or a step whose command
   failed. Your yes closes it, and it counts as closed by you.
-- **A no leaves it open.** It is not asked about again, nor sent back to the agent, until its work changes or it fails
+- **A no to a step or a task leaves it open.** It is not asked about again, nor sent back to the agent, until its work changes or it fails
   for another reason.
 - **Your answers go to the agent at once,** in one message in your voice, as an OK does. It begins with «I answered in
   the picker» and names each step with what you said of it.
@@ -759,6 +789,8 @@ When the whole plan may be called ready.
 - <a id="n28"></a>**The plan is at rest only when nothing under it is open.** The status and the turn's line say "ready"
   only when every row the frame holds now has passed, is of documents alone or was closed. They never do while one reads
   "not reviewed".
+- **Nor while an addition is left** in a plan, or the call about additions is still to come. A possible addition does not
+  keep "ready" away.
 - **And nothing else is amiss.** Every check must be yours, the plan as you ticked it, no check failing, and no file
   outside the plan, one an earlier turn left there included. Where only such files are left, the status names them.
 - **Finished plans are out of it.** What is retired to `.frame/retired/` is kept but never read.

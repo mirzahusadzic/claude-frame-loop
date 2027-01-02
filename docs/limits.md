@@ -43,9 +43,9 @@ A review is one model's reading of a change.
   an address in another, is seen by no lens. Nor is one that shows only in code the piece did not change.
 - **A task is asked about beside its own plan's work.** What a change outside that plan, or a later plan, breaks in it
   is seen by no review.
-- **What goes beyond what you approved is a judgement too.** The reviewer can name work a task needed or miss an
-  addition, and never looks for what was taken away or changed. The agent is asked to leave an addition alone, and
-  nothing holds it to that.
+- **What goes beyond what you approved is a judgement too.** The reviewer can name work a task needed, miss
+  an addition, or take a row you approved later for a yes to one you turned down. It never looks for what was taken away
+  or changed, and the agent, which settles one first, can take out something you would have kept.
 - **Your own edits can count as the plan's.** What you change by hand while the agent works on a piece is taken as that
   piece's, so it can pass a task or be kept as an addition.
 - **A lens can be wrong both ways.** It is a model's judgement, so it can miss a fault or tell one that is none. That is

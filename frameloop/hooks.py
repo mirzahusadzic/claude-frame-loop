@@ -48,7 +48,7 @@ CHECKS = "behind"  # what the host's background hook of a turn's end is started 
 DUE_SECONDS, DUE_POLL = 5.0, 0.05  # how long it waits for the hook beside it to mark the check due, looking so often
 DRAWN_SECONDS = 5.0  # how long it waits for the band to draw its report before its agent goes on
 BEHIND_POLL = 0.25  # how often a prompt that waits for a check behind the prompt looks whether it has ended
-REPAIRS = 2  # how often a turn's end may send the agent back for one message of the person's, over all causes
+REPAIRS = 2  # how often a turn's end may send the agent back for one message of the person's, additions too
 STOP_SECONDS = 540  # what holds and the reviews may take at a turn's end, inside the Stop hook's 600 seconds
 # One marker of a shell call and what ends it: its verb and its name, in the shell's quotes or bare, where nothing in it
 # makes the shell run more, or read or write a file; a comment before or after it runs nothing.
@@ -2717,7 +2717,9 @@ def _sends_back(
     """What this turn's end sends the agent back for, none where it holds nothing open: only a turn that changed the
     work, declared a piece or missed a row owed to it sends any, never while the person's picker holds a proposal,
     which may settle it. It is sent back REPAIRS times for a message of theirs (`sent`, `_sent`): again only where the
-    turn before changed the work, or something else is wrong now, and once alone for what a lens finds."""
+    turn before changed the work, or something else is wrong now, and once alone for what a lens finds. An addition
+    shares those turns with work that failed, so one found once they are used up is asked of the person with no try of
+    the agent's (`settle.ask`)."""
     if not acted or len(sent) >= REPAIRS or watch.waiting(where, session):
         return []
     if event.get("stop_hook_active") and not sent:  # another's hook sent it on, or a row was lost: never without end
@@ -2753,7 +2755,8 @@ def _additions(causes) -> set:
 
 def _unheard(seen: Seen, away: set) -> bool:
     """Whether an addition left was in nothing an agent was sent back for yet: found now, or while other work of its
-    plan stayed failed. It goes back once whatever the turn did; after that only a turn of its own sends it again."""
+    plan stayed failed, or that the person said no to since. It goes back once whatever the turn did; after that only a
+    turn of its own sends it again."""
     some = [each.key() for each in added.left(seen) if each.plan not in away]
     rows = _recorded(seen.where) if some else []
     heard = {said for row in rows for said in _additions(row.get("sent") or ())}

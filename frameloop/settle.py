@@ -1,8 +1,10 @@
-"""What nobody but the person can settle: the steps a turn's end leaves with nothing more for Claude to do, and the rows
-nothing here can check, how each stands, and the one ask of them the picker opens by itself.
+"""What nobody but the person can settle: the steps a turn's end leaves with nothing more for Claude to do, the rows
+nothing here can check and the additions of a plan's work that are left, how each stands, and the one ask of them the
+picker opens by itself.
 
 An ask is a proposal like any other, kept as one and approved as one, each of its rows by itself. A yes closes the
-step or the row; a no keeps the digest of how it stood, so it is neither asked about nor sent back until that moved.
+step or the row, or approves the addition; a no keeps the digest of how it stood, so it is neither asked about nor
+sent back until that moved.
 """
 
 from __future__ import annotations
@@ -11,6 +13,7 @@ from pathlib import Path
 from typing import Optional
 
 from frameloop import (
+    added,
     approval,
     claims,
     hold,
@@ -116,8 +119,42 @@ def _waits(seen: hooks.Seen, row: dict, said: str) -> dict:
     return {"plan": claims.plan_of(row), "step": step, "state": "open", "why": why, "address": address, "told": told}
 
 
+def additions(seen: hooks.Seen) -> list[tuple]:
+    """Each addition left that the person did not approve, and each plan a look for them gave no answer about, as (the
+    row of the step that made it, or of the plan's last, its words, how it stands): each by an id of its own."""
+    left, missed = added.left(seen), added.missed(seen)
+    if not left and not missed:
+        return []
+    frame, found = seen.tree.frames[""], []
+    steps_ = [row for row in frame["claims"] if row["owner"] == "work" and row["narrows"] is None]
+    rows, made = {claims.row_id("", row): row for row in steps_}, added.made(seen, left)
+    last = {claims.plan_of(row): claims.row_id("", row) for row in steps_}
+    for each, (at, steps_of) in zip(left, made):
+        step = next((cid for cid in steps_of if cid in rows), last[each.plan])
+        said = each.one["sentence"]
+        said = said if claims.shows(said) else words.inert(said)
+        told = [words.SEP.join([words.ADDED["found"], words.places(at), rows[step]["words"]])]
+        how = {"plan": each.plan, "step": step, "state": "added", "why": None, "address": each.address, "told": told}
+        found.append((rows[step], said, {**how, **_known(seen, each.plan, each.id)}))
+    several = len(claims.plans(frame)) > 1
+    for plan, record in missed:
+        why, step, at = record["why"], last[plan], record["address"]
+        named = [words.ADDED["plan"].format(words=words.known_by(added._first(frame, plan)))] if several else []
+        told = [words.SEP.join([words.STATE_NOT_REVIEWED, why, *named])]
+        how = {"plan": plan, "step": step, "state": "unreviewed", "why": why, "address": at, "told": told}
+        found.append((rows[step], words.ADDED["look"], {**how, **_known(seen, plan, added.without(at))}))
+    return found
+
+
+def _known(seen: hooks.Seen, plan: str, ident: str) -> dict:
+    return {proposal.ADDITION: ident, proposal.AGREED: added.agreement(seen, plan)}
+
+
 def name(item: dict, how: dict) -> str:
-    """What a no to an item of an ask is kept under: its step's id, or for one row of a step a digest of both."""
+    """What a no to an item of an ask is kept under: its step's id, or for one row of a step a digest of both; an
+    addition by its own id."""
+    if proposal.ADDITION in how:
+        return how[proposal.ADDITION]
     return how["step"] if item["narrows"] is None else claims.digest("row", how["step"], item["words"])
 
 
@@ -129,8 +166,17 @@ def left_rows(seen: hooks.Seen, row: dict) -> set:
 
 
 def mark(how: dict) -> str:
-    """The digest of how a step, or a row of it, stood as the person answered no."""
+    """The digest of how a step, or a row of it, stood as the person answered no; of an addition, what they had
+    approved of its plan by then, whatever work it stood in, as only what they approve later can undo that no."""
+    if proposal.ADDITION in how:
+        return how[proposal.AGREED]
     return claims.digest("left-open", *(how[each] for each in FACTS))
+
+
+def refused(where: Path, plan: str) -> dict:
+    """What the person said no to of a plan, by the id of the step or the addition: to an addition once and for all, as
+    a question comes again only for one of another id, which the same code never has while its line stands."""
+    return machine.left_open(where).get(plan, {})
 
 
 def left(seen: hooks.Seen, open_=None) -> set:
@@ -146,6 +192,9 @@ def left(seen: hooks.Seen, open_=None) -> set:
 def still(seen: hooks.Seen, item: dict, ask: dict) -> bool:
     """Whether a step, or a row of it, stands as it was asked about: the same work with the same thing wrong. With the
     check off nothing is known to be wrong, so the same work is enough."""
+    if proposal.ADDITION in ask:
+        found = [how for _, _, how in additions(seen) if how[proposal.ADDITION] == ask[proposal.ADDITION]]
+        return bool(found) or (not seen.on and added._address(seen, ask["plan"]) == ask["address"])
     if item["narrows"] is None:
         found = [how for _, how in steps(seen).values()]
     else:
@@ -169,8 +218,9 @@ def ask(seen: hooks.Seen, session: str, turns: list, wrong: set, others: set) ->
     nothing to ask. Asked about is each step no review could answer for, each of `wrong`, what this turn would be sent
     back for once more, and each asked about before that still stands so. None in another open session's hands
     (`others`), none whose every task the person closed, and none they left open as it stands. So is each row nothing
-    here can check, once it alone keeps its plan open (`rows`). While the picker holds a plan, which may settle one,
-    nothing is asked that was not before."""
+    here can check, once it alone keeps its plan open (`rows`), and each addition left (`additions`), as what goes back
+    to the agent went before. While the picker holds a plan, which may settle one, nothing is asked that was not
+    before."""
     open_, before = steps(seen), _before(seen.where, session, turns)
     asked = {
         (name(item, each), mark(each)) for held in before for item, each in zip(held["items"], held[proposal.ASKS])
@@ -191,6 +241,13 @@ def ask(seen: hooks.Seen, session: str, turns: list, wrong: set, others: set) ->
         for row, said, how in rows(seen)
         if row["words"] not in others and said not in left_rows(seen, row)
         if not busy or (name({"narrows": row, "words": said}, how), mark(how)) in asked
+    ]
+    away = hooks._plans_away(seen, session)
+    chosen += [
+        (row, said, how)
+        for row, said, how in additions(seen)
+        if how["plan"] not in away and how[proposal.ADDITION] not in refused(seen.where, how["plan"])
+        if not busy or (how[proposal.ADDITION], mark(how)) in asked
     ]
     if not chosen:
         return None
@@ -234,10 +291,18 @@ def standing(where: Path, tree: claims.Tree, ident: Optional[str]) -> bool:
     if held is None or held[0]["kind"] != proposal.SETTLE or frame is None:
         return False
     open_ = {claims.row_id("", row): row for row in frame["claims"] if row["state"] == "open"}
-    kept, ticks = machine.left_open(where), approval.approved(where)
-    return any(
-        each["step"] in open_
-        and kept.get(each["plan"], {}).get(name(item, each)) != mark(each)
-        and (item["narrows"] is None or claims.part_tick("", open_[each["step"]], item["words"]) not in ticks)
-        for item, each in zip(held[0]["items"], held[0][proposal.ASKS])
-    )
+    ticks, plans = approval.approved(where), claims.plans(frame)
+
+    def answered(item: dict, each: dict) -> bool:
+        noes = refused(where, each["plan"])
+        if proposal.ADDITION in each:
+            ident_ = each[proposal.ADDITION]
+            return each["plan"] not in plans or ident_ in noes or claims.addition_tick(ident_) in ticks
+        if noes.get(name(item, each)) == mark(each):
+            return True
+        row = open_.get(each["step"])
+        if row is None:
+            return True
+        return item["narrows"] is not None and claims.part_tick("", row, item["words"]) in ticks
+
+    return any(not answered(item, each) for item, each in zip(held[0]["items"], held[0][proposal.ASKS]))

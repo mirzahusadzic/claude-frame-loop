@@ -1,0 +1,42 @@
+{
+ "what": "The picker asks about each addition Claude leaves, and each answer holds for that one alone",
+ "start": {
+  "approved": "two-tasks",
+  "size": [165, 190]
+ },
+ "cases": [
+  {"case": "two in the same words are left, and each has a question of its own",
+   "do": [
+    ["reviews", ["yes"], {"added": [[{"lines": [8], "sentence": "Each export is now kept in a list."}, {"lines": [9], "sentence": "Each export is now kept in a list."}], []]}],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\nfirst = []\nlast = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, {"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\nfirst = []\nlast = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export():\n    first.append(list(notes))\n    last.append(list(notes))\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "Both are there.", "I leave both lists as they are."]],
+    ["type", "Go on."]],
+   "see": ["2 of 2 tasks passed · 2 additions", "I leave both lists as they are.", "To answer", "1 Each export is now kept in a list.", "addition · notes.py:11 · Notes leave as files", "2 Each export is now kept in a list.", "addition · notes.py:12 · Notes leave as files", "Keep this addition as it stands, approved by you?", "OK, save your answers · 2 left to answer"],
+   "times": {"Keep this addition as it stands, approved by you?": 2},
+   "not": ["What did not pass"],
+   "seconds": 90},
+  {"case": "a yes to the first and a no to the second go to Claude in one message",
+   "do": [["press", "y"], ["press", "n"], ["session", ["One stays, and I take the other out."]], ["pause", 1.2], ["press", "o"]],
+   "see": ["I answered in the picker:", "1 Each export is now kept in a list. · addition · notes.py:11 · Notes leave as files · approved", "2 Each export is now kept in a list. · addition · notes.py:12 · Notes leave as files · not approved · to be taken out", "One stays, and I take the other out."],
+   "not": ["To answer"],
+   "told": ["I answered in the picker:"],
+   "seconds": 60},
+  {"case": "the one said no to stays so, whatever Claude says for it, after another change, and where the reviewer finds it needed",
+   "do": [
+    ["reviews", ["yes"], {"added": [[]], "needed": ["Each export is now kept in a list."]}],
+    ["session", [{"needs": "Notes leave as files", "at": "notes.py:13"}, {"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\nfirst = []\nlast = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export():\n    # a copy each time\n    first.append(list(notes))\n    last.append(list(notes))\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "A comment is there.", "It is still there."]],
+    ["type", "Add a comment."]],
+   "see": ["2 of 2 tasks passed · 1 addition", "notes.py:12 · approved", "notes.py:13 · not approved · to be taken out", "Claude goes on with these.", "It is still there."],
+   "not": ["no longer an addition", "Keep this addition as it stands, approved by you?"],
+   "told": ["the person said no to it, take its code out", "the one way where it reads «to be taken out»"],
+   "shows": ["ADDED_AGREED", "ADDED_REFUSED"],
+   "seconds": 90},
+  {"case": "taken out, the plan passes with the one they approved",
+   "do": [
+    ["reviews", ["yes"]],
+    ["session", [{"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\nfirst = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export():\n    first.append(list(notes))\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "It is out."]],
+    ["type", "Take it out."]],
+   "see": ["2 of 2 tasks passed · 1 s", "· approved", "It is out."],
+   "not": ["Claude goes on with these.", "to be taken out", "1 addition"],
+   "seconds": 90}
+ ]
+}

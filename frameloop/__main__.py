@@ -863,15 +863,24 @@ def approved(ref: str, ticked: list[int], seen: str, trusted: Optional[list], tr
 def _answers_kept(project: Path, where: Path, held: dict, ticked: list[int]) -> tuple[list, bool]:
     """Each step the picker asked about with what is kept of the person's answer on it: closed, left open, or neither,
     as one that changed since; and whether they said no to each and each no is kept."""
-    kept, closed, told = machine.left_open(where), proposal.settled_now(project, where, held), []
+    kept, closed, told, noes = machine.left_open(where), proposal.settled_now(project, where, held), [], 0
     for n, (item, ask) in enumerate(zip(held["items"], held[proposal.ASKS])):
         state = words.ANSWERS["moved"]
         if n in ticked and n in closed:
-            state = words.ACCEPTED_WHY if item[proposal.ASK] == words.ACCEPT_ASK else words.ANSWERS["closed"]
+            state = _came_to(item, ask, True)
         elif n not in ticked and kept.get(ask["plan"], {}).get(settle.name(item, ask)) == settle.mark(ask):
-            state = words.ANSWERS["open"]
+            noes, state = noes + 1, _came_to(item, ask, False)
         told.append((item["words"], state))
-    return told, not ticked and all(state == words.ANSWERS["open"] for _, state in told)
+    return told, not ticked and noes == len(told)
+
+
+def _came_to(item: dict, ask: dict, yes: bool) -> str:
+    """What their answer on a step, or a row of one, came to, as the session is told it: an addition by where it stands
+    too, as two may read the same, and one they said no to with what to do about it."""
+    if item[proposal.ASK] == words.ADDED_KEEP:
+        return words.SEP.join([ask["told"][0], words.ANSWERS["agreed" if yes else "out"]])
+    accepted = words.ACCEPTED_WHY if item[proposal.ASK] == words.ACCEPT_ASK else words.ANSWERS["closed"]
+    return accepted if yes else words.ANSWERS["open"]
 
 
 def _worded(where: Path, word: dict, entry: Optional[dict]) -> dict:
@@ -904,10 +913,10 @@ def _settled(project: Path, where: Path, asked: tuple, ticked: list[int], seen: 
             state = words.ANSWERS["moved"]
         elif n in ticked:
             yes.append(n)
-            state = words.ACCEPTED_WHY if item[proposal.ASK] == words.ACCEPT_ASK else words.ANSWERS["closed"]
+            state = _came_to(item, ask, True)
         else:
             marks.setdefault(ask["plan"], {})[settle.name(item, ask)] = settle.mark(ask)
-            state = words.ANSWERS["open"]
+            state = _came_to(item, ask, False)
         told.append((item["words"], state))
     if marks:
         machine.set_left_open(where, marks, claims.plans(now.tree.frames[""]))

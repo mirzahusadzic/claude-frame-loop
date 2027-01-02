@@ -257,6 +257,12 @@ def _retired(project: Path):
             yield held
 
 
+def addition_tick(ident: str) -> str:
+    """What the person ticks to keep one addition of a plan's work, or to do without the look for them beside some
+    work, by its id alone: two that read the same are two, and a yes to one is none to the other."""
+    return digest("kept-addition", ident)
+
+
 def part_tick(place: str, row: dict, said: str) -> str:
     """What the person ticks to close one part of a piece's row as it stands, by its words: kept with their word on
     the machine, never in the frame file, so a frame stays in the form every build reads."""

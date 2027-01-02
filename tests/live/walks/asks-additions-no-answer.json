@@ -1,0 +1,22 @@
+{
+ "what": "The look for additions gave no answer, and the person lets the plan pass without it",
+ "start": {
+  "approved": "two-tasks",
+  "size": [165, 120]
+ },
+ "cases": [
+  {"case": "the report says it was not reviewed, and the picker asks whether the plan may do without it",
+   "do": [
+    ["reviews", ["yes"], {"added": [{"exit": 1, "is_error": true, "result": "Not signed in"}]}],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, {"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export():\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "Both are done."]],
+    ["type", "Go on."]],
+   "see": ["2 of 2 tasks passed", "To answer", "1 Additions in this plan’s work", "Accept this as it stands, without a review?", "OK, save your answers · 1 left to answer"],
+   "not": ["none found", "What did not pass", "Claude goes on with these."],
+   "seconds": 90},
+  {"case": "a yes lets the plan pass, and Claude reads it",
+   "do": [["press", "y"], ["session", ["The plan is done."]], ["pause", 1.2], ["press", "o"]],
+   "see": ["I answered in the picker: 1 Additions in this plan’s work · accepted without a review", "The plan is done."],
+   "not": ["To answer"],
+   "seconds": 60}
+ ]
+}

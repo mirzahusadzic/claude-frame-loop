@@ -51,11 +51,12 @@ ANSWER = {
 VERDICT = {  # on one found before, yes where it is an addition still
     "type": "object",
     "additionalProperties": False,
-    "required": ["id", "lines", "sentence", "verdict"],
+    "required": ["id", "lines", "sentence", "verdict", "item"],
     "properties": {
         "id": {"type": "string"},
         **FINDING["properties"],
         "verdict": {"type": "string", "enum": ["yes", "no"]},
+        "item": {"type": "string"},
     },
 }
 
@@ -93,6 +94,21 @@ def approved(seen: hooks.Seen, plan: str) -> list[Row]:
             step = hold["piece"] if "piece" in hold else hold["contract"]["provider"]
             found.append(Row(hold["words"], named.get(step), hold["command"]))
     return found
+
+
+def agreement(seen: hooks.Seen, plan: str) -> str:
+    """What the person approved of one plan, each of its descriptions by a short digest."""
+    return " ".join(sorted({_short(row.words) for row in approved(seen, plan)}))
+
+
+def since(seen: hooks.Seen, plan: str, agreed: str) -> tuple:
+    """The descriptions of one plan the person approved after this `agreement` with it."""
+    known = agreed.split()
+    return tuple(dict.fromkeys(row.words for row in approved(seen, plan) if _short(row.words) not in known))
+
+
+def _short(said: str) -> str:
+    return claims.digest("agreed", said)[:16]
 
 
 def _risk(part: dict) -> bool:
@@ -206,7 +222,7 @@ def _todo(seen: hooks.Seen, going: set, stays: frozenset) -> list[Look]:
 def _open(seen: hooks.Seen, plan: str, record: Optional[dict]) -> bool:
     """Whether something is still to be asked of a plan beside the work of its record: all of it, or what the agent
     said of an addition since."""
-    return not _settled(record) or bool(earlier.unread(seen.where, plan, record))
+    return not _settled(record) or bool(earlier.unread(seen, plan, record))
 
 
 def _look(seen: hooks.Seen, plan: str) -> Optional[Look]:
@@ -322,17 +338,21 @@ def ask(seen: hooks.Seen, going: set, stays: frozenset, event: dict, deadline: f
     return spent
 
 
-def request(rows: tuple, text: str, before: tuple = (), alone: bool = False) -> dict:
+def request(rows: tuple, text: str, before: tuple = (), alone: bool = False, agreed: tuple = ()) -> dict:
     """What the reviewer is asked: the approved words, each under an id, and the numbered change, with no word of the
-    session's, of a command or of anything the person did not approve. Beside them each addition found `before` whose
-    code still stands, as `_entry` has it, for a verdict of its own; with `alone`, that is all that is asked."""
-    data = {"approved": [{"id": f"A{n}", "item": said} for n, said in enumerate(rows, 1)], "patch": text}
+    session's, of a command or of anything the person did not approve. An addition they `agreed` to is an item too,
+    with the lines it allows. Beside them each addition found `before` whose code still stands, as `_entry` has it, for
+    a verdict of its own; with `alone`, that is all that is asked."""
+    items = [*({"item": said} for said in rows), *agreed]
+    data = {"approved": [{"id": f"A{n}", **each} for n, each in enumerate(items, 1)], "patch": text}
     asks, some = words.ADDED_ASK, ANSWER["properties"]
     if before:
         data["earlier"] = [{"id": f"E{n}", **each} for n, each in enumerate(before, 1)]
         asks = words.ADDED_AGAIN if alone else f"{asks} {words.ADDED_EARLIER}"
         asks = f"{asks} {words.ADDED_BEFORE}"
+        asks = f"{asks} {words.ADDED_REFUSED}" if any("refused" in each for each in before) else asks
         some = {**({} if alone else some), "earlier": {"type": "array", "items": VERDICT}}
+    asks = f"{asks} {words.ADDED_AGREED}" if agreed else asks
     return {
         "instructions": asks,
         "prompt": json.dumps(data, ensure_ascii=False, separators=(",", ":"), sort_keys=True),
@@ -379,28 +399,31 @@ def _ask(
 
 
 def _as_now(plan: str, record: dict, known: list) -> dict:
-    """The additions of a record, each by its id where it stands now, as those `known` from before tell."""
-    at, found = {each["id"]: each["at"] for each in known}, {}
-    for name in ("added", "needed"):
-        some = [{**each, "id": ident(plan, record, each)} for each in record.get(name) or ()]
-        some = [{**each, "at": at.get(each["id"], each["at"])} for each in some]
-        found.update({name: some} if some else {})
-    return found
+    """The additions of a record, each by its id where it stands now, as those `known` from before tell. One that the
+    person said no to since is needed by nothing."""
+    at, held = {each["id"]: each["at"] for each in known}, {each["id"] for each in known if each["held"]}
+    both = {"added": [], "needed": []}
+    for name in both:
+        for each in record.get(name) or ():
+            id_ = ident(plan, record, each)
+            both["added" if id_ in held else name].append({**each, "id": id_, "at": at.get(id_, each["at"])})
+    return {name: some for name, some in both.items() if some}
 
 
 def _judged(seen: hooks.Seen, look: Look, known: list, called: Called, text: str) -> dict:
     """What a whole answer comes to. Each addition `known` from before is needed or stands by its own verdict, and as it
-    was where nobody was shown it; one the answer names as new in the same words at the same place is that very one,
-    and then it stands whatever else was said of it. Each other one it names is new, with an id of its own."""
+    was where nobody was shown it, as one the person approved; one they said no to stands whatever the verdict. One the
+    answer names as new in the same words at the same place is that very one, and then it stands whatever else was said
+    of it. Each other one it names is new, with an id of its own."""
     certain = not look.told.kept
     found, formed = _found(called, text, certain)
     again = {each["id"] for each in called.some if _as_found(each) in map(_as_found, found)}
-    shown, allowed, left, needed = {each["id"] for each in called.some}, _allowed(called) - again, [], []
+    shown, allowed, left, needed = {each["id"] for each in called.some}, _allowed(look, called) - again, [], []
     for each in known:
         asked_of = each["id"] in shown
-        fine = each["id"] in allowed if asked_of else each["needed"]
+        fine = not each["held"] and (each["id"] in allowed if asked_of else each["needed"])
         (needed if fine else left).append({**_bare(each), "certain": certain if asked_of else each["certain"]})
-    new = [each for each in found if _as_found(each) not in map(_as_found, called.some)]
+    new = [each for each in found if _as_found(each) not in map(_as_found, known)]
     new = [{"id": ident(look.plan, {"address": look.address}, each), **each} for each in new]
     unnamed = {} if formed else {"why": words.ADDED_UNNAMED, "cause": review.ASKED}
     return {"added": [*left, *new], "needed": needed, "answered": _answers(seen, called.some), **unnamed}
@@ -411,7 +434,7 @@ def _ask_again(
 ) -> tuple[dict, Optional[tuple]]:
     """What the agent said of additions since they were found, asked about beside the very work they were found in: each
     once, whatever comes of it, but for want of time or a stop."""
-    unread = earlier.unread(seen.where, look.plan, had)
+    unread = earlier.unread(seen, look.plan, had)
     some = [each for each in known if each["id"] in unread]
     if not some:
         return had, None
@@ -420,7 +443,7 @@ def _ask_again(
         return had, called.took
     if called.why is not None:
         return _unanswered(seen, look.plan, had, some, called.why), called.took
-    allowed = _allowed(called)
+    allowed = _allowed(look, called)
     needed = [*(had.get("needed") or ()), *(each for each in had["added"] if each["id"] in allowed)]
     answered = {**(had.get("answered") or {}), **_answers(seen, called.some)}
     left = [each for each in had["added"] if each["id"] not in allowed]
@@ -441,11 +464,17 @@ class Called(NamedTuple):
 
 
 def _call(seen: hooks.Seen, look: Look, known: list, text: str, alone: bool, event: dict, deadline: float) -> Called:
-    """The reviewer asked about a plan's change, and about each earlier addition a line of which is shown there."""
+    """The reviewer asked about a plan's change, and about each earlier addition a line of which is shown there, but one
+    the person approved, which is told as an item that allows its own lines."""
     at = tuple(earlier.placed(seen, text))
     put = {place: n for n, (place, line) in enumerate(zip(at, _lines(text)), 1) if line[1] == "+"}
-    some = [each for each in known if any(place in put for place in each["at"])]
-    sent = request(look.told.sent, text, tuple(_entry(seen, look, each, put) for each in some), alone)
+    shown = [each for each in known if any(place in put for place in each["at"])]
+    some = [each for each in shown if not each["agreed"]]
+    agreed = [
+        (each["sentence"], [put[place] for place in each["at"] if place in put]) for each in shown if each["agreed"]
+    ]
+    agreed = tuple({"item": said, "lines": lines} for said, lines in agreed)
+    sent = request(look.told.sent, text, tuple(_entry(seen, look, each, put) for each in some), alone, agreed)
     secret = review._secret(sent)
     if secret or (alone and not some):
         return Called(some, None, words.secret(secret) if secret else words.GIT_UNSHOWN, {}, None)
@@ -458,9 +487,12 @@ def _call(seen: hooks.Seen, look: Look, known: list, text: str, alone: bool, eve
 
 
 def _entry(seen: hooks.Seen, look: Look, each: dict, at: dict) -> dict:
-    """An earlier addition as the reviewer gets it: its first words, the numbers of its lines now, and what the agent
-    says needs it, by the approved step's id, where its words are sent, and the numbers of the lines named."""
+    """An earlier addition as the reviewer gets it: its first words and the numbers of its lines now. Where the person
+    did not want it, the ids of what they approved since stand beside it; else what the agent says needs it, by the
+    approved step's id, where its words are sent, and the numbers of the lines named."""
     entry = {"finding": each["sentence"], "lines": [at[place] for place in each["at"] if place in at]}
+    if each["refused"]:
+        return {**entry, "refused": _since(look, each)}
     if each["claim"] is None:
         return entry
     rows = {claims.row_id("", row): row["words"] for row in seen.tree.frames[""]["claims"]}
@@ -469,17 +501,24 @@ def _entry(seen: hooks.Seen, look: Look, each: dict, at: dict) -> dict:
     return {**entry, "needed_by": {**item, "lines": [at[place] for place in lines if place in at]}}
 
 
-def _allowed(called: Called) -> set:
-    """The ids of the earlier additions the answer calls none any more, each by a numbered line that shows so. One it
-    leaves out, or says so of with no such line, stands."""
+def _since(look: Look, each: dict) -> list[str]:
+    """The ids of what the person approved after they said no to an addition, as the reviewer is given them."""
+    return [f"A{look.told.sent.index(said) + 1}" for said in each["since"] if said in look.told.sent]
+
+
+def _allowed(look: Look, called: Called) -> set:
+    """The ids of the earlier additions the answer calls none any more, each by a numbered line that shows so, and one
+    the person said no to by something they approved since as well. One it leaves out, or says so of with none of
+    that, stands."""
     held, found = called.said.get("earlier") if isinstance(called.said, dict) else None, set()
-    ids = {f"E{n}": each["id"] for n, each in enumerate(called.some, 1)}
+    some = {f"E{n}": each for n, each in enumerate(called.some, 1)}
     for each in held if isinstance(held, list) else ():
         each = each if isinstance(each, dict) else {}
         cited = [n for n in each.get("lines") or () if type(n) is int and 0 < n <= len(called.at)]
-        if each.get("verdict") == "no" and cited:
-            found.add(ids.get(each.get("id")))
-    return found - {None}
+        one = some.get(each.get("id"))
+        if one is not None and each.get("verdict") == "no" and cited:
+            found |= {one["id"]} if not one["refused"] or each.get("item") in _since(look, one) else set()
+    return found
 
 
 def _bare(each: dict) -> dict:
@@ -508,7 +547,7 @@ def _unanswered(seen: hooks.Seen, plan: str, record: Optional[dict], known: list
     nobody, and else that nobody looked, with each addition that stands from before."""
     if record is None:
         return {"added": _stood(known), "why": why, "cause": review.ASKED}
-    unread = earlier.unread(seen.where, plan, record)
+    unread = earlier.unread(seen, plan, record)
     answered = _answers(seen, [each for each in known if each["id"] in unread], why)
     return {**record, "answered": {**(record.get("answered") or {}), **answered}}
 
@@ -536,29 +575,52 @@ def _found(called: Called, text: str, certain: bool) -> tuple[list, bool]:
 
 class Left(NamedTuple):
     """An addition that keeps its plan open: the plan, the address of the work it was found in, its `id`, which no other
-    has though it reads the same, and the addition as its record holds it."""
+    has though it reads the same, the addition as its record holds it, and whether the person wants it taken `out`."""
 
     plan: str
     address: str
     id: str
     one: dict
+    out: bool = False
 
     def key(self) -> str:
-        return f"{self.plan}/{self.id}"
+        """What tells whether the agent was sent back for it: once more after the person said no to it."""
+        return f"{self.plan}/{self.id}{'/out' if self.out else ''}"
+
+
+def _looked(seen: hooks.Seen) -> list[tuple]:
+    """Each plan nothing else keeps from passing, but the person's word on a row nothing here can check, with the record
+    of the look at its work as it stands. None beside work that is still to be mended, or that stays failed, and none
+    while the look at that work is still to come."""
+    ending = set(_ending(seen)) if seen.tree.frames.get("") is not None else set()
+    found = [(plan, _now(seen, plan)) for plan in sorted(_over(seen) & ending if ending else ())]
+    return [(plan, record) for plan, record in found if _settled(record)]
 
 
 def left(seen: hooks.Seen) -> list[Left]:
-    """Each addition the reviewer is certain of in a plan nothing else keeps from passing, but the person's word on a
-    row nothing here can check. None beside work that is still to be mended, or that stays failed, none while the look
-    at that work is still to come, and none the agent said something of that the reviewer has still to read."""
-    found, ending = [], set(_ending(seen)) if seen.tree.frames.get("") is not None else set()
-    for plan in sorted(_over(seen) & ending if ending else ()):
-        record = _now(seen, plan)
-        if not _settled(record):
-            continue
-        unread = earlier.unread(seen.where, plan, record)
-        found += [each for each in _certain(plan, record) if each.id not in unread]
+    """Each addition the reviewer is certain of, and the person did not approve, in such a plan; none the agent said
+    something of that the reviewer has still to read."""
+    found = []
+    for plan, record in _looked(seen):
+        unread = earlier.unread(seen, plan, record)
+        found += [each for each in _certain(seen, plan, record) if each.id not in unread]
     return found
+
+
+def missed(seen: hooks.Seen) -> list[tuple]:
+    """Each such plan the look at which gave no answer, or named something out of form, with its record, unless the
+    person does without it beside this work."""
+    return [(plan, record) for plan, record in _looked(seen) if _missed(seen, record)]
+
+
+def _missed(seen: hooks.Seen, record: dict) -> bool:
+    return record.get("cause") == review.ASKED and claims.addition_tick(without(record["address"])) not in seen.ticks
+
+
+def without(address: str) -> str:
+    """What a look that gave no answer is known by, where the person is asked to do without it: the work and the
+    approval it was of, so their yes is none to an addition, and none to any other work."""
+    return claims.digest("unlooked", address)
 
 
 def ways(seen: hooks.Seen, keys: set) -> dict:
@@ -573,6 +635,14 @@ def ways(seen: hooks.Seen, keys: set) -> dict:
 def _at(seen: hooks.Seen, each: Left) -> list[str]:
     """Where an addition left stands now, whatever else its file became since it was found."""
     return earlier.moved(seen, review.kept(seen.where, each.plan, each.address)["tree"], each.one["at"])
+
+
+def made(seen: hooks.Seen, some: list) -> list[tuple]:
+    """Of each addition left, where its lines stand now and the ids of the steps that made them, each once."""
+    owners = piece.owners_at(seen.project, seen.where, seen.snap) if some else None
+    named = {key: key[1] for key in seen.shown}
+    found = [_at(seen, each) for each in some]
+    return [(at, _of(owners or {}, named, at)) for at in found]
 
 
 def _of(owners: dict, named: dict, at: list) -> list[str]:
@@ -599,7 +669,7 @@ def _waits(seen: hooks.Seen, plan: str) -> bool:
     record = review.kept(seen.where, plan, look.address)
     if record is None:
         return not _closed(seen, plan)
-    return not _settled(record) or record.get("cause") == review.ASKED or bool(_certain(plan, record))
+    return not _settled(record) or _missed(seen, record) or bool(_certain(seen, plan, record))
 
 
 def _closed(seen: hooks.Seen, plan: str) -> bool:
@@ -624,12 +694,12 @@ def _now(seen: hooks.Seen, plan: str) -> Optional[dict]:
     return review.kept(seen.where, plan, at) if at is not None else None
 
 
-def _certain(plan: str, record: Optional[dict]) -> list[Left]:
-    return [
-        Left(plan, record["address"], ident(plan, record, each), each)
-        for each in (record or {}).get("added") or ()
-        if each["certain"]
-    ]
+def _certain(seen: hooks.Seen, plan: str, record: dict) -> list[Left]:
+    some = [each for each in record["added"] or () if each["certain"]]
+    noes = settle.refused(seen.where, plan) if some else {}
+    found = [(ident(plan, record, each), each) for each in some]
+    found = [(id_, each) for id_, each in found if claims.addition_tick(id_) not in seen.ticks]
+    return [Left(plan, record["address"], id_, each, id_ in noes) for id_, each in found]
 
 
 def ident(plan: str, record: dict, one: dict) -> str:
@@ -644,8 +714,9 @@ def ident(plan: str, record: dict, one: dict) -> str:
 class Standing(NamedTuple):
     """What the records say the work of one plan at its end added: its `record`, None while the answer is still to
     come; by path, why each file is `left` out of it, but tests and documents, which no review is ever sent; the paths
-    that changed since it was asked, `moved`; the plan's name where the frame holds another, `named`; and the `ids` of
-    its additions in their order."""
+    that changed since it was asked, `moved`; the plan's name where the frame holds another, `named`; the `ids` of its
+    additions in their order; which of them the person approved, `agreed`, and which they said no to, `refused`; and
+    whether they do without an answer that never came, `accepted`."""
 
     plan: str
     record: Optional[dict]
@@ -653,6 +724,13 @@ class Standing(NamedTuple):
     moved: frozenset
     named: Optional[str]
     ids: tuple = ()
+    agreed: frozenset = frozenset()
+    refused: frozenset = frozenset()
+    accepted: bool = False
+
+    def each(self) -> list[tuple]:
+        """Each addition of its record by its id."""
+        return list(zip(self.ids, (self.record or {}).get("added") or ()))
 
 
 def due(seen: hooks.Seen, going: set, stays: frozenset) -> set:
@@ -689,8 +767,17 @@ def standing(seen: hooks.Seen) -> list[Standing]:
         left = {path: why for path, why in (record or {"left": {}})["left"].items() if why not in UNSENT}
         named = _first(frame, plan) if len(claims.plans(frame)) > 1 else None
         ids = tuple(ident(plan, record, each) for each in (record or {}).get("added") or ())
-        found.append(Standing(plan, record, left, _moved(seen, record), named, ids))
+        answers = _answered(seen, plan, record, ids) if record is not None else ()
+        found.append(Standing(plan, record, left, _moved(seen, record), named, ids, *answers))
     return found
+
+
+def _answered(seen: hooks.Seen, plan: str, record: dict, ids: tuple) -> tuple:
+    """What the person answered of a record: the additions they approved, those they said no to, and whether they do
+    without an answer that never came."""
+    agreed = frozenset(id_ for id_ in ids if claims.addition_tick(id_) in seen.ticks)
+    refused = frozenset(ids) & frozenset(settle.refused(seen.where, plan))
+    return agreed, refused - agreed, record.get("cause") == review.ASKED and not _missed(seen, record)
 
 
 def _awaited(seen: hooks.Seen, frame: dict, plan: str) -> bool:

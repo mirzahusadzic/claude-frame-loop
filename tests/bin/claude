@@ -64,7 +64,7 @@ def answered(scenario, given, before):
         found = scenario.get("added") or [[]]
         said = found[min(sum(map(of_added, before)), len(found) - 1)]
         before, needed = json.loads(given).get("earlier", ()), scenario.get("needed", ())
-        judged = [{"id": each["id"], "lines": [1], "sentence": "The line shows it.",
+        judged = [{"id": each["id"], "lines": [1], "sentence": "The line shows it.", "item": "",
                    "verdict": "no" if each["finding"] in needed else "yes"} for each in before]
         held = {"added": said, **({"earlier": judged} if before else {})}
         said = said if isinstance(said, dict) else {"structured_output": {"lenses": held}}

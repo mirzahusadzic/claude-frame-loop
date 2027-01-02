@@ -87,8 +87,8 @@ A plan ends by itself once nothing of it is left to do, and stays in the frame u
   more. A change to what it built is a new plan, and its path rules hold until it is retired.
 - **A step nobody reviewed keeps its plan.** The plan stays, and counts as open, until you answer for that step in the
   picker, which asks by itself (see [what it asks](checking.md#what-the-picker-asks-by-itself)).
-- **What its work added** beyond your approval stays in sight until then (see
-  [how an addition is told](checking.md#how-an-addition-is-told)).
+- **An addition keeps its plan.** What its work added beyond your approval holds it open until that is taken out, found
+  to be needed or approved by you (see [how an addition is settled](checking.md#how-an-addition-is-settled)).
 - **What is retired** is kept but never read. The line above the prompt says how many plans an approval retired.
 - **Finished with the check off.** With the check off nothing passes, so a plan whose pieces are each declared done,
   with every command held, counts as finished too. Nothing of it is said to pass, and retired so it is never read, even

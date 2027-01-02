@@ -27,6 +27,17 @@ SETTLE = "settle"  # what the picker asks by itself of steps nobody but the pers
 KINDS = ("piece", CLOSE, TAKE, SETTLE)
 ASKS = "asks"  # beside such a proposal's items, one for each: how its step stood as it was asked about
 ASKED_KEYS = ("plan", "step", "state", "why", "address", "told")
+ADDITION = "addition"  # of an ask about what a plan's work added: the id an answer is kept by, as two may read the same
+AGREED = "agreed"  # beside it, what was approved of that plan as it was asked about (`added.agreement`)
+# an addition as a row of an ask has it, which no ledger laid out
+ADDITION_LABELS = {
+    "id": "added",
+    "layer": "consequence",
+    "role": "consequence",
+    "provenance": "source_supported",
+    "status": "observed",
+    "rests": [],
+}
 BASE = "base"  # what a take-on's plan stood as when it was built: another hand's change to it since is approved by none
 KEYS = ("kind", "place", "title", "items", "holds", "reason")
 ITEM_KEYS = ("words", "of", "narrows", "owner", "step", "predicts")
@@ -631,7 +642,9 @@ def settled_now(project: Path, where: Path, held: dict) -> set[int]:
         for n, (item, ask) in enumerate(zip(held["items"], held[ASKS]))
         if ask["step"] in rows
         and (
-            rows[ask["step"]]["state"] == "rest"
+            claims.addition_tick(ask[ADDITION]) in ticks
+            if ADDITION in ask
+            else rows[ask["step"]]["state"] == "rest"
             if item["narrows"] is None
             else claims.part_tick("", rows[ask["step"]], item["words"]) in ticks
         )
@@ -1279,13 +1292,14 @@ def _ticks(
         )
     if proposal["kind"] == SETTLE:
         rows = {claims.row_id(place, claim): claim for claim in frame["claims"]}
-        asked = [(item, rows[ask["step"]]) for item, ask in zip(proposal["items"], proposal[ASKS]) if item in items]
         return sorted(
             {
-                claims.claim_tick(place, frame, row)
+                claims.addition_tick(ask[ADDITION])
+                if ADDITION in ask
+                else claims.claim_tick(place, frame, rows[ask["step"]])
                 if item["narrows"] is None
-                else claims.part_tick(place, row, item["words"])
-                for item, row in asked
+                else claims.part_tick(place, rows[ask["step"]], item["words"])
+                for item, ask in _answered(proposal, items)
             }
         )
     found = {
@@ -1636,10 +1650,14 @@ def settling(frame: dict, steps: list) -> dict:
     """A proposal built from the frame as it stands: each step nobody but the person can settle, as (its row, none, how
     it stands), with its own commands, and each row of a step nothing here can check, its words in the place of none.
     Each asks them one question, to accept a step no review could answer for or read without one, and any other to keep
-    it closed as it stands; a yes to one closes that step, or that row alone, and moves nothing else."""
+    it closed as it stands; a yes to one closes that step, or that row alone, and moves nothing else. So does an
+    addition of the plan's work, as a row of the step that made it: to keep it approved, or to do without a look for
+    them that gave no answer."""
     items = [
         {**_bare(row), ASK: words.ACCEPT_ASK if how["state"] in ("unreviewed", "large", "unread") else words.CLOSE_ASK}
         if said is None
+        else _added_row(row, said, how)
+        if ADDITION in how
         else {**_part_row(row, _part_of(row, said)), ASK: words.CLOSE_ASK}
         for row, said, how in steps
     ]
@@ -1655,6 +1673,17 @@ def settling(frame: dict, steps: list) -> dict:
     }
 
 
+def _added_row(row: dict, said: str, how: dict) -> dict:
+    asks = words.ACCEPT_ASK if how["state"] == "unreviewed" else words.ADDED_KEEP
+    return {**_part_row(row, {"words": said, **ADDITION_LABELS}), ASK: asks}
+
+
+def _answered(proposal: dict, items: list) -> list[tuple]:
+    """Each item of an ask among those picked, with how it stood: the very ones, as two may read the same."""
+    picked = {id(item) for item in items}
+    return [(item, ask) for item, ask in zip(proposal["items"], proposal[ASKS]) if id(item) in picked]
+
+
 def _settled_on(item: dict, ask: dict) -> str:
     """The ground a step the picker asked about is closed on at the person's yes: with no review where that is what
     they were asked, so it is never told as passed or closed; else as it stood."""
@@ -1664,10 +1693,11 @@ def _settled_on(item: dict, ask: dict) -> str:
 
 def _settled_frame(frame: dict, proposal: dict, items: list) -> dict:
     """The frame with each step of `items` closed by the person, one they closed since left as it is; refused where a
-    step is not the one they were shown. A row of a step closes by its tick alone, the frame as it was."""
+    step is not the one they were shown. A row of a step closes by its tick alone, the frame as it was, and so is an
+    addition of its work approved."""
     held, asked = {claims.row_id("", row): row for row in frame["claims"]}, {}
-    for item, ask in zip(proposal["items"], proposal[ASKS]):
-        if item not in items:
+    for item, ask in _answered(proposal, items):
+        if ADDITION in ask:
             continue
         row, part = held.get(ask["step"]), None
         if row is not None and item["narrows"] is not None:
@@ -1887,8 +1917,12 @@ def _settle_form(proposal: dict) -> None:
     claims.need(isinstance(asks, list) and len(asks) == len(proposal["items"]), ASKS, "list", asks)
     for n, (item, ask) in enumerate(zip(proposal["items"], asks)):
         at = f"{ASKS}[{n}]"
-        claims.need(item.get(ASK) in (words.CLOSE_ASK, words.ACCEPT_ASK), f"items[{n}].{ASK}", "line", item.get(ASK))
-        claims.keys_of(ask, at, ASKED_KEYS)
+        asked = (words.CLOSE_ASK, words.ACCEPT_ASK, words.ADDED_KEEP)
+        claims.need(item.get(ASK) in asked, f"items[{n}].{ASK}", "line", item.get(ASK))
+        claims.keys_of(ask, at, ASKED_KEYS, (ADDITION, AGREED))
+        for key in (ADDITION, AGREED):
+            claims.need((key in ask) == (ADDITION in ask), f"{at}.{key}", "line", ask.get(key))
+            claims.one_line(ask.get(key, "none"), f"{at}.{key}")
         for key in ("step", "state", *(key for key in ("why", "address") if ask[key] is not None)):
             claims.reason_line(ask[key], f"{at}.{key}")  # the tool's own words, whose separator stands in them
         claims.need(isinstance(ask["plan"], str), f"{at}.plan", "line", ask["plan"])
