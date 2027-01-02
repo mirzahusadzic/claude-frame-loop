@@ -45,7 +45,9 @@ class OwnEvidenceTests(unittest.TestCase):
         scene = settled(self, SHARED, SORTED)
         stands = states(scene)
         self.assertEqual((stands[KEEPS], stands[ONE], stands[TWO]), ("fulfilled", "rest", "fulfilled"))
-        self.assertEqual(finished(scene), 1)  # the plan ends as it did, only its words are others
+        self.assertEqual(finished(scene), 0)  # a task of it passed, so it waits for the look at what its work added
+        ends(scene)
+        self.assertEqual(finished(scene), 1)
 
     def test_the_report_counts_what_the_person_settled_apart_from_what_passed(self):
         scene = settled(self, SHARED, SORTED)

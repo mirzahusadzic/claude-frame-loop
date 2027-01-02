@@ -766,14 +766,14 @@ These keep [an addition settled before its plan passes](docs/checking.md#how-an-
 
 - **The plan waits, never a task.** `hooks.finished` takes each plan whose work is over (`hooks.worked_out`) and leaves out those `added.holding` names. No task, step or tick reads any of it, so a task that passed stays passed.
 - **What holds it:** an addition the reviewer is certain of, until [the person approves it](#an-addition-the-person-is-asked-about), and a look still to come. So does a call that gave no answer or named no added line, its record with `cause` `review.ASKED`, until they do without it.
-- **Told and no more:** one that is «not certain», and code known before any call to be too large, secret or checked by commands alone. Neither holds anything.
+- **Told and no more:** one that is «not certain», and code known before any call to be too large, secret or checked by commands alone. With the check or Scope off nothing is looked for, so nothing holds either.
 - **Once all else is settled.** `added.left` names an addition only in a plan nothing else keeps open, but a row asked at the end. Beside work that is mended, or that stays failed, it is told and no more.
 - **Sent back in the same report** (`hooks._recoil`, kind `hooks.ADDITION`), by the plan and the addition's id. One in no turn that went back yet goes at once, also where the turn that found it changed nothing (`hooks._unheard`), within [the two turns](#how-often-the-agent-is-sent-back) all causes share.
 - **Known by an id of its own** (`added.ident`), made of its plan, the work it was found in, its words and its place. So of two in the same words each has its own.
 - **Mend it, name what needs it, or ask for it.** The act under each tells these three ways alone (`words.NEXT_ACTS`): take its code out, [say which step needs it](#an-addition-the-agent-says-is-needed), or propose it as a row checked `person`, which the picker asks about. As a row checked `seen` it would stand under `d` alone, and their OK would cover what they never read.
 - **Not another session's.** A plan whose newest marker is another open session's is that one's to settle (`hooks._plans_away`).
-- **Closed by the person.** One they ended by closing what was open waits for no first look (`added._closed`), as they took its work as it stands. Once one had begun, each later change of that work waits for the next (`added._waits`), or an edit let an addition they said no to leave unseen, or a look that gave no answer be forgotten.
-- **With the check or Scope off** nothing is looked for, so nothing holds.
+- **Closed by the person.** One they ended by closing what was open waits for no first look where no step passed but those they closed, by themselves or with their tasks (`added._passed`), as they took its work as it stands. Any other waits, or an approval made meanwhile took it out of the frame with its additions never looked for.
+- **Once one had begun,** each later change of that work waits for the next (`added._waits`), or an edit let an addition they said no to leave unseen, or a look that gave no answer be forgotten.
 
 #### An addition the agent says is needed
 

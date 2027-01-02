@@ -7,9 +7,9 @@ from unittest import mock
 
 import pinned_home  # noqa: F401
 from reviewed import added_asked, answers, ends, states, told
-from scene import by_command, entry
+from scene import by_command, declared, entry
 from test_added import CLEAN, HALF, KEEPS, SAVING, STEP, TASK, R, T, by_rule, laid, pressed
-from test_additions_told import SAVED, asked_for, beyond
+from test_additions_told import SAVED, approve, asked_for, beyond
 from test_checked import handle_for
 from test_settled_by_you import answered, asks
 from test_whole_task import made
@@ -167,6 +167,28 @@ class WaitsTests(Case):
         ends(scene)
         pressed(scene, [], [], {"words": "Leave it.", "about": [TASK]})
         self.assertTrue(closes(scene))
+
+    def test_a_plan_with_a_step_that_passed_waits_for_it_though_the_person_closed_the_rest(self):  # case 18b
+        newest, prints = "The list shows the newest notes first.", "Notes can be printed."
+        one, two = (("T1", TASK), ("T2", newest)), (("T1", TASK),)
+        later = entry("R2", "It lists the newest first.", rests=[{"kind": "item", "id": "T2"}])
+        beside = entry("R2", "It lists the newest first.", rests=T)
+        printing = [declared("T3", prints), entry("R3", "A key prints them.", rests=[{"kind": "item", "id": "T3"}])]
+        for tasks, row, reviews, whole, closed, waits in (
+            (one, later, ["yes"], ("yes", "no"), [newest], True),  # a task that passed, and one they closed
+            (two, beside, ["no", "yes", "no"], ("yes",), [KEEPS], True),  # a step that passed, and one they closed
+            (one, later, ["yes"], ("no", "no"), [TASK, newest], False),  # nothing left but what they closed
+        ):
+            scene = laid(self, [R, row], [(STEP, ["R1"]), (KEEPS, ["R2"])], tasks)
+            scene.fakes(claude={"reviews": reviews, "tasks": [told(*((said,) for said in whole)), "yes"]})
+            held, block = back(scene, (STEP, "search.js", SAVING), (KEEPS, "list.js", "export const newest = 1;\n"))
+            self.assertEqual((held, beyond(block), added_asked(scene)), (True, [], []))  # the other goes back alone
+            pressed(scene, [], [], {"words": "Leave it.", "about": closed})
+            self.assertEqual((closes(scene), words.READY in scene.by_hand("status")[1]), (not waits, not waits))
+            approve(scene, printing, [("Printing is there.", ["R3"])])  # takes out the plans that are finished alone
+            self.assertEqual(TASK in states(scene), waits)
+            if waits:
+                self.assertEqual((back(scene)[0], [kind for kind, _ in sent(scene)]), (True, ["addition"]))
 
     def test_a_look_that_gave_no_answer_keeps_it_open_and_code_too_large_does_not(self):  # case 14
         for patch, open_ in (

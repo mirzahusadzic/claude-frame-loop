@@ -328,7 +328,8 @@ asks you only about what it leaves.
   are told, and the plan can finish.
 - **Beside work that stays failed** an addition is told and waits. It goes back, or is asked about, once that work is
   settled, also where you closed it.
-- **Where you closed what was open** before any such call, the plan is finished. What the call then finds is told alone.
+- **Where you closed what was open** before any such call, a plan with a step that passed waits for it all the same. One
+  with none but those you closed is finished, and what the call then finds is told alone.
 
 #### How an addition is told
 
