@@ -140,6 +140,18 @@ class LaterTests(Case):
         back(scene, stop_hook_active=True)
         self.assertEqual((added.left(seen_now(scene)), closes(scene)), ([], False))
 
+    def test_one_named_twice_in_an_answer_is_one(self):
+        scene = self.found(answer([said(2), said(2)]))
+        self.assertEqual(len(added.left(seen_now(scene))), 1)
+
+    def test_one_in_a_file_nobody_can_read_as_text_any_more_stands_where_it_was(self):
+        scene = self.found([said(2)], answer([], E1="no"))
+        (one,) = added.left(seen_now(scene))
+        (scene.project / "search.js").write_bytes(b"\0\1\2")
+        scene.done(STEP)
+        self.assertEqual(earlier.moved(seen_now(scene), kept(scene)[-1]["tree"], one.one["at"]), ["search.js:2"])
+        self.assertEqual((back(scene)[0], closes(scene)), (True, False))
+
     def test_one_found_before_stands_beside_a_look_that_failed(self):  # case 14b
         for more, why in (({"exit": 1}, words.REVIEW_SILENT), (None, "300 KB of code")):
             scene = self.found([said(2)], *([more] if more else ()))
@@ -204,6 +216,17 @@ class SeveralTests(Case):
         (answered,) = kept(scene)[-1]["answered"].values()
         self.assertEqual((answered["at"], answered["why"]), (["search.js:3"], words.REVIEW_SILENT))
 
+    def test_what_was_said_waits_where_no_time_is_left_to_read_it(self):
+        scene = self.needy()
+        needs(scene, "search.js:5")
+        late = added.Called([], None, words.NO_TIME, {}, None)
+        with mock.patch.object(added, "_call", return_value=late):
+            self.assertFalse(back(scene, stop_hook_active=True)[0])
+        self.assertEqual((kept(scene)[-1]["answered"], closes(scene)), ({}, False))
+        scene.hook("UserPromptSubmit", prompt="Go on.")
+        back(scene)
+        self.assertTrue(closes(scene))
+
     def test_the_records_list_what_the_plan_needs_apart(self):
         scene = self.needy()
         needs(scene, "search.js:5")
@@ -242,6 +265,15 @@ class MarkerTests(Case):
             out = scene.shell(f": frame-loop needs {name}")
             self.assertIn(why, out["hookSpecificOutput"]["additionalContext"], name)
         self.assertEqual(earlier.claimed(scene.where), {})
+
+    def test_its_lines_are_taken_as_named_where_git_cannot_show_the_work(self):
+        scene = self.needy()
+        (one,) = added.left(seen_now(scene))
+        named = f"{one.id[:6]} {handle_for(scene, KEEPS)} search.js:50"
+        for error in (earlier.work.GitFailed("gone"), OSError()):
+            with mock.patch.object(earlier.work, "snapshot", side_effect=error):
+                told_ = earlier.say(scene.project, scene.where, scene.session, named)
+            self.assertEqual(told_, words.needs_noted(NEWLY, False))
 
     def test_a_step_of_another_plan_needs_nothing_of_this_one(self):
         scene = self.needy()

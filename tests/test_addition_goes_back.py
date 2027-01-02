@@ -146,6 +146,11 @@ class WaitsTests(Case):
         self.assertEqual((back(scene)[0], ready(scene)), (True, False))
         self.assertEqual((back(scene, (STEP, "search.js", CLEAN))[0], ready(scene)), (False, True))
 
+    def test_a_plan_whose_steps_changed_documents_alone_waits_for_no_look(self):
+        scene = laid(self, [R], [(STEP, ["R1"])])
+        held, _ = back(scene, (STEP, "NOTES.md", "The search looks in each page.\n"))
+        self.assertEqual((held, added_asked(scene), closes(scene)), (False, [], True))
+
     def reviewed(self, scene):
         """The turn ended with its step and its task reviewed, and what its work added asked of nobody."""
         with mock.patch.object(hooks, "_ask_added", return_value=([], set())):

@@ -664,9 +664,7 @@ def holding(seen: hooks.Seen, plans: set) -> set:
 
 
 def _waits(seen: hooks.Seen, plan: str) -> bool:
-    look = _look(seen, plan)
-    if look is None:
-        return False
+    look = _look(seen, plan)  # there is one, as each plan in `_ending` has a step that did some work
     record = review.kept(seen.where, plan, look.address)
     if record is None:
         return not _closed(seen, plan) or bool(_records(seen.where, plan))
