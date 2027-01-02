@@ -582,7 +582,7 @@ def told(seen: Seen, whole: bool = False, band: bool = False, beside: int = 0, b
         lines += [words.at(place), *drift] if drift else []
     lines += [words.approved_apart(claims.file_of(""), len(seen.apart))] if seen.apart else []
     lines += [words.cannot_read(seen.shut)] if seen.shut else []
-    if recoil.ready(seen.tree, seen.ticks, seen.shown, seen.sets, seen.failing):
+    if _at_rest(seen):
         holes = _holes(seen) or _outside_kept(seen, _recorded(seen.where))
         lines.append(words.files_outside(holes) if holes else words.READY)
     if whole:
@@ -592,6 +592,13 @@ def told(seen: Seen, whole: bool = False, band: bool = False, beside: int = 0, b
     return "\n".join(
         [words.PROPOSE, *_fitted(lines, TOLD_CHARS - len("\n".join([words.PROPOSE, *after])) - 1 - beside), *after]
     )
+
+
+def _at_rest(seen: Seen) -> bool:
+    """Whether the frame waits for nobody: no row of it is open, and no plan is kept open by what its work added."""
+    if not recoil.ready(seen.tree, seen.ticks, seen.shown, seen.sets, seen.failing):
+        return False
+    return "" not in seen.tree.frames or not added.holding(seen, set(claims.plans(seen.tree.frames[""])))
 
 
 def _banded(event: dict) -> bool:
@@ -3523,7 +3530,7 @@ def _turn_told(
         counts[tension if tension in counts else "open"] += 1
     uncovered = _outside(seen, changed, seen.snap or work.snapshot(seen.project, seen.where))
     left = [*uncovered, *outside] or _holes(seen)  # a file outside the plan, one an earlier turn left there too
-    ready = not left and recoil.ready(seen.tree, seen.ticks, seen.shown, seen.sets, seen.failing)
+    ready = not left and _at_rest(seen)
     return words.turn(
         checks=checks,
         uncovered=uncovered,

@@ -499,8 +499,9 @@ These keep [when the check cannot run](docs/checking.md#n24), [what holds withou
 - **The way to close, the session's.** Each task or extra that failed in a turn not held open, that a split step's unread code keeps open there (`hooks._unmade`), or that has no piece (`words.BLOCK_NO_PIECE`), is told to the session aside as `words.CLOSE_WAY`. What to do with it stands beside it (`words.acts`).
 - **Work while a proposal waits.** Files changed while the session's newest look names a waiting proposal (`watch.waiting`) are the alert and the first line under the block's tasks (`words.unapproved_work`), but never for one proposed while that turn's check ran. The band draws them, as `unapproved` (`hooks._band`), only while its picker holds one of those proposals.
 - **Ready is the whole work's.** The frame is told ready only where no row it holds is open
-  (`recoil.ready`) and no file lies in no row's place (`hooks._holes`), a blank file being no work (`work.blank`), nor
-  outside the plan since an earlier turn (`hooks._outside_kept`). What left is kept, and never counted.
+  (`recoil.ready`) and no plan waits for what its work added (`hooks._at_rest`). Nor is it while a file lies in no row's
+  place (`hooks._holes`), a blank file being no work (`work.blank`), or outside the plan since an earlier turn
+  (`hooks._outside_kept`), and what left is kept but never counted.
 - **In the tests.** `scene.turn` and `scene.ended` give a turn's end's sentences, and `scene.person` what the person read.
 
 #### Pieces: the footprint and the address

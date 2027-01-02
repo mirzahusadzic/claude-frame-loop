@@ -31,6 +31,12 @@ def asked_rows(scene):
     return "\n".join(scene.by_hand("line", scene.session)[1]["tasks"])
 
 
+def ready(scene):
+    """Whether the person's status, or the agent's next message, says that nothing is left to do."""
+    said = scene.hook("UserPromptSubmit", prompt="Next.")["hookSpecificOutput"]["additionalContext"]
+    return words.READY in scene.by_hand("status")[1] + said
+
+
 def closes(scene):
     """Whether nothing of the plan holds it open any more."""
     return bool(hooks.finished(seen_now(scene)))
@@ -50,7 +56,7 @@ class BackTests(unittest.TestCase):
     def setUp(self):
         by_rule(self)
 
-    def test_an_addition_goes_back_at_once_and_the_plan_passes_once_it_is_out(self):
+    def test_an_addition_goes_back_at_once_and_the_plan_passes_once_it_is_out(self):  # case 1
         scene = laid(self, [R], [(STEP, ["R1"])])
         held, block = back(scene, (STEP, "search.js", SAVING))
         self.assertTrue(held)
@@ -112,6 +118,7 @@ class LeftTests(Case):
         made(scene, (STEP, "search.js", SAVING))
         held, block = back(scene)
         self.assertEqual((held, beyond(block), closes(scene)), (False, [f"{SAVED} · not certain"], True))
+        self.assertTrue(ready(scene))
 
     def test_with_scope_off_or_the_check_off_nothing_is_held(self):  # case 15
         scene = self.saving()
@@ -132,6 +139,12 @@ class WaitsTests(Case):
         with mock.patch.object(added, "_ask", side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
             added.ask(seen_now(self.reviewed(scene)), set(), frozenset(), {}, hooks.time.monotonic() + 300)
         self.assertEqual((closes(scene), beyond(asked_rows(scene))), (False, [f"not reviewed · {words.ADDED['due']}"]))
+
+    def test_it_is_told_ready_only_once_what_it_added_is_settled(self):
+        scene = self.reviewed(self.saving())
+        self.assertFalse(ready(scene))  # its one task passed, and nobody has looked for additions yet
+        self.assertEqual((back(scene)[0], ready(scene)), (True, False))
+        self.assertEqual((back(scene, (STEP, "search.js", CLEAN))[0], ready(scene)), (False, True))
 
     def reviewed(self, scene):
         """The turn ended with its step and its task reviewed, and what its work added asked of nobody."""
